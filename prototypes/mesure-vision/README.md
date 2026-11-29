@@ -70,6 +70,15 @@ Le réglage est gardé, et l'auto-réglage (horizon, point de fuite, hauteur de 
 
 Bouton « 3D » : la vue route 3D de l'app Zelo remplace l'image, en mode Caméra comme en mode Fichier. Notre voiture, la route, les lignes détectées, et les véhicules, deux-roues et piétons placés au sol d'après le réglage du support. C'est le même code que le module `zelo-vision` (`Scene3D.kt`, `Vue3D.kt`, modèles `assets/zelo3d`), copié ici pour pouvoir l'essayer sur le téléphone sans development build. En caméra, la vidéo n'est pas captée pour l'affichage : seule l'analyse tourne. Faire « Régler » avant, sinon les distances sont fausses.
 
+### Visibilité
+
+À chaque image, l'app mesure sur une petite copie (160 × 90) la luminosité, le contraste et la netteté, et suit la part des images où les deux lignes de notre voie sont validées, sur environ 2 s. Elle en tire un niveau, affiché sous les chiffres et écrit dans le journal (colonnes `luminosite`, `contraste`, `nettete`, `lignes_pct`, `visibilite`) :
+- **bonne** ;
+- **réduite**, avec la raison : nuit, contraste faible (brouillard ?), image floue (pluie ?), lignes perdues ;
+- **faible** : lignes perdues, ou lignes incertaines avec une image dégradée.
+
+Moins on voit, plus les lignes à l'écran s'effacent ; au niveau faible, la vue 3D garde une route par défaut au lieu de lignes peu sûres. Les seuils de départ viennent des vidéos du banc d'essai et de leurs versions assombries, voilées et floutées : à recaler sur les trajets de nuit et sous la pluie (ticket #123).
+
 ### Lignes
 
 Bouton « Lignes », trois choix, pour comparer sur la route :

@@ -28,7 +28,11 @@ class Calque(ctx: Context) : View(ctx) {
      * sont là, on les dessine à la place des lignes au sol reprojetées : ce que voit le modèle, sans dépendre du réglage.
      */
     fun montrer(o: List<Objet>, largeur: Int, hauteur: Int, v: List<DoubleArray?> = emptyList(), c: Camera? = null,
-                voies: List<FloatArray?> = emptyList(), bords: List<FloatArray?> = emptyList()) {
+                voies: List<FloatArray?> = emptyList(), bords: List<FloatArray?> = emptyList(),
+                niveau: Visibilite.Niveau = Visibilite.Niveau.BONNE) {
+        // Moins on voit, plus les lignes s'effacent : on ne présente pas une ligne peu sûre comme sûre
+        val a = when (niveau) { Visibilite.Niveau.BONNE -> 255; Visibilite.Niveau.REDUITE -> 150; Visibilite.Niveau.FAIBLE -> 60 }
+        ligne.alpha = a; voisine.alpha = a; bord.alpha = a
         objets = o
         lignes = v
         this.voies = voies

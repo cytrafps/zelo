@@ -69,6 +69,21 @@ Banc d'essai `outils/evaluer_voie.py`, une image sur deux en 640 × 360, sur tro
 - **Auto-réglage** : avec une caméra volontairement décalée, l'horizon et le point de fuite convergent vers les vraies valeurs en 8 s environ de ligne droite. La hauteur de la caméra s'en déduit, avec une voie standard de 3,5 m.
 - **Coût** : environ 0,7 ms par image sur un processeur de serveur, en JVM.
 - **Limite** : les virages serrés (route de montagne). Le modèle de sol plat avec un polynôme de degré 2 décroche quand la ligne sort du champ.
+## 29/11/2026 : seuils de départ de la visibilité
+
+Mesurés sur une copie 160 × 90 de 30 images des trois vidéos (luminance de 0 à 255), et sur des versions simulées :
+
+| Image | Luminosité moyenne | Contraste (écart-type) | Netteté (laplacien moyen) |
+|---|---|---|---|
+| Jour | 35 à 148 | 23 à 73 | 13 à 41 |
+| Nuit (× 0,18) | 6 à 26 | 4 à 13 | 3 à 7 |
+| Brouillard (voile gris à 65 %) | 122 à 162 | 8 à 26 | 5 à 14 |
+| Flou (gaussien σ 6) | 35 à 148 | 22 à 70 | 5 à 13 |
+| Pluie (voile et flou σ 3) | 64 à 143 | 16 à 50 | 7 à 19 |
+| Captures de La Défense (écran filmé) | 107 à 109 | 47 à 53 | 31 à 34 |
+
+Seuils retenus : nuit sous 30 de luminosité, contraste faible sous 20 avec une image claire, flou sous 11 de netteté. Les versions simulées ne remplacent pas une vraie nuit (phares, lampadaires, bruit du capteur) ni une vraie pluie (gouttes, essuie-glaces) : à recaler sur les trajets de référence.
+
 ## 29/11/2026 : lignes suivies dans l'image (TwinLiteNet et Ultra-Fast-Lane-Detection)
 
 Retour du trajet sur la version 24 : en ville, les lignes partent vers la voie voisine dans les virages et se perdent sur les pointillés. Les masques de TwinLiteNet étaient pourtant justes sur les captures (pointillés et virage compris) : la faute venait de notre regroupement des pixels en « ligne gauche » et « ligne droite », fait au sol avec un réglage parfois faux. Deux remplaçants, à comparer sur la route avec le bouton « Lignes » :
