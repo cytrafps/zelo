@@ -22,6 +22,22 @@ if (await demanderPermission()) {
 
 `regler()` prend les constantes de la caméra données par l'écran de réglage du support : hauteur, horizon, point de fuite, capot. Sans réglage, le module part des constantes de la vidéo d'exemple et l'auto-réglage des lignes de la voie les corrige sur route droite (horizon, point de fuite, hauteur), en une dizaine de secondes. La focale reste celle par défaut, donc les distances restent approximatives sans réglage.
 
+## Vue route 3D
+
+```tsx
+import { VueRoute3D } from '../../modules/zelo-vision';
+
+<VueRoute3D style={StyleSheet.absoluteFill} />   // s'anime dès que la vision tourne
+```
+
+Rendue en natif par Filament ([ADR 0015](../../../../docs/adr/0015-vue-3d-filament-native.md)), dans le style de la [maquette du mode caméra](../../../../docs/maquettes/mode-camera.html) : notre voiture, la route, les lignes de la voie détectées, et les véhicules, deux-roues et piétons placés au sol et lissés entre deux analyses. Elle lit la vision directement en Kotlin : rien ne passe par le JavaScript. Écran de démonstration : `zelo://vue-3d`.
+
+Les modèles 3D (`android/src/main/assets/zelo3d`) sont générés depuis la maquette :
+
+```sh
+python outils/modeles3d.py android/src/main/assets/zelo3d
+```
+
 ## Le modèle
 
 Le modèle n'est pas versionné : il est trop lourd et se régénère. Avant un development build :

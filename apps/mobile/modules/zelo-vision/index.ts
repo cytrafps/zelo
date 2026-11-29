@@ -1,4 +1,6 @@
-import { requireOptionalNativeModule, type EventSubscription } from 'expo';
+import { requireNativeView, requireOptionalNativeModule, type EventSubscription } from 'expo';
+import type { ComponentType } from 'react';
+import type { ViewProps } from 'react-native';
 
 export type Classe = 'voiture' | 'camion' | 'bus' | 'moto' | 'velo' | 'pieton' | 'feu' | 'stop';
 
@@ -39,6 +41,12 @@ type Native = {
 const native = requireOptionalNativeModule<Native>('ZeloVision');
 
 export const visionDisponible = native !== null;
+
+/**
+ * Vue route 3D, rendue en natif (Filament) d'après ce que voit la caméra : la voiture, la voie, les véhicules,
+ * les vélos et les piétons. Elle lit la vision sans passer par le JavaScript ; elle s'anime dès `demarrer()`.
+ */
+export const VueRoute3D: ComponentType<ViewProps> | null = native ? requireNativeView<ViewProps>('ZeloVision') : null;
 
 export const demanderPermission = async () => (await native?.demanderPermission())?.granted ?? false;
 

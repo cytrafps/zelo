@@ -17,7 +17,7 @@ Par image, presque tout le temps passe dans le réseau de neurones. Ce calcul to
 
 1. **La caméra et la détection sont un module natif Kotlin**, intégré à l'app Expo par l'API des modules Expo. Il assure la capture (CameraX), le redimensionnement, l'inférence LiteRT sur GPU ou NPU (repli sur le processeur), le suivi des objets entre deux images et la projection au sol.
 2. **Le JavaScript ne reçoit que la liste des objets** : type, position au sol, vitesse, identifiant de suivi. Cela représente environ 1 Ko par image, jamais de pixels.
-3. **La vue 3D est rendue en natif** par Filament (react-native-filament), pas dans une WebView. La maquette three.js reste l'outil de conception.
+3. **La vue 3D est rendue en natif** par Filament, pas dans une WebView. La maquette three.js reste l'outil de conception. Précisé par l'[ADR 0015](0015-vue-3d-filament-native.md) : Filament est appelé en Kotlin, dans le module de vision.
 4. **Go reste côté serveur**, pour recevoir les événements. Il n'est pas embarqué dans l'app.
 5. **Rust n'est pas retenu pour l'instant.** Il pourra servir plus tard à un code commun Android et iOS qui signe les événements anonymes, si les deux plateformes le justifient.
 6. **Avant d'intégrer le module**, une app Android autonome ([`prototypes/mesure-vision`](../../prototypes/mesure-vision/README.md)) mesure la chaîne sur le Pixel 9a. Son code de capture et d'inférence sera repris tel quel dans le module Expo.

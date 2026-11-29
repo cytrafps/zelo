@@ -61,5 +61,8 @@ class ZeloVisionModule : Module() {
         }.runOnQueue(Queues.MAIN)
 
         Function("arreter") { vision?.arreter() }
+
+        // Vue route 3D (Filament), alimentée en natif par la vision
+        View(Vue3D::class) {}
     }
 }
