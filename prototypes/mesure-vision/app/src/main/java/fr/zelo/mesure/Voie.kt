@@ -52,6 +52,9 @@ class Voie(initiale: Camera, private val autoReglage: Boolean = true) {
         return res
     }
 
+    /** Remplace le réglage (réglage du support fait par l'utilisateur) et oublie les lignes suivies. */
+    fun fixer(c: Camera) { camera = c; vider() }
+
     /** Oublie les lignes suivies (nouvelle séquence, nouvelle vidéo). */
     fun vider() { lisse.fill(null); age.fill(0); largeur = 3.5 }
 
