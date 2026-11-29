@@ -2,6 +2,7 @@ package overpass
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -79,5 +80,32 @@ func TestFetchOneAtATime(t *testing.T) {
 	}
 	if peak.Load() != 1 {
 		t.Fatalf("%d requêtes simultanées, attendu 1", peak.Load())
+	}
+}
+
+func TestParseDepartements(t *testing.T) {
+	got, err := ParseDepartements(" 02, 51,51,2a ,974,")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fmt.Sprint(got) != "[département 02 département 51 département 2A département 974]" {
+		t.Fatalf("got %v", got)
+	}
+	for _, bad := range []string{"5", "00", "20", "96", "999", `51"];out;`, "AB"} {
+		if _, err := ParseDepartements(bad); err == nil {
+			t.Errorf("%q accepté", bad)
+		}
+	}
+}
+
+// Un département passe par son contour administratif : la zone est définie en tête, puis chaque
+// sélecteur la reprend.
+func TestDepartementZone(t *testing.T) {
+	var z Zone = Departement("02")
+	if z.Prelude() != `area["boundary"="administrative"]["admin_level"="6"]["ref:INSEE"="02"]->.dep;` || z.Filter() != "(area.dep)" {
+		t.Fatalf("prelude %q, filtre %q", z.Prelude(), z.Filter())
+	}
+	if !Empty(nil) || !Empty(BBox{}) || Empty(BBox{MinLon: 1}) || Empty(Departement("51")) {
+		t.Fatal("Empty")
 	}
 }

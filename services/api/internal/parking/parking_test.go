@@ -1,6 +1,7 @@
 package parking
 
 import (
+	"github.com/cytrafps/zelo/services/api/internal/overpass"
 	"os"
 	"strings"
 	"testing"
@@ -81,5 +82,12 @@ func TestTwoWheels(t *testing.T) {
 	}
 	if len(ps) != 2 || ps[0].Vehicle != "bike" || !ps[0].Covered || *ps[0].Capacity != 6 || ps[1].Vehicle != "moto" {
 		t.Fatalf("%+v", ps)
+	}
+}
+
+func TestQueryDepartement(t *testing.T) {
+	q := Query(overpass.Departement("02"))
+	if !strings.Contains(q, `["ref:INSEE"="02"]->.dep;nwr["amenity"`) || !strings.Contains(q, `$"](area.dep);out center tags;`) {
+		t.Fatal(q)
 	}
 }

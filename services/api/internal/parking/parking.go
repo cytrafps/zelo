@@ -41,16 +41,16 @@ type Parking struct {
 }
 
 // Query renvoie la requête Overpass QL des parkings de la zone.
-func Query(b BBox) string {
-	return `[out:json][timeout:90];nwr["amenity"~"^(parking|motorcycle_parking|bicycle_parking)$"]` + b.Filter() + `;out center tags;`
+func Query(z overpass.Zone) string {
+	return `[out:json][timeout:180];` + z.Prelude() + `nwr["amenity"~"^(parking|motorcycle_parking|bicycle_parking)$"]` + z.Filter() + `;out center tags;`
 }
 
 // Fetch interroge Overpass pour la zone donnée.
-func Fetch(ctx context.Context, client *http.Client, endpoint string, b BBox) ([]Parking, error) {
-	if b == (BBox{}) {
+func Fetch(ctx context.Context, client *http.Client, endpoint string, z overpass.Zone) ([]Parking, error) {
+	if overpass.Empty(z) {
 		return nil, fmt.Errorf("zone d'import obligatoire : Overpass ne sert pas la France entière")
 	}
-	els, err := overpass.Fetch(ctx, client, endpoint, Query(b))
+	els, err := overpass.Fetch(ctx, client, endpoint, Query(z))
 	if err != nil {
 		return nil, err
 	}

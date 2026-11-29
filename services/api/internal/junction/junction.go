@@ -19,17 +19,17 @@ type Control struct {
 
 // Query : feux, stops et cédez-le-passage de la zone. Les feux réservés aux piétons (traversée
 // seule) ne marquent pas un carrefour : ils sont écartés.
-func Query(b overpass.BBox) string {
-	f := b.Filter()
-	return `[out:json][timeout:120];(node["highway"="traffic_signals"]` + f + `;node["highway"="stop"]` + f +
+func Query(z overpass.Zone) string {
+	f := z.Filter()
+	return `[out:json][timeout:180];` + z.Prelude() + `(node["highway"="traffic_signals"]` + f + `;node["highway"="stop"]` + f +
 		`;node["highway"="give_way"]` + f + `;);out;`
 }
 
-func Fetch(ctx context.Context, client *http.Client, endpoint string, b overpass.BBox) ([]Control, error) {
-	if b == (overpass.BBox{}) {
+func Fetch(ctx context.Context, client *http.Client, endpoint string, z overpass.Zone) ([]Control, error) {
+	if overpass.Empty(z) {
 		return nil, errors.New("zone d'import obligatoire : Overpass ne sert pas la France entière")
 	}
-	els, err := overpass.Fetch(ctx, client, endpoint, Query(b))
+	els, err := overpass.Fetch(ctx, client, endpoint, Query(z))
 	if err != nil {
 		return nil, err
 	}

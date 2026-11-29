@@ -1,10 +1,10 @@
 name: Valhalla
 
-# Graphe routier de la Marne reconstruit chaque semaine avec les données OpenStreetMap du jour,
+# Graphe routier du Grand Est et des Hauts-de-France reconstruit chaque semaine avec les données OpenStreetMap du jour,
 # embarqué dans une image, puis déployé par Argo CD comme l'API (commit « deploy: »).
 on:
   schedule:
-    - cron: "17 3 * * 1" # lundi 3 h 17 UTC ; l'extrait openstreetmap.fr est régénéré chaque nuit
+    - cron: "17 3 * * 1" # lundi 3 h 17 UTC ; les extraits Geofabrik sont régénérés chaque nuit
   workflow_dispatch:
   push:
     branches: [main]
@@ -45,6 +45,11 @@ jobs:
           for i in $(seq 1 30); do curl -fs localhost:8002/status >/dev/null && break; sleep 1; done
           curl -fsS localhost:8002/route -d '{"locations":[{"lat":49.2593,"lon":4.0249},{"lat":49.2536,"lon":4.0340}],"costing":"auto","directions_options":{"language":"fr-FR"}}' \
             | jq -e '.trip.summary.length > 1 and .trip.summary.length < 4 and (.trip.legs[0].maneuvers | length) > 3'
+      - name: Vérifier un itinéraire entre les deux régions (gare de Soissons → gare de Reims)
+        working-directory: services/valhalla
+        run: |
+          curl -fsS localhost:8002/route -d '{"locations":[{"lat":49.3887,"lon":3.3198},{"lat":49.2593,"lon":4.0249}],"costing":"auto"}' \
+            | jq -e '.trip.summary.length > 50 and .trip.summary.length < 80'
       - id: tag
         run: echo "tag=osm-$(date -u +%Y%m%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
       - if: github.event_name != 'pull_request'

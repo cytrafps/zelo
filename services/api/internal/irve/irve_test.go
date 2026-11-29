@@ -14,7 +14,7 @@ Autre,,FRS3,Paris,"Paris","[2.35, 48.85]",FRP3,50,false,true,false,false,false,f
 
 func TestParseStatic(t *testing.T) {
 	reims := BBox{MinLon: 3.9, MinLat: 49.2, MaxLon: 4.2, MaxLat: 49.3}
-	got, err := ParseStatic(strings.NewReader(staticCSV), reims)
+	got, err := ParseStatic(strings.NewReader(staticCSV), Zone{Box: reims})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,6 +33,38 @@ func TestParseStatic(t *testing.T) {
 	}
 	if b.Lon != 4.02 || b.PowerKW != 22 || !b.Free || b.Operator != "Freshmile" {
 		t.Errorf("point B = %+v (puissance en W à convertir, coordonnées brutes)", b)
+	}
+}
+
+// Avec des départements, le code commune décide ; la boîte ne rattrape que les lignes sans code.
+func TestParseStaticDepartements(t *testing.T) {
+	csv := `id_pdc_itinerance,id_station_itinerance,coordonneesXY,code_insee_commune
+SOI1,S1,"[3.32, 49.38]",02722
+REI1,S2,"[4.03, 49.25]",51454
+PAR1,S3,"[2.35, 48.85]",75056
+LIL1,S4,"[3.06, 50.63]",59350
+NOC1,S5,"[4.05, 49.26]",
+NOC2,S6,"[2.36, 48.86]",
+`
+	box := BBox{MinLon: 3.9, MinLat: 49.2, MaxLon: 4.2, MaxLat: 49.3}
+	got, err := ParseStatic(strings.NewReader(csv), Zone{Box: box, Departements: []string{"02", "51", "59"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, p := range got {
+		ids = append(ids, p.ID)
+	}
+	if strings.Join(ids, ",") != "SOI1,REI1,LIL1,NOC1" {
+		t.Fatalf("gardés : %v (Paris exclu, sans code : seulement dans la boîte)", ids)
+	}
+}
+
+func TestDepartement(t *testing.T) {
+	for in, want := range map[string]string{"51454": "51", "02722": "02", "2A004": "2A", "97411": "974", " 59350 ": "59", "5": ""} {
+		if got := departement(in); got != want {
+			t.Errorf("departement(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 
