@@ -80,11 +80,15 @@ class MainActivity : ComponentActivity() {
         override fun onSensorChanged(e: SensorEvent) = majGravite(e.values)
         override fun onAccuracyChanged(s: Sensor?, precision: Int) {}
     }
-    // Lignes par le modèle de segmentation (par défaut) : sur le processeur, sur un fil à part, en parallèle de la
-    // détection sur le GPU. Une image n'y part que si la précédente est finie : les lignes suivent à 5-8 images/s.
-    private var voieIA = true
+    // Lignes de la voie, sur un fil à part : une image n'y part que si la précédente est finie, la détection des
+    // véhicules ne l'attend jamais. Deux modèles à comparer sur la route, ou l'analyse de contraste.
+    enum class SourceVoies(val nom: String) { TWINLITE("Lignes : TwinLiteNet"), UFLD("Lignes : UFLD"), CONTRASTE("Lignes : contraste") }
+    private var source = SourceVoies.TWINLITE           // le plus juste sur les captures en ville, et donne les bords
     private val fileSeg = Executors.newSingleThreadExecutor()
+    private var detVoies: DetecteurVoies? = null
     private var segmenteur: Segmenteur? = null
+    @Volatile private var voiesImage: List<FloatArray?> = emptyList()
+    @Volatile private var bordsImage: List<FloatArray?> = emptyList()
     @Volatile private var segOccupe = false
     @Volatile private var lignesIA: List<DoubleArray?> = listOf(null, null)
     @Volatile private var msVoie = 0.0
@@ -106,6 +110,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var lancer: TextView
     private lateinit var partager: TextView
     private lateinit var barre: LinearLayout
+    private val defilement by lazy { android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false } }
     private lateinit var reglage: Reglage
     private lateinit var panneau: LinearLayout
     private lateinit var controles: TextView
@@ -148,7 +153,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         travail.execute { detecteur?.close() }
-        fileSeg.execute { segmenteur?.close() }
+        fileSeg.execute { detVoies?.close(); segmenteur?.close() }
         fileSeg.shutdown()
         travail.shutdown()
     }
@@ -181,10 +186,13 @@ class MainActivity : ComponentActivity() {
             }
             suivi.vider()
             voieCamera.vider()
-            lignesIA = listOf(null, null)
-            if (voieIA) fileSeg.execute {
-                try { if (segmenteur == null) segmenteur = Segmenteur(this) }
-                catch (e: Exception) { principal.post { afficher("Modèle de voie indisponible : ${e.message}") } }
+            lignesIA = listOf(null, null); voiesImage = emptyList(); bordsImage = emptyList()
+            if (source != SourceVoies.CONTRASTE) fileSeg.execute {
+                try {
+                    val circuit = if (source == SourceVoies.UFLD) (detVoies ?: DetecteurVoies(this).also { detVoies = it }).circuit
+                                  else (segmenteur ?: Segmenteur(this).also { segmenteur = it }).circuit
+                    if (circuit != "GPU") principal.post { afficher("Lignes de la voie sur le processeur : le GPU a refusé le modèle.") }
+                } catch (e: Exception) { principal.post { afficher("Modèle de voie indisponible : ${e.message}") } }
             }
             val j = Journal(this, accel, mode.name.lowercase() + if (mode == Mode.CAMERA) "-" + cadence.nom.removeSuffix("/s").lowercase() else "")
             derniere = 0L
@@ -255,14 +263,19 @@ class MainActivity : ComponentActivity() {
                     val objets = d.detecter(b)
                     suivi.associer(objets)
                     val v = voieCamera
-                    val lignes = if (voieIA) {
-                        val s = segmenteur
-                        if (s != null && !segOccupe) {
+                    val lignes = if (source != SourceVoies.CONTRASTE) {
+                        if (!segOccupe && (detVoies != null || segmenteur != null)) {
                             segOccupe = true
                             val copie = b.copy(Bitmap.Config.ARGB_8888, false)
+                            val cam = v.camera
                             fileSeg.execute {
-                                try { lignesIA = v.depuisMasque(s.masque(copie), Segmenteur.L, Segmenteur.H); msVoie = s.ms }
-                                finally { segOccupe = false }
+                                try {
+                                    val r = analyserVoies(copie, cam)
+                                    if (r != null) {
+                                        voiesImage = r.voies; bordsImage = r.bords; msVoie = r.ms
+                                        lignesIA = v.depuisVoies(r.voies[1], r.voies[2], copie.width, copie.height)
+                                    }
+                                } finally { segOccupe = false }
                             }
                         }
                         lignesIA
@@ -270,8 +283,9 @@ class MainActivity : ComponentActivity() {
                     j.image(d, msVoie, null, null)
                     val l = b.width; val h = b.height
                     val c = v.camera
-                    publier3D(objets, lignes, c)
-                    principal.post { calque.montrer(objets, l, h, lignes, c) }
+                    val vi = voiesImage; val bi = bordsImage
+                    publier3D(objets, lignes, c, bi)
+                    principal.post { calque.montrer(objets, l, h, lignes, c, vi, bi) }
                 }
                 img.close()
             }
@@ -291,7 +305,7 @@ class MainActivity : ComponentActivity() {
     /** Lit la vidéo image par image, sans en sauter une : le det.json reste aligné sur la vidéo. */
     private fun fichier(j: Journal) {
         val r = MediaMetadataRetriever()
-        var seg: Segmenteur? = null
+
         try {
             r.setDataSource(this, video)
             val n = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toInt() ?: 0
@@ -310,7 +324,10 @@ class MainActivity : ComponentActivity() {
                 afficher("Lecture de $n images…")
             }
             val voie = Voie(j.camera!!)
-            seg = if (voieIA) try { Segmenteur(this) } catch (e: Exception) { null } else null
+            try {
+                if (source == SourceVoies.UFLD && detVoies == null) detVoies = DetecteurVoies(this)
+                if (source == SourceVoies.TWINLITE && segmenteur == null) segmenteur = Segmenteur(this)
+            } catch (e: Exception) { principal.post { afficher("Modèle de voie indisponible : ${e.message}") } }
             var i = 0
             while (enCours && i < n) {
                 val lot = r.getFramesAtIndex(i, minOf(LOT, n - i))
@@ -319,13 +336,16 @@ class MainActivity : ComponentActivity() {
                     val d = detecteur ?: break
                     val objets = d.detecter(b)
                     suivi.associer(objets)
-                    val sg = seg
-                    val lignes = if (sg != null) voie.depuisMasque(sg.masque(b), Segmenteur.L, Segmenteur.H) else voie.lignes(b)
+                    val rv = analyserVoies(b, voie.camera)
+                    val lignes = if (rv != null) voie.depuisVoies(rv.voies[1], rv.voies[2], b.width, b.height) else voie.lignes(b)
                     j.camera = voie.camera                                  // réglage affiné par les lignes de la voie
-                    j.image(d, sg?.ms ?: voie.ms, objets, lignes)
+                    j.image(d, rv?.ms ?: voie.ms, objets, lignes)
                     val c = voie.camera
-                    publier3D(objets, lignes, c)
-                    if (!vue3D) principal.post { imageFichier.setImageBitmap(b); calque.montrer(objets, b.width, b.height, lignes, c) }
+                    publier3D(objets, lignes, c, rv?.bords.orEmpty())
+                    if (!vue3D) principal.post {
+                        imageFichier.setImageBitmap(b)
+                        calque.montrer(objets, b.width, b.height, lignes, c, rv?.voies.orEmpty(), rv?.bords.orEmpty())
+                    }
                 }
                 i += lot.size
             }
@@ -333,19 +353,45 @@ class MainActivity : ComponentActivity() {
             principal.post { afficher("Lecture impossible : ${e.message}") }
         } finally {
             r.release()
-            seg?.close()
         }
         principal.post { if (enCours) arreter() }
     }
 
+    private class Voies(val voies: List<FloatArray?>, val bords: List<FloatArray?>, val ms: Double)
+
+    /**
+     * Lignes (4, de gauche à droite) et bords de la route dans l'image, selon la source choisie ; null avec l'analyse
+     * de contraste ou si le modèle n'est pas prêt. Fil des lignes, ou fil de lecture en mode Fichier.
+     */
+    private fun analyserVoies(b: Bitmap, c: Camera): Voies? {
+        val horizon = c.yHorizon / c.haut
+        return when (source) {
+            SourceVoies.UFLD -> detVoies?.let { Voies(it.voies(b, DetecteurVoies.bande(horizon, b.width.toDouble(), b.height.toDouble())), emptyList(), it.ms) }
+            SourceVoies.TWINLITE -> segmenteur?.let {
+                val yHaut = ((horizon + 0.03).coerceIn(0.3, 0.6) * Segmenteur.H).toInt()   // juste sous l'horizon
+                val r = LignesImage.extraire(it.sortie(b), Segmenteur.L, Segmenteur.H, yHaut)
+                Voies(r.voies, r.bords, it.ms)
+            }
+            SourceVoies.CONTRASTE -> null
+        }
+    }
+
     /** Objets posés au sol et lignes de la voie, pour la vue 3D (feux et panneaux pas encore dessinés). */
-    private fun publier3D(objets: List<Objet>, lignes: List<DoubleArray?>, c: Camera) {
+    private val bordsSol = arrayOfNulls<DoubleArray>(2)
+
+    private fun publier3D(objets: List<Objet>, lignes: List<DoubleArray?>, c: Camera, bords: List<FloatArray?> = emptyList()) {
         if (!vue3D) return
+        // Bords de route au sol, lissés (ils viennent de la chaussée vue par TwinLiteNet, qui bouge d'une image à l'autre)
+        for (s in 0..1) {
+            val p = bords.getOrNull(s)?.let { c.auSol(it) }
+            val prev = bordsSol[s]
+            bordsSol[s] = when { p == null -> null; prev == null -> p; else -> DoubleArray(3) { prev[it] + 0.3 * (p[it] - prev[it]) } }
+        }
         val sols = objets.mapNotNull { o ->
             if (o.classe == "feu" || o.classe == "stop") null
             else c.sol((o.x1 + o.x2) / 2, o.y2, o.classe)?.let { Scene3D.ObjetSol(o.id, o.classe, it.first, it.second) }
         }
-        Scene3D.partagee.publier(sols, lignes, System.nanoTime())
+        Scene3D.partagee.publier(sols, lignes, System.nanoTime(), bordsSol.toList())
     }
 
     // ——— Réglage du support : focale lue sur l'objectif, horizon d'après l'inclinaison, capot placé à la main
@@ -377,7 +423,7 @@ class MainActivity : ComponentActivity() {
         reglage.yCapot = c?.let { it.yCapot / it.haut } ?: 0.92
         reglage.yHorizon = c?.let { it.yHorizon / it.haut } ?: 0.5
         reglage.horizonManuel = false
-        barre.visibility = View.GONE; calque.visibility = View.GONE; stats.visibility = View.GONE
+        defilement.visibility = View.GONE; calque.visibility = View.GONE; stats.visibility = View.GONE
         reglage.visibility = View.VISIBLE; panneau.visibility = View.VISIBLE
         capteurs.getDefaultSensor(Sensor.TYPE_GRAVITY)?.let { capteurs.registerListener(gravite, it, SensorManager.SENSOR_DELAY_UI) }
         camera(analyser = false)
@@ -407,7 +453,7 @@ class MainActivity : ComponentActivity() {
         capteurs.unregisterListener(gravite)
         cameras?.unbindAll()
         reglage.visibility = View.GONE; panneau.visibility = View.GONE
-        barre.visibility = View.VISIBLE; calque.visibility = View.VISIBLE; stats.visibility = View.VISIBLE
+        defilement.visibility = View.VISIBLE; calque.visibility = View.VISIBLE; stats.visibility = View.VISIBLE
         afficher(if (!valider) "Réglage annulé." else String.format(Locale.FRANCE,
             "Réglage enregistré : focale %.0f px, horizon à %.0f %% de la hauteur.%s", voieCamera.camera.f, reglage.yHorizon * 100,
             if (focale > 0) "" else "\nFocale introuvable sur cet objectif : valeur par défaut."))
@@ -446,7 +492,7 @@ class MainActivity : ComponentActivity() {
             background = GradientDrawable().apply { setColor(0xB3000000.toInt()); cornerRadius = 12 * d }
         }
         fun pastille(texte: String, action: () -> Unit) = TextView(this).apply {
-            text = texte; textSize = 14f; gravity = Gravity.CENTER; minHeight = dp(40)
+            text = texte; textSize = 14f; gravity = Gravity.CENTER; minHeight = dp(40); maxLines = 1
             setPadding(dp(14), 0, dp(14), 0); setOnClickListener { action() }
         }
         barre = LinearLayout(this).apply {
@@ -461,7 +507,9 @@ class MainActivity : ComponentActivity() {
         barre.addView(ecart())
         for (c in Cadence.entries) barre.addView(pastille(c.nom) { if (!enCours) { cadence = c; majBoutons() } }.also { boutonsCadence[c] = it })
         barre.addView(ecart())
-        boutonIA = pastille("Voie IA") { if (!enCours) { voieIA = !voieIA; majBoutons() } }.also { barre.addView(it) }
+        boutonIA = pastille(source.nom) {
+            if (!enCours) { source = SourceVoies.entries[(source.ordinal + 1) % SourceVoies.entries.size]; boutonIA.text = source.nom; majBoutons() }
+        }.also { barre.addView(it) }
         bouton3D = pastille("3D") { if (!enCours) { vue3D = !vue3D; majBoutons() } }.also { barre.addView(it) }
         barre.addView(ecart())
         boutonReglage = pastille("Régler") { if (!enCours) ouvrirReglage() }.also { barre.addView(it) }
@@ -498,7 +546,9 @@ class MainActivity : ComponentActivity() {
             addView(reglage, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(panneau, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { setMargins(dp(16), dp(16), dp(16), 0) })
             addView(stats, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { setMargins(dp(16), dp(16), dp(16), 0) })
-            addView(barre, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(16) })
+            // Trop de boutons pour un écran étroit : la barre défile au lieu de couper les mots
+            addView(defilement.apply { addView(barre) },
+                FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins(dp(16), 0, dp(16), dp(16)) })
         }
     }
 
@@ -513,7 +563,7 @@ class MainActivity : ComponentActivity() {
         boutonsMode.forEach { (m, v) -> style(v, m == mode, !enCours) }
         boutonsAccel.forEach { (a, v) -> style(v, a == acceleration, !enCours) }
         boutonsCadence.forEach { (c, v) -> style(v, c == cadence, !enCours && mode == Mode.CAMERA) }
-        style(boutonIA, voieIA, !enCours)
+        style(boutonIA, source != SourceVoies.CONTRASTE, !enCours)
         style(bouton3D, vue3D, !enCours)
         lancer.text = if (enCours) "Arrêter" else "Démarrer"
         style(lancer, true)

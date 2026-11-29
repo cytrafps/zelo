@@ -107,44 +107,36 @@ class Voie(initiale: Camera, private val autoReglage: Boolean = true) {
         return suivre(k, l, h, e)
     }
 
+
+    /** Rattachement, ajustement, contrôles, lissage et auto-réglage, communs aux deux sources de points. */
     /**
-     * Même chose à partir d'un masque de segmentation (modèle TwinLiteNet) : `masque[y·l + x] > 0` sur les marquages.
-     * Le modèle reconnaît les lignes par leur forme et leur contexte, pas seulement leur contraste : il tient en ville,
-     * à l'ombre et sur un écran filmé. On garde le milieu de chaque trait par rangée, puis le même suivi.
+     * Lignes déjà séparées par le modèle (ligne gauche et ligne droite de notre voie), en points (x, y) normalisés
+     * dans une image `l` × `h`. Pas de rattachement à deviner : on projette au sol, puis mêmes contrôles et lissage.
      */
-    fun depuisMasque(masque: FloatArray, l: Int, h: Int): List<DoubleArray?> {
+    fun depuisVoies(gauche: FloatArray?, droite: FloatArray?, l: Int, h: Int): List<DoubleArray?> {
         val c = camera
         val e = l / c.l
         val f = c.f * e; val yH = c.yHorizon * e; val xF = c.xFuite * e; val ht = c.h
-        val y0 = max((yH + 0.03 * h).toInt() + 1, 0)
-        val y1 = min((c.yCapot * e).toInt(), h)
-        if (y1 - y0 < 10) return garder()
-        val taille = (y1 - y0) * l
-        if (xs.size < taille / 4) {
-            val m = taille / 4
-            xs = FloatArray(m); zs = FloatArray(m); pxs = FloatArray(m); pys = FloatArray(m); cotes = ByteArray(m)
-        }
+        val yMax = c.yCapot * e
+        val n = ((gauche?.size ?: 0) + (droite?.size ?: 0)) / 2
+        if (xs.size < n) { xs = FloatArray(n); zs = FloatArray(n); pxs = FloatArray(n); pys = FloatArray(n); cotes = ByteArray(n) }
         var k = 0
-        for (y in y0 until y1) {
-            val z = f * ht / (y - yH)
-            if (z < Z_MIN || z > Z_MAX) continue
-            val base = y * l
-            val pente = z / f
-            val largeMax = (4 * LARGEUR_MARQUAGE * f / z).roundToInt() + 4
-            var debut = -1
-            for (x in 0..l) {
-                if (x < l && masque[base + x] > 0f) { if (debut < 0) debut = x; continue }
-                if (debut >= 0 && x - debut <= largeMax && k < xs.size) {
-                    val xc = (debut + x - 1) / 2.0
-                    xs[k] = ((xc - xF) * pente).toFloat(); zs[k] = z.toFloat(); pxs[k] = xc.toFloat(); pys[k] = y.toFloat(); k++
-                }
-                debut = -1
+        for ((s, pts) in listOf(gauche, droite).withIndex()) {
+            if (pts == null) continue
+            for (i in 0 until pts.size / 2) {
+                val x = pts[2 * i] * l; val y = pts[2 * i + 1] * h
+                if (y > yMax) continue
+                // Hors de la plage au sol (réglage faux, horizon trop bas) : le point sert quand même à l'auto-réglage,
+                // qui travaille dans l'image, mais pas à l'ajustement au sol
+                val z = if (y - yH < 1) Double.NaN else f * ht / (y - yH)
+                val auSol = z in Z_MIN..Z_MAX
+                xs[k] = if (auSol) ((x - xF) * z / f).toFloat() else Float.NaN; zs[k] = if (auSol) z.toFloat() else Float.NaN
+                pxs[k] = x; pys[k] = y; cotes[k] = s.toByte(); k++
             }
         }
-        return suivre(k, l, h, e)
+        return ajuster(k, l, h, e, MIN_POINTS_MODELE, ECART_REGLAGE_MODELE, MIN_POINTS_MODELE + 3)
     }
 
-    /** Rattachement, ajustement, contrôles, lissage et auto-réglage, communs aux deux sources de points. */
     private fun suivre(k: Int, l: Int, h: Int, e: Double): List<DoubleArray?> {
         // Rattachement à un côté : autour de la ligne précédente, sinon autour du pic de l'histogramme
         val centres = DoubleArray(2) { Double.NaN }
@@ -160,11 +152,14 @@ class Voie(initiale: Camera, private val autoReglage: Boolean = true) {
             }
             cotes[i] = cote
         }
+        return ajuster(k, l, h, e, max(12, (40 * e).toInt()))          // un point par rangée : quelques dizaines de rangées
+    }
 
+    /** Ajustement, contrôles et lissage des points déjà rattachés à un côté (`cotes`). */
+    private fun ajuster(k: Int, l: Int, h: Int, e: Double, minPts: Int, ecartReglage: Double = 1.5, minReglage: Int = 20): List<DoubleArray?> {
         // 3. Ajustement et contrôles par côté
         val nouv = arrayOfNulls<DoubleArray>(2)
         val nb = IntArray(2)
-        val minPts = max(12, (40 * e).toInt())                      // un point par rangée : quelques dizaines de rangées
         for (s in 0..1) {
             var p = moindresCarres(k, s, null) ?: continue
             repeat(2) { p = moindresCarres(k, s, p, 0.3) ?: p }
@@ -186,7 +181,7 @@ class Voie(initiale: Camera, private val autoReglage: Boolean = true) {
             } else largeur += 0.1 * (w - largeur)
         }
         // L'auto-réglage s'appuie sur l'image, pas sur la projection : il démarre même quand le réglage est faux
-        if (autoReglage) regler(k, l, h, e)
+        if (autoReglage) regler(k, l, h, e, ecartReglage, minReglage)
 
         // 4. Lissage temporel
         for (s in 0..1) {
@@ -222,7 +217,7 @@ class Voie(initiale: Camera, private val autoReglage: Boolean = true) {
     private fun etendue(k: Int, s: Int, p: DoubleArray): Triple<Int, Double, Double> {
         var n = 0; var zMin = Double.MAX_VALUE; var zMax = 0.0
         for (i in 0 until k) {
-            if (cotes[i].toInt() != s) continue
+            if (cotes[i].toInt() != s || zs[i].isNaN()) continue
             val z = zs[i].toDouble()
             if (abs(eval(p, z) - xs[i]) >= 0.3) continue
             n++; zMin = min(zMin, z); zMax = max(zMax, z)
@@ -232,13 +227,13 @@ class Voie(initiale: Camera, private val autoReglage: Boolean = true) {
 
     /**
      * Auto-réglage, seulement sur route droite : une droite x = m·y + k par côté, ajustée dans l'image sur les
-     * points rattachés à ce côté, et vraiment droite (écart moyen sous 1,5 px à 640 de large). Leur intersection
+     * points rattachés à ce côté, et vraiment droite (écart moyen sous 1,5 px à 640 de large, 3 px pour les points du modèle). Leur intersection
      * donne l'horizon et le point de fuite ; la largeur en pixels près du capot, avec une voie de 3,5 m, la hauteur.
      */
-    private fun regler(k: Int, l: Int, h: Int, e: Double) {
-        val tol = 1.5 * l / 640.0
-        val dg = droiteImage(k, 0, tol) ?: return
-        val dd = droiteImage(k, 1, tol) ?: return
+    private fun regler(k: Int, l: Int, h: Int, e: Double, ecart: Double, minPts: Int) {
+        val tol = ecart * l / 640.0
+        val dg = droiteImage(k, 0, tol, minPts) ?: return
+        val dd = droiteImage(k, 1, tol, minPts) ?: return
         if (dg[0] > -0.2 || dd[0] < 0.2) return                    // gauche penchée vers la droite en montant, et l'inverse
         val yv = (dd[1] - dg[1]) / (dg[0] - dd[0])
         val xv = dg[0] * yv + dg[1]
@@ -254,7 +249,7 @@ class Voie(initiale: Camera, private val autoReglage: Boolean = true) {
     }
 
     /** Droite x = m·y + k dans l'image, en deux passes ; null si trop peu de points ou si la ligne n'est pas droite. */
-    private fun droiteImage(k: Int, s: Int, tol: Double): DoubleArray? {
+    private fun droiteImage(k: Int, s: Int, tol: Double, minPts: Int): DoubleArray? {
         var d: DoubleArray? = null
         repeat(2) { passe ->
             var n = 0; var sy = 0.0; var sx = 0.0; var syy = 0.0; var sxy = 0.0
@@ -265,7 +260,7 @@ class Voie(initiale: Camera, private val autoReglage: Boolean = true) {
                 n++; sy += y; sx += x; syy += y * y; sxy += x * y
             }
             val den = n * syy - sy * sy
-            if (n < 20 || abs(den) < 1e-6) return null
+            if (n < minPts || abs(den) < 1e-6) return null
             val m = (n * sxy - sx * sy) / den
             d = doubleArrayOf(m, (sx - m * sy) / n)
         }
@@ -277,7 +272,7 @@ class Voie(initiale: Camera, private val autoReglage: Boolean = true) {
             if (abs(ecart) > 3 * tol) continue
             n++; e2 += ecart * ecart
         }
-        return if (n >= 20 && Math.sqrt(e2 / n) < tol) r else null
+        return if (n >= minPts && Math.sqrt(e2 / n) < tol) r else null
     }
 
     /** Polynôme de degré 2 par les équations normales ; avec `filtre`, ne garde que les points proches de lui. */
@@ -285,7 +280,7 @@ class Voie(initiale: Camera, private val autoReglage: Boolean = true) {
         val s = DoubleArray(5); val t = DoubleArray(3)
         var n = 0
         for (i in 0 until k) {
-            if (cotes[i].toInt() != cote) continue
+            if (cotes[i].toInt() != cote || zs[i].isNaN()) continue
             val x = xs[i].toDouble(); val z = zs[i].toDouble()
             if (filtre != null && abs(eval(filtre, z) - x) >= tolerance) continue
             var zp = 1.0
@@ -312,6 +307,8 @@ class Voie(initiale: Camera, private val autoReglage: Boolean = true) {
         private const val Z_MAX = 40.0
         private const val LARGEUR_MARQUAGE = 0.15     // m
         private const val GARDE = 8                    // images
+        private const val MIN_POINTS_MODELE = 5        // le modèle donne au plus 18 points par ligne
+        private const val ECART_REGLAGE_MODELE = 3.0   // px à 640 : ses points tombent sur une grille de 4 px à 800
         private const val ALPHA = 0.05                 // vitesse de l'auto-réglage
         private const val LARGEUR_VOIE = 3.5           // m, voie standard hors agglomération
 

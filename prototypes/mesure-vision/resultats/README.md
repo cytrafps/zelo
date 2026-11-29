@@ -69,6 +69,35 @@ Banc d'essai `outils/evaluer_voie.py`, une image sur deux en 640 × 360, sur tro
 - **Auto-réglage** : avec une caméra volontairement décalée, l'horizon et le point de fuite convergent vers les vraies valeurs en 8 s environ de ligne droite. La hauteur de la caméra s'en déduit, avec une voie standard de 3,5 m.
 - **Coût** : environ 0,7 ms par image sur un processeur de serveur, en JVM.
 - **Limite** : les virages serrés (route de montagne). Le modèle de sol plat avec un polynôme de degré 2 décroche quand la ligne sort du champ.
+## 29/11/2026 : lignes suivies dans l'image (TwinLiteNet et Ultra-Fast-Lane-Detection)
+
+Retour du trajet sur la version 24 : en ville, les lignes partent vers la voie voisine dans les virages et se perdent sur les pointillés. Les masques de TwinLiteNet étaient pourtant justes sur les captures (pointillés et virage compris) : la faute venait de notre regroupement des pixels en « ligne gauche » et « ligne droite », fait au sol avec un réglage parfois faux. Deux remplaçants, à comparer sur la route avec le bouton « Lignes » :
+
+- **TwinLiteNet, lignes suivies dans l'image** (`LignesImage.kt`) : on remonte l'image rangée par rangée en suivant chaque marquage et en prolongeant sa pente, un pointillé reste la même ligne ; notre voie est la paire de lignes autour du centre en bas de l'image. La deuxième sortie du modèle, la chaussée praticable, donne les **bords de la route**, même sans marquage. Un seul modèle de 1,9 Mo pour les deux.
+- **Ultra-Fast-Lane-Detection** (MIT, ResNet18, CULane) : sort directement 4 lignes rangées de gauche à droite. Poids en entiers 8 bits : 43 Mo au lieu de 170, sorties quasi identiques (écart médian 0,4 px). Pas de bords de route.
+
+Dans les deux cas, les lignes de notre voie passent ensuite par les mêmes contrôles au sol, le même lissage et le même auto-réglage. Deux lignes trouvées et validées :
+
+| Vidéo | Variante | v2 (contraste) | TwinLiteNet, ancien regroupement | TwinLiteNet, suivi dans l'image | Ultra-Fast-Lane-Detection |
+|---|---|---|---|---|---|
+| Autoroute | normale | 100 % | 100 % | 100 % (saut p95 3,2 cm) | 100 % (3,7 cm) |
+| Autoroute | caméra décalée | | | 72 % | 7 % |
+| Autoroute | écran filmé | 100 % | 100 % | 100 % | 97 % |
+| Autoroute, ombres | normale | 98 % | 95 % | 96 % | 100 % |
+| Autoroute, ombres | caméra décalée | | | 97 % | 73 % |
+| Autoroute, ombres | écran filmé | 96 % | 86 % | 86 % | 93 % |
+| Montagne | normale | 73 % | 47 % | 52 % | 58 % |
+| Montagne | caméra décalée | | | 38 % | 16 % |
+| Montagne | écran filmé | 66 % | 44 % | 51 % | 41 % |
+
+À retenir :
+- **Les chiffres ne montrent pas le gain principal.** Le banc compte les images où deux lignes passent les contrôles, pas si ce sont les bonnes. Sur les planches et sur les trois captures de La Défense, les deux nouvelles méthodes donnent les lignes de notre voie, virages serrés compris ; les erreurs de côté disparaissent.
+- **Sur les captures de La Défense, TwinLiteNet suivi dans l'image est le plus juste** (virage et pointillés compris), et ses bords de route suivent la chaussée. Ultra-Fast-Lane-Detection rate le virage.
+- **TwinLiteNet résiste mieux à une caméra mal placée** (72 à 97 % contre 7 à 73 %) : Ultra-Fast-Lane-Detection dépend de la bande d'image qu'on lui donne, donc de l'horizon du réglage.
+- **Les manques en montagne viennent de nos contrôles au sol** (courbure maximale, sol plat), pas des modèles.
+- **L'affichage montre les lignes et les bords tels que le modèle les voit dans l'image** (vert : notre voie, bleu : voies voisines, jaune : bords). Il ne dépend plus du réglage du support ; les lignes au sol restent pour la vue 3D et les distances.
+- **Coût sur le Pixel 9a : à mesurer** (colonne `voie_ms`). TwinLiteNet prenait 236 ms sur le processeur ; les deux modèles essaient maintenant le GPU d'abord (Ultra-Fast-Lane-Detection : environ 20 ms sur Pixel 8a d'après litert-community). L'app signale si le GPU refuse un modèle.
+
 ## 29/11/2026 : lignes de la voie par segmentation (TwinLiteNet)
 
 Même banc d'essai, mais les points des lignes viennent du modèle TwinLiteNet (tête « lignes », 1,9 Mo, 109 ms par image sur 2 cœurs de serveur) au lieu de l'analyse de contraste. Le suivi, les contrôles et le lissage sont inchangés.

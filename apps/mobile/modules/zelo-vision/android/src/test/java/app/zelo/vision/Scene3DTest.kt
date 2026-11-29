@@ -54,6 +54,14 @@ class Scene3DTest {
         assertEquals(Scene3D.eval(doubleArrayOf(0.001, 0.02, 0.05), 58.5), b.x, 2e-2)
     }
 
+    @Test fun routeEntreLesBords() {
+        val sc = Scene3D()
+        sc.publier(emptyList(), listOf(null, null), 0, listOf(doubleArrayOf(0.0, 0.0, -3.0), doubleArrayOf(0.0, 0.0, 5.0)))
+        val r = sc.avancer(0).route
+        assertEquals(22, r.size)
+        assertTrue(r.all { Math.abs(it.x - 1.0) < 1e-9 && Math.abs(it.largeur - 8.0) < 1e-9 })
+    }
+
     @Test fun matriceTourneVersLaDroite() {
         val m = FloatArray(16)
         Scene3D.matrice(2.0, 0.0, 10.0, Math.PI / 2, 1.0, 1.0, 1.0, m)
