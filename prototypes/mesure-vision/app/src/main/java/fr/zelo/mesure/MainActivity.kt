@@ -187,6 +187,8 @@ class MainActivity : ComponentActivity() {
             suivi.vider()
             voieCamera.vider()
             visibilite.vider()
+            signalisation.vider()
+            chargerClassifieur()
             lignesIA = listOf(null, null); voiesImage = emptyList(); bordsImage = emptyList()
             if (source != SourceVoies.CONTRASTE) fileSeg.execute {
                 try {
@@ -261,7 +263,7 @@ class MainActivity : ComponentActivity() {
                     var b = img.toBitmap()
                     val r = img.imageInfo.rotationDegrees
                     if (r != 0) b = Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(r.toFloat()) }, true)
-                    val objets = d.detecter(b)
+                    val objets = lirePanneaux(b, d.detecter(b, filtrerStop = classifieur == null), System.nanoTime())
                     suivi.associer(objets)
                     val v = voieCamera
                     val lignes = if (source != SourceVoies.CONTRASTE) {
@@ -287,7 +289,8 @@ class MainActivity : ComponentActivity() {
                     val c = v.camera
                     val vi = voiesImage; val bi = bordsImage
                     publier3D(objets, lignes, c, bi, vis.niveau)
-                    principal.post { calque.montrer(objets, l, h, lignes, c, vi, bi, vis.niveau) }
+                    val lim = signalisation.limite; val rec = signalisation.recents
+                    principal.post { calque.panneaux(lim, rec); calque.montrer(objets, l, h, lignes, c, vi, bi, vis.niveau) }
                 }
                 img.close()
             }
@@ -336,7 +339,7 @@ class MainActivity : ComponentActivity() {
                 for (b in lot) {
                     if (!enCours) break
                     val d = detecteur ?: break
-                    val objets = d.detecter(b)
+                    val objets = lirePanneaux(b, d.detecter(b, filtrerStop = classifieur == null), System.nanoTime())
                     suivi.associer(objets)
                     val rv = analyserVoies(b, voie.camera)
                     val lignes = if (rv != null) voie.depuisVoies(rv.voies[1], rv.voies[2], b.width, b.height) else voie.lignes(b)
@@ -345,8 +348,10 @@ class MainActivity : ComponentActivity() {
                     val vis = mesurerVisibilite(b, lignes.all { it != null }).also { j.visibilite = it }
                     val c = voie.camera
                     publier3D(objets, lignes, c, rv?.bords.orEmpty(), vis.niveau)
+                    val lim = signalisation.limite; val rec = signalisation.recents
                     if (!vue3D) principal.post {
                         imageFichier.setImageBitmap(b)
+                        calque.panneaux(lim, rec)
                         calque.montrer(objets, b.width, b.height, lignes, c, rv?.voies.orEmpty(), rv?.bords.orEmpty(), vis.niveau)
                     }
                 }
@@ -358,6 +363,55 @@ class MainActivity : ComponentActivity() {
             r.release()
         }
         principal.post { if (enCours) arreter() }
+    }
+
+    // ——— Feux et panneaux : couleur des feux, type des panneaux ronds que YOLO prend pour des stops
+
+    private var classifieur: ClassifieurPanneaux? = null
+    private val signalisation = Signalisation()
+    private val pixelsBoite = IntArray(144)
+
+    private fun chargerClassifieur() {
+        if (classifieur != null) return
+        classifieur = try { ClassifieurPanneaux(this) } catch (e: Exception) { null }     // modèle absent : couleur seule
+    }
+
+    /**
+     * Feux : leur couleur allumée. Panneaux ronds (classe « stop » de YOLO, qui couvre aussi vitesses et sens interdits) :
+     * leur type, lu par le classifieur ; un stop reste un stop, une limitation devient « limitation 50 », le reste part.
+     */
+    private fun lirePanneaux(b: Bitmap, objets: List<Objet>, t: Long): List<Objet> {
+        val cl = classifieur
+        val sortie = ArrayList<Objet>(objets.size)
+        for (o in objets) when (o.classe) {
+            "feu" -> {
+                val f = Signalisation.feu(echantillon(b, o))
+                sortie += if (f == Signalisation.Companion.Feu.INCONNU) o else Objet("feu ${f.nom}", o.conf, o.x1, o.y1, o.x2, o.y2)
+            }
+            "stop" -> if (cl == null) sortie += o else {
+                val (code, p) = cl.classer(b, o)
+                signalisation.observer(code, p, t)
+                val nom = when {
+                    p < Signalisation.PROBA_MIN -> null
+                    code.startsWith("B14-") -> "limitation ${code.substringAfter('-')}"
+                    else -> Signalisation.NOMS[code]?.lowercase()
+                }
+                if (nom != null) sortie += Objet(nom, o.conf, o.x1, o.y1, o.x2, o.y2)
+            }
+            else -> sortie += o
+        }
+        signalisation.avancer(t)
+        return sortie
+    }
+
+    /** 12 × 12 pixels pris dans la boîte. */
+    private fun echantillon(b: Bitmap, o: Objet): IntArray {
+        for (j in 0 until 12) for (i in 0 until 12) {
+            val x = ((o.x1 + (o.x2 - o.x1) * (i + 0.5f) / 12) * b.width).toInt().coerceIn(0, b.width - 1)
+            val y = ((o.y1 + (o.y2 - o.y1) * (j + 0.5f) / 12) * b.height).toInt().coerceIn(0, b.height - 1)
+            pixelsBoite[j * 12 + i] = b.getPixel(x, y)
+        }
+        return pixelsBoite
     }
 
     private class Voies(val voies: List<FloatArray?>, val bords: List<FloatArray?>, val ms: Double)

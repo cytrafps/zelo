@@ -47,7 +47,8 @@ class Detecteur(ctx: Context, val acceleration: Acceleration) : AutoCloseable {
 
     private var bandesPour = 0L   // taille d'image pour laquelle les bandes grises sont déjà écrites
 
-    fun detecter(image: Bitmap): List<Objet> {
+    /** `filtrerStop` : écarter les « stops » qui n'en sont pas par leur couleur, faute de classifieur de panneaux. */
+    fun detecter(image: Bitmap, filtrerStop: Boolean = true): List<Objet> {
         val t0 = System.nanoTime()
         val e = T.toFloat() / max(image.width, image.height)
         val l = image.width * e
@@ -85,7 +86,7 @@ class Detecteur(ctx: Context, val acceleration: Acceleration) : AutoCloseable {
 
         // YOLO entraîné sur COCO prend souvent un panneau de vitesse (cercle rouge, fond blanc) pour un stop : un stop
         // est rouge jusqu'en son centre
-        val objets = decoder(sortie, dx / T, dy / T, l / T, h / T).filter { it.classe != "stop" || partRouge(image, it) >= STOP_ROUGE }
+        val objets = decoder(sortie, dx / T, dy / T, l / T, h / T).filter { !filtrerStop || it.classe != "stop" || partRouge(image, it) >= STOP_ROUGE }
         val t3 = System.nanoTime()
         msPrep = (t1 - t0) / 1e6
         msInference = (t2 - t1) / 1e6

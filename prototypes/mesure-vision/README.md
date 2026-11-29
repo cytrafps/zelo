@@ -70,6 +70,14 @@ Le réglage est gardé, et l'auto-réglage (horizon, point de fuite, hauteur de 
 
 Bouton « 3D » : la vue route 3D de l'app Zelo remplace l'image, en mode Caméra comme en mode Fichier. Notre voiture, la route, les lignes détectées, et les véhicules, deux-roues et piétons placés au sol d'après le réglage du support. C'est le même code que le module `zelo-vision` (`Scene3D.kt`, `Vue3D.kt`, modèles `assets/zelo3d`), copié ici pour pouvoir l'essayer sur le téléphone sans development build. En caméra, la vidéo n'est pas captée pour l'affichage : seule l'analyse tourne. Faire « Régler » avant, sinon les distances sont fausses.
 
+### Panneaux et feux
+
+- **Feux** : la couleur allumée (rouge, orange, vert) est lue dans la boîte du feu et écrite sur l'étiquette.
+- **Panneaux** : un classifieur entraîné par nous sur les 66 000 panneaux français de Panoramax (licence Etalab 2.0, 258 types officiels) lit le type de chaque panneau rond que YOLO prend pour un stop : limitations, stops, sens interdits. Une limitation lue sur deux images en une seconde s'affiche en haut à droite et tient jusqu'au prochain panneau qui la change ; les panneaux croisés récemment (stop, cédez le passage, travaux…) s'affichent dessous.
+- **Tous les panneaux** viendront avec le détecteur de panneaux, entraîné sur GPU (ADR 0017).
+
+Entraînement : `entrainement/classifieur_panneaux.py` (processeur ou GPU), `entrainement/detecteur_panneaux.py` (GPU), ou les deux dans `entrainement/panneaux.ipynb` sur Colab. Les modèles vont dans une release `modeles-panneaux-v1` du dépôt, avec un fichier `SHA256SUMS` ; `modele.sh` les y prend. Sans eux, l'app lit seulement la couleur des feux.
+
 ### Visibilité
 
 À chaque image, l'app mesure sur une petite copie (160 × 90) la luminosité, le contraste et la netteté, et suit la part des images où les deux lignes de notre voie sont validées, sur environ 2 s. Elle en tire un niveau, affiché sous les chiffres et écrit dans le journal (colonnes `luminosite`, `contraste`, `nettete`, `lignes_pct`, `visibilite`) :

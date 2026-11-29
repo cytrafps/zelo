@@ -13,6 +13,14 @@ class Calque(ctx: Context) : View(ctx) {
     private var cam: Camera? = null
     private var voies: List<FloatArray?> = emptyList()
     private var bords: List<FloatArray?> = emptyList()
+    private var limite: Int? = null
+    private var recents: List<String> = emptyList()
+    private val anneau = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = 0xFFD93025.toInt(); strokeWidth = 5 * resources.displayMetrics.density }
+    private val disque = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+    private val chiffre = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF202124.toInt(); textAlign = Paint.Align.CENTER; isFakeBoldText = true }
+
+    /** Limitation en cours et panneaux récents, dessinés en haut à droite. */
+    fun panneaux(limite: Int?, recents: List<String>) { this.limite = limite; this.recents = recents }
     private val bord = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2 * resources.displayMetrics.density; color = 0xFFFDD663.toInt() }
     private val voisine = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2 * resources.displayMetrics.density; color = 0xFF8AB4F8.toInt() }
     private val chemin = android.graphics.Path()
@@ -43,6 +51,7 @@ class Calque(ctx: Context) : View(ctx) {
     }
 
     override fun onDraw(c2: Canvas) {
+        dessinerPanneaux(c2)
         var l = width.toFloat(); var h = l / ratio
         if (h > height) { h = height.toFloat(); l = h * ratio }
         val ox = (width - l) / 2; val oy = (height - h) / 2
@@ -80,6 +89,26 @@ class Calque(ctx: Context) : View(ctx) {
             val lt = texte.measureText(etiquette)
             c2.drawRect(x1, y1 - 16 * d, x1 + lt + 8 * d, y1, fond)
             c2.drawText(etiquette, x1 + 4 * d, y1 - 4 * d, texte)
+        }
+    }
+
+    private fun dessinerPanneaux(c2: Canvas) {
+        val d = resources.displayMetrics.density
+        val r = 30 * d
+        var y = 24 * d + r
+        val x = width - 24 * d - r
+        limite?.let {
+            c2.drawCircle(x, y, r, disque); c2.drawCircle(x, y, r - 2.5f * d, anneau)
+            chiffre.textSize = if (it >= 100) 22 * d else 26 * d
+            c2.drawText("$it", x, y + chiffre.textSize * 0.36f, chiffre)
+            y += r + 12 * d
+        }
+        for (code in recents) {
+            val t = Signalisation.NOMS[code] ?: continue
+            val lt = texte.measureText(t)
+            c2.drawRect(width - 24 * d - lt - 12 * d, y, width - 24 * d, y + 22 * d, fond)
+            c2.drawText(t, width - 24 * d - lt - 6 * d, y + 16 * d, texte)
+            y += 28 * d
         }
     }
 

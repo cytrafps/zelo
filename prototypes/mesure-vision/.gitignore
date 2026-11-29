@@ -6,3 +6,5 @@ app/src/main/assets/*.tflite
 modele/
 __pycache__/
 .kotlin/
+app/src/main/assets/panneaux_classes.txt
+entrainement/runs-panneaux/
