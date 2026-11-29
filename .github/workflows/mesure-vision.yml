@@ -6,7 +6,13 @@ on:
     paths:
       - prototypes/mesure-vision/**
       - .github/workflows/mesure-vision.yml
-  # Pour reconstruire l'APK depuis main sans PR.
+  # Sur main : l'APK est publié en préversion GitHub, téléchargeable sans passer par l'onglet Actions.
+  push:
+    branches: [main]
+    paths:
+      - prototypes/mesure-vision/app/**
+      - prototypes/mesure-vision/modele.sh
+      - .github/workflows/mesure-vision.yml
   workflow_dispatch:
 
 permissions:
@@ -52,3 +58,23 @@ jobs:
           name: zelo-mesure-apk
           path: prototypes/mesure-vision/app/build/outputs/apk/release/app-release.apk
           retention-days: 30
+
+  # Une préversion par passage sur main : « mesure-vision-<n> », avec l'APK en pièce jointe.
+  publier:
+    if: github.event_name != 'pull_request'
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zelo-mesure-apk
+      - run: |
+          mv app-release.apk zelo-mesure-${{ github.run_number }}.apk
+          gh release create "mesure-vision-${{ github.run_number }}" "zelo-mesure-${{ github.run_number }}.apk" \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
+            --title "App de mesure vision ${{ github.run_number }}" \
+            --notes "APK de l'app de mesure (prototypes/mesure-vision), construit depuis ${{ github.sha }}. Mode d'emploi : prototypes/mesure-vision/README.md. Signé avec la clé de débogage : outil de mesure, pas une version publiée."
+        env:
+          GH_TOKEN: ${{ github.token }}
