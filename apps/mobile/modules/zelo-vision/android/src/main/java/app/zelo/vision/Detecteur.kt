@@ -3,7 +3,6 @@ package app.zelo.vision
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import com.google.ai.edge.litert.Accelerator
@@ -116,7 +115,7 @@ class Detecteur(ctx: Context, val acceleration: Acceleration) : AutoCloseable {
             if (gardes.none { it.classe == o.classe && iou(it, o) > 0.5f }) gardes += o
             if (gardes.size == 100) break
         }
-        return gardes
+        return affiner(gardes, sl / sh)
     }
 
     override fun close() = modele.close()
@@ -126,11 +125,46 @@ class Detecteur(ctx: Context, val acceleration: Acceleration) : AutoCloseable {
         private const val N = 8400
         private const val SEUIL = 0.35f
         private const val INV255 = 1f / 255f
-        private val GRIS = Color.rgb(114, 114, 114)
+        private const val GRIS = 0xFF727272.toInt()           // gris 114 d'Ultralytics ; constante pure : testable sans Android
         private const val GRIS_NORM = 114f / 255f
         /** Mêmes classes que le prototype sur ordinateur (prototypes/vision/detect.py). */
         val NOMS = mapOf(0 to "pieton", 1 to "velo", 2 to "voiture", 3 to "moto", 5 to "bus", 7 to "camion", 9 to "feu", 11 to "stop")
         private val CLASSES_COCO = NOMS.keys.toIntArray()
+
+        /**
+         * Règles de la route, après la NMS (`ratio` : largeur / hauteur de l'image) :
+         * - feux et panneaux stop demandent une confiance de 0,5 au lieu de 0,35 ;
+         * - un feu est plus haut que large (feux verticaux en France), ce qui écarte poteaux couchés et fenêtres ;
+         * - une personne sur un vélo ou une moto devient un seul objet, de la classe du deux-roues.
+         */
+        fun affiner(objets: List<Objet>, ratio: Float): List<Objet> {
+            val absorbes = HashSet<Objet>()
+            val fusions = ArrayList<Objet>()
+            for (p in objets) {
+                if (p.classe != "pieton") continue
+                val roue = objets.filter { (it.classe == "velo" || it.classe == "moto") && it !in absorbes }
+                    .maxByOrNull { recouvrement(p, it) }
+                    ?.takeIf { recouvrement(p, it) > 0.2f && it.y1 < p.y2 && (it.x1 + it.x2) / 2 in p.x1..p.x2 }
+                    ?: continue
+                absorbes += p; absorbes += roue
+                fusions += Objet(roue.classe, max(p.conf, roue.conf), min(p.x1, roue.x1), min(p.y1, roue.y1), max(p.x2, roue.x2), max(p.y2, roue.y2))
+            }
+            return objets.filter { o ->
+                o !in absorbes && when (o.classe) {
+                    "feu" -> o.conf >= 0.5f && (o.y2 - o.y1) >= 1.1f * (o.x2 - o.x1) * ratio
+                    "stop" -> o.conf >= 0.5f
+                    else -> true
+                }
+            } + fusions
+        }
+
+        /** Part de la boîte `a` recouverte par `b`. */
+        private fun recouvrement(a: Objet, b: Objet): Float {
+            val l = max(0f, min(a.x2, b.x2) - max(a.x1, b.x1))
+            val h = max(0f, min(a.y2, b.y2) - max(a.y1, b.y1))
+            val aire = (a.x2 - a.x1) * (a.y2 - a.y1)
+            return if (aire > 0f) l * h / aire else 0f
+        }
 
         fun iou(a: Objet, b: Objet): Float {
             val l = max(0f, min(a.x2, b.x2) - max(a.x1, b.x1))
