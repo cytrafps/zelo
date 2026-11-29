@@ -47,3 +47,7 @@ Vidéo d'exemple Udacity copiée sur le téléphone : 500 images en GPU, 646 en 
 - **À moins de 25 m, le téléphone voit tout ce que voit le prototype sur PC.** Ce sont les véhicules qui comptent pour les alertes. Les véhicules manqués sont lointains et petits : YOLO11n en 640 px, contre YOLO11s en 960 px sur le PC.
 - **GPU et « puce d'IA » trouvent les mêmes objets** (95 % d'accord, confiance à 0,01 près).
 - **La « puce d'IA » est en fait le processeur : c'est confirmé.** La même vidéo en mode « Processeur » ([CSV](2026-11-29-pixel9a-cpu-fichier.csv)) donne 40,7 ms de médiane, contre 40,6, et des détections identiques sur les 646 images communes. LiteRT se rabat sans le dire sur le processeur, faute de modèle compilé pour la puce Tensor G4. Le GPU reste le meilleur choix : 32 ms, contre 41 sur le processeur.
+
+## La vraie puce d'IA du Pixel 9a : pas accessible
+
+Pour passer par la puce d'IA (TPU) d'un Pixel, LiteRT demande un modèle compilé à l'avance avec le Google Tensor SDK. Ce SDK est en bêta, sur inscription, et ne prend en charge que les puces Tensor G5 (Pixel 10) et G6 (Pixel 11) ([documentation](https://developers.google.com/edge/litert/next/tensor-sdk), [notes de version](https://developers.google.com/edge/tensor-sdk/release-notes)). La Tensor G4 du Pixel 9a n'est pas prise en charge : la détection restera sur le GPU.

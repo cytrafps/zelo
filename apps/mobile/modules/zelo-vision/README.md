@@ -1,0 +1,45 @@
+# Vision embarquée (caméra et détection)
+
+Module natif Kotlin qui regarde la route avec la caméra arrière et renvoie à l'app la liste des objets vus : voitures, camions, deux-roues, piétons, feux, panneaux stop, et les lignes de la voie. Voir l'[ADR 0013](../../../../docs/adr/0013-vision-embarquee.md) et l'[ADR 0014](../../../../docs/adr/0014-chaine-de-vision-native.md).
+
+- **Rien ne sort du téléphone** : les images restent dans le module et ne sont jamais envoyées. Aucun aperçu vidéo n'est affiché, car le code de la route interdit de montrer une vidéo au conducteur en roulant (article R412-6-2). Le JavaScript ne reçoit que des objets, environ 1 Ko par image.
+- **Chaîne** : caméra en 640 × 360 (ultra grand-angle si présent), YOLO11n sur le GPU via LiteRT, suivi d'une image à l'autre, position au sol, lignes de la voie.
+- **Code commun** avec l'[app de mesure](../../../../prototypes/mesure-vision/README.md) : `Detecteur`, `Suivi`, `Voie` et `Camera` en sont repris tels quels. Une correction faite dans l'un doit être reportée dans l'autre.
+
+## Utiliser
+
+```ts
+import { demanderPermission, demarrer, arreter, onAnalyse, regler } from '../../modules/zelo-vision';
+
+if (await demanderPermission()) {
+  const abonnement = onAnalyse(({ objets, voie, ms }) => { /* mettre à jour la vue 3D */ });
+  await demarrer({ cadence: 15 });   // 15 images/s : assez pour la vue, sans chauffer le téléphone
+  // …
+  arreter();
+  abonnement?.remove();
+}
+```
+
+`regler()` prend les constantes de la caméra données par l'écran de réglage du support : hauteur, horizon, point de fuite, capot. Sans réglage, le module part des constantes de la vidéo d'exemple et l'auto-réglage des lignes de la voie les corrige sur route droite (horizon, point de fuite, hauteur), en une dizaine de secondes. La focale reste celle par défaut, donc les distances restent approximatives sans réglage.
+
+## Le modèle
+
+Le modèle n'est pas versionné : il est trop lourd et se régénère. Avant un development build :
+
+```sh
+npm run vision:modele    # exporte YOLO11n (Python 3.12) et le copie dans android/src/main/assets
+```
+
+Sans modèle, `demarrer()` déclenche l'événement `onErreur` et l'app continue sans vision.
+
+## Mesures sur le Pixel 9a
+
+Le détail est dans les [résultats](../../../../prototypes/mesure-vision/resultats/README.md) :
+- **23 images/s** sans plafond, avec une inférence de 38 ms au 95ᵉ centile ;
+- **100 %** des véhicules à moins de 25 m retrouvés par rapport au prototype sur ordinateur ;
+- **chauffe sur 45 min** : encore à mesurer.
+
+## Limites
+
+- **Android seulement** pour la version 1. iOS aura un module Swift (Core ML) avec la même interface.
+- **Pas de puce d'IA** : le Google Tensor SDK ne prend en charge que les puces Tensor G5 et G6 (Pixel 10 et 11), pas la Tensor G4 du Pixel 9a. La détection tourne donc sur le GPU.
