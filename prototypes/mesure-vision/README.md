@@ -1,0 +1,59 @@
+# App de mesure : la détection tient-elle sur le Pixel 9a ?
+
+Une app Android autonome qui fait tourner la détection (YOLO11n, LiteRT) sur le téléphone. Elle enregistre ce que demande le [plan de test](../../docs/produit/vision/test-pixel9a.md) : images par seconde, temps d'inférence, état thermique, batterie. Son code de capture et d'inférence sera repris dans le module natif de l'app Expo ([ADR 0014](../../docs/adr/0014-chaine-de-vision-native.md)).
+
+## Installer
+
+1. Ouvre l'onglet **Actions** du dépôt, puis le dernier passage réussi de **Mesure vision**.
+2. Télécharge l'artefact `zelo-mesure-apk`, dézippe-le et copie `app-release.apk` sur le téléphone.
+3. Ouvre-le sur le téléphone et autorise l'installation depuis cette source.
+
+## Mesurer
+
+L'app tourne en paysage. En bas, choisis un mode, une accélération, puis **Démarrer**.
+
+| Mode | Ce qu'il mesure | Comment |
+|---|---|---|
+| Caméra | Toute la chaîne réelle : capture, conversion, inférence | Pointe le téléphone vers la route, ou vers un écran qui passe une vidéo de conduite en plein écran |
+| Fichier | La qualité de détection, sans les reflets d'un écran filmé | Choisis une vidéo copiée sur le téléphone : elle est lue image par image |
+
+| Accélération | Modèle |
+|---|---|
+| Processeur | INT8, 3 Mo |
+| GPU | float32, 10 Mo (calcul en float16 sur le GPU) |
+| Puce d'IA | INT8. Si l'app la dit indisponible, c'est que LiteRT demande un modèle compilé à l'avance pour la puce Tensor G4 : ce sera l'étape suivante |
+
+Le panneau en haut se met à jour chaque seconde :
+
+- **images/s** : la cadence de bout en bout. En mode fichier, elle inclut la lecture de la vidéo.
+- **inférence** : la médiane et le 95ᵉ centile, en millisecondes. Le temps de copie de la sortie du modèle est compté dedans.
+- **prép.** : le redimensionnement de l'image avant le modèle. **post** : le tri des détections.
+- **L'état thermique** d'Android, ainsi que le niveau et la température de la batterie.
+
+À l'arrêt, l'app affiche le bilan de la session. **Envoyer** partage les fichiers : le CSV (une ligne par seconde) et, en mode fichier, un `det.json`.
+
+Pour le test des seuils : 30 min en mode caméra, téléphone en charge, une fois par accélération.
+
+## Comparer avec le prototype sur ordinateur
+
+Le `det.json` du mode fichier a le format de [`prototypes/vision`](../vision/README.md). Sur la vidéo d'exemple Udacity, la comparaison est directe :
+
+```sh
+python ../vision/build.py mesure-….json ../vision/travail/clip.mp4
+```
+
+Les lignes de la voie n'y figurent pas : elles ne sont pas encore calculées sur le téléphone.
+
+## Construire soi-même
+
+```sh
+./modele.sh                    # exporte les deux modèles dans app/src/main/assets (Python 3.12)
+gradle assembleRelease         # Gradle 8.14, JDK 17+, SDK Android 36
+```
+
+L'APK sort dans `app/build/outputs/apk/release/`. Il est signé avec la clé de débogage : c'est un outil de mesure, il n'est pas destiné au Play Store.
+
+## Licences
+
+- YOLO11 (Ultralytics) : licence AGPL-3.0, voir l'[ADR 0014](../../docs/adr/0014-chaine-de-vision-native.md).
+- LiteRT : licence Apache 2.0.

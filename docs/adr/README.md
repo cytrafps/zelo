@@ -18,5 +18,6 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0011](0011-android-auto-parking-recharge.md) | Android Auto en catégories parking et recharge | Acceptée |
 | [0012](0012-couverture-par-departement.md) | Couverture Grand Est + Hauts-de-France, découpée par département | Acceptée |
 | [0013](0013-vision-embarquee.md) | Voir la route avec la caméra du téléphone, sans jamais conduire | Proposée |
+| [0014](0014-chaine-de-vision-native.md) | Caméra et détection en code natif, l'interface en React Native | Proposée |
 
 Nouvelle décision : copier [le modèle](modele.md), prendre le numéro suivant, l'ajouter à ce tableau dans la même PR.

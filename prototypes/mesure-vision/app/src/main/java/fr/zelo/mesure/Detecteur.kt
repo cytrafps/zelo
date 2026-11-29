@@ -1,0 +1,129 @@
+package fr.zelo.mesure
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import com.google.ai.edge.litert.Accelerator
+import com.google.ai.edge.litert.CompiledModel
+import kotlin.math.max
+import kotlin.math.min
+
+/** Un objet détecté. Boîte en coordonnées normalisées de l'image source (0 à 1). */
+class Objet(val classe: String, val conf: Float, val x1: Float, val y1: Float, val x2: Float, val y2: Float) {
+    var id = -1
+}
+
+/** Où tourne le réseau. Le GPU prend le modèle en float32 (il calcule en float16) ; processeur et NPU prennent l'INT8. */
+enum class Acceleration(val nom: String, val modele: String, val accel: Accelerator) {
+    CPU("Processeur", "yolo11n_int8.tflite", Accelerator.CPU),
+    GPU("GPU", "yolo11n.tflite", Accelerator.GPU),
+    NPU("Puce d'IA", "yolo11n_int8.tflite", Accelerator.NPU),
+}
+
+/**
+ * YOLO11n via LiteRT (API CompiledModel).
+ * Entrée 1×3×640×640 en float, image mise au format carré avec bandes grises (comme Ultralytics).
+ * Sortie 1×84×8400 : cx, cy, l, h normalisés puis 80 scores de classe, rangés par canal.
+ */
+class Detecteur(ctx: Context, val acceleration: Acceleration) : AutoCloseable {
+
+    private val modele = CompiledModel.create(ctx.assets, acceleration.modele, CompiledModel.Options(acceleration.accel))
+    private val entrees = modele.createInputBuffers()
+    private val sorties = modele.createOutputBuffers()
+
+    private val carre = Bitmap.createBitmap(T, T, Bitmap.Config.ARGB_8888)
+    private val toile = Canvas(carre)
+    private val pinceau = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val pixels = IntArray(T * T)
+    private val entree = FloatArray(3 * T * T)
+    private val cible = RectF()
+
+    /** Durées de la dernière image, en millisecondes. */
+    var msPrep = 0.0; private set
+    var msInference = 0.0; private set
+    var msPost = 0.0; private set
+
+    fun detecter(image: Bitmap): List<Objet> {
+        val t0 = System.nanoTime()
+        val e = T.toFloat() / max(image.width, image.height)
+        val l = image.width * e
+        val h = image.height * e
+        val dx = (T - l) / 2
+        val dy = (T - h) / 2
+        toile.drawColor(GRIS)
+        cible.set(dx, dy, dx + l, dy + h)
+        toile.drawBitmap(image, null, cible, pinceau)
+        carre.getPixels(pixels, 0, T, 0, 0, T, T)
+        val n = T * T
+        for (i in 0 until n) {
+            val c = pixels[i]
+            entree[i] = (c shr 16 and 255) * INV255
+            entree[n + i] = (c shr 8 and 255) * INV255
+            entree[2 * n + i] = (c and 255) * INV255
+        }
+        entrees[0].writeFloat(entree)
+        val t1 = System.nanoTime()
+
+        modele.run(entrees, sorties)
+        val sortie = sorties[0].readFloat()
+        val t2 = System.nanoTime()
+
+        val objets = decoder(sortie, dx / T, dy / T, l / T, h / T)
+        val t3 = System.nanoTime()
+        msPrep = (t1 - t0) / 1e6
+        msInference = (t2 - t1) / 1e6
+        msPost = (t3 - t2) / 1e6
+        return objets
+    }
+
+    /** Garde les classes utiles à la route, puis supprime les doublons par classe (NMS). */
+    private fun decoder(s: FloatArray, ox: Float, oy: Float, sl: Float, sh: Float): List<Objet> {
+        val candidats = ArrayList<Objet>()
+        for (j in 0 until N) {
+            var meilleur = 0f
+            var classe = -1
+            for (c in CLASSES_COCO) {
+                val v = s[(4 + c) * N + j]
+                if (v > meilleur) { meilleur = v; classe = c }
+            }
+            if (meilleur < SEUIL) continue
+            val cx = s[j]; val cy = s[N + j]; val w = s[2 * N + j] / 2; val hh = s[3 * N + j] / 2
+            candidats += Objet(
+                NOMS.getValue(classe), meilleur,
+                ((cx - w - ox) / sl).coerceIn(0f, 1f), ((cy - hh - oy) / sh).coerceIn(0f, 1f),
+                ((cx + w - ox) / sl).coerceIn(0f, 1f), ((cy + hh - oy) / sh).coerceIn(0f, 1f),
+            )
+        }
+        candidats.sortByDescending { it.conf }
+        val gardes = ArrayList<Objet>()
+        for (o in candidats) {
+            if (gardes.none { it.classe == o.classe && iou(it, o) > 0.5f }) gardes += o
+            if (gardes.size == 100) break
+        }
+        return gardes
+    }
+
+    override fun close() = modele.close()
+
+    companion object {
+        const val T = 640
+        private const val N = 8400
+        private const val SEUIL = 0.35f
+        private const val INV255 = 1f / 255f
+        private val GRIS = Color.rgb(114, 114, 114)
+        /** Mêmes classes que le prototype sur ordinateur (prototypes/vision/detect.py). */
+        val NOMS = mapOf(0 to "pieton", 1 to "velo", 2 to "voiture", 3 to "moto", 5 to "bus", 7 to "camion", 9 to "feu", 11 to "stop")
+        private val CLASSES_COCO = NOMS.keys.toIntArray()
+
+        fun iou(a: Objet, b: Objet): Float {
+            val l = max(0f, min(a.x2, b.x2) - max(a.x1, b.x1))
+            val h = max(0f, min(a.y2, b.y2) - max(a.y1, b.y1))
+            val inter = l * h
+            val union = (a.x2 - a.x1) * (a.y2 - a.y1) + (b.x2 - b.x1) * (b.y2 - b.y1) - inter
+            return if (union > 0f) inter / union else 0f
+        }
+    }
+}

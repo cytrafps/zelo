@@ -1,0 +1,43 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "fr.zelo.mesure"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "fr.zelo.mesure"
+        minSdk = 30          // marge thermique (getThermalHeadroom) et lecture vidéo image par image
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1"
+        ndk { abiFilters += "arm64-v8a" }   // Pixel 9a : inutile d'embarquer les autres architectures
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")   // installable directement, c'est un outil de mesure
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    androidResources { noCompress += "tflite" }
+    lint { checkReleaseBuilds = false }   // le modèle est lu tel quel, sans décompression
+}
+
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+
+dependencies {
+    val camerax = "1.5.1"
+    implementation("androidx.activity:activity-ktx:1.10.1")
+    implementation("androidx.camera:camera-camera2:$camerax")
+    implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-view:$camerax")
+    implementation("com.google.ai.edge.litert:litert:2.4.1")
+    implementation("com.google.ai.edge.litert:litert-gpu:2.4.1")
+}
