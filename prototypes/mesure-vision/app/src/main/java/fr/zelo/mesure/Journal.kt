@@ -1,0 +1,140 @@
+package fr.zelo.mesure
+
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.os.PowerManager
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Enregistre chaque seconde ce que le plan de test demande (docs/produit/vision/test-pixel9a.md) :
+ * cadence, temps d'inférence, état thermique, batterie. Écrit un CSV, et en mode fichier un det.json
+ * au format du prototype sur ordinateur, pour comparer les deux dans la même page.
+ */
+class Journal(private val ctx: Context, acceleration: Acceleration, mode: String) {
+
+    private val power = ctx.getSystemService(PowerManager::class.java)
+    private val debut = System.nanoTime()
+    private val dossier = File(ctx.getExternalFilesDir(null), "mesures").apply { mkdirs() }
+    private val nom = "mesure-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date()) +
+        "-" + acceleration.name.lowercase() + "-" + mode
+    val csv = File(dossier, "$nom.csv")
+    val json = File(dossier, "$nom.json")
+    private val sortie = csv.bufferedWriter().apply {
+        write("t_s,images_par_s,inference_p50_ms,inference_p95_ms,prep_ms,post_ms,etat_thermique,marge_thermique,batterie_pct,batterie_c,en_charge\n")
+    }
+
+    // Fenêtre de la seconde en cours, puis toute la session
+    private val fenetre = ArrayList<Double>()
+    private var prep = 0.0
+    private var post = 0.0
+    private val cadences = ArrayList<Int>()
+    private val inferences = ArrayList<Double>()
+    private var pireThermique = 0
+    private var batterieDebut = -1
+    private var batterieFin = -1
+
+    // Mode fichier : détections image par image, pour det.json
+    private val images = JSONArray()
+    var camera: Camera? = null
+    var fps = 0.0
+
+    /** Dernière seconde, pour l'affichage. */
+    @Volatile var resume = Resume(); private set
+
+    @Synchronized fun image(d: Detecteur, objets: List<Objet>?) {
+        fenetre += d.msInference
+        prep += d.msPrep
+        post += d.msPost
+        if (objets != null) images.put(JSONObject().put("o", JSONArray().apply { objets.forEach { put(enJson(it)) } }).put("l", JSONArray("[null,null]")))
+    }
+
+    /** Appelé chaque seconde. */
+    @Synchronized fun seconde() {
+        val t = (System.nanoTime() - debut) / 1e9
+        val n = fenetre.size
+        val tri = fenetre.sorted()
+        val p50 = centile(tri, .5)
+        val p95 = centile(tri, .95)
+        val thermique = power.currentThermalStatus
+        val marge = power.getThermalHeadroom(0)
+        val b = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val niveau = b?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val temp = (b?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10.0
+        val charge = (b?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+        sortie.write(String.format(Locale.ROOT, "%.0f,%d,%.1f,%.1f,%.1f,%.1f,%d,%.2f,%d,%.1f,%d\n",
+            t, n, p50, p95, if (n > 0) prep / n else 0.0, if (n > 0) post / n else 0.0, thermique, marge, niveau, temp, if (charge) 1 else 0))
+        if (n > 0) cadences += n
+        inferences += fenetre
+        pireThermique = maxOf(pireThermique, thermique)
+        if (batterieDebut < 0) batterieDebut = niveau
+        batterieFin = niveau
+        resume = Resume(n, p50, p95, if (n > 0) prep / n else 0.0, if (n > 0) post / n else 0.0, thermique, temp, niveau, charge, t)
+        fenetre.clear(); prep = 0.0; post = 0.0
+    }
+
+    /** Ferme les fichiers et renvoie le bilan de la session. */
+    @Synchronized fun fermer(): String {
+        val t = (System.nanoTime() - debut) / 1e9
+        val bilan = String.format(Locale.FRANCE,
+            "Durée %.0f min · cadence médiane %d images/s · inférence p95 %.0f ms · pire état thermique : %s · batterie %+d %% (%+.0f %%/h)",
+            t / 60, cadences.sorted().getOrElse(cadences.size / 2) { 0 }, centile(inferences.sorted(), .95),
+            THERMIQUE.getOrElse(pireThermique) { "?" }, batterieFin - batterieDebut, (batterieFin - batterieDebut) * 3600 / maxOf(t, 1.0))
+        sortie.write("# $bilan\n")
+        sortie.close()
+        if (images.length() > 0) {
+            val c = camera ?: Camera.UDACITY
+            json.writeText(JSONObject()
+                .put("fps", fps)
+                .put("camera", JSONObject().put("F", c.f).put("H", c.h).put("yHorizon", c.yHorizon).put("xFuite", c.xFuite).put("w", c.l).put("h", c.haut))
+                .put("frames", images).toString())
+        }
+        return bilan
+    }
+
+    private fun enJson(o: Objet): JSONArray {
+        val c = camera ?: Camera.UDACITY
+        val sol = if (o.classe == "feu" || o.classe == "stop") null else c.sol((o.x1 + o.x2) / 2, o.y2, o.classe)
+        return JSONArray().put(o.id).put(o.classe).put(arrondi(o.conf.toDouble(), 2))
+            .put(JSONArray().put(arrondi(o.x1.toDouble(), 4)).put(arrondi(o.y1.toDouble(), 4)).put(arrondi(o.x2.toDouble(), 4)).put(arrondi(o.y2.toDouble(), 4)))
+            .put(if (sol == null) JSONObject.NULL else JSONArray().put(arrondi(sol.first, 2)).put(arrondi(sol.second, 2)))
+    }
+
+    class Resume(
+        val images: Int = 0, val p50: Double = 0.0, val p95: Double = 0.0, val prep: Double = 0.0, val post: Double = 0.0,
+        val thermique: Int = 0, val tempBatterie: Double = 0.0, val batterie: Int = -1, val enCharge: Boolean = false, val t: Double = 0.0,
+    )
+
+    companion object {
+        val THERMIQUE = listOf("aucun", "léger", "modéré", "sévère", "critique", "urgence", "arrêt")
+        fun centile(tri: List<Double>, p: Double) = if (tri.isEmpty()) 0.0 else tri[((tri.size - 1) * p).toInt()]
+        private fun arrondi(v: Double, d: Int): Double { val m = Math.pow(10.0, d.toDouble()); return Math.round(v * m) / m }
+    }
+}
+
+/**
+ * Caméra sténopé sur sol plat, comme le prototype : Z = F·H / (y − horizon), X = (x − fuite)·Z / F.
+ * Constantes en pixels pour une image de l × haut ; celles par défaut sont celles de la vidéo Udacity.
+ */
+class Camera(val f: Double, val h: Double, val yHorizon: Double, val xFuite: Double, val l: Double, val haut: Double, val yCapot: Double) {
+    fun sol(xn: Float, yn: Float, classe: String): Pair<Double, Double>? {
+        val y = minOf(yn * haut, yCapot)
+        val dy = y - yHorizon
+        if (dy <= 2) return null
+        var z = f * h / dy
+        val x = (xn * l - xFuite) * z / f
+        if (z < 90) z += DEMI_LONGUEUR[classe] ?: 0.0      // du pare-chocs au centre du véhicule
+        return x to z
+    }
+
+    companion object {
+        val UDACITY = Camera(1150.0, 1.18, 428.0, 610.0, 1280.0, 720.0, 668.0)
+        private val DEMI_LONGUEUR = mapOf("voiture" to 2.3, "camion" to 4.0, "bus" to 5.0, "moto" to 1.0, "velo" to 0.9, "pieton" to 0.2)
+    }
+}
