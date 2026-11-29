@@ -1,0 +1,58 @@
+import { requireOptionalNativeModule, type EventSubscription } from 'expo';
+
+export type Classe = 'voiture' | 'camion' | 'bus' | 'moto' | 'velo' | 'pieton' | 'feu' | 'stop';
+
+/** Un objet vu par la caméra. `boite` : coordonnées normalisées dans l'image (0 à 1). */
+export type Objet = {
+  id: number;
+  classe: Classe;
+  conf: number;
+  boite: [number, number, number, number];
+  /** Position au sol en mètres : x à droite de la caméra, z devant. Absente pour les feux et les panneaux. */
+  sol: [number, number] | null;
+};
+
+/** Ligne de la voie : x = a·z² + b·z + c, en mètres. */
+export type Ligne = [number, number, number];
+
+/** Résultat d'une image analysée. Aucune image ne quitte le module natif. */
+export type Analyse = {
+  t: number;
+  objets: Objet[];
+  voie: [Ligne | null, Ligne | null];
+  ms: { prep: number; inference: number; post: number; voie: number };
+};
+
+/** Constantes de la caméra en pixels pour une image de l × haut, données par le réglage du support. */
+export type Reglage = { f: number; h: number; yHorizon: number; xFuite: number; l: number; haut: number; yCapot: number };
+
+type Native = {
+  demanderPermission(): Promise<{ granted: boolean }>;
+  regler(r: Reglage): void;
+  demarrer(options: { acceleration?: 'gpu' | 'cpu'; cadence?: number }): Promise<void>;
+  arreter(): void;
+  addListener(event: 'onObjets', listener: (a: Analyse) => void): EventSubscription;
+  addListener(event: 'onErreur', listener: (e: { message: string }) => void): EventSubscription;
+};
+
+// Android seulement pour la version 1 : iOS aura son propre module (Core ML), avec la même interface (ADR 0014).
+const native = requireOptionalNativeModule<Native>('ZeloVision');
+
+export const visionDisponible = native !== null;
+
+export const demanderPermission = async () => (await native?.demanderPermission())?.granted ?? false;
+
+export const regler = (r: Reglage) => native?.regler(r);
+
+/** Démarre la caméra et la détection : 15 images/s par défaut, sur le GPU. */
+export const demarrer = (options: { acceleration?: 'gpu' | 'cpu'; cadence?: number } = {}) =>
+  native?.demarrer(options) ?? Promise.resolve();
+
+export const arreter = () => native?.arreter();
+
+export const onAnalyse = (listener: (a: Analyse) => void) => native?.addListener('onObjets', listener);
+
+export const onErreur = (listener: (e: { message: string }) => void) => native?.addListener('onErreur', listener);
+
+/** Abscisse d'une ligne de la voie à la distance z, en mètres. */
+export const xLigne = ([a, b, c]: Ligne, z: number) => (a * z + b) * z + c;

@@ -35,3 +35,29 @@ jobs:
       - run: npm test
       - run: npx expo-doctor
       - run: npx expo export --platform android --platform ios --output-dir dist
+
+  # Les modules natifs locaux (modules/) ne sont pas compilés par `expo export` : on génère le projet Android
+  # et on compile leur Kotlin, pour qu'une erreur se voie sur la PR et pas au premier development build.
+  modules-natifs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+        env:
+          CI: 1
+      - run: ./gradlew :zelo-auto:compileDebugKotlin :zelo-vision:compileDebugKotlin --no-daemon
+        working-directory: apps/mobile/android
