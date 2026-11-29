@@ -69,6 +69,29 @@ Banc d'essai `outils/evaluer_voie.py`, une image sur deux en 640 × 360, sur tro
 - **Auto-réglage** : avec une caméra volontairement décalée, l'horizon et le point de fuite convergent vers les vraies valeurs en 8 s environ de ligne droite. La hauteur de la caméra s'en déduit, avec une voie standard de 3,5 m.
 - **Coût** : environ 0,7 ms par image sur un processeur de serveur, en JVM.
 - **Limite** : les virages serrés (route de montagne). Le modèle de sol plat avec un polynôme de degré 2 décroche quand la ligne sort du champ.
+## 29/11/2026 : lignes de la voie par Ultra-Fast-Lane-Detection
+
+Retour du trajet sur la version 24 : en ville, les lignes de TwinLiteNet partent vers la voie voisine dans les virages et se perdent sur les pointillés. La cause est le regroupement des pixels en « ligne gauche » et « ligne droite », fait par notre code. Ultra-Fast-Lane-Detection (MIT, ResNet18, CULane) sort directement jusqu'à 4 lignes rangées de gauche à droite : il n'y a plus rien à regrouper, et une ligne pointillée reste une seule ligne. Poids passés en entiers 8 bits : 43 Mo au lieu de 170, sorties quasi identiques (écart médian 0,4 px).
+
+Même banc d'essai, mêmes contrôles et même lissage (deux lignes trouvées et validées au sol) :
+
+| Vidéo | Variante | v2 (contraste) | TwinLiteNet | Ultra-Fast-Lane-Detection |
+|---|---|---|---|---|
+| Autoroute | normale | 100 % | 100 % | 100 % (saut p95 3,7 cm) |
+| Autoroute | écran filmé | 100 % | 100 % | 97 % |
+| Autoroute, ombres | normale | 98 % | 95 % | 100 % |
+| Autoroute, ombres | écran filmé | 96 % | 86 % | 93 % |
+| Montagne | normale | 73 % | 47 % | 58 % |
+| Montagne | écran filmé | 66 % | 44 % | 41 % |
+
+À retenir :
+- **Les chiffres ne montrent pas le gain principal.** Le banc compte les images où deux lignes passent les contrôles, pas si ce sont les bonnes. Sur les planches, les lignes d'Ultra-Fast-Lane-Detection sont celles de notre voie, y compris dans les virages serrés de montagne ; les erreurs de côté de TwinLiteNet disparaissent.
+- **Les manques en montagne viennent de nos contrôles au sol** (courbure maximale, polynôme de degré 2 sur sol plat), pas du modèle, qui trouve les lignes dans 75 % des images du même échantillon.
+- **Sur les captures de La Défense filmées sur écran**, le résultat est moins net : le modèle voit les bords de route dans un virage, mais rate parfois notre voie. À juger sur un vrai trajet, caméra sur la route.
+- **L'affichage montre maintenant les lignes telles que le modèle les voit dans l'image** (vert : notre voie, bleu : voies voisines ou bords). Il ne dépend plus du réglage du support ; les lignes au sol restent pour la vue 3D et les distances.
+- **L'auto-réglage** travaille aussi avec ces points (tolérance adaptée à leur grille de 4 px) : il retrouve l'horizon de la caméra décalée (345 px pour 340 attendus).
+- **Coût attendu : environ 20 ms sur le GPU** (mesure de litert-community sur Pixel 8a), contre 236 ms pour TwinLiteNet sur le processeur du Pixel 9a. À confirmer avec la colonne `voie_ms`.
+
 ## 29/11/2026 : lignes de la voie par segmentation (TwinLiteNet)
 
 Même banc d'essai, mais les points des lignes viennent du modèle TwinLiteNet (tête « lignes », 1,9 Mo, 109 ms par image sur 2 cœurs de serveur) au lieu de l'analyse de contraste. Le suivi, les contrôles et le lissage sont inchangés.

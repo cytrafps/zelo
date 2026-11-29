@@ -11,6 +11,8 @@ class Calque(ctx: Context) : View(ctx) {
     private var objets: List<Objet> = emptyList()
     private var lignes: List<DoubleArray?> = emptyList()
     private var cam: Camera? = null
+    private var voies: List<FloatArray?> = emptyList()
+    private val voisine = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2 * resources.displayMetrics.density; color = 0xFF8AB4F8.toInt() }
     private val chemin = android.graphics.Path()
     private val ligne = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3 * resources.displayMetrics.density; color = 0xFF81C995.toInt() }
     private var ratio = 16f / 9f
@@ -19,9 +21,15 @@ class Calque(ctx: Context) : View(ctx) {
     private val texte = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 12 * d }
     private val fond = Paint().apply { color = 0x99000000.toInt() }
 
-    fun montrer(o: List<Objet>, largeur: Int, hauteur: Int, v: List<DoubleArray?> = emptyList(), c: Camera? = null) {
+    /**
+     * `voies` : lignes du modèle telles qu'il les voit dans l'image (de gauche à droite, points normalisés). Si elles
+     * sont là, on les dessine à la place des lignes au sol reprojetées : ce que voit le modèle, sans dépendre du réglage.
+     */
+    fun montrer(o: List<Objet>, largeur: Int, hauteur: Int, v: List<DoubleArray?> = emptyList(), c: Camera? = null,
+                voies: List<FloatArray?> = emptyList()) {
         objets = o
         lignes = v
+        this.voies = voies
         cam = c
         ratio = largeur.toFloat() / hauteur
         invalidate()
@@ -32,7 +40,16 @@ class Calque(ctx: Context) : View(ctx) {
         if (h > height) { h = height.toFloat(); l = h * ratio }
         val ox = (width - l) / 2; val oy = (height - h) / 2
         // Lignes de la voie reprojetées dans l'image : y = horizon + F·H/Z, x = fuite + X·F/Z (coordonnées normalisées)
-        cam?.let { c ->
+        for ((i, pts) in voies.withIndex()) {
+            if (pts == null) continue
+            chemin.reset()
+            for (k in 0 until pts.size / 2) {
+                val px = ox + pts[2 * k] * l; val py = oy + pts[2 * k + 1] * h
+                if (k == 0) chemin.moveTo(px, py) else chemin.lineTo(px, py)
+            }
+            c2.drawPath(chemin, if (i == 1 || i == 2) ligne else voisine)       // notre voie en vert, les voisines en bleu
+        }
+        if (voies.isEmpty()) cam?.let { c ->
             for (p in lignes) {
                 if (p == null) continue
                 chemin.reset()

@@ -80,11 +80,12 @@ class MainActivity : ComponentActivity() {
         override fun onSensorChanged(e: SensorEvent) = majGravite(e.values)
         override fun onAccuracyChanged(s: Sensor?, precision: Int) {}
     }
-    // Lignes par le modèle de segmentation (par défaut) : sur le processeur, sur un fil à part, en parallèle de la
-    // détection sur le GPU. Une image n'y part que si la précédente est finie : les lignes suivent à 5-8 images/s.
+    // Lignes par le modèle Ultra-Fast-Lane-Detection (par défaut), sur un fil à part : une image n'y part que si la
+    // précédente est finie, la détection des véhicules ne l'attend jamais.
     private var voieIA = true
     private val fileSeg = Executors.newSingleThreadExecutor()
-    private var segmenteur: Segmenteur? = null
+    private var detVoies: DetecteurVoies? = null
+    @Volatile private var voiesImage: List<FloatArray?> = emptyList()
     @Volatile private var segOccupe = false
     @Volatile private var lignesIA: List<DoubleArray?> = listOf(null, null)
     @Volatile private var msVoie = 0.0
@@ -148,7 +149,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         travail.execute { detecteur?.close() }
-        fileSeg.execute { segmenteur?.close() }
+        fileSeg.execute { detVoies?.close() }
         fileSeg.shutdown()
         travail.shutdown()
     }
@@ -181,10 +182,12 @@ class MainActivity : ComponentActivity() {
             }
             suivi.vider()
             voieCamera.vider()
-            lignesIA = listOf(null, null)
+            lignesIA = listOf(null, null); voiesImage = emptyList()
             if (voieIA) fileSeg.execute {
-                try { if (segmenteur == null) segmenteur = Segmenteur(this) }
-                catch (e: Exception) { principal.post { afficher("Modèle de voie indisponible : ${e.message}") } }
+                try {
+                    if (detVoies == null) detVoies = DetecteurVoies(this)
+                    if (detVoies?.circuit != "GPU") principal.post { afficher("Lignes de la voie sur le processeur : le GPU a refusé le modèle.") }
+                } catch (e: Exception) { principal.post { afficher("Modèle de voie indisponible : ${e.message}") } }
             }
             val j = Journal(this, accel, mode.name.lowercase() + if (mode == Mode.CAMERA) "-" + cadence.nom.removeSuffix("/s").lowercase() else "")
             derniere = 0L
@@ -256,13 +259,17 @@ class MainActivity : ComponentActivity() {
                     suivi.associer(objets)
                     val v = voieCamera
                     val lignes = if (voieIA) {
-                        val s = segmenteur
+                        val s = detVoies
                         if (s != null && !segOccupe) {
                             segOccupe = true
                             val copie = b.copy(Bitmap.Config.ARGB_8888, false)
+                            val y0 = DetecteurVoies.bande(v.camera.yHorizon / v.camera.haut, copie.width.toDouble(), copie.height.toDouble())
                             fileSeg.execute {
-                                try { lignesIA = v.depuisMasque(s.masque(copie), Segmenteur.L, Segmenteur.H); msVoie = s.ms }
-                                finally { segOccupe = false }
+                                try {
+                                    val vs = s.voies(copie, y0)
+                                    voiesImage = vs
+                                    lignesIA = v.depuisVoies(vs[1], vs[2], copie.width, copie.height); msVoie = s.ms
+                                } finally { segOccupe = false }
                             }
                         }
                         lignesIA
@@ -271,7 +278,8 @@ class MainActivity : ComponentActivity() {
                     val l = b.width; val h = b.height
                     val c = v.camera
                     publier3D(objets, lignes, c)
-                    principal.post { calque.montrer(objets, l, h, lignes, c) }
+                    val vi = if (voieIA) voiesImage else emptyList()
+                    principal.post { calque.montrer(objets, l, h, lignes, c, vi) }
                 }
                 img.close()
             }
@@ -291,7 +299,7 @@ class MainActivity : ComponentActivity() {
     /** Lit la vidéo image par image, sans en sauter une : le det.json reste aligné sur la vidéo. */
     private fun fichier(j: Journal) {
         val r = MediaMetadataRetriever()
-        var seg: Segmenteur? = null
+        var seg: DetecteurVoies? = null
         try {
             r.setDataSource(this, video)
             val n = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toInt() ?: 0
@@ -310,7 +318,7 @@ class MainActivity : ComponentActivity() {
                 afficher("Lecture de $n images…")
             }
             val voie = Voie(j.camera!!)
-            seg = if (voieIA) try { Segmenteur(this) } catch (e: Exception) { null } else null
+            seg = if (voieIA) try { DetecteurVoies(this) } catch (e: Exception) { null } else null
             var i = 0
             while (enCours && i < n) {
                 val lot = r.getFramesAtIndex(i, minOf(LOT, n - i))
@@ -320,12 +328,13 @@ class MainActivity : ComponentActivity() {
                     val objets = d.detecter(b)
                     suivi.associer(objets)
                     val sg = seg
-                    val lignes = if (sg != null) voie.depuisMasque(sg.masque(b), Segmenteur.L, Segmenteur.H) else voie.lignes(b)
+                    val vs = sg?.voies(b, DetecteurVoies.bande(voie.camera.yHorizon / voie.camera.haut, b.width.toDouble(), b.height.toDouble()))
+                    val lignes = if (vs != null) voie.depuisVoies(vs[1], vs[2], b.width, b.height) else voie.lignes(b)
                     j.camera = voie.camera                                  // réglage affiné par les lignes de la voie
                     j.image(d, sg?.ms ?: voie.ms, objets, lignes)
                     val c = voie.camera
                     publier3D(objets, lignes, c)
-                    if (!vue3D) principal.post { imageFichier.setImageBitmap(b); calque.montrer(objets, b.width, b.height, lignes, c) }
+                    if (!vue3D) principal.post { imageFichier.setImageBitmap(b); calque.montrer(objets, b.width, b.height, lignes, c, vs.orEmpty()) }
                 }
                 i += lot.size
             }

@@ -54,7 +54,7 @@ Les lignes de la voie y figurent aussi : elles sont calculées sur le téléphon
 python outils/evaluer_voie.py video.mp4 --variantes --planches planches/
 ```
 
-Avec `--modele chemin/twinlite_voie.tflite`, les points des lignes viennent du modèle de segmentation au lieu de l'analyse de contraste. `./modele.sh` exporte ce modèle dans les assets de l'app.
+Avec `--voies chemin/ufld_culane.tflite`, les lignes viennent d'Ultra-Fast-Lane-Detection, comme dans l'app ; avec `--modele chemin/twinlite_voie.tflite`, du modèle de segmentation TwinLiteNet. `./modele.sh` exporte ce modèle dans les assets de l'app.
 
 ### Régler (support)
 
@@ -72,7 +72,7 @@ Bouton « 3D » : la vue route 3D de l'app Zelo remplace l'image, en mode Camér
 
 ### Voie IA
 
-Bouton « Voie IA » (activé par défaut) : les lignes viennent du modèle de segmentation TwinLiteNet (licence MIT, 440 000 paramètres, 1,9 Mo), sur le processeur, sur un fil à part. Il tourne en parallèle de la détection sur le GPU : une image n'y part que quand la précédente est finie, donc les lignes se mettent à jour moins souvent que les véhicules. Le reste (suivi, contrôles, lissage, auto-réglage) est le même code. Désactivé, l'app revient à l'analyse de contraste. La colonne `voie_ms` du journal donne le temps du modèle.
+Bouton « Voie IA » (activé par défaut) : les lignes viennent d'Ultra-Fast-Lane-Detection (licence MIT, ResNet18 entraîné sur CULane, poids en entiers 8 bits, 43 Mo), sur le GPU, sur un fil à part. Le modèle sort jusqu'à 4 lignes rangées de gauche à droite : vert pour notre voie, bleu pour les voies voisines ou les bords. Il reçoit une bande de l'image placée autour de l'horizon du réglage. Les lignes de notre voie passent ensuite par les mêmes contrôles, le même lissage et le même auto-réglage que l'analyse de contraste, pour la vue 3D et les distances. Désactivé, l'app revient à l'analyse de contraste. La colonne `voie_ms` du journal donne le temps du modèle ; si le GPU le refuse, l'app le dit et passe sur le processeur (bien plus lent).
 
 ## Construire soi-même
 

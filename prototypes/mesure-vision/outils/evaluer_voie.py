@@ -1,12 +1,14 @@
 """Banc d'essai des lignes de la voie : fait tourner le code Kotlin de l'app (Voie.kt) sur des vidéos, sur ordinateur.
 
-    python outils/evaluer_voie.py video.mp4 [autres.mp4…] [--variantes] [--planches dossier] [--modele twinlite_voie.tflite]
+    python outils/evaluer_voie.py video.mp4 [autres.mp4…] [--variantes] [--planches dossier]
+                                  [--modele twinlite_voie.tflite | --voies ufld_culane.tflite]
 
 Pour chaque vidéo : extraction en 640 × 360 (la taille du mode caméra), passage dans Voie.kt via un test JVM,
 puis des chiffres (lignes trouvées, stabilité, largeur de voie) et, avec --planches, des planches d'images annotées.
 --variantes ajoute deux versions dégradées : caméra décalée (horizon et point de fuite ailleurs, pour l'auto-réglage)
 et « écran filmé » (contraste et luminosité en baisse, flou, bruit).
 Avec --modele, les points viennent du modèle de segmentation (TwinLiteNet) au lieu du filtre de contraste.
+Avec --voies, les lignes viennent d'Ultra-Fast-Lane-Detection, déjà séparées gauche et droite (comme dans l'app).
 Dépendances : opencv-python, numpy, ai-edge-litert (avec --modele) ; Gradle et le SDK Android comme pour construire l'app.
 """
 import argparse, json, os, struct, subprocess, sys, tempfile
@@ -43,6 +45,37 @@ def masques(images, modele, chemin):
             f.write(((it.get_tensor(s)[0] > 0) * 255).astype(np.uint8).tobytes())
 
 
+ANCRES = np.array([121, 131, 141, 150, 160, 170, 180, 189, 199, 209, 219, 228, 238, 248, 258, 267, 277, 287]) / 288
+
+
+def voies(images, modele, chemin, y_horizon=428 / 720):
+    """Ultra-Fast-Lane-Detection, même bande et même décodage que DetecteurVoies.kt. Format : L, H, N puis, par image,
+    4 lignes × 18 rangées × (x, y) normalisés en float32 (NaN : pas de point)."""
+    from ai_edge_litert.interpreter import Interpreter
+    it = Interpreter(modele, num_threads=os.cpu_count())
+    it.allocate_tensors()
+    e, s = it.get_input_details()[0]["index"], it.get_output_details()[0]["index"]
+    hb = min(1.0, L / (1640 / 590) / H)
+    y0 = min(max(y_horizon - 0.38 * hb, 0.0), 1.0 - hb)
+    a, b = int(y0 * H), int(y0 * H) + min(int(L / (1640 / 590)), H - int(y0 * H))
+    moy, ect = np.float32([0.485, 0.456, 0.406]), np.float32([0.229, 0.224, 0.225])
+    with open(chemin, "wb") as f:
+        f.write(struct.pack(">iii", L, H, len(images)))
+        for im in images:
+            x = cv2.resize(cv2.cvtColor(im[a:b], cv2.COLOR_BGR2RGB), (800, 288)).astype(np.float32) / 255
+            it.set_tensor(e, np.ascontiguousarray(((x - moy) / ect).transpose(2, 0, 1)[None]))
+            it.invoke()
+            o = it.get_tensor(s)[0]                                   # (201, 18, 4)
+            p = np.exp(o[:-1] - o[:-1].max(0)); p /= p.sum(0)
+            loc = (p * np.arange(1, 201).reshape(-1, 1, 1)).sum(0)
+            xs = (loc * (799 / 199) - 1) / 800
+            ys = np.broadcast_to((a + ANCRES * (b - a)) / H, (4, 18)).T
+            xs[np.argmax(o, 0) == 200] = np.nan
+            pts = np.stack([xs.T, ys.T], -1).astype(">f4")            # (4, 18, 2)
+            pts[np.isnan(pts[..., 0])] = np.nan
+            f.write(pts.tobytes())
+
+
 def extraire(video, nom, chemin, pas):
     cap = cv2.VideoCapture(video)
     images = []
@@ -61,8 +94,9 @@ def extraire(video, nom, chemin, pas):
     return images
 
 
-def kotlin(chemin, sortie, masque=False):
-    env = dict(os.environ, VOIE_IMAGES=chemin, VOIE_SORTIE=sortie, VOIE_MASQUES="1" if masque else "0")
+def kotlin(chemin, sortie, masque=False, points=False):
+    env = dict(os.environ, VOIE_IMAGES=chemin, VOIE_SORTIE=sortie, VOIE_MASQUES="1" if masque else "0",
+               VOIE_POINTS="1" if points else "0")
     r = subprocess.run(["gradle", "--no-daemon", "-q", "testReleaseUnitTest", "--tests", "*EvaluationVoieTest*", "-i", "--rerun"],
                        cwd=APP, env=env, capture_output=True, text=True)
     ligne = [l for l in r.stdout.splitlines() if "VOIE " in l]
@@ -117,15 +151,20 @@ def main():
     a.add_argument("--planches")
     a.add_argument("--pas", type=int, default=2, help="une image sur N (2 : environ 15 images/s)")
     a.add_argument("--modele", help="modèle de segmentation des lignes (.tflite) à la place du filtre de contraste")
+    a.add_argument("--voies", help="modèle Ultra-Fast-Lane-Detection (.tflite) : lignes déjà séparées gauche et droite")
     o = a.parse_args()
     tmp = tempfile.mkdtemp()
     for v in o.videos:
         for nom in (["normale", "decalee", "ecran"] if o.variantes else ["normale"]):
             base = os.path.join(tmp, f"{os.path.basename(v)}-{nom}")
             images = extraire(v, nom, base + ".bin", o.pas)
-            if o.modele:
-                masques(images, o.modele, base + ".masques")
-            temps = kotlin(base + ".masques" if o.modele else base + ".bin", base + ".jsonl", bool(o.modele))
+            if o.voies:
+                voies(images, o.voies, base + ".voies")
+                temps = kotlin(base + ".voies", base + ".jsonl", points=True)
+            else:
+                if o.modele:
+                    masques(images, o.modele, base + ".masques")
+                temps = kotlin(base + ".masques" if o.modele else base + ".bin", base + ".jsonl", bool(o.modele))
             res = [json.loads(l) for l in open(base + ".jsonl")]
             c = chiffres(res)
             print(f"{os.path.basename(v):32} {nom:8} deux lignes {c['deux']:5.0%}  au moins une {c['une']:5.0%}  "
@@ -133,7 +172,7 @@ def main():
                   f"horizon {c['cam'][2]:.0f}  fuite {c['cam'][3]:.0f}  hauteur {c['cam'][1]:.2f} m  ({temps})")
             if o.planches:
                 os.makedirs(o.planches, exist_ok=True)
-                suffixe = "-modele" if o.modele else ""
+                suffixe = "-voies" if o.voies else "-modele" if o.modele else ""
                 planche(images, res, os.path.join(o.planches, f"{os.path.basename(v)}-{nom}{suffixe}.jpg"))
 
 
