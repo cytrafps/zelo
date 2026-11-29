@@ -1,0 +1,122 @@
+"""Banc d'essai des lignes de la voie : fait tourner le code Kotlin de l'app (Voie.kt) sur des vidéos, sur ordinateur.
+
+    python outils/evaluer_voie.py video.mp4 [autres.mp4…] [--variantes] [--planches dossier]
+
+Pour chaque vidéo : extraction en 640 × 360 (la taille du mode caméra), passage dans Voie.kt via un test JVM,
+puis des chiffres (lignes trouvées, stabilité, largeur de voie) et, avec --planches, des planches d'images annotées.
+--variantes ajoute deux versions dégradées : caméra décalée (horizon et point de fuite ailleurs, pour l'auto-réglage)
+et « écran filmé » (contraste et luminosité en baisse, flou, bruit).
+Dépendances : opencv-python, numpy ; Gradle et le SDK Android comme pour construire l'app.
+"""
+import argparse, json, os, struct, subprocess, sys, tempfile
+import cv2
+import numpy as np
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+APP = os.path.dirname(ICI)
+L, H = 640, 360
+
+
+def variantes(img, nom):
+    if nom == "decalee":                                   # caméra plus haute et tournée : horizon et fuite déplacés
+        m = np.float32([[1.12, 0, -40], [0, 1.12, -70]])
+        return cv2.warpAffine(img, m, (L, H), borderMode=cv2.BORDER_REPLICATE)
+    if nom == "ecran":                                     # écran filmé : contraste écrasé, flou, bruit
+        x = img.astype(np.float32) * 0.55 + 40
+        x = cv2.GaussianBlur(x, (3, 3), 0) + np.random.default_rng(0).normal(0, 6, x.shape)
+        return np.clip(x, 0, 255).astype(np.uint8)
+    return img
+
+
+def extraire(video, nom, chemin, pas):
+    cap = cv2.VideoCapture(video)
+    images = []
+    i = 0
+    while True:
+        ok, fr = cap.read()
+        if not ok:
+            break
+        if i % pas == 0:
+            images.append(variantes(cv2.resize(fr, (L, H), interpolation=cv2.INTER_AREA), nom))
+        i += 1
+    with open(chemin, "wb") as f:
+        f.write(struct.pack(">iii", L, H, len(images)))
+        for im in images:
+            f.write(cv2.cvtColor(im, cv2.COLOR_BGR2RGB).tobytes())
+    return images
+
+
+def kotlin(chemin, sortie):
+    env = dict(os.environ, VOIE_IMAGES=chemin, VOIE_SORTIE=sortie)
+    r = subprocess.run(["gradle", "--no-daemon", "-q", "testReleaseUnitTest", "--tests", "*EvaluationVoieTest*", "-i", "--rerun"],
+                       cwd=APP, env=env, capture_output=True, text=True)
+    ligne = [l for l in r.stdout.splitlines() if "VOIE " in l]
+    if r.returncode or not ligne:
+        sys.exit(r.stdout[-3000:] + r.stderr[-3000:])
+    return ligne[0].split("VOIE ", 1)[1]
+
+
+def ev(p, z):
+    return (p[0] * z + p[1]) * z + p[2]
+
+
+def chiffres(res):
+    deux = sum(1 for r in res if r["l"][0] and r["l"][1]) / len(res)
+    une = sum(1 for r in res if r["l"][0] or r["l"][1]) / len(res)
+    sauts, larg = [], []
+    for a, b in zip(res, res[1:]):
+        for s in (0, 1):
+            if a["l"][s] and b["l"][s]:
+                sauts.append(abs(ev(a["l"][s], 10) - ev(b["l"][s], 10)))
+    for r in res:
+        if r["l"][0] and r["l"][1]:
+            larg.append(ev(r["l"][1], 10) - ev(r["l"][0], 10))
+    return dict(deux=deux, une=une, saut_med=float(np.median(sauts)) if sauts else None,
+                saut_p95=float(np.percentile(sauts, 95)) if sauts else None,
+                largeur=float(np.median(larg)) if larg else None, cam=res[-1]["cam"])
+
+
+def planche(images, res, chemin, n=12):
+    idx = np.linspace(0, len(images) - 1, n).astype(int)
+    vignettes = []
+    for i in idx:
+        im = images[i].copy()
+        c = res[i]["cam"]; e = L / c[4]
+        f, h, yh, xf = c[0] * e, c[1], c[2] * e, c[3] * e
+        cv2.line(im, (0, int(yh)), (L, int(yh)), (0, 200, 255), 1)
+        for p in res[i]["l"]:
+            if not p:
+                continue
+            pts = [(int(xf + ev(p, z) * f / z), int(yh + f * h / z)) for z in np.arange(5, 40.5, 0.5)]
+            cv2.polylines(im, [np.array(pts)], False, (80, 220, 80), 2)
+        cv2.putText(im, str(i), (6, 20), cv2.FONT_HERSHEY_SIMPLEX, .6, (255, 255, 255), 2)
+        vignettes.append(cv2.resize(im, (320, 180)))
+    rangs = [np.hstack(vignettes[j:j + 4]) for j in range(0, n, 4)]
+    cv2.imwrite(chemin, np.vstack(rangs))
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("videos", nargs="+")
+    a.add_argument("--variantes", action="store_true")
+    a.add_argument("--planches")
+    a.add_argument("--pas", type=int, default=2, help="une image sur N (2 : environ 15 images/s)")
+    o = a.parse_args()
+    tmp = tempfile.mkdtemp()
+    for v in o.videos:
+        for nom in (["normale", "decalee", "ecran"] if o.variantes else ["normale"]):
+            base = os.path.join(tmp, f"{os.path.basename(v)}-{nom}")
+            images = extraire(v, nom, base + ".bin", o.pas)
+            temps = kotlin(base + ".bin", base + ".jsonl")
+            res = [json.loads(l) for l in open(base + ".jsonl")]
+            c = chiffres(res)
+            print(f"{os.path.basename(v):32} {nom:8} deux lignes {c['deux']:5.0%}  au moins une {c['une']:5.0%}  "
+                  f"saut méd. {c['saut_med'] or 0:.3f} m  p95 {c['saut_p95'] or 0:.3f} m  largeur {c['largeur'] or 0:.2f} m  "
+                  f"horizon {c['cam'][2]:.0f}  fuite {c['cam'][3]:.0f}  hauteur {c['cam'][1]:.2f} m  ({temps})")
+            if o.planches:
+                os.makedirs(o.planches, exist_ok=True)
+                planche(images, res, os.path.join(o.planches, f"{os.path.basename(v)}-{nom}.jpg"))
+
+
+if __name__ == "__main__":
+    main()
