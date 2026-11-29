@@ -21,12 +21,13 @@ const I={
   route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 000-6H9a3 3 0 010-6h7"/>',
   nav:'<path d="M12 3l7 18-7-4-7 4z"/>',music:'<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
   grid:'<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
-  search:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',mute:'<path d="M5 9v6h3l5 4V5L8 9z"/><path d="M16 9l5 6M21 9l-5 6"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>'
+  search:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',mute:'<path d="M5 9v6h3l5 4V5L8 9z"/><path d="M16 9l5 6M21 9l-5 6"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'
 };
 for(const el of document.querySelectorAll('[data-i]')){
-  const[k,w]=el.dataset.i.split('-'),s=el.closest('.man,.aacard')?28:el.closest('.strip,.rail')?26:el.closest('.chip,.snack')?20:el.closest('.pin')?18:el.closest('.checks')?16:22;
+  const[k,w]=el.dataset.i.split('-'),s=el.closest('.man,.aacard')?32:el.closest('.chip,.snack,.pin')?18:el.closest('.checks')?16:24;
   el.innerHTML=`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${w?'#fff':'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`}
-for(const el of document.querySelectorAll('[data-sb]')){const c=el.dataset.sb==='light'?'#E8E2D9':'#1C1B19';
+for(const el of document.querySelectorAll('[data-sb]')){const c=el.dataset.sb==='light'?'#E2E2E9':'#191C20';
   el.innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" fill="${c}"><path d="M12 20l-9-11a14 14 0 0118 0z"/></svg><svg width="16" height="16" viewBox="0 0 24 24" fill="${c}"><path d="M3 21L21 3v18z"/></svg><svg width="22" height="14" viewBox="0 0 22 14"><rect x=".5" y="1" width="18" height="12" rx="3" fill="none" stroke="${c}"/><rect x="2.5" y="3" width="12" height="8" rx="1.5" fill="${c}"/><rect x="19.5" y="5" width="1.5" height="4" rx=".7" fill="${c}"/></svg>`}
 
 // ——— Scène

@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zelo · parcours Android</title>
 <style>
+/* Material 3, schéma tiré de la couleur Zelo #1D5FD1 (neutres froids, comme la scène 3D). L'app les obtient d'Expo UI (Jetpack Compose). */
 :root{
-  --ink:#1C1B19;--ink2:#4D4943;--ink3:#736E66;--paper:#F2F0EC;
-  --surface:#FAF7F2;--sc:#F1ECE5;--sch:#E9E3DB;--outline:#CFC8BE;
-  --primary:#1D5FD1;--on-primary:#fff;--pc:#DCE6FF;--on-pc:#0B2A66;
-  --route:#2F7BF5;--ok:#0B7A61;--okc:#C6EEDB;--on-okc:#00391F;
-  --warn-c:#FFDBC8;--on-warn-c:#5A2A00;--err:#B3261E;--err-c:#F9DEDC;--on-err-c:#410E0B;
-  --inv:#322F2B;--on-inv:#F5EFE7;
+  --ink:#191C20;--ink2:#44474F;--ink3:#5D6068;--paper:#EFF0F4;
+  --surface:#F9F9FF;--sc:#EDEDF4;--sch:#E2E2E9;--outline:#C5C6D0;
+  --primary:#1D5FD1;--on-primary:#fff;--pc:#DAE2FF;--on-pc:#001946;
+  --ok:#0B7A61;--okc:#C6EEDB;--on-okc:#00391F;
+  --warn-c:#FFDBC8;--on-warn-c:#5A2A00;--err:#B3261E;
+  --inv:#2E3036;--on-inv:#F0F0F7;--inv-primary:#B0C6FF;
+  --d-surface:#111318;--d-sc:#1D2024;--d-sch:#282A2F;--d-ink:#E2E2E9;--d-ink2:#C5C6D0;--d-outline:#44474F;
   --font:"Google Sans Flex","Google Sans","Roboto","Segoe UI",system-ui,sans-serif;
   --ease:cubic-bezier(.2,0,0,1)
 }
@@ -20,116 +22,131 @@ body{background:var(--paper);color:var(--ink);font:15px/22px var(--font);-webkit
 main{max-width:1440px;margin:0 auto;padding:48px 40px 80px}
 header{max-width:820px}
 h1{font-size:32px;line-height:40px;font-weight:600;letter-spacing:-.3px}
-.lead{color:var(--ink2);margin-top:10px;font-size:16px;line-height:24px}
-section{margin-top:56px}
+.lead{color:var(--ink2);margin-top:8px;font-size:16px;line-height:24px}
+section{margin-top:64px}
 h2{font-size:22px;line-height:28px;font-weight:600}
-.why{color:var(--ink2);margin-top:6px;max-width:820px}
-.row{display:flex;flex-wrap:wrap;gap:28px;margin-top:24px;align-items:flex-start}
-.shot{display:flex;flex-direction:column;gap:10px;width:330px}
+.why{color:var(--ink2);margin-top:8px;max-width:820px}
+.row{display:flex;flex-wrap:wrap;gap:24px;margin-top:24px;align-items:flex-start}
+.shot{display:flex;flex-direction:column;gap:12px;width:322px}
 .shot>p{color:var(--ink2);font-size:14px;line-height:20px}
 .shot>p b{color:var(--ink);font-weight:600}
+.src{margin-top:64px;font-size:14px;line-height:20px;color:var(--ink3);max-width:1040px}
 
-/* ——— Téléphone Android (Pixel 9a, 412 × 915 dp), affiché à 80 % */
-.ph{width:412px;height:915px;zoom:.8;border-radius:46px;background:#0B0B0C;padding:6px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 24px 48px -18px rgba(40,30,10,.35)}
+/* ——— Téléphone Android (Pixel 9a, 412 × 915 dp), affiché à 78 % pour tenir quatre écrans par ligne */
+.ph{width:412px;height:915px;zoom:.78;border-radius:46px;background:#0B0B0C;padding:6px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 24px 48px -18px rgba(20,24,40,.35)}
 .scr{position:relative;width:100%;height:100%;border-radius:40px;overflow:hidden;background:var(--surface);color:var(--ink)}
-.scr.dark{background:#141311;color:#E8E2D9}
+.scr.dark{background:var(--d-surface);color:var(--d-ink)}
 .scr canvas.v{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hole{position:absolute;top:12px;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000;z-index:50}
-.sb{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:6px 26px 0 30px;font-size:14px;font-weight:500;z-index:40}
-.sb .ic{display:flex;gap:6px;align-items:center}
+.hole{position:absolute;top:12px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#000;z-index:50}
+.sb{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:4px 28px 0 32px;font-size:14px;font-weight:500;z-index:40}
+.dark .sb{color:var(--d-ink)}
+.sb .ic{display:flex;gap:4px;align-items:center}
 .gb{position:absolute;bottom:8px;left:50%;width:108px;height:4px;margin-left:-54px;border-radius:2px;background:var(--ink);opacity:.85;z-index:40}
-.dark .gb{background:#E8E2D9}
+.dark .gb{background:var(--d-ink)}
 
-/* Conduite : carte de manœuvre, vitesse, feuille du bas */
-.man{position:absolute;left:12px;right:12px;top:52px;border-radius:28px;background:var(--ink);color:#fff;padding:14px 18px 14px 14px;display:flex;align-items:center;gap:14px;z-index:20}
-.dark .man{background:#26241F}
-.man .ar{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.12);display:grid;place-items:center;flex:none}
+/* Conduite : carte de manœuvre, vitesse, feuille du bas. Rythme vertical : carte 52→132, bulles à 144, vitesse 16 au-dessus de la feuille */
+.man{position:absolute;left:12px;right:12px;top:52px;border-radius:28px;background:var(--inv);color:#fff;padding:12px 20px 12px 12px;display:flex;align-items:center;gap:16px;z-index:20}
+.dark .man{background:var(--d-sch)}
+.man.alert{background:var(--err)}
+.man .ar{width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.12);display:grid;place-items:center;flex:none}
 .man .d{font-size:30px;line-height:36px;font-weight:600;font-variant-numeric:tabular-nums}
-.man .s{font-size:16px;line-height:22px;opacity:.78}
-.chip{position:absolute;left:50%;transform:translateX(-50%);height:40px;padding:0 16px 0 12px;border-radius:20px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;white-space:nowrap;z-index:22;box-shadow:0 2px 8px -2px rgba(0,0,0,.18)}
-.cam{position:absolute;right:12px;top:152px;height:32px;padding:0 12px 0 10px;border-radius:16px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;background:rgba(250,247,242,.88);color:var(--ink2);z-index:20;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.dark .cam{background:rgba(38,36,31,.85);color:#CBC5BB}
+.man .s{font-size:16px;line-height:20px;opacity:.8}
+.man.alert .s{opacity:.92}
+.chip{position:absolute;top:144px;left:50%;transform:translateX(-50%);height:40px;padding:0 16px 0 12px;border-radius:20px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;white-space:nowrap;z-index:22;box-shadow:0 2px 8px -2px rgba(0,0,0,.18)}
+.chip.warn{background:var(--warn-c);color:var(--on-warn-c)}
+.chip.ok{background:var(--okc);color:var(--on-okc)}
+.cam{position:absolute;right:12px;top:144px;height:32px;padding:0 12px 0 12px;border-radius:16px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;background:rgba(249,249,255,.9);color:var(--ink2);z-index:20;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.dark .cam{background:rgba(40,42,47,.9);color:var(--d-ink2)}
 .cam i{width:8px;height:8px;border-radius:4px;background:var(--ok)}
-.spd{position:absolute;left:14px;bottom:150px;display:flex;align-items:flex-end;z-index:20}
+.spd{position:absolute;left:16px;bottom:132px;display:flex;align-items:flex-end;z-index:20}
 .spd .now{width:72px;height:72px;border-radius:36px;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 10px -3px rgba(0,0,0,.25)}
-.dark .spd .now{background:#26241F;color:#E8E2D9}
+.dark .spd .now{background:var(--d-sch);color:var(--d-ink)}
 .spd .now b{font-size:26px;line-height:28px;font-weight:600;font-variant-numeric:tabular-nums}
-.spd .now span{font-size:11px;line-height:14px;opacity:.7}
+.spd .now span{font-size:11px;line-height:16px;color:var(--ink2)}
+.dark .spd .now span{color:var(--d-ink2)}
 .spd .now.over{background:var(--err);color:#fff}
-.lim{width:44px;height:44px;border-radius:22px;background:#fff;border:5px solid #D3241E;color:#1C1B19;display:grid;place-items:center;font-size:17px;font-weight:700;margin-left:-10px;font-variant-numeric:tabular-nums}
-.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:var(--sc);padding:10px 20px 28px;z-index:25}
-.dark .sheet{background:#1F1D1A}
-.handle{width:32px;height:4px;border-radius:2px;background:var(--outline);margin:0 auto 14px}
-.dark .handle{background:#4A463F}
+.spd .now.over span{color:#fff}
+.lim{width:44px;height:44px;border-radius:22px;background:#fff;border:5px solid #D3241E;color:#191C20;display:grid;place-items:center;font-size:17px;font-weight:600;margin-left:-12px;font-variant-numeric:tabular-nums}
+.dark .lim{background:#D9DAE0;border-color:#B8302A}
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:var(--sc);padding:8px 24px 32px;z-index:25}
+.dark .sheet{background:var(--d-sc)}
+.handle{width:32px;height:4px;border-radius:2px;background:var(--outline);margin:0 auto 16px}
+.dark .handle{background:var(--d-outline)}
 .eta{display:flex;align-items:center;gap:12px}
-.eta .t{font-size:28px;line-height:34px;font-weight:600;font-variant-numeric:tabular-nums}
-.eta .m{color:var(--ink2);font-variant-numeric:tabular-nums}
-.dark .eta .m{color:#CBC5BB}
-.btn{height:44px;padding:0 20px;border-radius:22px;border:0;font:inherit;font-weight:500;font-size:15px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.eta .t{font-size:28px;line-height:36px;font-weight:600;font-variant-numeric:tabular-nums}
+.eta .m{color:var(--ink2);font-size:14px;line-height:20px;font-variant-numeric:tabular-nums}
+.dark .eta .m{color:var(--d-ink2)}
+.btn{height:40px;padding:0 24px;border-radius:20px;border:0;font:inherit;font-weight:500;font-size:14px;line-height:20px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 .btn.filled{background:var(--primary);color:var(--on-primary)}
 .btn.tonal{background:var(--sch);color:var(--ink)}
-.dark .btn.tonal{background:#34312C;color:#E8E2D9}
-.btn.out{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--outline)}
+.dark .btn.tonal{background:#33353A;color:var(--d-ink)}
 .btn.text{background:none;color:var(--primary);padding:0 12px}
 .btn.err{background:none;color:var(--err);padding:0 12px}
 .eta .btn{margin-left:auto}
-.pin{position:absolute;transform:translate(-50%,-100%);z-index:18;background:var(--surface);border-radius:14px;padding:8px 12px 8px 8px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 14px -4px rgba(0,0,0,.3);white-space:nowrap}
+.pin{position:absolute;transform:translate(-50%,-100%);z-index:18;background:var(--surface);border-radius:16px;padding:8px 12px 8px 8px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px -4px rgba(0,0,0,.3);white-space:nowrap}
 .pin::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--surface);border-bottom:0}
-.pin i{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex:none}
-.pin b{display:block;font-size:14px;line-height:18px;font-weight:600}
+.pin i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}
+.pin i.ok{background:var(--ok);color:#fff}.pin i.warn{background:var(--warn-c);color:var(--on-warn-c)}.pin i.done{background:var(--okc);color:var(--on-okc)}
+.pin b{display:block;font-size:14px;line-height:20px;font-weight:600}
 .pin span{display:block;font-size:12px;line-height:16px;color:var(--ink2)}
-.snack{position:absolute;left:12px;right:12px;bottom:236px;border-radius:12px;background:var(--inv);color:var(--on-inv);padding:12px 8px 12px 16px;display:flex;align-items:center;gap:8px;z-index:26;font-size:14px;line-height:20px}
-.snack .btn{height:36px;color:#A8C7FA;margin-left:auto}
+.snack{position:absolute;left:12px;right:12px;bottom:216px;border-radius:4px;background:var(--inv);color:var(--on-inv);padding:8px 8px 8px 16px;min-height:48px;display:flex;align-items:center;gap:12px;z-index:26;font-size:14px;line-height:20px}
+.snack .btn{color:var(--inv-primary);margin-left:auto}
 
 /* Écrans sans carte : premier lancement, vie privée */
-.page{position:absolute;inset:44px 0 0;padding:20px 24px 28px;display:flex;flex-direction:column;overflow:hidden}
-.page h3{font-size:28px;line-height:36px;font-weight:500;letter-spacing:-.2px;margin-top:12px}
-.page .sub{color:var(--ink2);margin-top:8px;font-size:15px;line-height:22px}
-.list{margin-top:24px;display:flex;flex-direction:column;gap:4px}
+.page{position:absolute;inset:44px 0 0;padding:16px 24px 32px;display:flex;flex-direction:column;overflow:hidden}
+.page h3{font-size:28px;line-height:36px;font-weight:400;margin-top:12px}
+.page .sub{color:var(--ink2);margin-top:8px;font-size:16px;line-height:24px}
+.list{margin-top:24px;display:flex;flex-direction:column}
 .item{display:flex;gap:16px;align-items:flex-start;padding:12px 0}
 .item .ico{width:40px;height:40px;border-radius:20px;background:var(--pc);color:var(--on-pc);display:grid;place-items:center;flex:none}
-.item b{display:block;font-size:16px;line-height:22px;font-weight:500}
-.item span{display:block;color:var(--ink2);font-size:14px;line-height:20px;margin-top:2px}
+.item b,.row2 b{display:block;font-size:16px;line-height:24px;font-weight:400}
+.item span,.row2 span{display:block;color:var(--ink2);font-size:14px;line-height:20px}
 .foot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
-.foot .btn{justify-content:center;width:100%;height:48px;border-radius:24px}
-.dots{display:flex;gap:6px;justify-content:center;margin-bottom:12px}
-.dots i{width:6px;height:6px;border-radius:3px;background:var(--outline)}
-.dots i.on{width:18px;background:var(--primary)}
-.preview{position:relative;margin-top:18px;border-radius:24px;overflow:hidden;height:390px;background:#000}
+.foot .btn{width:100%;height:56px;border-radius:28px;font-size:16px;line-height:24px}
+.dots{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
+.dots i{width:8px;height:8px;border-radius:4px;background:var(--outline)}
+.dots i.on{width:24px;background:var(--primary)}
+.preview{position:relative;margin-top:16px;border-radius:24px;overflow:hidden;height:376px;background:#000}
 .preview img{width:100%;height:100%;object-fit:cover;display:block}
 .hz{position:absolute;left:0;right:0;border-top:2px dashed rgba(255,255,255,.95)}
-.hzl{position:absolute;right:10px;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:500}
-.hood{position:absolute;left:0;right:0;bottom:0;background:rgba(29,95,209,.28);border-top:2px solid rgba(168,199,250,.9)}
-.checks{margin-top:16px;display:flex;flex-direction:column;gap:10px}
-.checks div{display:flex;align-items:center;gap:12px;font-size:15px}
+.hzl{position:absolute;right:12px;padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:16px;font-weight:500}
+.hood{position:absolute;left:0;right:0;bottom:0;background:rgba(29,95,209,.28);border-top:2px solid rgba(176,198,255,.9)}
+.checks{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+.checks div{display:flex;align-items:center;gap:12px;font-size:16px;line-height:24px}
 .checks i{width:24px;height:24px;border-radius:12px;background:var(--okc);color:var(--on-okc);display:grid;place-items:center;flex:none}
 .sw{margin-left:auto;width:52px;height:32px;border-radius:16px;background:var(--primary);position:relative;flex:none}
 .sw::after{content:"";position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:12px;background:#fff}
-.topbar{display:flex;align-items:center;gap:8px;height:56px;margin:-8px -8px 0}
+.topbar{display:flex;align-items:center;gap:4px;height:64px;margin:-8px -12px 0}
 .topbar b{font-size:22px;line-height:28px;font-weight:400}
 .iconbtn{width:48px;height:48px;border-radius:24px;display:grid;place-items:center}
-.hero{margin-top:12px;border-radius:24px;background:var(--okc);color:var(--on-okc);padding:18px 20px;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
-.hero b{font-size:34px;line-height:40px;font-weight:600;font-variant-numeric:tabular-nums}
-.hero span{font-size:13px;line-height:18px}
-.grp{margin-top:22px;font-size:14px;font-weight:600;color:var(--primary)}
+.hero{margin-top:12px;border-radius:24px;background:var(--okc);color:var(--on-okc);padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.hero b{font-size:36px;line-height:44px;font-weight:600;font-variant-numeric:tabular-nums}
+.hero span{font-size:14px;line-height:20px}
+.grp{margin-top:24px;font-size:14px;line-height:20px;font-weight:500;color:var(--primary)}
 .row2{display:flex;align-items:center;gap:16px;padding:12px 0}
 .row2 .ico{width:24px;height:24px;color:var(--ink2);flex:none;display:grid;place-items:center}
-.row2 b{display:block;font-size:16px;line-height:22px;font-weight:400}
-.row2 span{display:block;color:var(--ink2);font-size:13px;line-height:18px}
-.code{margin-top:4px;border-radius:12px;background:var(--sch);padding:10px 12px;font:12px/18px ui-monospace,"Roboto Mono",Consolas,monospace;color:var(--ink2);white-space:pre}
+.code{margin-top:4px;border-radius:12px;background:var(--sch);padding:12px;font:12px/18px ui-monospace,"Roboto Mono",Consolas,monospace;color:var(--ink2);white-space:pre}
+.wipe{margin:16px 0 0 -12px;align-self:flex-start}
+/* Dialogue Material 3 sur voile */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:45}
+.dlg{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);z-index:46;border-radius:28px;background:#E7E8EE;padding:24px;display:flex;flex-direction:column;align-items:center}
+.dlg .di{color:var(--err)}
+.dlg h4{margin-top:16px;font-size:24px;line-height:32px;font-weight:400;text-align:center}
+.dlg p{margin-top:16px;align-self:stretch;color:var(--ink2);font-size:14px;line-height:20px}
+.dlg .acts{margin-top:24px;align-self:stretch;display:flex;justify-content:flex-end;gap:8px}
 
-/* ——— Android Auto : écran de voiture 1280 × 480, affiché à 70 % */
-.car{width:1280px;height:480px;zoom:.62;border-radius:22px;background:#000;padding:10px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 24px 48px -18px rgba(40,30,10,.35)}
+/* ——— Android Auto : écran de voiture 1280 × 480, affiché à 62 % */
+.car{width:1280px;height:480px;zoom:.62;border-radius:24px;background:#000;padding:10px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 24px 48px -18px rgba(20,24,40,.35)}
 .aa{position:relative;width:100%;height:100%;border-radius:14px;overflow:hidden;background:#F2F2F1;display:flex}
 .rail{width:96px;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:20px 0;flex:none;z-index:5}
 .rail i{width:48px;height:48px;border-radius:24px;display:grid;place-items:center;background:#2A2A2A}
 .rail .clock{color:#fff;font-size:20px;font-weight:500}
 .surf{position:relative;flex:1}
 .surf canvas{position:absolute;inset:0;width:100%;height:100%}
-.aacard{position:absolute;left:20px;top:20px;width:340px;border-radius:20px;background:#202124;color:#fff;padding:18px 20px;display:flex;gap:16px;align-items:center}
+.aacard{position:absolute;left:20px;top:20px;width:340px;border-radius:20px;background:#202124;color:#fff;padding:20px;display:flex;gap:16px;align-items:center}
 .aacard .d{font-size:34px;line-height:40px;font-weight:500}
-.aacard .s{font-size:18px;opacity:.8}
-.aaeta{position:absolute;left:20px;bottom:20px;border-radius:20px;background:#202124;color:#fff;padding:12px 20px;font-size:20px}
+.aacard .s{font-size:18px;line-height:24px;opacity:.8}
+.aaeta{position:absolute;left:20px;bottom:20px;border-radius:20px;background:#202124;color:#fff;padding:12px 20px;font-size:20px;line-height:28px}
 .strip{position:absolute;right:20px;top:20px;display:flex;flex-direction:column;gap:12px}
 .strip i{width:64px;height:64px;border-radius:32px;background:#202124;display:grid;place-items:center}
 @media (prefers-reduced-motion:no-preference){.chip,.snack,.pin{animation:in .4s var(--ease) both}}
@@ -141,13 +158,13 @@ h2{font-size:22px;line-height:28px;font-weight:600}
 <main>
 <header>
   <h1>Zelo sur Android, du premier lancement à la voiture</h1>
-  <p class="lead">Les écrans de la version 1 sur le Pixel 9a, en Material 3. La vue 3D est celle de la maquette de Reims : rue Libergier, données IGN, véhicules détectés par la caméra (simulés ici).</p>
+  <p class="lead">Les écrans de la version 1 sur le Pixel 9a, en Material 3 comme l'app (Expo UI, rendu en Jetpack Compose sur Android). La vue 3D est celle de la maquette de Reims : rue Libergier, données IGN, véhicules détectés par la caméra (simulés ici).</p>
 </header>
 
 <!-- 1. Premier lancement -->
 <section>
-  <h2>Premier lancement : deux autorisations, un réglage, c'est parti</h2>
-  <p class="why">Chaque autorisation dit à quoi elle sert avant d'être demandée. Le réglage du support se fait une seule fois par voiture, à l'arrêt : sans lui, la caméra estime mal les distances.</p>
+  <h2>Premier lancement : deux autorisations, un réglage</h2>
+  <p class="why">Chaque autorisation dit à quoi elle sert avant d'être demandée, et seules celles dont la conduite a besoin sont demandées au lancement. Le réglage du support se fait une seule fois par voiture, à l'arrêt : sans lui, la caméra estime mal les distances.</p>
   <div class="row">
     <div class="shot"><div class="ph"><div class="scr">
       <div class="hole"></div><div class="sb"><span>16:40</span><span class="ic" data-sb></span></div>
@@ -156,14 +173,13 @@ h2{font-size:22px;line-height:28px;font-weight:600}
         <h3>Zelo regarde la route avec toi</h3>
         <p class="sub">Ton téléphone, derrière le rétroviseur, voit les voitures, les feux et les travaux, puis te les montre en 3D.</p>
         <div class="list">
-          <div class="item"><div class="ico" data-i="camera"></div><div><b>Caméra</b><span>Pour voir la route. Les images restent sur ton téléphone, jamais envoyées.</span></div></div>
-          <div class="item"><div class="ico" data-i="pin"></div><div><b>Position précise</b><span>Pour te guider et placer ce que la caméra voit sur la carte.</span></div></div>
-          <div class="item"><div class="ico" data-i="bell"></div><div><b>Notifications</b><span>Pour le minuteur de stationnement, uniquement à l'arrêt.</span></div></div>
+          <div class="item"><div class="ico" data-i="camera"></div><div><b>Caméra</b><span>Pour voir la route. Les images restent sur ton téléphone, jamais envoyées</span></div></div>
+          <div class="item"><div class="ico" data-i="pin"></div><div><b>Position précise</b><span>Pour te guider et placer ce que la caméra voit sur la carte</span></div></div>
         </div>
         <div class="foot"><button class="btn filled">Continuer</button></div>
       </div>
       <div class="gb"></div></div></div>
-      <p><b>Autorisations.</b> Android affiche ensuite sa propre fenêtre pour chacune ; la caméra peut être refusée, Zelo reste alors un GPS classique.</p>
+      <p><b>Autorisations.</b> Android affiche ensuite sa propre fenêtre pour chacune ; la caméra peut être refusée, Zelo reste alors un GPS classique. Les notifications ne sont demandées qu'au premier minuteur de stationnement, quand leur utilité est évidente.</p>
     </div>
 
     <div class="shot"><div class="ph"><div class="scr">
@@ -180,10 +196,10 @@ h2{font-size:22px;line-height:28px;font-weight:600}
           <div><i data-i="check"></i>Horizon dans le tiers du haut</div>
           <div><i data-i="check"></i>Capot à peine visible</div>
         </div>
-        <div class="foot"><button class="btn filled">C'est bon</button></div>
+        <div class="foot"><button class="btn filled">C'est bon</button><button class="btn text">Plus tard</button></div>
       </div>
       <div class="gb"></div></div></div>
-      <p><b>Réglage du support.</b> Zelo repère l'horizon et le capot dans l'image pour calculer la hauteur et l'inclinaison de la caméra. Objectif grand-angle, pour voir aussi les voies voisines.</p>
+      <p><b>Réglage du support.</b> Zelo repère l'horizon et le capot dans l'image pour calculer la hauteur et l'inclinaison de la caméra. Objectif grand-angle, pour voir aussi les voies voisines. « Plus tard » passe le réglage : Zelo guide alors sans les alertes caméra.</p>
     </div>
 
     <div class="shot"><div class="ph"><div class="scr">
@@ -193,9 +209,9 @@ h2{font-size:22px;line-height:28px;font-weight:600}
         <h3>Tout est prêt</h3>
         <p class="sub">Tu peux changer ces choix à tout moment dans Vie privée et Alertes.</p>
         <div class="list">
-          <div class="row2"><div class="ico" data-i="share"></div><div><b>Partager ce que la caméra détecte</b><span>Travaux, places libres, bornes bloquées. Anonyme, sans image.</span></div><div class="sw"></div></div>
-          <div class="row2"><div class="ico" data-i="voice"></div><div><b>Alertes vocales</b><span>Seulement pour freinage devant et zone de danger.</span></div><div class="sw"></div></div>
-          <div class="row2"><div class="ico" data-i="moon"></div><div><b>Mode nuit automatique</b><span>Selon l'heure du coucher du soleil.</span></div><div class="sw"></div></div>
+          <div class="row2"><div class="ico" data-i="share"></div><div><b>Partager ce que la caméra détecte</b><span>Travaux, places libres, bornes bloquées. Anonyme, sans image</span></div><div class="sw"></div></div>
+          <div class="row2"><div class="ico" data-i="voice"></div><div><b>Alertes vocales</b><span>Seulement pour freinage devant et zone de danger</span></div><div class="sw"></div></div>
+          <div class="row2"><div class="ico" data-i="moon"></div><div><b>Mode nuit automatique</b><span>Selon l'heure du coucher du soleil</span></div><div class="sw"></div></div>
         </div>
         <div class="foot"><button class="btn filled">Démarrer</button></div>
       </div>
@@ -211,24 +227,24 @@ h2{font-size:22px;line-height:28px;font-weight:600}
   <p class="why">De nuit, tout passe en tons sombres pour ne pas éblouir : la route reste lisible, les feux arrière des voitures s'allument, le trajet bleu reste le seul élément vif.</p>
   <div class="row">
     <div class="shot"><div class="ph"><div class="scr">
-      <canvas class="v" data-view="jour"></canvas>
+      <canvas class="v" data-view="jour" role="img" aria-label="Vue 3D de jour : la rue Libergier, le trajet en bleu, une place libre à droite"></canvas>
       <div class="hole"></div><div class="sb"><span>16:42</span><span class="ic" data-sb></span></div>
       <div class="man"><div class="ar" data-i="up"></div><div><div class="d">350 m</div><div class="s">Rue Libergier</div></div></div>
       <div class="cam"><i></i>Caméra active</div>
-      <div class="pin" data-pin="jour:free"><i style="background:var(--ok);color:#fff" data-i="p"></i><div><b>Place libre</b><span>à droite, dans 90 m</span></div></div>
+      <div class="pin" data-pin="jour:free"><i class="ok" data-i="p"></i><div><b>Place libre</b><span>à droite, dans 90 m</span></div></div>
       <div class="spd"><div class="now"><b>47</b><span>km/h</span></div><div class="lim">50</div></div>
-      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">16 h 44</div><div class="m">2 min · 350 m</div></div><button class="btn tonal">Terminer</button></div></div>
+      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">16:44</div><div class="m">2 min · 350 m</div></div><button class="btn tonal">Terminer</button></div></div>
       <div class="gb"></div></div></div>
       <p><b>Jour.</b> Carte de manœuvre en haut, vitesse et limitation en bas à gauche, arrivée dans la feuille. La place libre vue par la caméra s'affiche sur la route.</p>
     </div>
 
     <div class="shot"><div class="ph"><div class="scr dark">
-      <canvas class="v" data-view="nuit"></canvas>
-      <div class="hole"></div><div class="sb" style="color:#E8E2D9"><span>18:42</span><span class="ic" data-sb="light"></span></div>
+      <canvas class="v" data-view="nuit" role="img" aria-label="Vue 3D de nuit : bâtiments sombres, feux arrière allumés, trajet en bleu"></canvas>
+      <div class="hole"></div><div class="sb"><span>18:42</span><span class="ic" data-sb="light"></span></div>
       <div class="man"><div class="ar" data-i="up"></div><div><div class="d">350 m</div><div class="s">Rue Libergier</div></div></div>
       <div class="cam"><i></i>Caméra active</div>
       <div class="spd"><div class="now"><b>47</b><span>km/h</span></div><div class="lim">50</div></div>
-      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">18 h 44</div><div class="m">2 min · 350 m</div></div><button class="btn tonal">Terminer</button></div></div>
+      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">18:44</div><div class="m">2 min · 350 m</div></div><button class="btn tonal">Terminer</button></div></div>
       <div class="gb"></div></div></div>
       <p><b>Nuit.</b> Fond presque noir, bâtiments à peine dessinés, lignes en gris moyen. La luminosité de l'écran suit celle de la rue.</p>
     </div>
@@ -241,44 +257,44 @@ h2{font-size:22px;line-height:28px;font-weight:600}
   <p class="why">Ordre de priorité : freinage devant, zone de danger, vitesse, feu passé au vert. Une alerte plus grave remplace la précédente ; aucune ne demande de toucher l'écran.</p>
   <div class="row">
     <div class="shot"><div class="ph"><div class="scr">
-      <canvas class="v" data-view="frein"></canvas>
+      <canvas class="v" data-view="frein" role="img" aria-label="Vue 3D : l'utilitaire devant est surligné en rouge"></canvas>
       <div class="hole"></div><div class="sb"><span>16:42</span><span class="ic" data-sb></span></div>
-      <div class="man" style="background:var(--err)"><div class="ar" data-i="brake"></div><div><div class="d">Freinage devant</div><div class="s" style="opacity:.9">Utilitaire à 9 m, il ralentit</div></div></div>
+      <div class="man alert"><div class="ar" data-i="brake"></div><div><div class="d">Freinage devant</div><div class="s">Utilitaire à 9 m, il ralentit</div></div></div>
       <div class="spd"><div class="now"><b>38</b><span>km/h</span></div><div class="lim">50</div></div>
-      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">16 h 44</div><div class="m">2 min · 350 m</div></div><button class="btn tonal">Terminer</button></div></div>
+      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">16:44</div><div class="m">2 min · 350 m</div></div><button class="btn tonal">Terminer</button></div></div>
       <div class="gb"></div></div></div>
       <p><b>Freinage devant.</b> Bandeau rouge à la place de la manœuvre, véhicule surligné en rouge, son court et vibration. S'efface dès que la distance redevient sûre.</p>
     </div>
 
     <div class="shot"><div class="ph"><div class="scr">
-      <canvas class="v" data-view="danger"></canvas>
+      <canvas class="v" data-view="danger" role="img" aria-label="Vue 3D en approche d'une zone de danger"></canvas>
       <div class="hole"></div><div class="sb"><span>16:43</span><span class="ic" data-sb></span></div>
       <div class="man"><div class="ar" data-i="up"></div><div><div class="d">300 m</div><div class="s">Rue Libergier</div></div></div>
-      <div class="chip" style="top:150px;background:var(--warn-c);color:var(--on-warn-c)"><span data-i="warn"></span>Zone de danger · 2 km</div>
+      <div class="chip warn"><span data-i="warn"></span>Zone de danger · 2 km</div>
       <div class="spd"><div class="now"><b>46</b><span>km/h</span></div><div class="lim">50</div></div>
-      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">16 h 44</div><div class="m">2 min · 300 m</div></div><button class="btn tonal">Terminer</button></div></div>
+      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">16:44</div><div class="m">2 min · 300 m</div></div><button class="btn tonal">Terminer</button></div></div>
       <div class="gb"></div></div></div>
       <p><b>Zone de danger.</b> Formulation imposée par le code de la route : une zone étendue, sans type ni position de radar. Une fois par trajet, voix seulement si activée.</p>
     </div>
 
     <div class="shot"><div class="ph"><div class="scr">
-      <canvas class="v" data-view="vitesse"></canvas>
+      <canvas class="v" data-view="vitesse" role="img" aria-label="Vue 3D à 57 km/h pour une limite à 50"></canvas>
       <div class="hole"></div><div class="sb"><span>16:43</span><span class="ic" data-sb></span></div>
       <div class="man"><div class="ar" data-i="up"></div><div><div class="d">250 m</div><div class="s">Rue Libergier</div></div></div>
       <div class="cam"><i></i>Caméra active</div>
       <div class="spd"><div class="now over"><b>57</b><span>km/h</span></div><div class="lim">50</div></div>
-      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">16 h 44</div><div class="m">1 min · 250 m</div></div><button class="btn tonal">Terminer</button></div></div>
+      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">16:44</div><div class="m">1 min · 250 m</div></div><button class="btn tonal">Terminer</button></div></div>
       <div class="gb"></div></div></div>
       <p><b>Vitesse.</b> Seule la vitesse passe en rouge, sans son. La limitation vient d'OpenStreetMap, confirmée par le panneau que la caméra lit.</p>
     </div>
 
     <div class="shot"><div class="ph"><div class="scr">
-      <canvas class="v" data-view="feu"></canvas>
+      <canvas class="v" data-view="feu" role="img" aria-label="Vue 3D à l'arrêt, le feu est passé au vert"></canvas>
       <div class="hole"></div><div class="sb"><span>16:42</span><span class="ic" data-sb></span></div>
       <div class="man"><div class="ar" data-i="up"></div><div><div class="d">480 m</div><div class="s">Rue Libergier</div></div></div>
-      <div class="chip" style="top:150px;background:var(--okc);color:var(--on-okc)"><span data-i="light"></span>Le feu est passé au vert</div>
+      <div class="chip ok"><span data-i="light"></span>Le feu est passé au vert</div>
       <div class="spd"><div class="now"><b>0</b><span>km/h</span></div><div class="lim">50</div></div>
-      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">16 h 45</div><div class="m">À l'arrêt · 480 m</div></div><button class="btn tonal">Terminer</button></div></div>
+      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">16:45</div><div class="m">À l'arrêt · 480 m</div></div><button class="btn tonal">Terminer</button></div></div>
       <div class="gb"></div></div></div>
       <p><b>Feu passé au vert.</b> Seulement à l'arrêt depuis plus de 3 s, quand la voiture devant est partie. Un léger tintement, rien d'autre.</p>
     </div>
@@ -291,37 +307,37 @@ h2{font-size:22px;line-height:28px;font-weight:600}
   <p class="why">Personne ne tape de signalement en roulant : la caméra détecte, envoie un événement anonyme, puis une deuxième voiture qui passe le confirme sans que son conducteur fasse quoi que ce soit.</p>
   <div class="row">
     <div class="shot"><div class="ph"><div class="scr">
-      <canvas class="v" data-view="detect"></canvas>
+      <canvas class="v" data-view="detect" role="img" aria-label="Vue 3D : cônes et barrière de travaux détectés à droite"></canvas>
       <div class="hole"></div><div class="sb"><span>09:12</span><span class="ic" data-sb></span></div>
       <div class="man"><div class="ar" data-i="left"></div><div><div class="d">60 m</div><div class="s">Serre-toi à gauche</div></div></div>
       <div class="cam"><i></i>Caméra active</div>
       <div class="spd"><div class="now"><b>28</b><span>km/h</span></div><div class="lim">30</div></div>
-      <div class="snack"><span data-i="cone"></span>Travaux détectés, partagés sans image<button class="btn text">Annuler</button></div>
-      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">09 h 15</div><div class="m">3 min · 520 m</div></div><button class="btn tonal">Terminer</button></div></div>
+      <div class="snack"><span data-i="cone"></span>Travaux partagés, sans image<button class="btn text">Annuler</button></div>
+      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">09:15</div><div class="m">3 min · 520 m</div></div><button class="btn tonal">Terminer</button></div></div>
       <div class="gb"></div></div></div>
-      <p><b>1. Ta voiture détecte.</b> Cônes et barrière reconnus, un événement de quelques centaines d'octets part, signé, sans image. Annuler reste possible 4 s.</p>
+      <p><b>1. Ta voiture détecte.</b> Cônes et barrière reconnus, un événement de quelques centaines d'octets part, signé, sans image. « Annuler » reste affiché 10 s, assez pour un passager ; le conducteur n'a rien à toucher.</p>
     </div>
 
     <div class="shot"><div class="ph"><div class="scr">
-      <canvas class="v" data-view="autre"></canvas>
+      <canvas class="v" data-view="autre" role="img" aria-label="Vue 3D d'un autre conducteur : travaux signalés à confirmer"></canvas>
       <div class="hole"></div><div class="sb"><span>09:20</span><span class="ic" data-sb></span></div>
       <div class="man"><div class="ar" data-i="up"></div><div><div class="d">180 m</div><div class="s">Rue Libergier</div></div></div>
-      <div class="pin" data-pin="autre:cones"><i style="background:var(--warn-c);color:var(--on-warn-c)" data-i="cone"></i><div><b>Travaux · à confirmer</b><span>vus par 1 voiture il y a 8 min</span></div></div>
+      <div class="pin" data-pin="autre:cones"><i class="warn" data-i="cone"></i><div><b>Travaux · à confirmer</b><span>vus par 1 voiture il y a 8 min</span></div></div>
       <div class="spd"><div class="now"><b>31</b><span>km/h</span></div><div class="lim">30</div></div>
-      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">09 h 23</div><div class="m">3 min · 640 m</div></div><button class="btn tonal">Terminer</button></div></div>
+      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">09:23</div><div class="m">3 min · 640 m</div></div><button class="btn tonal">Terminer</button></div></div>
       <div class="gb"></div></div></div>
-      <p><b>2. Un autre conducteur arrive.</b> Le signalement apparaît sur sa route, marqué « à confirmer » tant qu'une seule voiture l'a vu.</p>
+      <p><b>2. Un autre conducteur arrive.</b> Le signalement apparaît sur sa route, marqué « à confirmer » tant qu'une seule voiture l'a vu.</p>
     </div>
 
     <div class="shot"><div class="ph"><div class="scr">
-      <canvas class="v" data-view="confirme"></canvas>
+      <canvas class="v" data-view="confirme" role="img" aria-label="Vue 3D : travaux confirmés par une deuxième voiture"></canvas>
       <div class="hole"></div><div class="sb"><span>09:21</span><span class="ic" data-sb></span></div>
       <div class="man"><div class="ar" data-i="left"></div><div><div class="d">40 m</div><div class="s">Serre-toi à gauche</div></div></div>
-      <div class="pin" data-pin="confirme:cones"><i style="background:var(--okc);color:var(--on-okc)" data-i="check"></i><div><b>Travaux confirmés</b><span>2 voitures · encore présents</span></div></div>
+      <div class="pin" data-pin="confirme:cones"><i class="done" data-i="check"></i><div><b>Travaux confirmés</b><span>2 voitures · encore présents</span></div></div>
       <div class="spd"><div class="now"><b>24</b><span>km/h</span></div><div class="lim">30</div></div>
-      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">09 h 23</div><div class="m">2 min · 600 m</div></div><button class="btn tonal">Terminer</button></div></div>
+      <div class="sheet"><div class="handle"></div><div class="eta"><div><div class="t">09:23</div><div class="m">2 min · 600 m</div></div><button class="btn tonal">Terminer</button></div></div>
       <div class="gb"></div></div></div>
-      <p><b>3. Sa caméra confirme.</b> En passant, sa voiture voit les mêmes cônes : le signalement devient « confirmé ». Sans nouvelle détection, il expire tout seul.</p>
+      <p><b>3. Sa caméra confirme.</b> En passant, sa voiture voit les mêmes cônes : le signalement devient « confirmé ». Sans nouvelle détection, il expire tout seul.</p>
     </div>
   </div>
 </section>
@@ -345,10 +361,31 @@ h2{font-size:22px;line-height:28px;font-weight:600}
  "date":"2026-11-29T09:12:04Z","conf":0.91,
  "cle":"éphémère, change chaque jour",
  "sig":"9f3a…c21e"}</div>
-        <div class="foot" style="margin-top:14px"><button class="btn err" style="width:auto;align-self:flex-start">Tout effacer de ce téléphone</button></div>
+        <button class="btn err wipe">Tout effacer de ce téléphone</button>
       </div>
       <div class="gb"></div></div></div>
       <p><b>Vie privée.</b> Le dernier événement est affiché tel qu'il est parti : position arrondie, type, signature, aucune image ni plaque. La clé change chaque jour, donc impossible de relier les trajets entre eux.</p>
+    </div>
+
+    <div class="shot"><div class="ph"><div class="scr">
+      <div class="hole"></div><div class="sb"><span>18:05</span><span class="ic" data-sb></span></div>
+      <div class="page" style="padding-top:8px">
+        <div class="topbar"><div class="iconbtn" data-i="back"></div><b>Vie privée</b></div>
+        <div class="hero"><b>0</b><b>14</b><span>image envoyée aujourd'hui</span><span>événements anonymes envoyés</span></div>
+        <div class="grp">Reste sur ton téléphone</div>
+        <div class="row2"><div class="ico" data-i="camera"></div><div><b>Images de la caméra</b><span>Analysées puis effacées, image par image</span></div></div>
+        <div class="row2"><div class="ico" data-i="route"></div><div><b>Trajets et destinations</b><span>Effacés après 30 jours</span></div></div>
+        <div class="grp">Envoyé, sans identifiant</div>
+        <div class="row2"><div class="ico" data-i="share"></div><div><b>Partager ce que la caméra détecte</b><span>Travaux, places libres, bornes bloquées</span></div><div class="sw"></div></div>
+        <div class="code">{"type":"travaux","lat":49.2531,"lon":4.0298,
+ "date":"2026-11-29T09:12:04Z","conf":0.91,
+ "cle":"éphémère, change chaque jour",
+ "sig":"9f3a…c21e"}</div>
+        <button class="btn err wipe">Tout effacer de ce téléphone</button>
+      </div>
+      <div class="scrim"></div><div class="dlg" role="alertdialog" aria-labelledby="dlg-t"><span class="di" data-i="trash"></span><h4 id="dlg-t">Tout effacer de ce téléphone ?</h4><p>Trajets, réglage du support et préférences seront supprimés. Les événements déjà partagés restent anonymes et expirent seuls. Impossible d'annuler.</p><div class="acts"><button class="btn text">Annuler</button><button class="btn err">Tout effacer</button></div></div>
+      <div class="gb"></div></div></div>
+      <p><b>Effacer.</b> Action rare et sans retour : une confirmation, « Annuler » d'abord. Ce qui a déjà été partagé ne peut pas être relié à toi et expire tout seul.</p>
     </div>
   </div>
 </section>
@@ -360,7 +397,7 @@ h2{font-size:22px;line-height:28px;font-weight:600}
   <div class="row">
     <div class="shot" style="width:auto"><div class="car"><div class="aa">
       <div class="rail"><span class="clock">16:42</span><i data-i="nav-w"></i><i data-i="music-w"></i><i data-i="grid-w"></i></div>
-      <div class="surf"><canvas class="v" data-view="auto"></canvas>
+      <div class="surf"><canvas class="v" data-view="auto" role="img" aria-label="Vue 3D sur l'écran Android Auto"></canvas>
         <div class="aacard"><span data-i="up-w"></span><div><div class="d">350 m</div><div class="s">Rue Libergier</div></div></div>
         <div class="aaeta">16:44 · 2 min · 350 m</div>
         <div class="strip"><i data-i="search-w"></i><i data-i="mute-w"></i><i data-i="close-w"></i></div>
@@ -370,7 +407,7 @@ h2{font-size:22px;line-height:28px;font-weight:600}
   </div>
 </section>
 
-<p class="lead" style="margin-top:56px;font-size:14px;color:var(--ink3)">Sources : IGN BD TOPO® et LiDAR HD, Licence Ouverte Etalab 2.0 (29/11/2026). Voiture du conducteur : « Car Concept », Eric Chadwick / Darmstadt Graphics Group, CC BY 4.0. Aperçu caméra : image du jeu de test public Udacity, licence MIT. Véhicules détectés, feu, travaux et place libre : simulés.</p>
+<p class="src">Sources : IGN BD TOPO® et LiDAR HD, Licence Ouverte Etalab 2.0 (29/11/2026). Voiture du conducteur : « Car Concept », Eric Chadwick / Darmstadt Graphics Group, CC BY 4.0. Aperçu caméra : image du jeu de test public Udacity, licence MIT. Véhicules détectés, feu, travaux et place libre : simulés.</p>
 </main>
 
 <script id="scene" type="application/json">/*SCENE*/</script>
