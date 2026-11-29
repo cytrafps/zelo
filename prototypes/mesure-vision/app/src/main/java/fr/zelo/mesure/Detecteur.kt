@@ -46,6 +46,8 @@ class Detecteur(ctx: Context, val acceleration: Acceleration) : AutoCloseable {
     var msInference = 0.0; private set
     var msPost = 0.0; private set
 
+    private var bandesPour = 0L   // taille d'image pour laquelle les bandes grises sont déjà écrites
+
     fun detecter(image: Bitmap): List<Objet> {
         val t0 = System.nanoTime()
         val e = T.toFloat() / max(image.width, image.height)
@@ -53,13 +55,24 @@ class Detecteur(ctx: Context, val acceleration: Acceleration) : AutoCloseable {
         val h = image.height * e
         val dx = (T - l) / 2
         val dy = (T - h) / 2
-        toile.drawColor(GRIS)
-        cible.set(dx, dy, dx + l, dy + h)
-        toile.drawBitmap(image, null, cible, pinceau)
-        carre.getPixels(pixels, 0, T, 0, 0, T, T)
+        // Seules les lignes de l'image changent d'une image à l'autre : les bandes grises sont écrites une fois.
+        val y0 = dy.toInt()
+        val lignes = minOf(T - y0, (h + .5f).toInt())
+        val taille = image.width.toLong() shl 32 or image.height.toLong()
+        if (taille != bandesPour) { entree.fill(GRIS_NORM); bandesPour = taille }
+        if (image.width == T && image.height == lignes) {
+            image.getPixels(pixels, 0, T, 0, 0, T, lignes)          // déjà à la bonne largeur : aucune mise à l'échelle
+        } else {
+            toile.drawColor(GRIS)
+            cible.set(dx, dy, dx + l, dy + h)
+            toile.drawBitmap(image, null, cible, pinceau)
+            carre.getPixels(pixels, 0, T, 0, y0, T, lignes)
+        }
         val n = T * T
-        for (i in 0 until n) {
-            val c = pixels[i]
+        val debut = y0 * T
+        for (k in 0 until lignes * T) {
+            val c = pixels[k]
+            val i = debut + k
             entree[i] = (c shr 16 and 255) * INV255
             entree[n + i] = (c shr 8 and 255) * INV255
             entree[2 * n + i] = (c and 255) * INV255
@@ -114,6 +127,7 @@ class Detecteur(ctx: Context, val acceleration: Acceleration) : AutoCloseable {
         private const val SEUIL = 0.35f
         private const val INV255 = 1f / 255f
         private val GRIS = Color.rgb(114, 114, 114)
+        private const val GRIS_NORM = 114f / 255f
         /** Mêmes classes que le prototype sur ordinateur (prototypes/vision/detect.py). */
         val NOMS = mapOf(0 to "pieton", 1 to "velo", 2 to "voiture", 3 to "moto", 5 to "bus", 7 to "camion", 9 to "feu", 11 to "stop")
         private val CLASSES_COCO = NOMS.keys.toIntArray()

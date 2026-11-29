@@ -173,8 +173,13 @@ class MainActivity : ComponentActivity() {
                 .setResolutionStrategy(ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
                 .build()
             val preview = Preview.Builder().setResolutionSelector(selection).build().also { it.setSurfaceProvider(apercu.surfaceProvider) }
+            // L'analyse demande directement la largeur du modèle (640) : moins de pixels à convertir, aucune mise à l'échelle
+            val petite = ResolutionSelector.Builder()
+                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+                .setResolutionStrategy(ResolutionStrategy(Size(640, 360), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+                .build()
             val analyse = ImageAnalysis.Builder()
-                .setResolutionSelector(selection)
+                .setResolutionSelector(petite)
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                 .build()
