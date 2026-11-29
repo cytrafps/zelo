@@ -54,6 +54,12 @@ Les lignes de la voie y figurent aussi : elles sont calculées sur le téléphon
 python outils/evaluer_voie.py video.mp4 --variantes --planches planches/
 ```
 
+Avec `--modele chemin/twinlite_voie.tflite`, les points des lignes viennent du modèle de segmentation au lieu de l'analyse de contraste. `./modele.sh` exporte ce modèle dans les assets de l'app.
+
+### Voie IA
+
+Bouton « Voie IA » (activé par défaut) : les lignes viennent du modèle de segmentation TwinLiteNet (licence MIT, 440 000 paramètres, 1,9 Mo), sur le processeur, sur un fil à part. Il tourne en parallèle de la détection sur le GPU : une image n'y part que quand la précédente est finie, donc les lignes se mettent à jour moins souvent que les véhicules. Le reste (suivi, contrôles, lissage, auto-réglage) est le même code. Désactivé, l'app revient à l'analyse de contraste. La colonne `voie_ms` du journal donne le temps du modèle.
+
 ## Construire soi-même
 
 ```sh

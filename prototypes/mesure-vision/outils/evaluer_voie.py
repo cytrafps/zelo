@@ -1,12 +1,13 @@
 """Banc d'essai des lignes de la voie : fait tourner le code Kotlin de l'app (Voie.kt) sur des vidéos, sur ordinateur.
 
-    python outils/evaluer_voie.py video.mp4 [autres.mp4…] [--variantes] [--planches dossier]
+    python outils/evaluer_voie.py video.mp4 [autres.mp4…] [--variantes] [--planches dossier] [--modele twinlite_voie.tflite]
 
 Pour chaque vidéo : extraction en 640 × 360 (la taille du mode caméra), passage dans Voie.kt via un test JVM,
 puis des chiffres (lignes trouvées, stabilité, largeur de voie) et, avec --planches, des planches d'images annotées.
 --variantes ajoute deux versions dégradées : caméra décalée (horizon et point de fuite ailleurs, pour l'auto-réglage)
 et « écran filmé » (contraste et luminosité en baisse, flou, bruit).
-Dépendances : opencv-python, numpy ; Gradle et le SDK Android comme pour construire l'app.
+Avec --modele, les points viennent du modèle de segmentation (TwinLiteNet) au lieu du filtre de contraste.
+Dépendances : opencv-python, numpy, ai-edge-litert (avec --modele) ; Gradle et le SDK Android comme pour construire l'app.
 """
 import argparse, json, os, struct, subprocess, sys, tempfile
 import cv2
@@ -28,6 +29,20 @@ def variantes(img, nom):
     return img
 
 
+def masques(images, modele, chemin):
+    from ai_edge_litert.interpreter import Interpreter
+    it = Interpreter(modele, num_threads=os.cpu_count())
+    it.allocate_tensors()
+    e, s = it.get_input_details()[0]["index"], it.get_output_details()[0]["index"]
+    with open(chemin, "wb") as f:
+        f.write(struct.pack(">iii", L, H, len(images)))
+        for im in images:
+            x = (cv2.cvtColor(im, cv2.COLOR_BGR2RGB).astype(np.float32) / 255).transpose(2, 0, 1)[None]
+            it.set_tensor(e, x)
+            it.invoke()
+            f.write(((it.get_tensor(s)[0] > 0) * 255).astype(np.uint8).tobytes())
+
+
 def extraire(video, nom, chemin, pas):
     cap = cv2.VideoCapture(video)
     images = []
@@ -46,8 +61,8 @@ def extraire(video, nom, chemin, pas):
     return images
 
 
-def kotlin(chemin, sortie):
-    env = dict(os.environ, VOIE_IMAGES=chemin, VOIE_SORTIE=sortie)
+def kotlin(chemin, sortie, masque=False):
+    env = dict(os.environ, VOIE_IMAGES=chemin, VOIE_SORTIE=sortie, VOIE_MASQUES="1" if masque else "0")
     r = subprocess.run(["gradle", "--no-daemon", "-q", "testReleaseUnitTest", "--tests", "*EvaluationVoieTest*", "-i", "--rerun"],
                        cwd=APP, env=env, capture_output=True, text=True)
     ligne = [l for l in r.stdout.splitlines() if "VOIE " in l]
@@ -101,13 +116,16 @@ def main():
     a.add_argument("--variantes", action="store_true")
     a.add_argument("--planches")
     a.add_argument("--pas", type=int, default=2, help="une image sur N (2 : environ 15 images/s)")
+    a.add_argument("--modele", help="modèle de segmentation des lignes (.tflite) à la place du filtre de contraste")
     o = a.parse_args()
     tmp = tempfile.mkdtemp()
     for v in o.videos:
         for nom in (["normale", "decalee", "ecran"] if o.variantes else ["normale"]):
             base = os.path.join(tmp, f"{os.path.basename(v)}-{nom}")
             images = extraire(v, nom, base + ".bin", o.pas)
-            temps = kotlin(base + ".bin", base + ".jsonl")
+            if o.modele:
+                masques(images, o.modele, base + ".masques")
+            temps = kotlin(base + ".masques" if o.modele else base + ".bin", base + ".jsonl", bool(o.modele))
             res = [json.loads(l) for l in open(base + ".jsonl")]
             c = chiffres(res)
             print(f"{os.path.basename(v):32} {nom:8} deux lignes {c['deux']:5.0%}  au moins une {c['une']:5.0%}  "
@@ -115,7 +133,8 @@ def main():
                   f"horizon {c['cam'][2]:.0f}  fuite {c['cam'][3]:.0f}  hauteur {c['cam'][1]:.2f} m  ({temps})")
             if o.planches:
                 os.makedirs(o.planches, exist_ok=True)
-                planche(images, res, os.path.join(o.planches, f"{os.path.basename(v)}-{nom}.jpg"))
+                suffixe = "-modele" if o.modele else ""
+                planche(images, res, os.path.join(o.planches, f"{os.path.basename(v)}-{nom}{suffixe}.jpg"))
 
 
 if __name__ == "__main__":

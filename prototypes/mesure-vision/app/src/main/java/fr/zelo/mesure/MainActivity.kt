@@ -64,6 +64,15 @@ class MainActivity : ComponentActivity() {
     // Mode caméra : on part des constantes de la vidéo d'exemple ; l'auto-réglage les corrige dès les premières
     // lignes droites (horizon, point de fuite, hauteur), et le réglage est gardé d'une session à l'autre.
     private val voieCamera = Voie(Camera.UDACITY)
+    // Lignes par le modèle de segmentation (par défaut) : sur le processeur, sur un fil à part, en parallèle de la
+    // détection sur le GPU. Une image n'y part que si la précédente est finie : les lignes suivent à 5-8 images/s.
+    private var voieIA = true
+    private val fileSeg = Executors.newSingleThreadExecutor()
+    private var segmenteur: Segmenteur? = null
+    @Volatile private var segOccupe = false
+    @Volatile private var lignesIA: List<DoubleArray?> = listOf(null, null)
+    @Volatile private var msVoie = 0.0
+    private lateinit var boutonIA: TextView
     private var cameras: ProcessCameraProvider? = null
     @Volatile private var enCours = false
     private var derniers: Journal? = null
@@ -112,6 +121,8 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         travail.execute { detecteur?.close() }
+        fileSeg.execute { segmenteur?.close() }
+        fileSeg.shutdown()
         travail.shutdown()
     }
 
@@ -143,6 +154,11 @@ class MainActivity : ComponentActivity() {
             }
             suivi.vider()
             voieCamera.vider()
+            lignesIA = listOf(null, null)
+            if (voieIA) fileSeg.execute {
+                try { if (segmenteur == null) segmenteur = Segmenteur(this) }
+                catch (e: Exception) { principal.post { afficher("Modèle de voie indisponible : ${e.message}") } }
+            }
             val j = Journal(this, accel, mode.name.lowercase() + if (mode == Mode.CAMERA) "-" + cadence.nom.removeSuffix("/s").lowercase() else "")
             derniere = 0L
             principal.post {
@@ -207,8 +223,19 @@ class MainActivity : ComponentActivity() {
                     val objets = d.detecter(b)
                     suivi.associer(objets)
                     val v = voieCamera
-                    val lignes = v.lignes(b)
-                    j.image(d, v, null, null)
+                    val lignes = if (voieIA) {
+                        val s = segmenteur
+                        if (s != null && !segOccupe) {
+                            segOccupe = true
+                            val copie = b.copy(Bitmap.Config.ARGB_8888, false)
+                            fileSeg.execute {
+                                try { lignesIA = v.depuisMasque(s.masque(copie), Segmenteur.L, Segmenteur.H); msVoie = s.ms }
+                                finally { segOccupe = false }
+                            }
+                        }
+                        lignesIA
+                    } else v.lignes(b).also { msVoie = v.ms }
+                    j.image(d, msVoie, null, null)
                     val l = b.width; val h = b.height
                     val c = v.camera
                     principal.post { calque.montrer(objets, l, h, lignes, c) }
@@ -226,6 +253,7 @@ class MainActivity : ComponentActivity() {
     /** Lit la vidéo image par image, sans en sauter une : le det.json reste aligné sur la vidéo. */
     private fun fichier(j: Journal) {
         val r = MediaMetadataRetriever()
+        var seg: Segmenteur? = null
         try {
             r.setDataSource(this, video)
             val n = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toInt() ?: 0
@@ -237,6 +265,7 @@ class MainActivity : ComponentActivity() {
             j.camera = Camera(1150 * e, 1.18, 428 * e, 610 * e, l, h, 668 * e)   // à recaler pour une autre caméra
             principal.post { apercu.visibility = View.GONE; imageFichier.visibility = View.VISIBLE; afficher("Lecture de $n images…") }
             val voie = Voie(j.camera!!)
+            seg = if (voieIA) try { Segmenteur(this) } catch (e: Exception) { null } else null
             var i = 0
             while (enCours && i < n) {
                 val lot = r.getFramesAtIndex(i, minOf(LOT, n - i))
@@ -245,9 +274,10 @@ class MainActivity : ComponentActivity() {
                     val d = detecteur ?: break
                     val objets = d.detecter(b)
                     suivi.associer(objets)
-                    val lignes = voie.lignes(b)
+                    val sg = seg
+                    val lignes = if (sg != null) voie.depuisMasque(sg.masque(b), Segmenteur.L, Segmenteur.H) else voie.lignes(b)
                     j.camera = voie.camera                                  // réglage affiné par les lignes de la voie
-                    j.image(d, voie, objets, lignes)
+                    j.image(d, sg?.ms ?: voie.ms, objets, lignes)
                     val c = voie.camera
                     principal.post { imageFichier.setImageBitmap(b); calque.montrer(objets, b.width, b.height, lignes, c) }
                 }
@@ -257,6 +287,7 @@ class MainActivity : ComponentActivity() {
             principal.post { afficher("Lecture impossible : ${e.message}") }
         } finally {
             r.release()
+            seg?.close()
         }
         principal.post { if (enCours) arreter() }
     }
@@ -308,6 +339,8 @@ class MainActivity : ComponentActivity() {
         barre.addView(ecart())
         for (c in Cadence.entries) barre.addView(pastille(c.nom) { if (!enCours) { cadence = c; majBoutons() } }.also { boutonsCadence[c] = it })
         barre.addView(ecart())
+        boutonIA = pastille("Voie IA") { if (!enCours) { voieIA = !voieIA; majBoutons() } }.also { barre.addView(it) }
+        barre.addView(ecart())
         lancer = pastille("Démarrer") { basculer() }.also { barre.addView(it) }
         partager = pastille("Envoyer") { partager() }.also { barre.addView(it) }
 
@@ -333,6 +366,7 @@ class MainActivity : ComponentActivity() {
         boutonsMode.forEach { (m, v) -> style(v, m == mode, !enCours) }
         boutonsAccel.forEach { (a, v) -> style(v, a == acceleration, !enCours) }
         boutonsCadence.forEach { (c, v) -> style(v, c == cadence, !enCours && mode == Mode.CAMERA) }
+        style(boutonIA, voieIA, !enCours)
         lancer.text = if (enCours) "Arrêter" else "Démarrer"
         style(lancer, true)
         style(partager, false, !enCours && derniers != null)

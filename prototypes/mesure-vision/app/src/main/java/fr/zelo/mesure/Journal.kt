@@ -49,11 +49,11 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
     /** Dernière seconde, pour l'affichage. */
     @Volatile var resume = Resume(); private set
 
-    @Synchronized fun image(d: Detecteur, v: Voie, objets: List<Objet>?, lignes: List<DoubleArray?>?) {
+    @Synchronized fun image(d: Detecteur, msVoie: Double, objets: List<Objet>?, lignes: List<DoubleArray?>?) {
         fenetre += d.msInference
         prep += d.msPrep
         post += d.msPost
-        voie += v.ms
+        voie += msVoie
         if (objets != null) images.put(JSONObject()
             .put("o", JSONArray().apply { objets.forEach { put(enJson(it)) } })
             .put("l", JSONArray().apply { (lignes ?: listOf(null, null)).forEach { put(if (it == null) JSONObject.NULL else JSONArray().apply { it.forEach { c -> put(arrondi(c, 5)) } }) } }))
