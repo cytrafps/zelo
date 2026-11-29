@@ -5,6 +5,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 | Fichier | Ce qu'il montre |
 |---|---|
 | [`vision-test.html`](vision-test.html) | Test de vision : une vraie vidéo de conduite, et à côté la vue Zelo reconstruite à partir des détections ([prototype](../../prototypes/vision/README.md)) |
+| [`parcours-android.html`](parcours-android.html) | Le parcours Android de la version 1 : premier lancement (autorisations, réglage du support), conduite de jour et de nuit, les quatre alertes par priorité, signalement partagé puis confirmé, vie privée, Android Auto |
 | [`reims-3d.html`](reims-3d.html) | La vue « Tesla » à Reims : rue Libergier jusqu'à la cathédrale, vraies données IGN, véhicules détectés, place libre, arrivée à pied |
 | [`mode-camera.html`](mode-camera.html) | Le mode caméra : route en direct, borne bloquée détectée, fiche borne chez un autre conducteur |
 | [`ecrans-cles.html`](ecrans-cles.html) | Zelo V2 : carte avec badges de confiance, fiche borne, arrivée |
@@ -23,6 +24,10 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 Les voitures garées, la circulation et la place libre sont simulées. Elles représentent ce que la caméra détectera.
 
 Sources IGN sous Licence Ouverte Etalab 2.0, téléchargées le 29/11/2026 sur data.geopf.fr.
+
+## Parcours Android
+
+Une seule scène 3D (celle de Reims) est rendue dans les dix écrans par un moteur WebGL hors écran, qui copie chaque vue dans son canevas : un seul contexte graphique pour toute la page. Seuls les deux écrans « en roulant » s'animent. Reconstruire : `python3 parcours/build.py`, après `npm run three` dans `reims-3d`.
 
 ## Reconstruire
 
