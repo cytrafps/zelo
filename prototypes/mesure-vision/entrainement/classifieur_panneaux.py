@@ -30,7 +30,7 @@ m.train(data=str(Path(o.donnees).resolve()), imgsz=o.imgsz, epochs=o.epochs, bat
         workers=2, project=o.projet, name="classifieur", exist_ok=True,
         fliplr=0.0,                                      # pas de miroir : un panneau inversé n'est plus le même
         hsv_h=0.01, degrees=5, translate=0.1, scale=0.3, erasing=0.2)
-meilleur = YOLO(Path(o.projet) / "classifieur" / "weights" / "best.pt")
+meilleur = YOLO(m.trainer.best)                          # chemin réel (Ultralytics le range sous runs/)
 print(meilleur.val(data=str(Path(o.donnees).resolve()), imgsz=o.imgsz, device=o.device).top1)
 tflite = meilleur.export(format="litert", imgsz=o.imgsz)
 sortie = Path(o.sortie)

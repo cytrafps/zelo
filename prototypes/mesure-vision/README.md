@@ -73,10 +73,10 @@ Bouton « 3D » : la vue route 3D de l'app Zelo remplace l'image, en mode Camér
 ### Panneaux et feux
 
 - **Feux** : la couleur allumée (rouge, orange, vert) est lue dans la boîte du feu et écrite sur l'étiquette.
-- **Panneaux** : un classifieur entraîné par nous sur les 66 000 panneaux français de Panoramax (licence Etalab 2.0, 258 types officiels) lit le type de chaque panneau rond que YOLO prend pour un stop : limitations, stops, sens interdits. Une limitation lue sur deux images en une seconde s'affiche en haut à droite et tient jusqu'au prochain panneau qui la change ; les panneaux croisés récemment (stop, cédez le passage, travaux…) s'affichent dessous.
+- **Panneaux** : un classifieur entraîné par nous sur les 66 000 panneaux français de Panoramax (licence Etalab 2.0, 258 types officiels) lit le type de chaque panneau rond que YOLO prend pour un stop : limitations, stops, sens interdits. Quand il voit une limitation, un second classifieur, dédié aux vitesses et en plus fine résolution, lit le chiffre. Une limitation lue sur deux images en une seconde s'affiche en haut à droite et tient jusqu'au prochain panneau qui la change ; les panneaux croisés récemment (stop, cédez le passage, travaux…) s'affichent dessous.
 - **Tous les panneaux** viendront avec le détecteur de panneaux, entraîné sur GPU (ADR 0017).
 
-Entraînement : `entrainement/classifieur_panneaux.py` (processeur ou GPU), `entrainement/detecteur_panneaux.py` (GPU), ou les deux dans `entrainement/panneaux.ipynb` sur Colab. Les modèles vont dans une release `modeles-panneaux-v1` du dépôt, avec un fichier `SHA256SUMS` ; `modele.sh` les y prend. Sans eux, l'app lit seulement la couleur des feux.
+Entraînement : `entrainement/classifieur_panneaux.py` et `entrainement/classifieur_vitesses.py` (processeur ou GPU), `entrainement/detecteur_panneaux.py` (GPU), ou les deux dans `entrainement/panneaux.ipynb` sur Colab. Les modèles vont dans une release `modeles-panneaux-v1` du dépôt ; `panneaux.sh` les y prend et vérifie leurs empreintes. Sans eux, l'app lit seulement la couleur des feux.
 
 ### Visibilité
 

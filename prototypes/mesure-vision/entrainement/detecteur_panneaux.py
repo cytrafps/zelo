@@ -40,6 +40,6 @@ config.write_text(yaml.safe_dump({"path": str(dst.resolve()), "train": "images/t
 m = YOLO("yolo11n.pt")                                   # poids officiels d'Ultralytics (COCO)
 m.train(data=str(config), imgsz=o.imgsz, epochs=o.epochs, batch=o.batch, device=o.device, project="runs-panneaux",
         name="detecteur", exist_ok=True, fliplr=0.0, mosaic=1.0, scale=0.5)
-meilleur = YOLO("runs-panneaux/detecteur/weights/best.pt")
+meilleur = YOLO(m.trainer.best)
 print(meilleur.val(data=str(config), imgsz=o.imgsz, split="test").box.map50)
 shutil.copy(meilleur.export(format="litert", imgsz=o.imgsz), Path(o.sortie) / "panneaux_detecteur.tflite")
