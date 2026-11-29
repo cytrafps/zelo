@@ -28,6 +28,7 @@ Le panneau en haut se met à jour chaque seconde :
 - **images/s** : la cadence de bout en bout. En mode fichier, elle inclut la lecture de la vidéo.
 - **inférence** : la médiane et le 95ᵉ centile, en millisecondes. Le temps de copie de la sortie du modèle est compté dedans.
 - **prép.** : le redimensionnement de l'image avant le modèle. **post** : le tri des détections.
+- **voie** : le calcul des lignes de la voie, porté du prototype sur ordinateur. Les lignes s'affichent en vert sur l'image. En mode caméra, la géométrie est celle de la vidéo d'exemple : elle sera juste après le réglage du support.
 - **L'état thermique** d'Android, ainsi que le niveau et la température de la batterie.
 
 À l'arrêt, l'app affiche le bilan de la session. **Envoyer** partage les fichiers : le CSV (une ligne par seconde) et, en mode fichier, un `det.json`.
@@ -42,7 +43,7 @@ Le `det.json` du mode fichier a le format de [`prototypes/vision`](../vision/REA
 python ../vision/build.py mesure-….json ../vision/travail/clip.mp4
 ```
 
-Les lignes de la voie n'y figurent pas : elles ne sont pas encore calculées sur le téléphone.
+Les lignes de la voie y figurent aussi : elles sont calculées sur le téléphone.
 
 ## Construire soi-même
 
