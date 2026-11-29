@@ -20,7 +20,7 @@ if [ ! -d twinlitenet ]; then
   git clone -q https://github.com/chequanghuy/TwinLiteNet.git twinlitenet
   git -C twinlitenet checkout -q 524141821c373c886443cf4254e3e87787c2c55e
 fi
-.venv/bin/python ../outils/exporter_twinlite.py twinlitenet ../app/src/main/assets/twinlite_voie.tflite
+.venv/bin/python ../outils/exporter_twinlite.py twinlitenet ../app/src/main/assets/twinlite_route_lignes.tflite
 
 # Lignes de la voie : Ultra-Fast-Lane-Detection (licence MIT, ResNet18, CULane), conversion LiteRT de
 # litert-community, version figée et vérifiée ; poids passés en entiers 8 bits

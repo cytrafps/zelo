@@ -54,7 +54,7 @@ Les lignes de la voie y figurent aussi : elles sont calculées sur le téléphon
 python outils/evaluer_voie.py video.mp4 --variantes --planches planches/
 ```
 
-Avec `--voies chemin/ufld_culane.tflite`, les lignes viennent d'Ultra-Fast-Lane-Detection, comme dans l'app ; avec `--modele chemin/twinlite_voie.tflite`, du modèle de segmentation TwinLiteNet. `./modele.sh` exporte ce modèle dans les assets de l'app.
+Avec `--voies chemin/ufld_culane.tflite`, les lignes viennent d'Ultra-Fast-Lane-Detection, comme dans l'app ; avec `--modele chemin/twinlite_route_lignes.tflite`, de TwinLiteNet, suivies dans l'image. `./modele.sh` exporte ce modèle dans les assets de l'app.
 
 ### Régler (support)
 
@@ -70,9 +70,14 @@ Le réglage est gardé, et l'auto-réglage (horizon, point de fuite, hauteur de 
 
 Bouton « 3D » : la vue route 3D de l'app Zelo remplace l'image, en mode Caméra comme en mode Fichier. Notre voiture, la route, les lignes détectées, et les véhicules, deux-roues et piétons placés au sol d'après le réglage du support. C'est le même code que le module `zelo-vision` (`Scene3D.kt`, `Vue3D.kt`, modèles `assets/zelo3d`), copié ici pour pouvoir l'essayer sur le téléphone sans development build. En caméra, la vidéo n'est pas captée pour l'affichage : seule l'analyse tourne. Faire « Régler » avant, sinon les distances sont fausses.
 
-### Voie IA
+### Lignes
 
-Bouton « Voie IA » (activé par défaut) : les lignes viennent d'Ultra-Fast-Lane-Detection (licence MIT, ResNet18 entraîné sur CULane, poids en entiers 8 bits, 43 Mo), sur le GPU, sur un fil à part. Le modèle sort jusqu'à 4 lignes rangées de gauche à droite : vert pour notre voie, bleu pour les voies voisines ou les bords. Il reçoit une bande de l'image placée autour de l'horizon du réglage. Les lignes de notre voie passent ensuite par les mêmes contrôles, le même lissage et le même auto-réglage que l'analyse de contraste, pour la vue 3D et les distances. Désactivé, l'app revient à l'analyse de contraste. La colonne `voie_ms` du journal donne le temps du modèle ; si le GPU le refuse, l'app le dit et passe sur le processeur (bien plus lent).
+Bouton « Lignes », trois choix, pour comparer sur la route :
+- **TwinLiteNet** (par défaut, licence MIT, 1,9 Mo) : les marquages et la chaussée pixel par pixel. `LignesImage.kt` suit chaque marquage dans l'image en remontant rangée par rangée (un pointillé reste une seule ligne) et prend la paire autour du centre comme notre voie. La chaussée donne les bords de la route, même sans marquage.
+- **UFLD** (Ultra-Fast-Lane-Detection, licence MIT, ResNet18 entraîné sur CULane, 43 Mo) : 4 lignes rangées de gauche à droite, sans bords. Il reçoit une bande de l'image placée autour de l'horizon du réglage.
+- **Contraste** : l'analyse de contraste, sans modèle.
+
+À l'écran : vert pour notre voie, bleu pour les voies voisines, jaune pour les bords, tels que le modèle les voit dans l'image. Les lignes de notre voie passent ensuite par les mêmes contrôles, le même lissage et le même auto-réglage, pour la vue 3D et les distances. Les modèles tournent sur un fil à part, sur le GPU s'il les accepte (l'app signale le cas contraire). La colonne `voie_ms` du journal donne leur temps.
 
 ## Construire soi-même
 

@@ -1,13 +1,13 @@
 """Banc d'essai des lignes de la voie : fait tourner le code Kotlin de l'app (Voie.kt) sur des vidéos, sur ordinateur.
 
     python outils/evaluer_voie.py video.mp4 [autres.mp4…] [--variantes] [--planches dossier]
-                                  [--modele twinlite_voie.tflite | --voies ufld_culane.tflite]
+                                  [--modele twinlite_route_lignes.tflite | --voies ufld_culane.tflite]
 
 Pour chaque vidéo : extraction en 640 × 360 (la taille du mode caméra), passage dans Voie.kt via un test JVM,
 puis des chiffres (lignes trouvées, stabilité, largeur de voie) et, avec --planches, des planches d'images annotées.
 --variantes ajoute deux versions dégradées : caméra décalée (horizon et point de fuite ailleurs, pour l'auto-réglage)
 et « écran filmé » (contraste et luminosité en baisse, flou, bruit).
-Avec --modele, les points viennent du modèle de segmentation (TwinLiteNet) au lieu du filtre de contraste.
+Avec --modele, les lignes viennent de TwinLiteNet (twinlite_route_lignes.tflite), suivies dans l'image par LignesImage.kt.
 Avec --voies, les lignes viennent d'Ultra-Fast-Lane-Detection, déjà séparées gauche et droite (comme dans l'app).
 Dépendances : opencv-python, numpy, ai-edge-litert (avec --modele) ; Gradle et le SDK Android comme pour construire l'app.
 """
@@ -42,7 +42,7 @@ def masques(images, modele, chemin):
             x = (cv2.cvtColor(im, cv2.COLOR_BGR2RGB).astype(np.float32) / 255).transpose(2, 0, 1)[None]
             it.set_tensor(e, x)
             it.invoke()
-            f.write(((it.get_tensor(s)[0] > 0) * 255).astype(np.uint8).tobytes())
+            f.write(((it.get_tensor(s)[0] > 0) * 255).astype(np.uint8).tobytes())   # 2 plans : route, lignes
 
 
 ANCRES = np.array([121, 131, 141, 150, 160, 170, 180, 189, 199, 209, 219, 228, 238, 248, 258, 267, 277, 287]) / 288
@@ -150,7 +150,7 @@ def main():
     a.add_argument("--variantes", action="store_true")
     a.add_argument("--planches")
     a.add_argument("--pas", type=int, default=2, help="une image sur N (2 : environ 15 images/s)")
-    a.add_argument("--modele", help="modèle de segmentation des lignes (.tflite) à la place du filtre de contraste")
+    a.add_argument("--modele", help="TwinLiteNet (twinlite_route_lignes.tflite) : lignes suivies dans l'image")
     a.add_argument("--voies", help="modèle Ultra-Fast-Lane-Detection (.tflite) : lignes déjà séparées gauche et droite")
     o = a.parse_args()
     tmp = tempfile.mkdtemp()
