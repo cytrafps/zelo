@@ -59,6 +59,7 @@ flowchart LR
 | `infra` | Développement (Docker Compose) et homelab décrit en code : VM Proxmox en Terraform, cluster K3s en Ansible ([guide](infra/README.md)) |
 | `deploy` | Production sur K3s en GitOps : Kustomize, Argo CD, Prometheus et Grafana ([guide](deploy/README.md)) |
 | `tests/charge` | Test de charge k6 et résultats, bascule d'une réplique comprise ([résultats](tests/charge/README.md)) |
+| `prototypes` | Prototypes jetables pour lever un risque avant de coder (vision sur vidéo) |
 | `docs` | [Décisions d'architecture](docs/adr/README.md), [produit](docs/produit/README.md), [maquettes](docs/maquettes/README.md) et visuels |
 
 Branches, commits et PR : voir [CONTRIBUTING.md](CONTRIBUTING.md).
