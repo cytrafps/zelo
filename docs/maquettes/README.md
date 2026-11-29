@@ -4,6 +4,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 
 | Fichier | Ce qu'il montre |
 |---|---|
+| [`vision-test.html`](vision-test.html) | Test de vision : une vraie vidéo de conduite, et à côté la vue Zelo reconstruite à partir des détections ([prototype](../../prototypes/vision/README.md)) |
 | [`reims-3d.html`](reims-3d.html) | La vue « Tesla » à Reims : rue Libergier jusqu'à la cathédrale, vraies données IGN, véhicules détectés, place libre, arrivée à pied |
 | [`mode-camera.html`](mode-camera.html) | Le mode caméra : route en direct, borne bloquée détectée, fiche borne chez un autre conducteur |
 | [`ecrans-cles.html`](ecrans-cles.html) | Zelo V2 : carte avec badges de confiance, fiche borne, arrivée |

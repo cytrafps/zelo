@@ -11,6 +11,7 @@
 | `infra` | Environnement de développement (Docker Compose, tunnel Cloudflare) |
 | `scripts` | `npm run dev` : tout lancer en une commande |
 | `tests` | Tests transverses (charge, bascule) |
+| `prototypes` | Prototypes jetables pour lever un risque avant de coder (vision sur vidéo) |
 | `docs` | [Décisions d'architecture](docs/adr/README.md), [produit](docs/produit/README.md), [maquettes](docs/maquettes/README.md) et visuels |
 
 Les tests unitaires vivent à côté du code qu'ils testent (`*_test.go`, `*.test.ts`).
