@@ -1,9 +1,12 @@
 package app.zelo.vision
 
 import android.content.Context
+import android.util.Log
 import android.view.Choreographer
+import android.view.Gravity
 import android.view.Surface
 import android.view.SurfaceView
+import android.widget.TextView
 import com.google.android.filament.Camera as CameraFilament
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
@@ -48,7 +51,8 @@ class Vue3D(context: Context, appContext: AppContext) : ExpoView(context, appCon
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        val rendu = Rendu(context)
+        // Un échec du moteur (pilote graphique, modèle illisible) ne doit pas fermer l'app : la vue l'affiche
+        val rendu = try { Rendu(context) } catch (t: Throwable) { echec(t); return }
         r = rendu
         ui.renderCallback = object : UiHelper.RendererCallback {
             override fun onNativeWindowChanged(s: Surface) = rendu.surface(s, display)
@@ -66,14 +70,24 @@ class Vue3D(context: Context, appContext: AppContext) : ExpoView(context, appCon
         super.onDetachedFromWindow()
     }
 
+    private fun echec(t: Throwable) {
+        Log.e("Vue3D", "Vue 3D indisponible", t)
+        Choreographer.getInstance().removeFrameCallback(this)
+        removeAllViews()
+        addView(TextView(context).apply {
+            text = "Vue 3D indisponible : ${t.message ?: t.javaClass.simpleName}"
+            setTextColor(0xFF2A2926.toInt()); gravity = Gravity.CENTER; setPadding(48, 48, 48, 48)
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
     override fun doFrame(t: Long) {
         Choreographer.getInstance().postFrameCallback(this)
-        if (ui.isReadyToRender) r?.image(t)
+        if (ui.isReadyToRender) try { r?.image(t) } catch (e: Throwable) { r = null; echec(e) }
     }
 
     /** Tout ce qui appartient au moteur, créé à l'attachement et détruit au détachement. */
     private class Rendu(private val ctx: Context) {
-        private val engine = Engine.create()
+        private val engine = run { Filament.init(); Gltfio.init(); Engine.create() }
         private val renderer: Renderer = engine.createRenderer()
         private val scene = engine.createScene()
         private val vue: View = engine.createView()
@@ -221,11 +235,6 @@ class Vue3D(context: Context, appContext: AppContext) : ExpoView(context, appCon
     companion object {
         /** Centre de notre voiture par rapport à la caméra (téléphone derrière le rétroviseur), en mètres vers l'avant. */
         const val EGO_Z = -0.4
-
-        init {
-            Filament.init()
-            Gltfio.init()
-        }
 
         fun lineaire(rgb: Int): FloatArray = FloatArray(3) { k ->
             val c = ((rgb shr (16 - 8 * k)) and 255) / 255.0
