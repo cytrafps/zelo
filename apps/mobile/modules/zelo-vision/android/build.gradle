@@ -26,4 +26,9 @@ dependencies {
   implementation "androidx.camera:camera-lifecycle:$camerax"
   implementation "com.google.ai.edge.litert:litert:2.4.1"
   implementation "com.google.ai.edge.litert:litert-gpu:2.4.1"
+  // Vue route 3D (ADR 0014) : moteur Filament et chargeur glTF, avec ses matériaux tout prêts
+  def filament = "1.81.0"
+  implementation "com.google.android.filament:filament-android:$filament"
+  implementation "com.google.android.filament:gltfio-android:$filament"
+  testImplementation "junit:junit:4.13.2"
 }

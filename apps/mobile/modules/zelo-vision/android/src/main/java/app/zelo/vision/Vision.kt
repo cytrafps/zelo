@@ -99,10 +99,14 @@ class Vision(private val ctx: Context, private val emettre: (Map<String, Any?>) 
         val v = voie
         val lignes = v.lignes(b)
         val c = v.camera
+        val sols = objets.map { o -> if (o.classe == "feu" || o.classe == "stop") null else c.sol((o.x1 + o.x2) / 2, o.y2, o.classe) }
+        // La vue 3D lit directement ici, sans passer par le JavaScript
+        Scene3D.partagee.publier(objets.zip(sols).mapNotNull { (o, s) -> s?.let { Scene3D.ObjetSol(o.id, o.classe, it.first, it.second) } },
+            lignes, System.nanoTime())
         emettre(mapOf(
             "t" to System.currentTimeMillis(),
-            "objets" to objets.map { o ->
-                val sol = if (o.classe == "feu" || o.classe == "stop") null else c.sol((o.x1 + o.x2) / 2, o.y2, o.classe)
+            "objets" to objets.mapIndexed { i, o ->
+                val sol = sols[i]
                 mapOf(
                     "id" to o.id, "classe" to o.classe, "conf" to o.conf.toDouble(),
                     "boite" to listOf(o.x1, o.y1, o.x2, o.y2).map { it.toDouble() },
