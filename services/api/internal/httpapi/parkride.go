@@ -58,7 +58,7 @@ func (a *API) parkRide(w http.ResponseWriter, r *http.Request) {
 		}
 		from = &p
 	}
-	at := time.Now()
+	at := a.now()
 	if s := q.Get("at"); s != "" {
 		sec, err := strconv.ParseInt(s, 10, 64)
 		if err != nil || time.Unix(sec, 0).Before(at.Add(-time.Hour)) || time.Unix(sec, 0).After(at.Add(7*24*time.Hour)) {

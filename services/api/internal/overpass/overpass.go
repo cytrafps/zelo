@@ -21,9 +21,65 @@ const userAgent = "zelo/0.1 (+https://github.com/cytrafps/zelo)"
 
 type BBox struct{ MinLon, MinLat, MaxLon, MaxLat float64 }
 
+// Zone : où chercher. Prelude se place en tête de requête (vide pour une boîte), Filter après
+// chaque sélecteur.
+type Zone interface {
+	Prelude() string
+	Filter() string
+}
+
+// Empty : aucune zone. Overpass ne sert pas la France entière.
+func Empty(z Zone) bool { return z == nil || z == Zone(BBox{}) }
+
+func (BBox) Prelude() string { return "" }
+
 // Filter : la zone au format Overpass QL, « (sud,ouest,nord,est) ».
 func (b BBox) Filter() string {
 	return fmt.Sprintf("(%g,%g,%g,%g)", b.MinLat, b.MinLon, b.MaxLat, b.MaxLon)
+}
+
+// Departement : un département entier, par son code INSEE (« 51 », « 02 », « 2A »), découpé
+// sur son contour administratif OSM. Contrairement à une boîte, rien ne déborde chez le voisin
+// (Île-de-France, Belgique, Allemagne). Le code doit être validé avant (ParseDepartements).
+type Departement string
+
+func (d Departement) Prelude() string {
+	return `area["boundary"="administrative"]["admin_level"="6"]["ref:INSEE"="` + string(d) + `"]->.dep;`
+}
+
+func (Departement) Filter() string { return "(area.dep)" }
+
+func (d Departement) String() string { return "département " + string(d) }
+
+// ParseDepartements lit une liste de codes INSEE séparés par des virgules (« 02,51,59 »).
+func ParseDepartements(s string) ([]Departement, error) {
+	var out []Departement
+	seen := map[Departement]bool{}
+	for _, f := range strings.Split(s, ",") {
+		d := Departement(strings.ToUpper(strings.TrimSpace(f)))
+		if d == "" || seen[d] {
+			continue
+		}
+		if !validDepartement(string(d)) {
+			return nil, fmt.Errorf("code de département invalide : %q", d)
+		}
+		seen[d] = true
+		out = append(out, d)
+	}
+	return out, nil
+}
+
+// validDepartement : 01 à 95, 2A, 2B, ou 971 à 976. Le code part tel quel dans la requête.
+func validDepartement(d string) bool {
+	switch {
+	case d == "2A" || d == "2B":
+		return true
+	case len(d) == 2:
+		return d[0] >= '0' && d[0] <= '9' && d[1] >= '0' && d[1] <= '9' && d != "00" && d != "20" && d <= "95"
+	case len(d) == 3:
+		return d >= "971" && d <= "976"
+	}
+	return false
 }
 
 type Element struct {

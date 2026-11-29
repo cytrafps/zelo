@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -60,6 +61,35 @@ type Status struct {
 // BBox limite l'import à une zone (minLon, minLat, maxLon, maxLat). Zéro = toute la France.
 type BBox struct{ MinLon, MinLat, MaxLon, MaxLat float64 }
 
+// Zone limite l'import des points de charge. Avec des départements, le code INSEE de la commune
+// décide (exact, rien ne déborde chez le voisin) et la boîte ne sert qu'aux lignes sans code.
+// Zone vide = toute la France.
+type Zone struct {
+	Box          BBox
+	Departements []string // codes INSEE : « 51 », « 02 », « 2A », « 974 »
+}
+
+func (z Zone) keep(lon, lat float64, insee string) bool {
+	if len(z.Departements) > 0 {
+		if d := departement(insee); d != "" {
+			return slices.Contains(z.Departements, d)
+		}
+	}
+	return z.Box.contains(lon, lat)
+}
+
+// departement : le département d'un code commune INSEE (« 51454 » → « 51 », « 97411 » → « 974 »).
+func departement(insee string) string {
+	insee = strings.ToUpper(strings.TrimSpace(insee))
+	switch {
+	case len(insee) < 2:
+		return ""
+	case strings.HasPrefix(insee, "97") && len(insee) >= 3:
+		return insee[:3]
+	}
+	return insee[:2]
+}
+
 func (b BBox) contains(lon, lat float64) bool {
 	if b == (BBox{}) {
 		return true
@@ -83,13 +113,13 @@ func get(ctx context.Context, client *http.Client, url string) (io.ReadCloser, e
 	return resp.Body, nil
 }
 
-func FetchStatic(ctx context.Context, client *http.Client, url string, bbox BBox) ([]ChargePoint, error) {
+func FetchStatic(ctx context.Context, client *http.Client, url string, zone Zone) ([]ChargePoint, error) {
 	body, err := get(ctx, client, url)
 	if err != nil {
 		return nil, err
 	}
 	defer body.Close()
-	return ParseStatic(body, bbox)
+	return ParseStatic(body, zone)
 }
 
 func FetchDynamic(ctx context.Context, client *http.Client, url string) ([]Status, error) {
@@ -137,7 +167,7 @@ func newReader(r io.Reader) *csv.Reader {
 }
 
 // ParseStatic lit le CSV statique consolidé et dédoublonne par id_pdc_itinerance.
-func ParseStatic(r io.Reader, bbox BBox) ([]ChargePoint, error) {
+func ParseStatic(r io.Reader, zone Zone) ([]ChargePoint, error) {
 	cr := newReader(r)
 	cols, err := readHeader(cr, "id_pdc_itinerance", "id_station_itinerance", "coordonneesXY")
 	if err != nil {
@@ -161,7 +191,7 @@ func ParseStatic(r io.Reader, bbox BBox) ([]ChargePoint, error) {
 			continue
 		}
 		lon, lat, ok := position(cols, rec)
-		if !ok || !bbox.contains(lon, lat) {
+		if !ok || !zone.keep(lon, lat, cols.get(rec, "code_insee_commune")) {
 			continue
 		}
 		seen[id] = struct{}{}

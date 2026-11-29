@@ -60,10 +60,11 @@ spec:
             httpGet: { path: /status, port: http }
             periodSeconds: 20
           resources:
-            # Mesuré à un fil : 40 Mo au repos, ~200 Mo après une série de calculs (essai du 27/10/2026) ;
-            # chaque fil a son propre cache de tuiles.
-            requests: { cpu: 200m, memory: 256Mi }
-            limits: { memory: 768Mi }
+            # Marne seule, mesuré à un fil : 40 Mo au repos, ~200 Mo après une série de calculs
+            # (essai du 27/10/2026) ; chaque fil a son propre cache de tuiles. Graphe Grand Est +
+            # Hauts-de-France : trajets plus longs, plus de tuiles en cache. Limite doublée, à remesurer.
+            requests: { cpu: 200m, memory: 384Mi }
+            limits: { memory: 1536Mi }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

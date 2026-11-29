@@ -25,16 +25,16 @@ const exitWithin = 2000
 
 // Query : postes de péage posés sur une autoroute ou une bretelle (pas ceux d'un parking ou d'une
 // voie privée), et sorties d'autoroute numérotées de la zone.
-func Query(b overpass.BBox) string {
-	f := b.Filter()
-	return `[out:json][timeout:120];way["highway"~"^motorway(_link)?$"]` + f + `->.m;(node(w.m)["barrier"="toll_booth"];node["highway"="motorway_junction"]["ref"]` + f + `;);out;`
+func Query(z overpass.Zone) string {
+	f := z.Filter()
+	return `[out:json][timeout:180];` + z.Prelude() + `way["highway"~"^motorway(_link)?$"]` + f + `->.m;(node(w.m)["barrier"="toll_booth"];node["highway"="motorway_junction"]["ref"]` + f + `;);out;`
 }
 
-func Fetch(ctx context.Context, client *http.Client, endpoint string, b overpass.BBox) ([]Booth, error) {
-	if b == (overpass.BBox{}) {
+func Fetch(ctx context.Context, client *http.Client, endpoint string, z overpass.Zone) ([]Booth, error) {
+	if overpass.Empty(z) {
 		return nil, errors.New("zone d'import obligatoire : Overpass ne sert pas la France entière")
 	}
-	els, err := overpass.Fetch(ctx, client, endpoint, Query(b))
+	els, err := overpass.Fetch(ctx, client, endpoint, Query(z))
 	if err != nil {
 		return nil, err
 	}

@@ -61,6 +61,16 @@ func run(log *slog.Logger, once bool) error {
 	if err != nil {
 		return fmt.Errorf("IMPORT_BBOX: %w", err)
 	}
+	// Départements couverts (codes INSEE) : découpe exacte des bornes et des imports OSM. La boîte
+	// IMPORT_BBOX reste utile pour les flux sans département (rues fermées, ZFE).
+	deps, err := overpass.ParseDepartements(os.Getenv("IMPORT_DEPARTEMENTS"))
+	if err != nil {
+		return fmt.Errorf("IMPORT_DEPARTEMENTS: %w", err)
+	}
+	depCodes := make([]string, len(deps))
+	for i, d := range deps {
+		depCodes[i] = string(d)
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -81,7 +91,7 @@ func run(log *slog.Logger, once bool) error {
 			return len(s), db.SaveFuel(ctx, s)
 		}},
 		{"bornes_statique", 24 * time.Hour, func(ctx context.Context) (int, error) {
-			p, err := irve.FetchStatic(ctx, client, irve.StaticURL, bbox)
+			p, err := irve.FetchStatic(ctx, client, irve.StaticURL, irve.Zone{Box: bbox, Departements: depCodes})
 			if err != nil {
 				return 0, err
 			}
@@ -104,41 +114,50 @@ func run(log *slog.Logger, once bool) error {
 		}},
 	}
 
-	// Overpass ne sert qu'une zone limitée : sans IMPORT_BBOX, pas d'import de parkings ni de feux.
-	if bbox != (irve.BBox{}) {
-		osmURL, zone := envOr("OVERPASS_URL", overpass.URL), overpass.BBox(bbox)
+	// Overpass ne sert qu'une zone limitée : sans département ni IMPORT_BBOX, pas d'import de
+	// parkings ni de feux.
+	osmURL := envOr("OVERPASS_URL", overpass.URL)
+	if zones := zonesFor(deps, overpass.BBox(bbox)); len(zones) > 0 {
 		jobs = append(jobs, job{"parkings", 24 * time.Hour, func(ctx context.Context) (int, error) {
-			p, err := parking.Fetch(ctx, client, osmURL, zone)
+			p, err := collect(zones, func(z overpass.Zone) ([]parking.Parking, error) {
+				return parking.Fetch(ctx, client, osmURL, z)
+			}, func(p parking.Parking) string { return p.ID })
 			if err != nil {
 				return 0, err
 			}
 			return len(p), db.SaveParkings(ctx, p)
 		}}, job{"feux_stops", 24 * time.Hour, func(ctx context.Context) (int, error) {
-			c, err := junction.Fetch(ctx, client, osmURL, zone)
+			c, err := collect(zones, func(z overpass.Zone) ([]junction.Control, error) {
+				return junction.Fetch(ctx, client, osmURL, z)
+			}, func(c junction.Control) string { return c.ID })
 			if err != nil {
 				return 0, err
 			}
 			return len(c), db.SaveControls(ctx, c)
 		}})
 	} else {
-		log.Warn("IMPORT_BBOX vide : import des parkings et des feux désactivé")
+		log.Warn("ni IMPORT_DEPARTEMENTS ni IMPORT_BBOX : import des parkings et des feux désactivé")
 	}
 
-	// Les aires servent les trajets : leur zone suit celle du graphe routier (la Marne), plus
-	// large que celle des parkings. À défaut, IMPORT_BBOX.
+	// Les aires servent les trajets : leur zone suit celle du graphe routier. Avec des
+	// départements, ce sont les mêmes ; sinon AREAS_BBOX, à défaut IMPORT_BBOX.
 	areasBox, err := parseBBox(envOr("AREAS_BBOX", os.Getenv("IMPORT_BBOX")))
 	if err != nil {
 		return fmt.Errorf("AREAS_BBOX: %w", err)
 	}
-	if areasBox != (irve.BBox{}) {
+	if zones := zonesFor(deps, overpass.BBox(areasBox)); len(zones) > 0 {
 		jobs = append(jobs, job{"aires", 24 * time.Hour, func(ctx context.Context) (int, error) {
-			a, err := servicearea.Fetch(ctx, client, envOr("OVERPASS_URL", overpass.URL), overpass.BBox(areasBox))
+			a, err := collect(zones, func(z overpass.Zone) ([]servicearea.Area, error) {
+				return servicearea.Fetch(ctx, client, osmURL, z)
+			}, func(a servicearea.Area) string { return a.ID })
 			if err != nil {
 				return 0, err
 			}
 			return len(a), db.SaveAreas(ctx, a)
 		}}, job{"peages", 24 * time.Hour, func(ctx context.Context) (int, error) {
-			booths, err := toll.Fetch(ctx, client, envOr("OVERPASS_URL", overpass.URL), overpass.BBox(areasBox))
+			booths, err := collect(zones, func(z overpass.Zone) ([]toll.Booth, error) {
+				return toll.Fetch(ctx, client, osmURL, z)
+			}, func(b toll.Booth) string { return b.ID })
 			if err != nil {
 				return 0, err
 			}
@@ -327,6 +346,44 @@ func (j job) loop(ctx context.Context, log *slog.Logger) {
 		case <-t.C:
 		}
 	}
+}
+
+// zonesFor : un département par requête Overpass (découpe exacte), à défaut la boîte.
+func zonesFor(deps []overpass.Departement, box overpass.BBox) []overpass.Zone {
+	if len(deps) > 0 {
+		zones := make([]overpass.Zone, len(deps))
+		for i, d := range deps {
+			zones[i] = d
+		}
+		return zones
+	}
+	if overpass.Empty(box) {
+		return nil
+	}
+	return []overpass.Zone{box}
+}
+
+// collect interroge les zones l'une après l'autre (Overpass n'accorde qu'une requête à la fois)
+// et fusionne sans doublon : un parking à cheval sur deux départements revient deux fois. Une
+// zone en échec fait échouer l'import entier : les données de la veille restent en place.
+func collect[T any](zones []overpass.Zone, fetch func(overpass.Zone) ([]T, error), id func(T) string) ([]T, error) {
+	seen := make(map[string]struct{})
+	var out []T
+	for _, z := range zones {
+		items, err := fetch(z)
+		if err != nil {
+			return nil, fmt.Errorf("%v: %w", z, err)
+		}
+		for _, it := range items {
+			k := id(it)
+			if _, dup := seen[k]; dup {
+				continue
+			}
+			seen[k] = struct{}{}
+			out = append(out, it)
+		}
+	}
+	return out, nil
 }
 
 func parseBBox(s string) (irve.BBox, error) {

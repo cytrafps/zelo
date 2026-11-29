@@ -1,22 +1,35 @@
 #!/usr/bin/env bash
-# Construit les données routières de Valhalla pour l'extrait OpenStreetMap de la Marne.
+# Construit les données routières de Valhalla pour le Grand Est et les Hauts-de-France.
 #   ./build.sh [dossier de sortie]   (par défaut ./data)
 # Construction complète du conteneur officiel (vitesses par défaut, pays, fuseaux horaires),
 # sans démarrer le service ; le Dockerfile n'embarque ensuite que ce que le service lit.
-# Utilisé par la CI chaque semaine : ~30 s, moins de 600 Mo de mémoire.
+# Utilisé par la CI chaque semaine. Environ 720 Mo d'extraits : temps et mémoire à mesurer sur le
+# runner (la Marne seule prenait ~30 s et moins de 600 Mo).
+# EXTRACTS : régions Geofabrik à assembler. Geofabrik découpe encore la France selon les régions
+#   d'avant 2016 : Grand Est = Alsace + Champagne-Ardenne + Lorraine, Hauts-de-France =
+#   Nord-Pas-de-Calais + Picardie. Repli si le runner manque de mémoire :
+#   EXTRACTS="champagne-ardenne picardie" (Reims, Soissons et leurs alentours).
 # DOCKER_ARGS : options en plus pour `docker run` (proxy d'entreprise, par exemple).
 set -euo pipefail
 
 IMAGE=ghcr.io/valhalla/valhalla-scripted@sha256:d5382587f4ca9171caade2d1ab1212f26377dc5f121b9c6783deda8f4428472f
-EXTRACT=https://download.openstreetmap.fr/extracts/europe/france/champagne_ardenne/marne
+BASE=https://download.geofabrik.de/europe/france
+EXTRACTS=${EXTRACTS:-alsace champagne-ardenne lorraine nord-pas-de-calais picardie}
 OUT=$(realpath -m "${1:-data}")
 mkdir -p "$OUT"
 cd "$OUT"
 
-curl -fsSL -o marne.osm.pbf "$EXTRACT.osm.pbf"
-curl -fsSL -o marne.osm.pbf.md5 "$EXTRACT.osm.pbf.md5"
-md5sum -c marne.osm.pbf.md5
-curl -fsSL -o marne.state.txt "$EXTRACT.state.txt"
+# Valhalla assemble tous les .pbf du dossier : un fichier par région, vérifié par son md5.
+: > osm.state.txt
+for r in $EXTRACTS; do
+  f="$r-latest.osm.pbf"
+  curl -fsSL -o "$f" "$BASE/$f"
+  curl -fsSL -o "$f.md5" "$BASE/$f.md5"
+  md5sum -c "$f.md5"
+  # Date des données de chaque région, embarquée dans l'image pour savoir ce qui est servi.
+  printf '%s %s\n' "$r" "$(curl -fsSL "$BASE/$r-updates/state.txt" | sed -n 's/^timestamp=//p' | tr -d '\\')" >> osm.state.txt
+done
+cat osm.state.txt
 
 # shellcheck disable=SC2086
 docker run --rm ${DOCKER_ARGS:-} -v "$OUT:/custom_files" \
@@ -26,7 +39,7 @@ docker run --rm ${DOCKER_ARGS:-} -v "$OUT:/custom_files" \
 
 # Seuls ces fichiers servent au service ; le reste (pbf, tuiles éclatées) reste ici.
 # Créés par root dans le conteneur mais lisibles par tous (644) : pas de chmod, interdit en CI.
-for f in valhalla.json valhalla_tiles.tar admins.sqlite timezones.sqlite default_speeds.json; do
+for f in valhalla.json valhalla_tiles.tar admins.sqlite timezones.sqlite default_speeds.json osm.state.txt; do
   test -s "$f" || { echo "manquant : $f" >&2; exit 1; }
 done
 ls -l "$OUT"

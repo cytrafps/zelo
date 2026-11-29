@@ -89,7 +89,7 @@ type Config struct {
 	Closures func() []closure.Closure
 	// Zones : zones à faibles émissions de la base nationale (rechargées chaque jour) ; nil : aucune.
 	Zones func() []zfe.Zone
-	// Zone : zone couverte (graphe routier, la Marne) ; la météo n'est servie que dedans. Vide : partout.
+	// Zone : zone couverte (celle du graphe routier) ; la météo n'est servie que dedans. Vide : partout.
 	Zone store.BBox
 	// Weather : prévision au quart d'heure (Open-Meteo, en cache) ; nil : pas de météo.
 	Weather *weather.Cache
@@ -97,6 +97,15 @@ type Config struct {
 	// nil : pas de clé, pas de vigilance.
 	Vigilance           func() *vigilance.Map
 	VigilanceDepartment string
+	// Now : l'heure courante ; nil : time.Now. Les tests la figent sur la semaine de leurs horaires.
+	Now func() time.Time
+}
+
+func (a *API) now() time.Time {
+	if a.cfg.Now != nil {
+		return a.cfg.Now()
+	}
+	return time.Now()
 }
 
 type Router interface {

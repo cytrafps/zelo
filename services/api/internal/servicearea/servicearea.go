@@ -37,9 +37,9 @@ type Area struct {
 }
 
 // Query : les aires (contours) de la zone, puis ce qui se trouve dans chacune.
-func Query(b overpass.BBox) string {
+func Query(z overpass.Zone) string {
 	return `[out:json][timeout:180];
-way["highway"~"^(services|rest_area)$"]` + b.Filter() + `->.aires;
+` + z.Prelude() + `way["highway"~"^(services|rest_area)$"]` + z.Filter() + `->.aires;
 .aires out tags geom;
 .aires map_to_area->.zones;
 (
@@ -52,11 +52,11 @@ way["highway"~"^(services|rest_area)$"]` + b.Filter() + `->.aires;
 out tags center;`
 }
 
-func Fetch(ctx context.Context, client *http.Client, endpoint string, b overpass.BBox) ([]Area, error) {
-	if b == (overpass.BBox{}) {
+func Fetch(ctx context.Context, client *http.Client, endpoint string, z overpass.Zone) ([]Area, error) {
+	if overpass.Empty(z) {
 		return nil, errors.New("zone d'import obligatoire")
 	}
-	els, err := overpass.Fetch(ctx, client, endpoint, Query(b))
+	els, err := overpass.Fetch(ctx, client, endpoint, Query(z))
 	if err != nil {
 		return nil, err
 	}

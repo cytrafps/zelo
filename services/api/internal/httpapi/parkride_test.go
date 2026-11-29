@@ -34,8 +34,10 @@ func TestParkRide(t *testing.T) {
 		{ID: "way/erlon", Name: "Erlon", Lat: 49.2560, Lon: 4.0290},
 	}}
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
-	h := New(s, live.NewHub(0), quiet, Config{Transit: func() *transit.Timetable { return tt }})
 	at := time.Date(2026, 11, 3, 8, 0, 0, 0, transit.Paris).Unix()
+	// Horloge figée sur la semaine des horaires de test : « at » doit rester dans la fenêtre acceptée.
+	now := func() time.Time { return time.Unix(at, 0).Add(-10 * time.Minute) }
+	h := New(s, live.NewHub(0), quiet, Config{Transit: func() *transit.Timetable { return tt }, Now: now})
 	// Départ au nord (Bétheny) : Hôpital Debré, au sud, n'est pas sur le chemin.
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/park-ride?from=49.30,4.05&to=49.2538,4.0341&at="+itoa(at), nil))
