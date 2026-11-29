@@ -83,7 +83,9 @@ class Detecteur(ctx: Context, val acceleration: Acceleration) : AutoCloseable {
         val sortie = sorties[0].readFloat()
         val t2 = System.nanoTime()
 
-        val objets = decoder(sortie, dx / T, dy / T, l / T, h / T)
+        // YOLO entraîné sur COCO prend souvent un panneau de vitesse (cercle rouge, fond blanc) pour un stop : un stop
+        // est rouge jusqu'en son centre
+        val objets = decoder(sortie, dx / T, dy / T, l / T, h / T).filter { it.classe != "stop" || partRouge(image, it) >= STOP_ROUGE }
         val t3 = System.nanoTime()
         msPrep = (t1 - t0) / 1e6
         msInference = (t2 - t1) / 1e6
@@ -156,6 +158,30 @@ class Detecteur(ctx: Context, val acceleration: Acceleration) : AutoCloseable {
                     else -> true
                 }
             } + fusions
+        }
+
+        const val STOP_ROUGE = 0.35f
+
+        /** Part de pixels rouges au centre de la boîte (la moitié centrale, en largeur et en hauteur). */
+        fun partRouge(image: Bitmap, o: Objet): Float {
+            val w = image.width; val h = image.height
+            val px = IntArray(12 * 12)
+            for (j in 0 until 12) for (i in 0 until 12) {
+                val x = ((o.x1 + (o.x2 - o.x1) * (0.25f + 0.5f * (i + 0.5f) / 12)) * w).toInt().coerceIn(0, w - 1)
+                val y = ((o.y1 + (o.y2 - o.y1) * (0.25f + 0.5f * (j + 0.5f) / 12)) * h).toInt().coerceIn(0, h - 1)
+                px[j * 12 + i] = image.getPixel(x, y)
+            }
+            return partRouge(px)
+        }
+
+        /** Part de pixels nettement rouges dans une liste de couleurs ARGB. */
+        fun partRouge(px: IntArray): Float {
+            var n = 0
+            for (c in px) {
+                val r = c shr 16 and 255; val g = c shr 8 and 255; val b = c and 255
+                if (r > 110 && r > 2f * g && r > 1.6f * b) n++               // rouge franc, pas orange
+            }
+            return n.toFloat() / px.size
         }
 
         /** Part de la boîte `a` recouverte par `b`. */
