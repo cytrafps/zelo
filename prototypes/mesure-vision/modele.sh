@@ -28,4 +28,5 @@ UFLD=https://huggingface.co/litert-community/Ultra-Fast-Lane-Detection-LiteRT/re
 [ -f ufld.tflite ] || curl -sSfL -o ufld.tflite "$UFLD"
 echo "b2e42bfb65c7d629d30744d5200d66e93f77e8c9fc5ed786f9dd041ef9c231b6  ufld.tflite" | sha256sum -c -
 .venv/bin/python ../outils/quantifier_ufld.py ufld.tflite ../app/src/main/assets/ufld_culane.tflite
+
 ls -l ../app/src/main/assets
