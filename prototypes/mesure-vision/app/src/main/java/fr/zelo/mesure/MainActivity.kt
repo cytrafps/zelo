@@ -8,6 +8,11 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.hardware.camera2.CameraCharacteristics
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
@@ -26,6 +31,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
@@ -61,9 +69,17 @@ class MainActivity : ComponentActivity() {
     private var detecteur: Detecteur? = null
     private var journal: Journal? = null
     private val suivi = Suivi()
-    // Mode caméra : on part des constantes de la vidéo d'exemple ; l'auto-réglage les corrige dès les premières
-    // lignes droites (horizon, point de fuite, hauteur), et le réglage est gardé d'une session à l'autre.
-    private val voieCamera = Voie(Camera.UDACITY)
+    // Mode caméra : on part du réglage du support (focale de l'objectif, horizon, capot), ou à défaut des constantes
+    // de la vidéo d'exemple. L'auto-réglage l'affine sur les lignes droites ; il est gardé d'une session à l'autre.
+    private val prefs by lazy { getSharedPreferences("reglage", MODE_PRIVATE) }
+    private val voieCamera by lazy { Voie(cameraEnregistree() ?: Camera.UDACITY) }
+    private var enReglage = false
+    private var focale = 0.0                                       // en pixels à 1280 de large, lue sur la caméra
+    private val capteurs by lazy { getSystemService(SensorManager::class.java) }
+    private val gravite = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) = majGravite(e.values)
+        override fun onAccuracyChanged(s: Sensor?, precision: Int) {}
+    }
     // Lignes par le modèle de segmentation (par défaut) : sur le processeur, sur un fil à part, en parallèle de la
     // détection sur le GPU. Une image n'y part que si la précédente est finie : les lignes suivent à 5-8 images/s.
     private var voieIA = true
@@ -83,12 +99,17 @@ class MainActivity : ComponentActivity() {
     private lateinit var stats: TextView
     private lateinit var lancer: TextView
     private lateinit var partager: TextView
+    private lateinit var barre: LinearLayout
+    private lateinit var reglage: Reglage
+    private lateinit var panneau: LinearLayout
+    private lateinit var controles: TextView
+    private lateinit var boutonReglage: TextView
     private val boutonsMode = HashMap<Mode, TextView>()
     private val boutonsAccel = HashMap<Acceleration, TextView>()
     private val boutonsCadence = HashMap<Cadence, TextView>()
 
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) demarrer() else afficher("Sans la caméra, seul le mode Fichier fonctionne.")
+        if (!ok) afficher("Sans la caméra, seul le mode Fichier fonctionne.") else if (enReglage) ouvrirReglage() else demarrer()
     }
     private val choisirVideo = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) { video = uri; afficher("Vidéo choisie. Appuie sur Démarrer.") }
@@ -172,6 +193,7 @@ class MainActivity : ComponentActivity() {
     private fun arreter() {
         enCours = false
         cameras?.unbindAll()
+        if (mode == Mode.CAMERA && prefs.contains("f")) enregistrer(voieCamera.camera)   // garde l'auto-réglage
         principal.removeCallbacks(chaqueSeconde)
         val j = journal ?: return
         journal = null
@@ -188,7 +210,7 @@ class MainActivity : ComponentActivity() {
 
     // ——— Sources d'images
 
-    private fun camera() {
+    private fun camera(analyser: Boolean = true) {
         apercu.visibility = View.VISIBLE
         imageFichier.visibility = View.GONE
         val futur = ProcessCameraProvider.getInstance(this)
@@ -243,10 +265,13 @@ class MainActivity : ComponentActivity() {
                 img.close()
             }
             p.unbindAll()
-            val cam = p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analyse)
+            val cam = if (analyser) p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analyse)
+                else p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview)
             // Grand-angle : le plus petit zoom bascule sur l'objectif ultra grand-angle quand il existe
-            cam.cameraControl.setZoomRatio(cam.cameraInfo.zoomState.value?.minZoomRatio ?: 1f)
-            afficher("En cours. Les chiffres se mettent à jour chaque seconde.")
+            val zoom = cam.cameraInfo.zoomState.value?.minZoomRatio ?: 1f
+            cam.cameraControl.setZoomRatio(zoom)
+            focale = lireFocale(cam.cameraInfo, zoom)
+            if (analyser) afficher("En cours. Les chiffres se mettent à jour chaque seconde.")
         }, mainExecutor)
     }
 
@@ -292,6 +317,71 @@ class MainActivity : ComponentActivity() {
         principal.post { if (enCours) arreter() }
     }
 
+    // ——— Réglage du support : focale lue sur l'objectif, horizon d'après l'inclinaison, capot placé à la main
+
+    @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
+    private fun lireFocale(info: CameraInfo, zoom: Float): Double {
+        val c = Camera2CameraInfo.from(info)
+        val f = c.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull() ?: return 0.0
+        val w = c.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)?.width ?: return 0.0
+        return Montage.focalePx(f.toDouble(), w.toDouble(), zoom.toDouble())
+    }
+
+    private fun cameraEnregistree(): Camera? {
+        if (!prefs.contains("f")) return null
+        fun v(k: String) = prefs.getFloat(k, 0f).toDouble()
+        return Camera(v("f"), v("h"), v("horizon"), v("fuite"), Montage.L, Montage.H, v("capot"))
+    }
+
+    private fun enregistrer(c: Camera) {
+        val e = Montage.L / c.l                                     // toujours rangé dans l'image de référence 1280 × 720
+        prefs.edit().putFloat("f", (c.f * e).toFloat()).putFloat("h", c.h.toFloat()).putFloat("horizon", (c.yHorizon * e).toFloat())
+            .putFloat("fuite", (c.xFuite * e).toFloat()).putFloat("capot", (c.yCapot * e).toFloat()).apply()
+    }
+
+    private fun ouvrirReglage() {
+        enReglage = true
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { permission.launch(Manifest.permission.CAMERA); return }
+        val c = cameraEnregistree()
+        reglage.yCapot = c?.let { it.yCapot / it.haut } ?: 0.92
+        reglage.yHorizon = c?.let { it.yHorizon / it.haut } ?: 0.5
+        reglage.horizonManuel = false
+        barre.visibility = View.GONE; calque.visibility = View.GONE; stats.visibility = View.GONE
+        reglage.visibility = View.VISIBLE; panneau.visibility = View.VISIBLE
+        capteurs.getDefaultSensor(Sensor.TYPE_GRAVITY)?.let { capteurs.registerListener(gravite, it, SensorManager.SENSOR_DELAY_UI) }
+        camera(analyser = false)
+    }
+
+    private fun majGravite(g: FloatArray) {
+        val r = Montage.roulis(g[0], g[1])
+        if (focale > 0 && !reglage.horizonManuel) reglage.yHorizon = Montage.horizon(g[0], g[1], g[2], focale) / Montage.H
+        reglage.invalidate()
+        fun ligne(ok: Boolean, t: String) = (if (ok) "✓  " else "·  ") + t
+        controles.text = listOf(
+            ligne(Montage.droit(r), String.format(Locale.FRANCE, "Téléphone droit (%.1f°)", r)),
+            ligne(reglage.yHorizon in 0.15..0.48, "Horizon au-dessus du milieu"),
+            ligne(reglage.yCapot > 0.8, "Capot à peine visible"),
+        ).joinToString("\n")
+    }
+
+    private fun fermerReglage(valider: Boolean) {
+        if (valider) {
+            val ancien = cameraEnregistree()
+            val c = Camera(if (focale > 0) focale else Camera.UDACITY.f, ancien?.h ?: 1.25, reglage.yHorizon * Montage.H,
+                ancien?.xFuite ?: (Montage.L / 2), Montage.L, Montage.H, reglage.yCapot * Montage.H)
+            enregistrer(c)
+            voieCamera.fixer(c)
+        }
+        enReglage = false
+        capteurs.unregisterListener(gravite)
+        cameras?.unbindAll()
+        reglage.visibility = View.GONE; panneau.visibility = View.GONE
+        barre.visibility = View.VISIBLE; calque.visibility = View.VISIBLE; stats.visibility = View.VISIBLE
+        afficher(if (!valider) "Réglage annulé." else String.format(Locale.FRANCE,
+            "Réglage enregistré : focale %.0f px, horizon à %.0f %% de la hauteur.%s", voieCamera.camera.f, reglage.yHorizon * 100,
+            if (focale > 0) "" else "\nFocale introuvable sur cet objectif : valeur par défaut."))
+    }
+
     private fun partager() {
         val j = derniers ?: return
         val fichiers = listOf(j.csv, j.json).filter { it.exists() }
@@ -327,7 +417,7 @@ class MainActivity : ComponentActivity() {
             text = texte; textSize = 14f; gravity = Gravity.CENTER; minHeight = dp(40)
             setPadding(dp(14), 0, dp(14), 0); setOnClickListener { action() }
         }
-        val barre = LinearLayout(this).apply {
+        barre = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(8), dp(8), dp(8))
             background = GradientDrawable().apply { setColor(0xE6202124.toInt()); cornerRadius = 28 * d }
@@ -341,15 +431,38 @@ class MainActivity : ComponentActivity() {
         barre.addView(ecart())
         boutonIA = pastille("Voie IA") { if (!enCours) { voieIA = !voieIA; majBoutons() } }.also { barre.addView(it) }
         barre.addView(ecart())
+        boutonReglage = pastille("Régler") { if (!enCours) ouvrirReglage() }.also { barre.addView(it) }
         lancer = pastille("Démarrer") { basculer() }.also { barre.addView(it) }
         partager = pastille("Envoyer") { partager() }.also { barre.addView(it) }
 
+        reglage = Reglage(this).apply { visibility = View.GONE }
+        controles = TextView(this).apply { setTextColor(0xE6FFFFFF.toInt()); textSize = 14f; setLineSpacing(4 * d, 1f) }
+        panneau = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; visibility = View.GONE
+            setPadding(dp(20), dp(16), dp(20), dp(12))
+            background = GradientDrawable().apply { setColor(0xE6202124.toInt()); cornerRadius = 20 * d }
+            addView(TextView(context).apply { text = "Réglage du support"; setTextColor(Color.WHITE); textSize = 18f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) })
+            addView(TextView(context).apply {
+                text = "À l'arrêt, une fois par voiture. L'horizon suit l'inclinaison du téléphone ; place la ligne du bas sur le bord du capot."
+                setTextColor(0xB3FFFFFF.toInt()); textSize = 13f; setPadding(0, dp(4), 0, dp(12)); maxWidth = dp(360)
+            })
+            addView(controles)
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(12), 0, 0)
+                val ok = pastille("C'est bon") { fermerReglage(true) }.apply {
+                    setTextColor(0xFF062E6F.toInt()); background = GradientDrawable().apply { setColor(0xFFA8C7FA.toInt()); cornerRadius = 20 * d }
+                }
+                addView(ok); addView(pastille("Annuler") { fermerReglage(false) }.apply { setTextColor(Color.WHITE) })
+            })
+        }
         majBoutons()
         return FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
             addView(apercu, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(imageFichier, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(calque, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addView(reglage, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addView(panneau, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { setMargins(dp(16), dp(16), dp(16), 0) })
             addView(stats, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { setMargins(dp(16), dp(16), dp(16), 0) })
             addView(barre, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(16) })
         }
@@ -369,6 +482,7 @@ class MainActivity : ComponentActivity() {
         style(boutonIA, voieIA, !enCours)
         lancer.text = if (enCours) "Arrêter" else "Démarrer"
         style(lancer, true)
+        style(boutonReglage, false, !enCours)
         style(partager, false, !enCours && derniers != null)
     }
 

@@ -56,6 +56,16 @@ python outils/evaluer_voie.py video.mp4 --variantes --planches planches/
 
 Avec `--modele chemin/twinlite_voie.tflite`, les points des lignes viennent du modèle de segmentation au lieu de l'analyse de contraste. `./modele.sh` exporte ce modèle dans les assets de l'app.
 
+### Régler (support)
+
+À faire une fois par voiture, à l'arrêt, téléphone en place derrière le rétroviseur. Sans ce réglage, l'app suppose la caméra de la vidéo d'exemple : les distances en mode caméra sont fausses, l'objectif grand-angle du téléphone étant bien plus large.
+- **Focale** : lue sur l'objectif (focale et taille du capteur données par Camera2, multipliées par le zoom grand-angle).
+- **Horizon** : calculé d'après l'inclinaison du téléphone (capteur de gravité). La ligne se déplace à la main si besoin.
+- **Capot** : la ligne du bas, à placer sur le bord du capot.
+- **Téléphone droit** : le roulis s'affiche ; sous 2°, c'est bon.
+
+Le réglage est gardé, et l'auto-réglage (horizon, point de fuite, hauteur de la caméra) l'affine à chaque session.
+
 ### Voie IA
 
 Bouton « Voie IA » (activé par défaut) : les lignes viennent du modèle de segmentation TwinLiteNet (licence MIT, 440 000 paramètres, 1,9 Mo), sur le processeur, sur un fil à part. Il tourne en parallèle de la détection sur le GPU : une image n'y part que quand la précédente est finie, donc les lignes se mettent à jour moins souvent que les véhicules. Le reste (suivi, contrôles, lissage, auto-réglage) est le même code. Désactivé, l'app revient à l'analyse de contraste. La colonne `voie_ms` du journal donne le temps du modèle.
