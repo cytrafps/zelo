@@ -101,7 +101,48 @@ class Voie(initiale: Camera, private val autoReglage: Boolean = true) {
                 debut = -1
             }
         }
+        return suivre(k, l, h, e)
+    }
 
+    /**
+     * Même chose à partir d'un masque de segmentation (modèle TwinLiteNet) : `masque[y·l + x] > 0` sur les marquages.
+     * Le modèle reconnaît les lignes par leur forme et leur contexte, pas seulement leur contraste : il tient en ville,
+     * à l'ombre et sur un écran filmé. On garde le milieu de chaque trait par rangée, puis le même suivi.
+     */
+    fun depuisMasque(masque: FloatArray, l: Int, h: Int): List<DoubleArray?> {
+        val c = camera
+        val e = l / c.l
+        val f = c.f * e; val yH = c.yHorizon * e; val xF = c.xFuite * e; val ht = c.h
+        val y0 = max((yH + 0.03 * h).toInt() + 1, 0)
+        val y1 = min((c.yCapot * e).toInt(), h)
+        if (y1 - y0 < 10) return garder()
+        val taille = (y1 - y0) * l
+        if (xs.size < taille / 4) {
+            val m = taille / 4
+            xs = FloatArray(m); zs = FloatArray(m); pxs = FloatArray(m); pys = FloatArray(m); cotes = ByteArray(m)
+        }
+        var k = 0
+        for (y in y0 until y1) {
+            val z = f * ht / (y - yH)
+            if (z < Z_MIN || z > Z_MAX) continue
+            val base = y * l
+            val pente = z / f
+            val largeMax = (4 * LARGEUR_MARQUAGE * f / z).roundToInt() + 4
+            var debut = -1
+            for (x in 0..l) {
+                if (x < l && masque[base + x] > 0f) { if (debut < 0) debut = x; continue }
+                if (debut >= 0 && x - debut <= largeMax && k < xs.size) {
+                    val xc = (debut + x - 1) / 2.0
+                    xs[k] = ((xc - xF) * pente).toFloat(); zs[k] = z.toFloat(); pxs[k] = xc.toFloat(); pys[k] = y.toFloat(); k++
+                }
+                debut = -1
+            }
+        }
+        return suivre(k, l, h, e)
+    }
+
+    /** Rattachement, ajustement, contrôles, lissage et auto-réglage, communs aux deux sources de points. */
+    private fun suivre(k: Int, l: Int, h: Int, e: Double): List<DoubleArray?> {
         // Rattachement à un côté : autour de la ligne précédente, sinon autour du pic de l'histogramme
         val centres = DoubleArray(2) { Double.NaN }
         for (s in 0..1) if (lisse[s] == null) centres[s] = pic(k, if (s == 0) -1 else 1)

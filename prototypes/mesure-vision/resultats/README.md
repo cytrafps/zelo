@@ -69,6 +69,25 @@ Banc d'essai `outils/evaluer_voie.py`, une image sur deux en 640 × 360, sur tro
 - **Auto-réglage** : avec une caméra volontairement décalée, l'horizon et le point de fuite convergent vers les vraies valeurs en 8 s environ de ligne droite. La hauteur de la caméra s'en déduit, avec une voie standard de 3,5 m.
 - **Coût** : environ 0,7 ms par image sur un processeur de serveur, en JVM.
 - **Limite** : les virages serrés (route de montagne). Le modèle de sol plat avec un polynôme de degré 2 décroche quand la ligne sort du champ.
+## 29/11/2026 : lignes de la voie par segmentation (TwinLiteNet)
+
+Même banc d'essai, mais les points des lignes viennent du modèle TwinLiteNet (tête « lignes », 1,9 Mo, 109 ms par image sur 2 cœurs de serveur) au lieu de l'analyse de contraste. Le suivi, les contrôles et le lissage sont inchangés.
+
+| Vidéo | Variante | Deux lignes, v2 | Deux lignes, modèle | Saut 95ᵉ centile, v2 | Saut 95ᵉ centile, modèle |
+|---|---|---|---|---|---|
+| Autoroute | normale | 100 % | 100 % | 3,3 cm | 2,9 cm |
+| Autoroute | écran filmé | 100 % | 100 % | 3,6 cm | 3,0 cm |
+| Autoroute, ombres | normale | 98 % | 95 % | 3,2 cm | 3,2 cm |
+| Autoroute, ombres | écran filmé | 96 % | 86 % | 4,6 cm | 3,5 cm |
+| Montagne | normale | 73 % | 47 % | 9,7 cm | 6,0 cm |
+| Montagne | écran filmé | 66 % | 44 % | 8,6 cm | 6,0 cm |
+
+À retenir :
+- **Sur autoroute, les deux se valent.** Le modèle est un peu plus stable, l'analyse de contraste trouve un peu plus souvent les deux lignes.
+- **En montagne, le modèle trouve moins de lignes, mais plus justes.** Les manques sont les virages serrés : la même limite de géométrie (sol plat, degré 2) que la v2.
+- **Ce banc n'a pas de ville.** C'est là que la v2 échoue (passages piétons, bordures, sur les captures de La Défense) et que le modèle reste juste. Le test qui compte est un trajet en ville sur le Pixel, bouton « Voie IA » activé puis désactivé.
+- **Coût sur le téléphone : à mesurer** (colonne `voie_ms`). Le modèle tourne sur le processeur pendant que YOLO occupe le GPU.
+
 ## La vraie puce d'IA du Pixel 9a : pas accessible
 
 Pour passer par la puce d'IA (TPU) d'un Pixel, LiteRT demande un modèle compilé à l'avance avec le Google Tensor SDK. Ce SDK est en bêta, sur inscription, et ne prend en charge que les puces Tensor G5 (Pixel 10) et G6 (Pixel 11) ([documentation](https://developers.google.com/edge/litert/next/tensor-sdk), [notes de version](https://developers.google.com/edge/tensor-sdk/release-notes)). La Tensor G4 du Pixel 9a n'est pas prise en charge : la détection restera sur le GPU.
