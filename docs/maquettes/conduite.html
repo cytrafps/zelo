@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zelo · Écran de conduite et mémoire de la route</title>
+<style>
+  :root {
+    --sol: #F2EFE9; --surface: #FFFFFF; --texte: #1C1B19; --texte2: #5F5B54; --texte3: #8A857C;
+    --action: #0B57D0; --action-ios: #007AFF; --alerte: #C8361F;
+    --memoire: #8B7CF6; --memoire-doux: #EDEAFE; --memoire-texte: #5B4BD6;
+    --m3-conteneur: #1F1F1F; --m3-sur: #F1F1F1;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--sol); color: var(--texte); font-family: "Google Sans Flex", "Google Sans", Roboto, system-ui, sans-serif; padding: 56px 48px 80px; }
+  header { max-width: 880px; margin-bottom: 56px; }
+  h1 { font-size: 34px; letter-spacing: -0.5px; margin-bottom: 12px; }
+  .lead { font-size: 17px; line-height: 26px; color: var(--texte2); }
+  .legende { display: flex; gap: 28px; margin-top: 22px; flex-wrap: wrap; font-size: 15px; color: var(--texte2); }
+  .legende span { display: inline-flex; align-items: center; gap: 10px; }
+  .legende i { width: 36px; height: 0; border-top: 4px solid; display: inline-block; border-radius: 2px; }
+  section { margin-bottom: 72px; }
+  h2 { font-size: 22px; margin-bottom: 8px; }
+  .pourquoi { max-width: 880px; font-size: 16px; line-height: 24px; color: var(--texte2); margin-bottom: 28px; }
+  .rangee { display: flex; gap: 36px; flex-wrap: wrap; align-items: flex-start; }
+  figure { width: 380px; }
+  figure.large { width: 820px; }
+  figcaption { margin-top: 16px; font-size: 14px; line-height: 21px; color: var(--texte2); }
+  figcaption b { color: var(--texte); }
+
+  /* Téléphone */
+  .tel { position: relative; width: 380px; height: 820px; border-radius: 44px; background: #000; padding: 10px; box-shadow: 0 24px 60px rgba(28,27,25,.18); }
+  .ecran { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #000; }
+  .ecran canvas.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .barre-etat { position: absolute; top: 0; left: 0; right: 0; height: 36px; display: flex; justify-content: space-between; align-items: center; padding: 0 26px; font-size: 14px; font-weight: 600; color: #fff; z-index: 5; }
+  .barre-etat.clair { color: var(--texte); }
+  .barre-etat::after { content: ""; position: absolute; left: 50%; top: 11px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #000; }
+
+  /* Bandeau de manœuvre, Material 3 */
+  .bandeau { position: absolute; top: 44px; left: 12px; right: 12px; background: var(--m3-conteneur); color: #fff; border-radius: 28px; padding: 16px 18px 14px; z-index: 4; }
+  .bandeau .ligne1 { display: flex; align-items: center; gap: 14px; }
+  .bandeau .fleche { width: 48px; height: 48px; flex: none; }
+  .bandeau .dist { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; line-height: 36px; }
+  .bandeau .rue { font-size: 18px; color: #C9C9C9; line-height: 24px; }
+  .bandeau .phrase { margin-top: 12px; font-size: 20px; font-weight: 600; line-height: 26px; }
+  .voies { display: flex; gap: 6px; margin-top: 12px; }
+  .voie { flex: 1; height: 44px; border-radius: 12px; background: #333; display: flex; align-items: center; justify-content: center; position: relative; }
+  .voie svg { width: 26px; height: 26px; }
+  .voie.cible { background: var(--action); }
+  .voie.toi::after { content: "toi"; position: absolute; bottom: -20px; font-size: 13px; color: #C9C9C9; }
+  .bandeau.avec-toi { padding-bottom: 30px; }
+  .bandeau.compact { padding: 12px 16px; }
+
+  /* Pastille d'état : toujours au même endroit */
+  .etat { position: absolute; right: 16px; z-index: 4; height: 40px; padding: 0 16px 0 12px; border-radius: 20px; display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; background: rgba(255,255,255,.94); color: var(--texte); box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+  .etat svg { width: 22px; height: 22px; }
+  .etat.memo { background: var(--memoire-doux); color: var(--memoire-texte); }
+  .etat.nuit { background: rgba(28,28,30,.92); color: #F2F0EC; }
+  .etat.nuit.memo { background: rgba(43,36,84,.95); color: #CFC8FF; }
+
+  .alerte { position: absolute; left: 12px; right: 12px; z-index: 4; background: var(--alerte); color: #fff; border-radius: 24px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; font-size: 20px; font-weight: 700; }
+  .alerte small { display: block; font-size: 16px; font-weight: 500; opacity: .9; }
+  .info { position: absolute; left: 12px; right: 12px; z-index: 4; border-radius: 24px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; font-size: 18px; font-weight: 600; background: rgba(255,255,255,.96); color: var(--texte); box-shadow: 0 4px 16px rgba(0,0,0,.14); }
+  .info small { display: block; font-size: 16px; font-weight: 400; color: var(--texte2); }
+
+  .vitesse { position: absolute; left: 16px; bottom: 116px; z-index: 4; display: flex; gap: 8px; align-items: center; }
+  .vitesse .v { width: 64px; height: 64px; border-radius: 32px; background: rgba(255,255,255,.95); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; line-height: 26px; }
+  .vitesse .v small { font-size: 12px; font-weight: 500; color: var(--texte2); }
+  .vitesse .lim { width: 52px; height: 52px; border-radius: 26px; border: 6px solid #D32F2F; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: #111; }
+  .nuit-ui .vitesse .v { background: rgba(28,28,30,.92); color: #F2F0EC; }
+
+  .feuille { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; background: var(--surface); border-radius: 28px 28px 0 0; padding: 10px 22px 26px; }
+  .feuille::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 2px; background: #CAC4D0; margin: 0 auto 10px; }
+  .feuille .eta { display: flex; justify-content: space-between; align-items: center; }
+  .feuille .h { font-size: 28px; font-weight: 700; }
+  .feuille .s { font-size: 16px; color: var(--texte2); }
+  .feuille .stop { width: 48px; height: 48px; border-radius: 24px; background: var(--m3-sur); display: flex; align-items: center; justify-content: center; }
+  .nuit-ui .feuille { background: #1C1C1E; color: #F2F0EC; }
+  .nuit-ui .feuille .s { color: #BDB8AE; }
+  .nuit-ui .feuille .stop { background: #2C2C2E; }
+  .nuit-ui .feuille::before { background: #48464C; }
+
+  /* Accueil */
+  .accueil { position: absolute; inset: 0; background: var(--sol); padding: 52px 18px 0; overflow: hidden; }
+  .recherche { height: 56px; border-radius: 28px; background: var(--surface); display: flex; align-items: center; gap: 12px; padding: 0 20px; font-size: 17px; color: var(--texte2); box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .accueil h3 { font-size: 14px; font-weight: 600; color: var(--texte2); margin: 26px 4px 10px; }
+  .carte { background: var(--surface); border-radius: 24px; padding: 4px 0; }
+  .item { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+  .item + .item { border-top: 1px solid #EEEAE3; }
+  .item .ic { width: 40px; height: 40px; border-radius: 20px; background: var(--m3-sur); display: flex; align-items: center; justify-content: center; flex: none; }
+  .item .t { font-size: 17px; font-weight: 500; }
+  .item .st { font-size: 14px; color: var(--texte2); margin-top: 2px; }
+  .couverture { height: 6px; border-radius: 3px; background: #EEEAE3; margin-top: 8px; overflow: hidden; }
+  .couverture b { display: block; height: 100%; background: var(--memoire); border-radius: 3px; }
+  .note { font-size: 14px; color: var(--texte2); display: flex; gap: 8px; align-items: center; margin: 14px 6px; }
+  .go { position: absolute; left: 18px; right: 18px; bottom: 26px; height: 56px; border-radius: 28px; background: var(--action); color: #fff; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+
+  /* Rond-point : schéma de la manœuvre */
+  .schema { width: 100%; height: 112px; margin-top: 12px; background: #2A2A2A; border-radius: 16px; }
+
+  /* iOS : Liquid Glass sur la couche fonctionnelle seulement */
+  .ios { font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; }
+  .ios .tel { border-radius: 54px; }
+  .ios .ecran { border-radius: 46px; }
+  .ios .barre-etat::after { width: 110px; height: 32px; border-radius: 16px; margin-left: -55px; top: 8px; }
+  .ios .bandeau { top: 52px; background: rgba(30,30,32,.62); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); border: 1px solid rgba(255,255,255,.16); border-radius: 30px; }
+  .ios .voie { background: rgba(255,255,255,.12); }
+  .ios .voie.cible { background: var(--action-ios); }
+  .ios .feuille { background: rgba(28,28,30,.68); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); border-top: 1px solid rgba(255,255,255,.12); left: 10px; right: 10px; bottom: 10px; border-radius: 34px; }
+
+  /* Android Auto */
+  .aa { position: relative; width: 820px; height: 380px; border-radius: 18px; overflow: hidden; background: #000; box-shadow: 0 24px 60px rgba(28,27,25,.18); }
+  .aa canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .aa .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 72px; background: #101010; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 18px 0; color: #ddd; font-size: 15px; z-index: 3; }
+  .aa .rail i { width: 40px; height: 40px; border-radius: 20px; background: #262626; display: block; }
+  .aa .carteaa { position: absolute; left: 88px; top: 14px; width: 300px; background: #1F1F1F; color: #fff; border-radius: 18px; padding: 14px 16px; z-index: 3; }
+  .aa .carteaa .dist { font-size: 28px; font-weight: 700; }
+  .aa .carteaa .rue { font-size: 16px; color: #C9C9C9; }
+  .aa .carteaa .voies .voie { height: 34px; }
+  .aa .etat { top: 14px; right: 14px; }
+  .aa .etaaa { position: absolute; left: 88px; bottom: 14px; background: #1F1F1F; color: #fff; border-radius: 14px; padding: 10px 14px; font-size: 16px; z-index: 3; }
+
+  .regles { max-width: 880px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 40px; font-size: 15px; line-height: 23px; color: var(--texte2); }
+  .regles b { color: var(--texte); }
+  footer { font-size: 13px; color: var(--texte3); max-width: 880px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Écran de conduite et mémoire de la route</h1>
+  <p class="lead">Zelo se souvient des lignes et des voies vues par temps clair sur tes trajets. La nuit ou dans le brouillard, il les remontre avec leur âge, et il s'en sert pour te dire la bonne file. Chaque ligne dit d'où elle vient (ADR 0017). Écrans Android du Pixel 9a en Material 3 (Expo UI, rendu Jetpack Compose), un écran iOS en Liquid Glass pour la parité. Ces écrans corrigent les points de <code>docs/produit/revue-ux.md</code>.</p>
+  <div class="legende">
+    <span><i style="border-color:#fff;background:#3a3a3c;outline:6px solid #3a3a3c"></i>Vu maintenant : ligne pleine</span>
+    <span><i style="border-color:var(--memoire)"></i>Mémorisé : violet, avec son âge</span>
+    <span><i style="border-top-style:dotted;border-color:#9a968f"></i>Estimé par la carte : pointillés</span>
+  </div>
+</header>
+
+<section>
+  <h2>Avant de partir</h2>
+  <p class="pourquoi">L'accueil manquait. On y cherche une destination, et on voit sur quels trajets la mémoire est prête. La mémoire ne quitte pas le téléphone, et l'écran le dit.</p>
+  <div class="rangee">
+    <figure>
+      <div class="tel"><div class="ecran">
+        <div class="barre-etat clair"><span>8:12</span><span>●●● ▮</span></div>
+        <div class="accueil">
+          <div class="recherche"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5F5B54" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Où vas-tu ?</div>
+          <h3>Ta mémoire de route</h3>
+          <div class="carte">
+            <div class="item"><div class="ic" style="background:var(--memoire-doux)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5B4BD6" stroke-width="2"><path d="M5 20 9 4M19 20 15 4M12 6v2M12 11v2M12 16v2"/></svg></div>
+              <div style="flex:1"><div class="t">Reims → Soissons</div><div class="st">Mémorisée à 92 % · vue il y a 3 jours</div><div class="couverture"><b style="width:92%"></b></div></div></div>
+            <div class="item"><div class="ic" style="background:var(--memoire-doux)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5B4BD6" stroke-width="2"><path d="M5 20 9 4M19 20 15 4M12 6v2M12 11v2M12 16v2"/></svg></div>
+              <div style="flex:1"><div class="t">Maison → ESGI</div><div class="st">Mémorisée à 64 % · encore 1 passage de jour</div><div class="couverture"><b style="width:64%"></b></div></div></div>
+          </div>
+          <h3>Récents</h3>
+          <div class="carte">
+            <div class="item"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1C1B19" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div><div><div class="t">Gare de Reims</div><div class="st">12 min</div></div></div>
+            <div class="item"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1C1B19" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div><div><div class="t">ADM Bazancourt</div><div class="st">24 min</div></div></div>
+          </div>
+          <p class="note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5F5B54" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Ta mémoire de route reste sur ce téléphone.</p>
+          <div class="go">Soissons · 38 min</div>
+        </div>
+      </div></div>
+      <figcaption><b>Accueil.</b> Champ de recherche en haut, comme dans Plans et Google Maps. La barre violette montre la part du trajet déjà mémorisée, et la ligne du dessous dit ce qui manque (« encore 1 passage de jour »).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>De jour : la caméra voit, Zelo mémorise et donne la file</h2>
+  <p class="pourquoi">Au premier passage, la mémoire est vide : le trajet doit déjà servir. La voie vue par la caméra sert tout de suite, c'est ce que le GPS seul ne sait pas. La consigne tient en une phrase, et la bande de voies montre où tu es et où aller.</p>
+  <div class="rangee">
+    <figure>
+      <div class="tel"><div class="ecran">
+        <canvas class="scene" data-scene='{"theme":"jour","ego":2,"cible":2,"etat":"vu","route":"droit","veh":[[1,26],[2,44],[0,60],[1,88]]}'></canvas>
+        <div class="barre-etat"><span>8:20</span><span>●●● ▮</span></div>
+        <div class="bandeau"><div class="ligne1"><svg class="fleche" viewBox="0 0 48 48"><path d="M24 40V10m0 0-10 10m10-10 10 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><div class="dist">2,4 km</div><div class="rue">N31 vers Soissons</div></div></div></div>
+        <div class="info" style="top:166px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5B4BD6" stroke-width="2.2"><path d="M5 20 9 4M19 20 15 4M12 6v2M12 11v2M12 16v2"/></svg><div>Je mémorise cette route<small>Elle te servira la nuit</small></div></div>
+        <div class="etat" style="top:240px"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1B19" stroke-width="2.2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Vu</div>
+        <div class="vitesse"><div class="v">78<small>km/h</small></div><div class="lim">80</div></div>
+        <div class="feuille"><div class="eta"><div><div class="h">8:58</div><div class="s">38 min · 41 km</div></div><div class="stop"><svg width="20" height="20" viewBox="0 0 24 24" stroke="#1C1B19" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></div></div></div>
+      </div></div>
+      <figcaption><b>Premier passage.</b> Un message, une seule fois par trajet : « Je mémorise cette route », puis il disparaît après 4 s. La pastille « Vu » reste toujours au même endroit. « Arrêter » devient une croix qui demande un appui long en roulant : un appui accidentel n'arrête plus la navigation.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="tel"><div class="ecran">
+        <canvas class="scene" data-scene='{"theme":"jour","ego":2,"cible":1,"etat":"vu","route":"droit","veh":[[1,34],[0,52],[2,30],[1,80]]}'></canvas>
+        <div class="barre-etat"><span>8:31</span><span>●●● ▮</span></div>
+        <div class="bandeau avec-toi"><div class="ligne1"><svg class="fleche" viewBox="0 0 48 48"><path d="M18 40V22c0-6 4-10 10-10h4m0 0-6-6m6 6-6 6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><div class="dist">600 m</div><div class="rue">Sortie 24 · Soissons centre</div></div></div>
+          <div class="phrase">Mets-toi au milieu</div>
+          <div class="voies"><div class="voie"><svg viewBox="0 0 24 24"><path d="M12 20V6m0 0-5 5m5-5 5 5" stroke="#8a8a8a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></div><div class="voie cible"><svg viewBox="0 0 24 24"><path d="M10 20v-7c0-3 2-5 5-5h3m0 0-3-3m3 3-3 3" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></div><div class="voie toi"><svg viewBox="0 0 24 24"><path d="M12 20V6m0 0-5 5m5-5 5 5" stroke="#8a8a8a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></div></div>
+        </div>
+        <div class="etat" style="top:282px"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1B19" stroke-width="2.2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Vu</div>
+        <div class="vitesse"><div class="v">72<small>km/h</small></div><div class="lim">80</div></div>
+        <div class="feuille"><div class="eta"><div><div class="h">8:58</div><div class="s">27 min · 29 km</div></div><div class="stop"><svg width="20" height="20" viewBox="0 0 24 24" stroke="#1C1B19" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></div></div></div>
+      </div></div>
+      <figcaption><b>La bonne file.</b> La caméra voit que tu es à droite, et la carte dit qu'il faut la voie du milieu. Le bandeau affiche la phrase que dit la voix (« Mets-toi au milieu »), la bande de voies, « toi » sous ta voie et la voie cible en bleu. Le ruban bleu montre le changement de file sur la route. Si la caméra et la carte ne comptent pas le même nombre de voies, la phrase disparaît et l'app revient à « Dans 600 m, sortie 24 ».</figcaption>
+    </figure>
+
+    <figure>
+      <div class="tel"><div class="ecran">
+        <canvas class="scene" data-scene='{"theme":"jour","ego":1,"cible":1,"etat":"vu","route":"droit","veh":[[1,16,"frein"],[0,30],[2,40],[1,70]]}'></canvas>
+        <div class="barre-etat"><span>8:33</span><span>●●● ▮</span></div>
+        <div class="bandeau compact"><div class="ligne1"><svg class="fleche" style="width:40px;height:40px" viewBox="0 0 48 48"><path d="M18 40V22c0-6 4-10 10-10h4m0 0-6-6m6 6-6 6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><div class="dist" style="font-size:28px">350 m</div><div class="rue">Sortie 24</div></div></div></div>
+        <div class="alerte" style="top:132px"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17v.5"/></svg><div>Freinage devant<small>Utilitaire à 14 m</small></div></div>
+        <div class="etat" style="top:214px"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1B19" stroke-width="2.2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Vu</div>
+        <div class="vitesse"><div class="v">54<small>km/h</small></div><div class="lim">80</div></div>
+        <div class="feuille"><div class="eta"><div><div class="h">8:58</div><div class="s">25 min · 28 km</div></div><div class="stop"><svg width="20" height="20" viewBox="0 0 24 24" stroke="#1C1B19" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></div></div></div>
+      </div></div>
+      <figcaption><b>L'alerte ne cache plus la manœuvre.</b> Le bandeau se réduit à la flèche et à la distance, et l'alerte se place juste dessous. Le véhicule qui freine passe en rouge dans la vue. Il y a toujours une seule alerte à la fois, la plus grave d'abord, avec son et vibration courts.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>La nuit, la mémoire prend le relais</h2>
+  <p class="pourquoi">C'est le moment de Zelo. Les phares éclairent une vingtaine de mètres : là, la caméra voit, et les lignes restent blanches. Au-delà, Zelo remontre en violet les lignes vues par temps clair, avec leur âge. Quand il n'a rien en mémoire, il dessine la forme de la route d'après la carte, en pointillés, et le dit.</p>
+  <div class="rangee nuit-ui">
+    <figure>
+      <div class="tel"><div class="ecran">
+        <canvas class="scene" data-scene='{"theme":"nuit","ego":2,"cible":1,"etat":"memo","portee":20,"route":"courbe","veh":[[1,48],[0,90]]}'></canvas>
+        <div class="barre-etat"><span>22:47</span><span>●●● ▮</span></div>
+        <div class="bandeau avec-toi"><div class="ligne1"><svg class="fleche" viewBox="0 0 48 48"><path d="M18 40V22c0-6 4-10 10-10h4m0 0-6-6m6 6-6 6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><div class="dist">900 m</div><div class="rue">Sortie 24 · Soissons centre</div></div></div>
+          <div class="phrase">Mets-toi au milieu</div>
+          <div class="voies"><div class="voie"><svg viewBox="0 0 24 24"><path d="M12 20V6m0 0-5 5m5-5 5 5" stroke="#8a8a8a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></div><div class="voie cible"><svg viewBox="0 0 24 24"><path d="M10 20v-7c0-3 2-5 5-5h3m0 0-3-3m3 3-3 3" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></div><div class="voie toi"><svg viewBox="0 0 24 24"><path d="M12 20V6m0 0-5 5m5-5 5 5" stroke="#8a8a8a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></div></div>
+        </div>
+        <div class="etat nuit memo" style="top:282px"><svg viewBox="0 0 24 24" fill="none" stroke="#CFC8FF" stroke-width="2.2"><path d="M5 20 9 4M19 20 15 4M12 6v2M12 11v2M12 16v2"/></svg>Mémorisé · 3 j</div>
+        <div class="vitesse"><div class="v">76<small>km/h</small></div><div class="lim">80</div></div>
+        <div class="feuille"><div class="eta"><div><div class="h">23:21</div><div class="s">34 min · 38 km</div></div><div class="stop"><svg width="20" height="20" viewBox="0 0 24 24" stroke="#F2F0EC" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></div></div></div>
+      </div></div>
+      <figcaption><b>Mémorisé.</b> Près de la voiture, des lignes blanches, vues dans les phares. Au-delà, le virage en violet, tel qu'il a été vu il y a 3 jours. La pastille le dit avec un mot et une icône, pas seulement avec une couleur. La consigne de file marche encore, parce que la voie vient de la mémoire : ni Sygic ni Google ne savent faire ça de nuit sur un téléphone. La mémoire n'est affichée que si elle se recale à moins de S cm (seuil fixé avant le test, #147).</figcaption>
+    </figure>
+
+    <figure>
+      <div class="tel"><div class="ecran">
+        <canvas class="scene" data-scene='{"theme":"brouillard","ego":1,"cible":1,"etat":"estime","portee":12,"lanes":2,"route":"courbe","veh":[[0,40]]}'></canvas>
+        <div class="barre-etat"><span>7:05</span><span>●●● ▮</span></div>
+        <div class="bandeau"><div class="ligne1"><svg class="fleche" viewBox="0 0 48 48"><path d="M24 40V10m0 0-10 10m10-10 10 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><div class="dist">1,2 km</div><div class="rue">D1 vers Bazancourt</div></div></div></div>
+        <div class="etat nuit" style="top:170px"><svg viewBox="0 0 24 24" fill="none" stroke="#F2F0EC" stroke-width="2.2" stroke-dasharray="2 3"><path d="M5 20 9 4M19 20 15 4"/></svg>Estimé · brouillard</div>
+        <div class="vitesse"><div class="v">58<small>km/h</small></div><div class="lim">80</div></div>
+        <div class="feuille"><div class="eta"><div><div class="h">7:29</div><div class="s">24 min · 22 km</div></div><div class="stop"><svg width="20" height="20" viewBox="0 0 24 24" stroke="#F2F0EC" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></div></div></div>
+      </div></div>
+      <figcaption><b>Estimé.</b> Première fois sur cette route, dans le brouillard : pas de mémoire. Zelo dessine la forme de la route d'après la carte, en pointillés gris, et la pastille dit pourquoi (« brouillard »). Pas de phrase de file : sans voie vue ni mémorisée, la consigne reste classique. Le système montre ses limites au lieu d'inventer.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="tel"><div class="ecran">
+        <canvas class="scene" data-scene='{"theme":"nuit","ego":1,"cible":1,"etat":"desaccord","portee":24,"route":"droit","cones":true,"veh":[[0,60]]}'></canvas>
+        <div class="barre-etat"><span>22:52</span><span>●●● ▮</span></div>
+        <div class="bandeau"><div class="ligne1"><svg class="fleche" viewBox="0 0 48 48"><path d="M24 40V10m0 0-10 10m10-10 10 10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><div class="dist">3,1 km</div><div class="rue">N31 vers Soissons</div></div></div></div>
+        <div class="info" style="top:166px;background:rgba(28,28,30,.95);color:#F2F0EC"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFB020" stroke-width="2.2"><path d="M4 20h16M7 20l4-14h2l4 14M9 13h6"/></svg><div>La route a changé<small style="color:#BDB8AE">Je suis ce que je vois</small></div></div>
+        <div class="etat nuit" style="top:240px"><svg viewBox="0 0 24 24" fill="none" stroke="#F2F0EC" stroke-width="2.2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Vu</div>
+        <div class="vitesse"><div class="v">48<small>km/h</small></div><div class="lim">50</div></div>
+        <div class="feuille"><div class="eta"><div><div class="h">23:24</div><div class="s">32 min · 35 km</div></div><div class="stop"><svg width="20" height="20" viewBox="0 0 24 24" stroke="#F2F0EC" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></div></div></div>
+      </div></div>
+      <figcaption><b>Désaccord.</b> Des travaux déplacent la voie : la caméra voit des cônes et une ligne là où la mémoire en avait une autre. La caméra gagne toujours. L'ancienne mémoire disparaît de la vue, et le tronçon est marqué « à revoir » pour le prochain passage de jour.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>Rond-point à plusieurs voies</h2>
+  <p class="pourquoi">C'est l'endroit où l'on se trompe le plus, et le plus démonstratif devant le jury. La voie de sortie est donnée avant d'entrer, avec un schéma qui ne montre que ce qui compte.</p>
+  <div class="rangee">
+    <figure>
+      <div class="tel"><div class="ecran">
+        <canvas class="scene" data-scene='{"theme":"jour","ego":1,"cible":0,"etat":"vu","lanes":2,"route":"droit","rond":true,"veh":[[1,40],[0,58]]}'></canvas>
+        <div class="barre-etat"><span>17:40</span><span>●●● ▮</span></div>
+        <div class="bandeau avec-toi"><div class="ligne1"><svg class="fleche" viewBox="0 0 48 48"><circle cx="24" cy="22" r="8" stroke="#fff" stroke-width="4" fill="none"/><path d="M24 42V30M16 22H8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></svg><div><div class="dist">200 m</div><div class="rue">3ᵉ sortie · Av. de Laon</div></div></div>
+          <div class="phrase">Prends la file de gauche</div>
+          <canvas class="schema" data-rond='{"sortie":3,"voie":0}'></canvas>
+          <div class="voies"><div class="voie cible"><svg viewBox="0 0 24 24"><path d="M15 20v-6c0-3-2-5-5-5H6m0 0 3-3M6 9l3 3" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></div><div class="voie toi"><svg viewBox="0 0 24 24"><path d="M12 20V6m0 0-5 5m5-5 5 5" stroke="#8a8a8a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></div></div>
+        </div>
+        <div class="etat" style="top:400px"><svg viewBox="0 0 24 24" fill="none" stroke="#1C1B19" stroke-width="2.2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Vu</div>
+        <div class="vitesse"><div class="v">31<small>km/h</small></div><div class="lim">50</div></div>
+        <div class="feuille"><div class="eta"><div><div class="h">17:52</div><div class="s">12 min · 6 km</div></div><div class="stop"><svg width="20" height="20" viewBox="0 0 24 24" stroke="#1C1B19" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></div></div></div>
+      </div></div>
+      <figcaption><b>Avant d'entrer.</b> Un schéma vu de dessus : l'anneau, les sorties numérotées, ton chemin en bleu. Il apparaît 300 m avant et disparaît une fois dans l'anneau. La phrase vient de la voie vue (tu es à droite) et du nombre de voies de la carte. S'ils ne concordent pas, il reste « 3ᵉ sortie », comme partout ailleurs.</figcaption>
+    </figure>
+
+    <figure class="ios">
+      <div class="tel"><div class="ecran">
+        <canvas class="scene" data-scene='{"theme":"nuit","ego":2,"cible":1,"etat":"memo","portee":20,"route":"courbe","veh":[[1,48],[0,90]],"ios":true}'></canvas>
+        <div class="barre-etat"><span>22:47</span><span>●●● ▮</span></div>
+        <div class="bandeau avec-toi"><div class="ligne1"><svg class="fleche" viewBox="0 0 48 48"><path d="M18 40V22c0-6 4-10 10-10h4m0 0-6-6m6 6-6 6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><div class="dist">900 m</div><div class="rue">Sortie 24 · Soissons centre</div></div></div>
+          <div class="phrase">Mets-toi au milieu</div>
+          <div class="voies"><div class="voie"><svg viewBox="0 0 24 24"><path d="M12 20V6m0 0-5 5m5-5 5 5" stroke="#8a8a8a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></div><div class="voie cible"><svg viewBox="0 0 24 24"><path d="M10 20v-7c0-3 2-5 5-5h3m0 0-3-3m3 3-3 3" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></div><div class="voie toi"><svg viewBox="0 0 24 24"><path d="M12 20V6m0 0-5 5m5-5 5 5" stroke="#8a8a8a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></div></div>
+        </div>
+        <div class="etat nuit memo" style="top:290px"><svg viewBox="0 0 24 24" fill="none" stroke="#CFC8FF" stroke-width="2.2"><path d="M5 20 9 4M19 20 15 4M12 6v2M12 11v2M12 16v2"/></svg>Mémorisé · 3 j</div>
+        <div class="vitesse" style="bottom:124px"><div class="v" style="background:rgba(28,28,30,.7);color:#F2F0EC;backdrop-filter:blur(20px)">76<small style="color:#BDB8AE">km/h</small></div><div class="lim">80</div></div>
+        <div class="feuille" style="color:#F2F0EC"><div class="eta"><div><div class="h">23:21</div><div class="s" style="color:#BDB8AE">34 min · 38 km</div></div><div class="stop" style="background:rgba(255,255,255,.14)"><svg width="20" height="20" viewBox="0 0 24 24" stroke="#F2F0EC" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></div></div></div>
+      </div></div>
+      <figcaption><b>iOS, même scène.</b> Liquid Glass seulement sur la couche qui flotte (bandeau, feuille, vitesse), jamais sur la vue 3D. La scène, les trois états et le violet de la mémoire sont identiques sur les deux plateformes : c'est l'identité de Zelo. Seuls les composants natifs changent.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>Android Auto</h2>
+  <p class="pourquoi">Sur la Polo, le téléphone filme sur son support pendant que la vue s'affiche sur l'écran de la voiture. Le téléphone passe alors en écran noir, avec juste la pastille d'état, pour limiter la chauffe. La carte de manœuvre suit les gabarits d'Android Auto.</p>
+  <div class="rangee">
+    <figure class="large">
+      <div class="aa">
+        <canvas class="scene" data-scene='{"theme":"nuit","ego":2,"cible":1,"etat":"memo","portee":20,"route":"courbe","veh":[[1,48],[0,90]],"paysage":true}'></canvas>
+        <div class="rail"><i></i><i></i><i></i></div>
+        <div class="carteaa"><div style="display:flex;gap:12px;align-items:center"><svg width="40" height="40" viewBox="0 0 48 48"><path d="M18 40V22c0-6 4-10 10-10h4m0 0-6-6m6 6-6 6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><div class="dist">900 m</div><div class="rue">Mets-toi au milieu</div></div></div>
+          <div class="voies" style="margin-top:10px"><div class="voie"></div><div class="voie cible"></div><div class="voie"></div></div></div>
+        <div class="etat nuit memo"><svg viewBox="0 0 24 24" fill="none" stroke="#CFC8FF" stroke-width="2.2"><path d="M5 20 9 4M19 20 15 4M12 6v2M12 11v2M12 16v2"/></svg>Mémorisé · 3 j</div>
+        <div class="etaaa">23:21 · 34 min</div>
+      </div>
+      <figcaption><b>Écran de la voiture.</b> La même scène, en paysage. La phrase de file remplace le nom de rue dans la carte de manœuvre. La pastille d'état reste en haut à droite, comme sur le téléphone. Les alertes passent par les notifications d'Android Auto.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>Les règles derrière ces écrans</h2>
+  <div class="regles">
+    <p><b>Une ligne dit toujours d'où elle vient.</b> Pleine si vue, violette avec son âge si mémorisée, en pointillés si estimée. La forme suffit à les distinguer, même sans la couleur.</p>
+    <p><b>La caméra gagne.</b> Si elle voit autre chose que la mémoire, la mémoire s'efface et le tronçon est à revoir.</p>
+    <p><b>Une phrase, ou rien.</b> La consigne de file n'est dite que si la voie (vue ou mémorisée) et la carte s'accordent. Sinon, c'est la consigne classique, avec la même voix.</p>
+    <p><b>Lisible en un coup d'œil.</b> En roulant, aucun texte sous 16 px. Distance en 34 px, phrase en 20 px, pastilles en 16 px.</p>
+    <p><b>Le violet n'appartient qu'à la mémoire.</b> Ni bouton, ni catégorie, ni marque. Le bleu reste celui de l'action et du trajet.</p>
+    <p><b>Rien n'est caché par une alerte.</b> Le bandeau se réduit, il ne disparaît jamais.</p>
+  </div>
+</section>
+
+<footer>Scènes dessinées pour la maquette : la géométrie, les véhicules et les âges sont simulés. Elles représentent ce que la chaîne de vision et la mémoire produiront (ADR 0013 à 0017). Rendu final : Filament en natif (ADR 0015).</footer>
+
+<script>
+(() => {
+  const PAL = {
+    jour:  { ciel0:'#EAE6DF', ciel1:'#F4F1EB', trottoir:'#E2DDD4', route:'#4A4A4E', bat:'#D6D0C6', batHaut:'#E6E1D9', veh:'#8E8A83', vehHaut:'#A9A59E', vehDos:'#77736D', ego:'#1C1B19', egoHaut:'#3A3936', ligne:'#FFFFFF', estime:'#B7B2AA', voile:null },
+    nuit:  { ciel0:'#07070A', ciel1:'#121218', trottoir:'#1A1A1E', route:'#26262A', bat:'#141418', batHaut:'#1C1C22', veh:'#3C3C42', vehHaut:'#4A4A52', vehDos:'#2E2E34', ego:'#3A3A40', egoHaut:'#55555E', ligne:'#F4F4F4', estime:'#77737A', voile:'rgba(7,7,10,' },
+    brouillard: { ciel0:'#9A9AA0', ciel1:'#B9B9BE', trottoir:'#8E8E94', route:'#5C5C62', bat:'#8A8A90', batHaut:'#97979C', veh:'#6E6E74', vehHaut:'#7C7C82', vehDos:'#626268', ego:'#2C2C30', egoHaut:'#45454B', ligne:'#F2F2F2', estime:'#E4E4E8', voile:'rgba(170,170,176,' },
+  };
+  const MEMO = '#8B7CF6', BLEU = '#0B57D0', BLEU_IOS = '#0A84FF', ROUGE = '#E0442C';
+  const VL = 3.5;
+
+  function dessine(cv) {
+    const o = JSON.parse(cv.dataset.scene);
+    const r = cv.getBoundingClientRect(), dpr = 2;
+    cv.width = r.width * dpr; cv.height = r.height * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const W = r.width, H = r.height, P = PAL[o.theme];
+    const n = o.lanes || 3, demi = n * VL / 2;
+    const camH = o.paysage ? 7.5 : 9, recul = o.paysage ? 15 : 16, horizon = H * (o.paysage ? 0.34 : 0.36), f = (o.paysage ? W * 0.7 : W * 1.25);
+    const courbe = o.route === 'courbe' ? 0.0022 : 0;
+    const cx = o.paysage ? W * 0.55 : W / 2;
+    const egoX = -demi + (o.ego + 0.5) * VL;
+    const xc = z => courbe * z * z * 1;
+    const proj = (x, z, y = 0) => { const zz = z + recul; if (zz < 0.6) return null; return [cx + f * (x - egoX + xc(z)) / zz, horizon + f * (camH - y) / zz]; };
+    const poly = (pts, fill) => { const p = pts.map(q => proj(...q)).filter(Boolean); if (p.length < 3) return; g.beginPath(); g.moveTo(...p[0]); p.slice(1).forEach(q => g.lineTo(...q)); g.closePath(); g.fillStyle = fill; g.fill(); };
+
+    // Ciel et sol
+    const gr = g.createLinearGradient(0, 0, 0, horizon); gr.addColorStop(0, P.ciel0); gr.addColorStop(1, P.ciel1);
+    g.fillStyle = gr; g.fillRect(0, 0, W, horizon + 2);
+    g.fillStyle = P.trottoir; g.fillRect(0, horizon, W, H - horizon);
+
+    const Z0 = -recul + 1.2, Z1 = 160, pas = 2;
+    // Chaussée
+    for (let z = Z0; z < Z1; z += pas) poly([[-demi, z], [demi, z], [demi, z + pas], [-demi, z + pas]], P.route);
+
+    // Bâtiments, de loin vers près
+    let s = 7;
+    const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    const bats = [];
+    for (let z = 4; z < 150; z += 12) { bats.push([-(demi + 5), z, 8 + rnd() * 14, -1]); bats.push([demi + 5, z, 8 + rnd() * 14, 1]); }
+    bats.reverse().forEach(([x, z, h, c]) => {
+      const x2 = x + c * 10, l = 10;
+      poly([[x, z, 0], [x, z + l, 0], [x, z + l, h], [x, z, h]], P.bat);
+      poly([[x, z, h], [x, z + l, h], [x2, z + l, h], [x2, z, h]], P.batHaut);
+      poly([[x, z, 0], [x2, z, 0], [x2, z, h], [x, z, h]], P.batHaut);
+    });
+
+    // Lignes : état selon la distance
+    const portee = o.portee || 999;
+    const etatA = z => {
+      if (o.etat === 'vu') return 'vu';
+      if (z < portee) return 'vu';
+      if (o.etat === 'memo') return 'memo';
+      if (o.etat === 'estime') return 'estime';
+      if (o.etat === 'desaccord') return 'cache';
+      return 'vu';
+    };
+    const trait = (x, z0, z1, mode, larg) => {
+      const a = proj(x, z0), b = proj(x, z1); if (!a || !b) return;
+      const zz = z0 + recul;
+      g.beginPath(); g.moveTo(...a); g.lineTo(...b);
+      g.lineWidth = Math.max(1, larg * f / zz);
+      if (mode === 'vu') { g.strokeStyle = P.ligne; g.setLineDash([]); g.shadowBlur = 0; }
+      if (mode === 'memo') { g.strokeStyle = MEMO; g.setLineDash([]); g.shadowColor = MEMO; g.shadowBlur = 8; }
+      if (mode === 'estime') { g.strokeStyle = P.estime; g.setLineDash([2, 5]); g.lineCap = 'round'; g.shadowBlur = 0; }
+      g.stroke(); g.setLineDash([]); g.shadowBlur = 0; g.lineCap = 'butt';
+    };
+    const decal = o.etat === 'desaccord' ? z => (z > 14 && z < 70 ? 1.6 * Math.min(1, (z - 14) / 10) : 0) : () => 0;
+    for (let i = 0; i <= n; i++) {
+      const x = -demi + i * VL, bord = i === 0 || i === n;
+      for (let z = Z0; z < 150; z += (bord ? 1 : 9)) {
+        const z1 = z + (bord ? 1 : 3), m = etatA(z);
+        if (m === 'cache') continue;
+        const xx = (i === n && o.etat === 'desaccord') ? x - decal(z) : x;
+        if (m === 'estime') continue;
+        trait(xx, z, z1, m, 0.15);
+      }
+    }
+    // Étiquette d'âge sur la mémoire, posée après le voile (voir plus bas)
+    const etiquette = () => {
+      if (o.etat !== 'memo') return;
+      const p = proj(demi, portee + 14); if (!p) return;
+      g.font = '600 14px system-ui'; const t = 'vue il y a 3 j', w = g.measureText(t).width + 18;
+      const x = Math.min(W - w - 10, Math.max(10, p[0] + 10)), y = p[1] - 30;
+      g.fillStyle = 'rgba(43,36,84,.92)'; roundRect(g, x, y, w, 24, 12); g.fill();
+      g.fillStyle = '#CFC8FF'; g.fillText(t, x + 9, y + 17);
+    };
+    // Ruban du trajet (changement de file)
+    const cible = o.cible ?? o.ego;
+    const xTraj = z => { const t = Math.min(1, Math.max(0, (z - 6) / 30)), e = t * t * (3 - 2 * t); return -demi + (o.ego + 0.5 + (cible - o.ego) * e) * VL; };
+    g.globalAlpha = o.theme === 'jour' ? 0.5 : 0.62;
+    for (let z = 2; z < 120; z += 1.5) { const a = xTraj(z), b = xTraj(z + 1.5); poly([[a - 1.15, z], [a + 1.15, z], [b + 1.15, z + 1.5], [b - 1.15, z + 1.5]], o.ios ? BLEU_IOS : BLEU); }
+    g.globalAlpha = 1;
+
+    // Cônes de travaux
+    if (o.cones) for (let z = 16; z < 66; z += 5) { const x = demi - decal(z) - 0.5, p = proj(x, z), q = proj(x, z, 0.8); if (p && q) { const wd = 0.4 * f / (z + recul); g.fillStyle = '#FF8A1F'; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(p[0] - wd, p[1]); g.lineTo(p[0] + wd, p[1]); g.fill(); } }
+
+    // Véhicules, de loin vers près
+    const boite = (x, z, l, w, h, c) => {
+      const xl = x - w / 2, xr = x + w / 2;
+      const cote = x < egoX ? xr : xl;
+      poly([[cote, z, 0], [cote, z + l, 0], [cote, z + l, h * 0.7], [cote, z, h * 0.7]], c.dos);
+      poly([[xl, z, h * 0.72], [xr, z, h * 0.72], [xr, z + l, h * 0.72], [xl, z + l, h * 0.72]], c.haut);
+      poly([[xl + 0.25, z + l * 0.3, h], [xr - 0.25, z + l * 0.3, h], [xr - 0.25, z + l * 0.8, h], [xl + 0.25, z + l * 0.8, h]], c.haut);
+      poly([[xl, z, 0], [xr, z, 0], [xr, z, h * 0.72], [xl, z, h * 0.72]], c.face);
+      if (c.feux) { const a = proj(xl + 0.2, z, 0.75), b = proj(xr - 0.5, z, 0.75), k = 0.3 * f / (z + recul); if (a && b) { g.fillStyle = c.feux; g.shadowColor = c.feux; g.shadowBlur = c.halo || 0; g.fillRect(a[0], a[1] - k / 2, k, k / 2); g.fillRect(b[0], b[1] - k / 2, k, k / 2); g.shadowBlur = 0; } }
+    };
+    const veh = (o.veh || []).slice().sort((a, b) => b[1] - a[1]);
+    veh.forEach(([lane, z, k]) => {
+      const x = -demi + (lane + 0.5) * VL, frein = k === 'frein';
+      const nuit = o.theme !== 'jour';
+      boite(x, z, 4.4, 1.85, 1.5, frein ? { face: '#B8321F', haut: ROUGE, dos: '#9E2A1A', feux: '#FF3B2F', halo: 12 } : { face: P.vehDos, haut: P.vehHaut, dos: P.veh, feux: nuit ? '#FF4A3D' : null, halo: nuit ? 10 : 0 });
+    });
+
+    // Voile (nuit, brouillard) : plus dense vers l'horizon
+    if (P.voile) {
+      const v = g.createLinearGradient(0, horizon - 20, 0, H);
+      const fort = o.theme === 'nuit' ? 0.82 : 0.9;
+      v.addColorStop(0, P.voile + fort + ')'); v.addColorStop(0.35, P.voile + (fort * 0.45) + ')'); v.addColorStop(0.7, P.voile + '0)');
+      g.fillStyle = v; g.fillRect(0, 0, W, H);
+      // la mémoire reste lisible au-dessus du voile
+      if (o.etat === 'memo') {
+        for (let i = 0; i <= n; i++) { const x = -demi + i * VL, bord = i === 0 || i === n;
+          for (let z = portee; z < 150; z += (bord ? 1 : 9)) trait(x, z, z + (bord ? 1 : 3), 'memo', 0.15); }
+      }
+      if (o.etat === 'estime') {
+        for (const x of [-demi, demi]) {
+          g.beginPath(); let first = true;
+          for (let z = portee; z < 150; z += 1) { const p = proj(x, z); if (!p) continue; first ? g.moveTo(...p) : g.lineTo(...p); first = false; }
+          g.strokeStyle = P.estime; g.lineWidth = 3; g.setLineDash([3, 7]); g.lineCap = 'round'; g.stroke(); g.setLineDash([]); g.lineCap = 'butt';
+        }
+      }
+      // phares
+      if (o.theme === 'nuit') { const p = proj(0, 6), q = proj(0, portee); if (p && q) { const h = g.createRadialGradient(p[0], p[1] + 30, 10, p[0], q[1], (p[1] - q[1]) * 1.4); h.addColorStop(0, 'rgba(255,248,225,.10)'); h.addColorStop(1, 'rgba(255,248,225,0)'); g.fillStyle = h; g.fillRect(0, q[1] - 40, W, H); } }
+    }
+
+    etiquette();
+    // Voiture du conducteur
+    const ex = egoX - xc(0);
+    const egoC = { face: P.ego, haut: P.egoHaut, dos: P.ego, feux: null };
+    boite(egoX, 0, 4.4, 1.85, 1.45, egoC);
+    if (o.theme !== 'jour') { // contour pour ne pas éblouir ni disparaître
+      const a = proj(egoX - 0.93, 0), b = proj(egoX + 0.93, 0, 1.05);
+      if (a && b) { g.strokeStyle = 'rgba(207,200,255,.55)'; g.lineWidth = 1.5; roundRect(g, a[0], b[1], b[0] - a[0], a[1] - b[1], 6); g.stroke(); }
+    }
+  }
+
+  function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+  function rond(cv) {
+    const o = JSON.parse(cv.dataset.rond), r = cv.getBoundingClientRect(), dpr = 2;
+    cv.width = r.width * dpr; cv.height = r.height * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const W = r.width, H = r.height, cx = W / 2, cy = H / 2 - 4, R = 30;
+    g.lineCap = 'round';
+    const branches = [Math.PI / 2, 0, -Math.PI / 2, Math.PI];
+    g.strokeStyle = '#555'; g.lineWidth = 14;
+    branches.forEach(a => { g.beginPath(); g.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.lineTo(cx + Math.cos(a) * (R + 40), cy + Math.sin(a) * (R + 40)); g.stroke(); });
+    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
+    // chemin : entrée en bas, 3e sortie à gauche, voie intérieure
+    g.strokeStyle = BLEU; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(cx - 3, cy + R + 40); g.lineTo(cx - 3, cy + R - 2);
+    g.arc(cx, cy, R - 3, Math.PI / 2, Math.PI * 2 + Math.PI, true); g.lineTo(cx - R - 40, cy - 3); g.stroke();
+    g.fillStyle = '#C9C9C9'; g.font = '600 13px system-ui';
+    [['1', 0], ['2', -Math.PI / 2], ['3', Math.PI]].forEach(([t, a]) => g.fillText(t, cx + Math.cos(a) * (R + 52) - 4, cy + Math.sin(a) * (R + 52) + 5));
+  }
+
+  const go = () => { document.querySelectorAll('canvas.scene').forEach(dessine); document.querySelectorAll('canvas.schema').forEach(rond); };
+  document.fonts ? document.fonts.ready.then(go) : go();
+})();
+</script>
+</body>
+</html>
