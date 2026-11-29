@@ -20,7 +20,7 @@ if (await demanderPermission()) {
 }
 ```
 
-`regler()` prend les constantes de la caméra données par l'écran de réglage du support : hauteur, horizon, point de fuite, capot. Sans réglage, ce sont celles de la vidéo d'exemple : les distances seront fausses sur un vrai téléphone.
+`regler()` prend les constantes de la caméra données par l'écran de réglage du support : hauteur, horizon, point de fuite, capot. Sans réglage, le module part des constantes de la vidéo d'exemple et l'auto-réglage des lignes de la voie les corrige sur route droite (horizon, point de fuite, hauteur), en une dizaine de secondes. La focale reste celle par défaut, donc les distances restent approximatives sans réglage.
 
 ## Le modèle
 

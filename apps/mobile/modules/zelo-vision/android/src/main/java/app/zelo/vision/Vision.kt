@@ -24,15 +24,15 @@ class Vision(private val ctx: Context, private val emettre: (Map<String, Any?>) 
     private val travail = Executors.newSingleThreadExecutor()   // le modèle est créé et utilisé sur ce seul fil
     private var detecteur: Detecteur? = null
     private val suivi = Suivi()
-    @Volatile private var camera = Camera.UDACITY
-    @Volatile private var voie = Voie(camera)
+    // Part des constantes de la vidéo d'exemple ; l'auto-réglage des lignes de la voie les corrige sur route droite
+    @Volatile private var voie = Voie(Camera.UDACITY)
     private var cameras: ProcessCameraProvider? = null
     @Volatile private var actif = false
     @Volatile private var periode = 0L
     @Volatile private var derniere = 0L
 
-    /** Constantes de la caméra, issues du réglage du support. */
-    fun regler(c: Camera) { camera = c; voie = Voie(c) }
+    /** Constantes de la caméra, issues du réglage du support ; l'auto-réglage continue de les affiner. */
+    fun regler(c: Camera) { voie = Voie(c) }
 
     /** À appeler sur le fil principal. `cadence` : images analysées par seconde au plus (0 : sans limite). */
     fun demarrer(owner: LifecycleOwner, acceleration: Acceleration, cadence: Int) {
@@ -45,6 +45,7 @@ class Vision(private val ctx: Context, private val emettre: (Map<String, Any?>) 
                     detecteur = Detecteur(ctx, acceleration)
                 }
                 suivi.vider()
+                voie.vider()
                 actif = true
             } catch (e: Exception) {
                 erreur("Modèle impossible à charger sur ${acceleration.nom} : ${e.message ?: e.javaClass.simpleName}")
@@ -97,7 +98,7 @@ class Vision(private val ctx: Context, private val emettre: (Map<String, Any?>) 
         suivi.associer(objets)
         val v = voie
         val lignes = v.lignes(b)
-        val c = camera
+        val c = v.camera
         emettre(mapOf(
             "t" to System.currentTimeMillis(),
             "objets" to objets.map { o ->
