@@ -138,6 +138,32 @@ class Camera(val f: Double, val h: Double, val yHorizon: Double, val xFuite: Dou
         return x to z
     }
 
+    /**
+     * Ligne au sol x(z) = a·z² + b·z + c d'après des points (x, y) normalisés dans l'image (un bord de route, par
+     * exemple), par moindres carrés ; null s'il y a trop peu de points entre 4 et 50 m ou si la courbe est absurde.
+     */
+    fun auSol(pts: FloatArray): DoubleArray? {
+        val s = DoubleArray(5); val t = DoubleArray(3); var n = 0
+        for (i in 0 until pts.size / 2) {
+            val dy = pts[2 * i + 1] * haut - yHorizon
+            if (dy <= 2) continue
+            val z = f * h / dy
+            if (z < 4 || z > 50) continue
+            val x = (pts[2 * i] * l - xFuite) * z / f
+            var zp = 1.0
+            for (j in 0..4) { s[j] += zp; if (j < 3) t[j] += x * zp; zp *= z }
+            n++
+        }
+        if (n < 5) return null
+        // Système 3 × 3 des équations normales, par la règle de Cramer
+        val a = arrayOf(doubleArrayOf(s[4], s[3], s[2]), doubleArrayOf(s[3], s[2], s[1]), doubleArrayOf(s[2], s[1], s[0]))
+        fun det(m: Array<DoubleArray>) = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+        val d = det(a)
+        if (Math.abs(d) < 1e-9) return null
+        val p = DoubleArray(3) { k -> det(Array(3) { r -> DoubleArray(3) { c -> if (c == k) t[2 - r] else a[r][c] } }) / d }
+        return if (Math.abs(p[0]) < 0.01 && Math.abs(p[1]) < 1.0) p else null
+    }
+
     companion object {
         val UDACITY = Camera(1150.0, 1.18, 428.0, 610.0, 1280.0, 720.0, 668.0)
         private val DEMI_LONGUEUR = mapOf("voiture" to 2.3, "camion" to 4.0, "bus" to 5.0, "moto" to 1.0, "velo" to 0.9, "pieton" to 0.2)

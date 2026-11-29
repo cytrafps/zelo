@@ -283,8 +283,8 @@ class MainActivity : ComponentActivity() {
                     j.image(d, msVoie, null, null)
                     val l = b.width; val h = b.height
                     val c = v.camera
-                    publier3D(objets, lignes, c)
                     val vi = voiesImage; val bi = bordsImage
+                    publier3D(objets, lignes, c, bi)
                     principal.post { calque.montrer(objets, l, h, lignes, c, vi, bi) }
                 }
                 img.close()
@@ -341,7 +341,7 @@ class MainActivity : ComponentActivity() {
                     j.camera = voie.camera                                  // réglage affiné par les lignes de la voie
                     j.image(d, rv?.ms ?: voie.ms, objets, lignes)
                     val c = voie.camera
-                    publier3D(objets, lignes, c)
+                    publier3D(objets, lignes, c, rv?.bords.orEmpty())
                     if (!vue3D) principal.post {
                         imageFichier.setImageBitmap(b)
                         calque.montrer(objets, b.width, b.height, lignes, c, rv?.voies.orEmpty(), rv?.bords.orEmpty())
@@ -377,13 +377,21 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Objets posés au sol et lignes de la voie, pour la vue 3D (feux et panneaux pas encore dessinés). */
-    private fun publier3D(objets: List<Objet>, lignes: List<DoubleArray?>, c: Camera) {
+    private val bordsSol = arrayOfNulls<DoubleArray>(2)
+
+    private fun publier3D(objets: List<Objet>, lignes: List<DoubleArray?>, c: Camera, bords: List<FloatArray?> = emptyList()) {
         if (!vue3D) return
+        // Bords de route au sol, lissés (ils viennent de la chaussée vue par TwinLiteNet, qui bouge d'une image à l'autre)
+        for (s in 0..1) {
+            val p = bords.getOrNull(s)?.let { c.auSol(it) }
+            val prev = bordsSol[s]
+            bordsSol[s] = when { p == null -> null; prev == null -> p; else -> DoubleArray(3) { prev[it] + 0.3 * (p[it] - prev[it]) } }
+        }
         val sols = objets.mapNotNull { o ->
             if (o.classe == "feu" || o.classe == "stop") null
             else c.sol((o.x1 + o.x2) / 2, o.y2, o.classe)?.let { Scene3D.ObjetSol(o.id, o.classe, it.first, it.second) }
         }
-        Scene3D.partagee.publier(sols, lignes, System.nanoTime())
+        Scene3D.partagee.publier(sols, lignes, System.nanoTime(), bordsSol.toList())
     }
 
     // ——— Réglage du support : focale lue sur l'objectif, horizon d'après l'inclinaison, capot placé à la main

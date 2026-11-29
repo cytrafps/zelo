@@ -27,17 +27,20 @@ class Scene3D {
         val route: List<Pose>,
     )
 
-    private class Publication(val objets: List<ObjetSol>, val lignes: List<DoubleArray?>, val t: Long)
+    private class Publication(val objets: List<ObjetSol>, val lignes: List<DoubleArray?>, val bords: List<DoubleArray?>, val t: Long)
 
     private class Piste(val modele: Modele, var x: Double, var z: Double, var cx: Double, var cz: Double, var vu: Long)
 
-    @Volatile private var publication = Publication(emptyList(), listOf(null, null), 0L)
+    @Volatile private var publication = Publication(emptyList(), listOf(null, null), listOf(null, null), 0L)
     private val pistes = HashMap<Int, Piste>()
     private var dernier = Long.MIN_VALUE
 
-    /** Fil de la vision. `t` en nanosecondes. */
-    fun publier(objets: List<ObjetSol>, lignes: List<DoubleArray?>, t: Long) {
-        publication = Publication(objets, lignes, t)
+    /**
+     * Fil de la vision. `t` en nanosecondes. `bords` : bords de la chaussée au sol, x(z) comme les lignes, s'ils sont
+     * connus ; la route dessinée va alors d'un bord à l'autre au lieu de faire trois voies.
+     */
+    fun publier(objets: List<ObjetSol>, lignes: List<DoubleArray?>, t: Long, bords: List<DoubleArray?> = listOf(null, null)) {
+        publication = Publication(objets, lignes, bords, t)
     }
 
     /** Fil de l'affichage. `t` en nanosecondes, même horloge que [publier]. */
@@ -66,7 +69,8 @@ class Scene3D {
         val lignes = ArrayList<Pose>()
         for (l in p.lignes) if (l != null) bandes(l, Z_LIGNE, LARGEUR_LIGNE, lignes)
         val route = ArrayList<Pose>()
-        bandes(milieu, Z_ROUTE, LARGEUR_ROUTE, route)
+        val bg = p.bords.getOrNull(0); val bd = p.bords.getOrNull(1)
+        if (bg != null && bd != null) chaussee(bg, bd, route) else bandes(milieu, Z_ROUTE, LARGEUR_ROUTE, route)
         return Image(objets, lignes, route)
     }
 
@@ -119,6 +123,18 @@ class Scene3D {
                 val x0 = eval(l, z); val x1 = eval(l, z1)
                 sortie += Pose((x0 + x1) / 2, (z + z1) / 2, atan2(x1 - x0, z1 - z), hypot(x1 - x0, z1 - z), largeur)
                 z = z1
+            }
+        }
+
+        /** Bandes de chaussée entre deux bords : centre et largeur pris au milieu de chaque bande. */
+        fun chaussee(g: DoubleArray, d: DoubleArray, sortie: MutableList<Pose>) {
+            val m = doubleArrayOf((g[0] + d[0]) / 2, (g[1] + d[1]) / 2, (g[2] + d[2]) / 2)
+            val debut = sortie.size
+            bandes(m, Z_ROUTE, 0.0, sortie)
+            for (k in debut until sortie.size) {
+                val b = sortie[k]
+                val w = (eval(d, b.z) - eval(g, b.z)).coerceIn(LARGEUR_VOIE, 4 * LARGEUR_VOIE)
+                sortie[k] = Pose(b.x, b.z, b.lacet, b.longueur, w)
             }
         }
 
