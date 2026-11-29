@@ -13,7 +13,7 @@ Un téléphone fixé derrière le rétroviseur voit la route, puis guide et pré
 
 ## Dossiers
 
-- [`vision/`](vision/) : idée, comité des trois lentilles, concurrents (Navmii, Nexar, comma.ai, Mobileye…), offre, pitch et [plan de test sur Pixel 9a](vision/test-pixel9a.md).
+- [`vision/`](vision/) : idée, [feuille de route de la « Tesla maison » complète](vision/feuille-de-route.md) (caméras, créneau, place, état de la voiture), comité des trois lentilles, concurrents (Navmii, Nexar, comma.ai, Mobileye…), offre, pitch et [plan de test sur Pixel 9a](vision/test-pixel9a.md).
 - [`zelo-v2/`](zelo-v2/) : la refonte de Zelo « fin de trajet » (moteur de confiance, architecture, lots, indicateurs). Son socle reste la couche carte et données.
 
 Ces documents datent de novembre 2026. Les chiffres sur les concurrents sont sourcés dans les fichiers `competitors.md`.
