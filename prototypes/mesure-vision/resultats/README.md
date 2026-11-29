@@ -30,3 +30,20 @@ Mêmes conditions, lancé juste après le premier test (téléphone déjà chaud
 | Batterie | −2 % en 5 min, batterie à 37 °C, sans chargeur | −15 %/h au pire | à refaire en charge, sur une durée plus longue |
 
 À retenir : **la vitesse n'est plus le problème, la chaleur l'est.** Le GPU travaille 74 % du temps pour sortir 23 images/s, alors que l'app en demande 10 à 15. Version suivante : un plafond de cadence (max, 15/s, 10/s) pour mesurer la chauffe à la charge réelle.
+
+## 29/11/2026 : mode fichier, GPU puis « puce d'IA »
+
+Vidéo d'exemple Udacity copiée sur le téléphone : 500 images en GPU, 646 en « puce d'IA ». CSV : [GPU](2026-11-29-pixel9a-gpu-fichier.csv), [puce d'IA](2026-11-29-pixel9a-npu-fichier.csv). Détections : [JSON](2026-11-29-pixel9a-npu-fichier.json).
+
+| Mesure | GPU | « Puce d'IA » |
+|---|---|---|
+| Inférence, médiane | 32 ms | 40 ms, très régulière |
+| Cadence | 6 images/s | 6 images/s |
+| Véhicules du prototype PC retrouvés, tous | 63 % | 64 % |
+| Véhicules du prototype PC retrouvés, à moins de 25 m | **100 %** (276 sur 276) | **99 %** |
+
+À retenir :
+- **La cadence de 6 images/s vient de la lecture de la vidéo** (`getFramesAtIndex`), pas du modèle. Le mode fichier sert à juger la détection, pas la vitesse.
+- **À moins de 25 m, le téléphone voit tout ce que voit le prototype sur PC.** Ce sont les véhicules qui comptent pour les alertes. Les véhicules manqués sont lointains et petits : YOLO11n en 640 px, contre YOLO11s en 960 px sur le PC.
+- **GPU et « puce d'IA » trouvent les mêmes objets** (95 % d'accord, confiance à 0,01 près).
+- **La « puce d'IA » est probablement le processeur.** Un temps quasi constant de 40 ms correspond au modèle INT8 sur processeur. LiteRT se rabat sans le dire sur le processeur quand la puce Tensor n'a pas de modèle compilé pour elle. À vérifier en mode caméra : si le résultat est identique au mode « Processeur », c'est confirmé.
