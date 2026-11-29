@@ -61,6 +61,8 @@ class MainActivity : ComponentActivity() {
     private var detecteur: Detecteur? = null
     private var journal: Journal? = null
     private val suivi = Suivi()
+    // Mode caméra : constantes de la vidéo d'exemple, à remplacer par le réglage du support (écran de calibrage)
+    private val voieCamera = Voie(Camera.UDACITY)
     private var cameras: ProcessCameraProvider? = null
     @Volatile private var enCours = false
     private var derniers: Journal? = null
@@ -202,9 +204,11 @@ class MainActivity : ComponentActivity() {
                     if (r != 0) b = Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(r.toFloat()) }, true)
                     val objets = d.detecter(b)
                     suivi.associer(objets)
-                    j.image(d, null)
+                    val v = voieCamera
+                    val lignes = v.lignes(b)
+                    j.image(d, v, null, null)
                     val l = b.width; val h = b.height
-                    principal.post { calque.montrer(objets, l, h) }
+                    principal.post { calque.montrer(objets, l, h, lignes, Camera.UDACITY) }
                 }
                 img.close()
             }
@@ -229,6 +233,7 @@ class MainActivity : ComponentActivity() {
             j.fps = if (duree > 0) n / (duree / 1000) else 25.0
             j.camera = Camera(1150 * e, 1.18, 428 * e, 610 * e, l, h, 668 * e)   // à recaler pour une autre caméra
             principal.post { apercu.visibility = View.GONE; imageFichier.visibility = View.VISIBLE; afficher("Lecture de $n images…") }
+            val voie = Voie(j.camera!!)
             var i = 0
             while (enCours && i < n) {
                 val lot = r.getFramesAtIndex(i, minOf(LOT, n - i))
@@ -237,8 +242,9 @@ class MainActivity : ComponentActivity() {
                     val d = detecteur ?: break
                     val objets = d.detecter(b)
                     suivi.associer(objets)
-                    j.image(d, objets)
-                    principal.post { imageFichier.setImageBitmap(b); calque.montrer(objets, b.width, b.height) }
+                    val lignes = voie.lignes(b)
+                    j.image(d, voie, objets, lignes)
+                    principal.post { imageFichier.setImageBitmap(b); calque.montrer(objets, b.width, b.height, lignes, j.camera) }
                 }
                 i += lot.size
             }
@@ -264,8 +270,8 @@ class MainActivity : ComponentActivity() {
     // ——— Interface
 
     private fun texteStats(r: Journal.Resume): String = String.format(Locale.FRANCE,
-        "%d images/s   inférence %.0f ms (p95 %.0f)   prép. %.0f ms   post %.0f ms\nthermique : %s   batterie %d %% · %.0f °C%s   %d:%02d",
-        r.images, r.p50, r.p95, r.prep, r.post, Journal.THERMIQUE.getOrElse(r.thermique) { "?" },
+        "%d images/s   inférence %.0f ms (p95 %.0f)   prép. %.0f ms   post %.0f ms   voie %.0f ms\nthermique : %s   batterie %d %% · %.0f °C%s   %d:%02d",
+        r.images, r.p50, r.p95, r.prep, r.post, r.voie, Journal.THERMIQUE.getOrElse(r.thermique) { "?" },
         r.batterie, r.tempBatterie, if (r.enCharge) " · en charge" else "", r.t.toInt() / 60, r.t.toInt() % 60)
 
     private fun afficher(t: String) { stats.text = t }

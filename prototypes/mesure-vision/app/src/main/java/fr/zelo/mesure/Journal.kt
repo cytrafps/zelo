@@ -27,13 +27,14 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
     val csv = File(dossier, "$nom.csv")
     val json = File(dossier, "$nom.json")
     private val sortie = csv.bufferedWriter().apply {
-        write("t_s,images_par_s,inference_p50_ms,inference_p95_ms,prep_ms,post_ms,etat_thermique,marge_thermique,batterie_pct,batterie_c,en_charge\n")
+        write("t_s,images_par_s,inference_p50_ms,inference_p95_ms,prep_ms,post_ms,etat_thermique,marge_thermique,batterie_pct,batterie_c,en_charge,voie_ms\n")
     }
 
     // Fenêtre de la seconde en cours, puis toute la session
     private val fenetre = ArrayList<Double>()
     private var prep = 0.0
     private var post = 0.0
+    private var voie = 0.0
     private val cadences = ArrayList<Int>()
     private val inferences = ArrayList<Double>()
     private var pireThermique = 0
@@ -48,11 +49,14 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
     /** Dernière seconde, pour l'affichage. */
     @Volatile var resume = Resume(); private set
 
-    @Synchronized fun image(d: Detecteur, objets: List<Objet>?) {
+    @Synchronized fun image(d: Detecteur, v: Voie, objets: List<Objet>?, lignes: List<DoubleArray?>?) {
         fenetre += d.msInference
         prep += d.msPrep
         post += d.msPost
-        if (objets != null) images.put(JSONObject().put("o", JSONArray().apply { objets.forEach { put(enJson(it)) } }).put("l", JSONArray("[null,null]")))
+        voie += v.ms
+        if (objets != null) images.put(JSONObject()
+            .put("o", JSONArray().apply { objets.forEach { put(enJson(it)) } })
+            .put("l", JSONArray().apply { (lignes ?: listOf(null, null)).forEach { put(if (it == null) JSONObject.NULL else JSONArray().apply { it.forEach { c -> put(arrondi(c, 5)) } }) } }))
     }
 
     /** Appelé chaque seconde. */
@@ -68,15 +72,15 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
         val niveau = b?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val temp = (b?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10.0
         val charge = (b?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
-        sortie.write(String.format(Locale.ROOT, "%.0f,%d,%.1f,%.1f,%.1f,%.1f,%d,%.2f,%d,%.1f,%d\n",
-            t, n, p50, p95, if (n > 0) prep / n else 0.0, if (n > 0) post / n else 0.0, thermique, marge, niveau, temp, if (charge) 1 else 0))
+        sortie.write(String.format(Locale.ROOT, "%.0f,%d,%.1f,%.1f,%.1f,%.1f,%d,%.2f,%d,%.1f,%d,%.1f\n",
+            t, n, p50, p95, if (n > 0) prep / n else 0.0, if (n > 0) post / n else 0.0, thermique, marge, niveau, temp, if (charge) 1 else 0, if (n > 0) voie / n else 0.0))
         if (n > 0) cadences += n
         inferences += fenetre
         pireThermique = maxOf(pireThermique, thermique)
         if (batterieDebut < 0) batterieDebut = niveau
         batterieFin = niveau
-        resume = Resume(n, p50, p95, if (n > 0) prep / n else 0.0, if (n > 0) post / n else 0.0, thermique, temp, niveau, charge, t)
-        fenetre.clear(); prep = 0.0; post = 0.0
+        resume = Resume(n, p50, p95, if (n > 0) prep / n else 0.0, if (n > 0) post / n else 0.0, thermique, temp, niveau, charge, t, if (n > 0) voie / n else 0.0)
+        fenetre.clear(); prep = 0.0; post = 0.0; voie = 0.0
     }
 
     /** Ferme les fichiers et renvoie le bilan de la session. */
@@ -109,12 +113,13 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
     class Resume(
         val images: Int = 0, val p50: Double = 0.0, val p95: Double = 0.0, val prep: Double = 0.0, val post: Double = 0.0,
         val thermique: Int = 0, val tempBatterie: Double = 0.0, val batterie: Int = -1, val enCharge: Boolean = false, val t: Double = 0.0,
+        val voie: Double = 0.0,
     )
 
     companion object {
         val THERMIQUE = listOf("aucun", "léger", "modéré", "sévère", "critique", "urgence", "arrêt")
         fun centile(tri: List<Double>, p: Double) = if (tri.isEmpty()) 0.0 else tri[((tri.size - 1) * p).toInt()]
-        private fun arrondi(v: Double, d: Int): Double { val m = Math.pow(10.0, d.toDouble()); return Math.round(v * m) / m }
+        fun arrondi(v: Double, d: Int): Double { val m = Math.pow(10.0, d.toDouble()); return Math.round(v * m) / m }
     }
 }
 
