@@ -61,7 +61,8 @@ class MainActivity : ComponentActivity() {
     private var detecteur: Detecteur? = null
     private var journal: Journal? = null
     private val suivi = Suivi()
-    // Mode caméra : constantes de la vidéo d'exemple, à remplacer par le réglage du support (écran de calibrage)
+    // Mode caméra : on part des constantes de la vidéo d'exemple ; l'auto-réglage les corrige dès les premières
+    // lignes droites (horizon, point de fuite, hauteur), et le réglage est gardé d'une session à l'autre.
     private val voieCamera = Voie(Camera.UDACITY)
     private var cameras: ProcessCameraProvider? = null
     @Volatile private var enCours = false
@@ -141,6 +142,7 @@ class MainActivity : ComponentActivity() {
                 return@execute
             }
             suivi.vider()
+            voieCamera.vider()
             val j = Journal(this, accel, mode.name.lowercase() + if (mode == Mode.CAMERA) "-" + cadence.nom.removeSuffix("/s").lowercase() else "")
             derniere = 0L
             principal.post {
@@ -208,7 +210,8 @@ class MainActivity : ComponentActivity() {
                     val lignes = v.lignes(b)
                     j.image(d, v, null, null)
                     val l = b.width; val h = b.height
-                    principal.post { calque.montrer(objets, l, h, lignes, Camera.UDACITY) }
+                    val c = v.camera
+                    principal.post { calque.montrer(objets, l, h, lignes, c) }
                 }
                 img.close()
             }
@@ -243,8 +246,10 @@ class MainActivity : ComponentActivity() {
                     val objets = d.detecter(b)
                     suivi.associer(objets)
                     val lignes = voie.lignes(b)
+                    j.camera = voie.camera                                  // réglage affiné par les lignes de la voie
                     j.image(d, voie, objets, lignes)
-                    principal.post { imageFichier.setImageBitmap(b); calque.montrer(objets, b.width, b.height, lignes, j.camera) }
+                    val c = voie.camera
+                    principal.post { imageFichier.setImageBitmap(b); calque.montrer(objets, b.width, b.height, lignes, c) }
                 }
                 i += lot.size
             }

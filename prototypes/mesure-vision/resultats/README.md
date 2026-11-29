@@ -48,6 +48,27 @@ Vidéo d'exemple Udacity copiée sur le téléphone : 500 images en GPU, 646 en 
 - **GPU et « puce d'IA » trouvent les mêmes objets** (95 % d'accord, confiance à 0,01 près).
 - **La « puce d'IA » est en fait le processeur : c'est confirmé.** La même vidéo en mode « Processeur » ([CSV](2026-11-29-pixel9a-cpu-fichier.csv)) donne 40,7 ms de médiane, contre 40,6, et des détections identiques sur les 646 images communes. LiteRT se rabat sans le dire sur le processeur, faute de modèle compilé pour la puce Tensor G4. Le GPU reste le meilleur choix : 32 ms, contre 41 sur le processeur.
 
+## 29/11/2026 : lignes de la voie, version fiabilisée
+
+Banc d'essai `outils/evaluer_voie.py`, une image sur deux en 640 × 360, sur trois vidéos publiques Udacity (licence MIT) : autoroute, autoroute avec revêtements contrastés et ombres, route de montagne sinueuse. La variante « écran filmé » simule le test fait sur le Pixel : contraste écrasé, flou, bruit.
+
+| Vidéo | Variante | Deux lignes, v1 | Deux lignes, v2 | Saut au 95ᵉ centile, v1 | Saut au 95ᵉ centile, v2 |
+|---|---|---|---|---|---|
+| Autoroute | normale | 99 % | **100 %** | 5,0 cm | **3,3 cm** |
+| Autoroute | écran filmé | **0 %** | **100 %** | | 3,6 cm |
+| Autoroute, ombres | normale | 78 % | **98 %** | 23 cm | **3,2 cm** |
+| Autoroute, ombres | écran filmé | **0 %** | **96 %** | | 4,6 cm |
+| Montagne | normale | 87 % | 73 % | **103 cm** | **9,7 cm** |
+| Montagne | écran filmé | 0 % | 66 % | | 8,6 cm |
+
+(Saut : déplacement d'une ligne à 10 m entre deux images. La v1 trouvait souvent « deux lignes » en montagne, mais fausses : sauts d'un mètre.)
+
+À retenir :
+- **La v1 ne voyait rien sur un écran filmé.** Elle exigeait un blanc très lumineux (L ≥ 195), qu'un écran filmé n'atteint pas. La v2 compare chaque pixel à ses voisins, à la largeur d'une ligne : elle ne dépend plus de la luminosité absolue.
+- **Les lignes ne sautent plus.** Il y a maintenant un suivi d'une image à l'autre, des contrôles de cohérence (largeur de voie, parallélisme, courbure) et un lissage.
+- **Auto-réglage** : avec une caméra volontairement décalée, l'horizon et le point de fuite convergent vers les vraies valeurs en 8 s environ de ligne droite. La hauteur de la caméra s'en déduit, avec une voie standard de 3,5 m.
+- **Coût** : environ 0,7 ms par image sur un processeur de serveur, en JVM.
+- **Limite** : les virages serrés (route de montagne). Le modèle de sol plat avec un polynôme de degré 2 décroche quand la ligne sort du champ.
 ## La vraie puce d'IA du Pixel 9a : pas accessible
 
 Pour passer par la puce d'IA (TPU) d'un Pixel, LiteRT demande un modèle compilé à l'avance avec le Google Tensor SDK. Ce SDK est en bêta, sur inscription, et ne prend en charge que les puces Tensor G5 (Pixel 10) et G6 (Pixel 11) ([documentation](https://developers.google.com/edge/litert/next/tensor-sdk), [notes de version](https://developers.google.com/edge/tensor-sdk/release-notes)). La Tensor G4 du Pixel 9a n'est pas prise en charge : la détection restera sur le GPU.

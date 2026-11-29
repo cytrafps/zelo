@@ -29,7 +29,7 @@ Le panneau en haut se met à jour chaque seconde :
 - **images/s** : la cadence de bout en bout. En mode fichier, elle inclut la lecture de la vidéo.
 - **inférence** : la médiane et le 95ᵉ centile, en millisecondes. Le temps de copie de la sortie du modèle est compté dedans.
 - **prép.** : le redimensionnement de l'image avant le modèle. **post** : le tri des détections.
-- **voie** : le calcul des lignes de la voie, porté du prototype sur ordinateur. Les lignes s'affichent en vert sur l'image. En mode caméra, la géométrie est celle de la vidéo d'exemple : elle sera juste après le réglage du support.
+- **voie** : le calcul des lignes de la voie. Les lignes s'affichent en vert sur l'image. La géométrie de la caméra (horizon, point de fuite, hauteur) se règle seule sur les portions droites : compte une dizaine de secondes de ligne droite avant des distances justes.
 - **L'état thermique** d'Android, ainsi que le niveau et la température de la batterie.
 
 À l'arrêt, l'app affiche le bilan de la session. **Envoyer** partage les fichiers : le CSV (une ligne par seconde) et, en mode fichier, un `det.json`.
@@ -45,6 +45,14 @@ python ../vision/build.py mesure-….json ../vision/travail/clip.mp4
 ```
 
 Les lignes de la voie y figurent aussi : elles sont calculées sur le téléphone.
+
+## Banc d'essai des lignes de la voie
+
+`outils/evaluer_voie.py` fait tourner le code Kotlin de l'app (`Voie.kt`) sur des vidéos, sur ordinateur, via un test JVM. Il donne le taux de lignes trouvées, la stabilité d'une image à l'autre et la largeur de voie mesurée. Avec `--variantes`, il teste aussi une caméra décalée (pour l'auto-réglage) et un « écran filmé ». Avec `--planches`, il produit des images annotées.
+
+```sh
+python outils/evaluer_voie.py video.mp4 --variantes --planches planches/
+```
 
 ## Construire soi-même
 
