@@ -47,11 +47,16 @@ class MainActivity : ComponentActivity() {
 
     private enum class Mode(val nom: String) { CAMERA("Caméra"), FICHIER("Fichier") }
 
+    /** Cadence plafonnée : l'app n'a besoin que de 10 à 15 images/s, le reste n'est que de la chaleur. */
+    private enum class Cadence(val nom: String, val max: Int) { MAX("Max", 0), C15("15/s", 15), C10("10/s", 10) }
+
     private val travail = Executors.newSingleThreadExecutor()   // le modèle est créé et utilisé sur ce seul fil
     private val principal = Handler(Looper.getMainLooper())
 
     private var mode = Mode.CAMERA
     private var acceleration = Acceleration.GPU
+    private var cadence = Cadence.C15
+    @Volatile private var derniere = 0L
     private var video: Uri? = null
     private var detecteur: Detecteur? = null
     private var journal: Journal? = null
@@ -68,6 +73,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var partager: TextView
     private val boutonsMode = HashMap<Mode, TextView>()
     private val boutonsAccel = HashMap<Acceleration, TextView>()
+    private val boutonsCadence = HashMap<Cadence, TextView>()
 
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) demarrer() else afficher("Sans la caméra, seul le mode Fichier fonctionne.")
@@ -133,7 +139,8 @@ class MainActivity : ComponentActivity() {
                 return@execute
             }
             suivi.vider()
-            val j = Journal(this, accel, mode.name.lowercase())
+            val j = Journal(this, accel, mode.name.lowercase() + if (mode == Mode.CAMERA) "-" + cadence.nom.removeSuffix("/s").lowercase() else "")
+            derniere = 0L
             principal.post {
                 journal = j
                 principal.postDelayed(chaqueSeconde, 1000)
@@ -184,6 +191,9 @@ class MainActivity : ComponentActivity() {
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                 .build()
             analyse.setAnalyzer(travail) { img ->
+                val maintenant = System.nanoTime()
+                if (cadence.max > 0 && maintenant - derniere < 1_000_000_000L / cadence.max) { img.close(); return@setAnalyzer }
+                derniere = maintenant
                 val j = journal
                 val d = detecteur
                 if (enCours && j != null && d != null) {
@@ -273,7 +283,7 @@ class MainActivity : ComponentActivity() {
         }
         fun pastille(texte: String, action: () -> Unit) = TextView(this).apply {
             text = texte; textSize = 14f; gravity = Gravity.CENTER; minHeight = dp(40)
-            setPadding(dp(16), 0, dp(16), 0); setOnClickListener { action() }
+            setPadding(dp(14), 0, dp(14), 0); setOnClickListener { action() }
         }
         val barre = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -284,6 +294,8 @@ class MainActivity : ComponentActivity() {
         for (m in Mode.entries) barre.addView(pastille(m.nom) { if (!enCours) { mode = m; if (m == Mode.FICHIER) choisirVideo.launch(arrayOf("video/*")); majBoutons() } }.also { boutonsMode[m] = it })
         barre.addView(ecart())
         for (a in Acceleration.entries) barre.addView(pastille(a.nom) { if (!enCours) { acceleration = a; majBoutons() } }.also { boutonsAccel[a] = it })
+        barre.addView(ecart())
+        for (c in Cadence.entries) barre.addView(pastille(c.nom) { if (!enCours) { cadence = c; majBoutons() } }.also { boutonsCadence[c] = it })
         barre.addView(ecart())
         lancer = pastille("Démarrer") { basculer() }.also { barre.addView(it) }
         partager = pastille("Envoyer") { partager() }.also { barre.addView(it) }
@@ -309,6 +321,7 @@ class MainActivity : ComponentActivity() {
         }
         boutonsMode.forEach { (m, v) -> style(v, m == mode, !enCours) }
         boutonsAccel.forEach { (a, v) -> style(v, a == acceleration, !enCours) }
+        boutonsCadence.forEach { (c, v) -> style(v, c == cadence, !enCours && mode == Mode.CAMERA) }
         lancer.text = if (enCours) "Arrêter" else "Démarrer"
         style(lancer, true)
         style(partager, false, !enCours && derniers != null)

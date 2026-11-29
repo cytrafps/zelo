@@ -10,7 +10,7 @@ Une app Android autonome qui fait tourner la détection (YOLO11n, LiteRT) sur le
 
 ## Mesurer
 
-L'app tourne en paysage. En bas, choisis un mode, une accélération, puis **Démarrer**.
+L'app tourne en paysage. En bas, choisis un mode, une accélération et, en mode caméra, une cadence maximale (15/s par défaut, la cible de l'app), puis **Démarrer**.
 
 | Mode | Ce qu'il mesure | Comment |
 |---|---|---|
