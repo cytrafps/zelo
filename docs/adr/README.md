@@ -21,5 +21,6 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0014](0014-chaine-de-vision-native.md) | Caméra et détection en code natif, l'interface en React Native | Proposée |
 | [0015](0015-vue-3d-filament-native.md) | Vue 3D : Filament appelé en Kotlin, dans le module de vision | Proposée |
 | [0016](0016-conditions-difficiles.md) | Pluie, nuit, neige, brouillard : la caméra dit ce qu'elle voit, la météo et la carte complètent | Proposée |
+| [0017](0017-memoire-de-la-route.md) | Se souvenir de la route vue par temps clair, et s'en servir pour guider la file | Proposée |
 
 Nouvelle décision : copier [le modèle](modele.md), prendre le numéro suivant, l'ajouter à ce tableau dans la même PR.
