@@ -110,6 +110,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var lancer: TextView
     private lateinit var partager: TextView
     private lateinit var barre: LinearLayout
+    private val defilement by lazy { android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false } }
     private lateinit var reglage: Reglage
     private lateinit var panneau: LinearLayout
     private lateinit var controles: TextView
@@ -414,7 +415,7 @@ class MainActivity : ComponentActivity() {
         reglage.yCapot = c?.let { it.yCapot / it.haut } ?: 0.92
         reglage.yHorizon = c?.let { it.yHorizon / it.haut } ?: 0.5
         reglage.horizonManuel = false
-        barre.visibility = View.GONE; calque.visibility = View.GONE; stats.visibility = View.GONE
+        defilement.visibility = View.GONE; calque.visibility = View.GONE; stats.visibility = View.GONE
         reglage.visibility = View.VISIBLE; panneau.visibility = View.VISIBLE
         capteurs.getDefaultSensor(Sensor.TYPE_GRAVITY)?.let { capteurs.registerListener(gravite, it, SensorManager.SENSOR_DELAY_UI) }
         camera(analyser = false)
@@ -444,7 +445,7 @@ class MainActivity : ComponentActivity() {
         capteurs.unregisterListener(gravite)
         cameras?.unbindAll()
         reglage.visibility = View.GONE; panneau.visibility = View.GONE
-        barre.visibility = View.VISIBLE; calque.visibility = View.VISIBLE; stats.visibility = View.VISIBLE
+        defilement.visibility = View.VISIBLE; calque.visibility = View.VISIBLE; stats.visibility = View.VISIBLE
         afficher(if (!valider) "Réglage annulé." else String.format(Locale.FRANCE,
             "Réglage enregistré : focale %.0f px, horizon à %.0f %% de la hauteur.%s", voieCamera.camera.f, reglage.yHorizon * 100,
             if (focale > 0) "" else "\nFocale introuvable sur cet objectif : valeur par défaut."))
@@ -483,7 +484,7 @@ class MainActivity : ComponentActivity() {
             background = GradientDrawable().apply { setColor(0xB3000000.toInt()); cornerRadius = 12 * d }
         }
         fun pastille(texte: String, action: () -> Unit) = TextView(this).apply {
-            text = texte; textSize = 14f; gravity = Gravity.CENTER; minHeight = dp(40)
+            text = texte; textSize = 14f; gravity = Gravity.CENTER; minHeight = dp(40); maxLines = 1
             setPadding(dp(14), 0, dp(14), 0); setOnClickListener { action() }
         }
         barre = LinearLayout(this).apply {
@@ -537,7 +538,9 @@ class MainActivity : ComponentActivity() {
             addView(reglage, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(panneau, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { setMargins(dp(16), dp(16), dp(16), 0) })
             addView(stats, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { setMargins(dp(16), dp(16), dp(16), 0) })
-            addView(barre, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(16) })
+            // Trop de boutons pour un écran étroit : la barre défile au lieu de couper les mots
+            addView(defilement.apply { addView(barre) },
+                FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { setMargins(dp(16), 0, dp(16), dp(16)) })
         }
     }
 
