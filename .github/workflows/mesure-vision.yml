@@ -12,6 +12,7 @@ on:
     paths:
       - prototypes/mesure-vision/app/**
       - prototypes/mesure-vision/modele.sh
+      - prototypes/mesure-vision/panneaux.sh
       - .github/workflows/mesure-vision.yml
   workflow_dispatch:
 
@@ -43,6 +44,8 @@ jobs:
           python-version: "3.12"
       - if: steps.modele.outputs.cache-hit != 'true'
         run: ./modele.sh
+      # Panneaux : petits fichiers pris à chaque fois dans leur release, hors du cache des modèles exportés
+      - run: ./panneaux.sh
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:

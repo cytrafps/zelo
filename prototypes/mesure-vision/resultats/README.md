@@ -69,6 +69,24 @@ Banc d'essai `outils/evaluer_voie.py`, une image sur deux en 640 × 360, sur tro
 - **Auto-réglage** : avec une caméra volontairement décalée, l'horizon et le point de fuite convergent vers les vraies valeurs en 8 s environ de ligne droite. La hauteur de la caméra s'en déduit, avec une voie standard de 3,5 m.
 - **Coût** : environ 0,7 ms par image sur un processeur de serveur, en JVM.
 - **Limite** : les virages serrés (route de montagne). Le modèle de sol plat avec un polynôme de degré 2 décroche quand la ligne sort du champ.
+## 29/11/2026 : panneaux français (classifieurs entraînés par nous)
+
+Données : jeu de Panoramax « classified_fr_road_signs » (licence Etalab 2.0) : 37 973 vignettes d'entraînement et 9 000 de validation, 258 types officiels plus des classes de fausses détections. Entraînés sur le processeur de la machine de travail (2 cœurs) à partir des poids ImageNet d'Ultralytics.
+
+| Modèle | Entrée | Époques | Exactitude (validation) | Taille LiteRT |
+|---|---|---|---|---|
+| Général, 258 types (YOLO11n-cls) | 64 px | 15 | 85,2 % (top 5 : 97,6 %) | 7,5 Mo |
+| Vitesses, 20 types B14 et B33 (YOLO11n-cls) | 96 px | 30 | 96,3 % | 6,3 Mo |
+
+Par famille avec le modèle général : stop et cédez 91,7 %, sens interdit 88,3 %, travaux 85,0 %, limitations 69,5 %. Il reconnaît bien qu'un panneau est une limitation (92,7 %) mais confond les chiffres (50 lu 90, 30 lu 80) : d'où le second modèle, qui ne lit que les vitesses, en plus fine résolution.
+
+En deux étages (général, puis vitesses s'il voit une limitation) :
+- **90,0 % des limitations lues justes** sur les 1 113 de validation ;
+- **97,2 % justes parmi les lectures sûres** (probabilité ≥ 0,6, soit 73 % des panneaux) : c'est le seuil de l'app, donc ce qui s'affiche ;
+- **0,02 % des autres panneaux lus comme une limitation sûre** (1 sur 4 097).
+
+Sur la capture de La Défense, le panneau 50 à moitié caché par l'étiquette de l'app est lu « 50 » à 0,56 : sous le seuil, donc pas affiché. Il faut des essais sur la route : la vraie limite sera la taille des panneaux dans l'image (quelques pixels au loin à l'ultra grand-angle).
+
 ## 29/11/2026 : seuils de départ de la visibilité
 
 Mesurés sur une copie 160 × 90 de 30 images des trois vidéos (luminance de 0 à 255), et sur des versions simulées :
