@@ -89,6 +89,12 @@ class MainActivity : ComponentActivity() {
     @Volatile private var lignesIA: List<DoubleArray?> = listOf(null, null)
     @Volatile private var msVoie = 0.0
     private lateinit var boutonIA: TextView
+    // Vue 3D à la place de l'image : la même scène que l'app Zelo, alimentée par la détection et les lignes
+    private var vue3D = false
+    private lateinit var cadre3D: FrameLayout
+    // Créée au premier usage seulement : le moteur 3D ne démarre pas pour qui ne s'en sert pas
+    private val vue3d by lazy { Vue3D(this).also { cadre3D.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) } }
+    private lateinit var bouton3D: TextView
     private var cameras: ProcessCameraProvider? = null
     @Volatile private var enCours = false
     private var derniers: Journal? = null
@@ -211,7 +217,11 @@ class MainActivity : ComponentActivity() {
     // ——— Sources d'images
 
     private fun camera(analyser: Boolean = true) {
-        apercu.visibility = View.VISIBLE
+        val en3D = analyser && vue3D                                    // le réglage du support garde l'aperçu
+        apercu.visibility = if (en3D) View.GONE else View.VISIBLE
+        if (en3D) vue3d
+        cadre3D.visibility = if (en3D) View.VISIBLE else View.GONE
+        calque.visibility = if (en3D) View.GONE else View.VISIBLE
         imageFichier.visibility = View.GONE
         val futur = ProcessCameraProvider.getInstance(this)
         futur.addListener({
@@ -260,12 +270,15 @@ class MainActivity : ComponentActivity() {
                     j.image(d, msVoie, null, null)
                     val l = b.width; val h = b.height
                     val c = v.camera
+                    publier3D(objets, lignes, c)
                     principal.post { calque.montrer(objets, l, h, lignes, c) }
                 }
                 img.close()
             }
             p.unbindAll()
-            val cam = if (analyser) p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analyse)
+            // En 3D, la vidéo n'est pas affichée : l'analyse seule suffit
+            val cam = if (en3D) p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, analyse)
+                else if (analyser) p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analyse)
                 else p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview)
             // Grand-angle : le plus petit zoom bascule sur l'objectif ultra grand-angle quand il existe
             val zoom = cam.cameraInfo.zoomState.value?.minZoomRatio ?: 1f
@@ -288,7 +301,14 @@ class MainActivity : ComponentActivity() {
             val e = l / 1280.0
             j.fps = if (duree > 0) n / (duree / 1000) else 25.0
             j.camera = Camera(1150 * e, 1.18, 428 * e, 610 * e, l, h, 668 * e)   // à recaler pour une autre caméra
-            principal.post { apercu.visibility = View.GONE; imageFichier.visibility = View.VISIBLE; afficher("Lecture de $n images…") }
+            principal.post {
+                apercu.visibility = View.GONE
+                imageFichier.visibility = if (vue3D) View.GONE else View.VISIBLE
+                if (vue3D) vue3d
+                cadre3D.visibility = if (vue3D) View.VISIBLE else View.GONE
+                calque.visibility = if (vue3D) View.GONE else View.VISIBLE
+                afficher("Lecture de $n images…")
+            }
             val voie = Voie(j.camera!!)
             seg = if (voieIA) try { Segmenteur(this) } catch (e: Exception) { null } else null
             var i = 0
@@ -304,7 +324,8 @@ class MainActivity : ComponentActivity() {
                     j.camera = voie.camera                                  // réglage affiné par les lignes de la voie
                     j.image(d, sg?.ms ?: voie.ms, objets, lignes)
                     val c = voie.camera
-                    principal.post { imageFichier.setImageBitmap(b); calque.montrer(objets, b.width, b.height, lignes, c) }
+                    publier3D(objets, lignes, c)
+                    if (!vue3D) principal.post { imageFichier.setImageBitmap(b); calque.montrer(objets, b.width, b.height, lignes, c) }
                 }
                 i += lot.size
             }
@@ -315,6 +336,16 @@ class MainActivity : ComponentActivity() {
             seg?.close()
         }
         principal.post { if (enCours) arreter() }
+    }
+
+    /** Objets posés au sol et lignes de la voie, pour la vue 3D (feux et panneaux pas encore dessinés). */
+    private fun publier3D(objets: List<Objet>, lignes: List<DoubleArray?>, c: Camera) {
+        if (!vue3D) return
+        val sols = objets.mapNotNull { o ->
+            if (o.classe == "feu" || o.classe == "stop") null
+            else c.sol((o.x1 + o.x2) / 2, o.y2, o.classe)?.let { Scene3D.ObjetSol(o.id, o.classe, it.first, it.second) }
+        }
+        Scene3D.partagee.publier(sols, lignes, System.nanoTime())
     }
 
     // ——— Réglage du support : focale lue sur l'objectif, horizon d'après l'inclinaison, capot placé à la main
@@ -407,6 +438,7 @@ class MainActivity : ComponentActivity() {
         fun dp(v: Int) = (v * d).toInt()
         apercu = PreviewView(this).apply { scaleType = PreviewView.ScaleType.FIT_CENTER }
         imageFichier = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; visibility = View.GONE }
+        cadre3D = FrameLayout(this).apply { visibility = View.GONE }
         calque = Calque(this)
         stats = TextView(this).apply {
             setTextColor(Color.WHITE); textSize = 13f; typeface = Typeface.MONOSPACE
@@ -430,6 +462,7 @@ class MainActivity : ComponentActivity() {
         for (c in Cadence.entries) barre.addView(pastille(c.nom) { if (!enCours) { cadence = c; majBoutons() } }.also { boutonsCadence[c] = it })
         barre.addView(ecart())
         boutonIA = pastille("Voie IA") { if (!enCours) { voieIA = !voieIA; majBoutons() } }.also { barre.addView(it) }
+        bouton3D = pastille("3D") { if (!enCours) { vue3D = !vue3D; majBoutons() } }.also { barre.addView(it) }
         barre.addView(ecart())
         boutonReglage = pastille("Régler") { if (!enCours) ouvrirReglage() }.also { barre.addView(it) }
         lancer = pastille("Démarrer") { basculer() }.also { barre.addView(it) }
@@ -460,6 +493,7 @@ class MainActivity : ComponentActivity() {
             setBackgroundColor(Color.BLACK)
             addView(apercu, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(imageFichier, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addView(cadre3D, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(calque, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(reglage, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(panneau, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { setMargins(dp(16), dp(16), dp(16), 0) })
@@ -480,6 +514,7 @@ class MainActivity : ComponentActivity() {
         boutonsAccel.forEach { (a, v) -> style(v, a == acceleration, !enCours) }
         boutonsCadence.forEach { (c, v) -> style(v, c == cadence, !enCours && mode == Mode.CAMERA) }
         style(boutonIA, voieIA, !enCours)
+        style(bouton3D, vue3D, !enCours)
         lancer.text = if (enCours) "Arrêter" else "Démarrer"
         style(lancer, true)
         style(boutonReglage, false, !enCours)

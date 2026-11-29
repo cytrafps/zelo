@@ -66,6 +66,10 @@ Avec `--modele chemin/twinlite_voie.tflite`, les points des lignes viennent du m
 
 Le réglage est gardé, et l'auto-réglage (horizon, point de fuite, hauteur de la caméra) l'affine à chaque session.
 
+### 3D
+
+Bouton « 3D » : la vue route 3D de l'app Zelo remplace l'image, en mode Caméra comme en mode Fichier. Notre voiture, la route, les lignes détectées, et les véhicules, deux-roues et piétons placés au sol d'après le réglage du support. C'est le même code que le module `zelo-vision` (`Scene3D.kt`, `Vue3D.kt`, modèles `assets/zelo3d`), copié ici pour pouvoir l'essayer sur le téléphone sans development build. En caméra, la vidéo n'est pas captée pour l'affichage : seule l'analyse tourne. Faire « Régler » avant, sinon les distances sont fausses.
+
 ### Voie IA
 
 Bouton « Voie IA » (activé par défaut) : les lignes viennent du modèle de segmentation TwinLiteNet (licence MIT, 440 000 paramètres, 1,9 Mo), sur le processeur, sur un fil à part. Il tourne en parallèle de la détection sur le GPU : une image n'y part que quand la précédente est finie, donc les lignes se mettent à jour moins souvent que les véhicules. Le reste (suivi, contrôles, lissage, auto-réglage) est le même code. Désactivé, l'app revient à l'analyse de contraste. La colonne `voie_ms` du journal donne le temps du modèle.
