@@ -4,9 +4,10 @@ Une app Android autonome qui fait tourner la détection (YOLO11n, LiteRT) sur le
 
 ## Installer
 
-1. Ouvre l'onglet **Actions** du dépôt, puis le dernier passage réussi de **Mesure vision**.
-2. Télécharge l'artefact `zelo-mesure-apk`, dézippe-le et copie `app-release.apk` sur le téléphone.
-3. Ouvre-le sur le téléphone et autorise l'installation depuis cette source.
+1. Ouvre les [**préversions** du dépôt](https://github.com/cytrafps/zelo/releases) : la plus récente « App de mesure vision » contient l'APK. Chaque changement de l'app sur `main` en publie une nouvelle.
+2. Télécharge `zelo-mesure-<n>.apk` depuis le téléphone, ouvre-le et autorise l'installation depuis cette source.
+
+Pour une PR pas encore fusionnée, l'APK est dans l'onglet **Actions**, dans l'artefact `zelo-mesure-apk` du passage **Mesure vision**.
 
 ## Mesurer
 

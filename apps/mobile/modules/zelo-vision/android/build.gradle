@@ -1,0 +1,29 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.zelo.vision'
+version = '0.1.0'
+
+android {
+  namespace "app.zelo.vision"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  androidResources { noCompress += "tflite" }   // LiteRT lit le modèle tel quel dans l'APK
+}
+
+// LiteRT 2.4 est compilé avec Kotlin 2.4, React Native avec Kotlin 2.2 : l'API utilisée ne dépend d'aucune nouveauté du langage.
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+  compilerOptions { freeCompilerArgs.add("-Xskip-metadata-version-check") }
+}
+
+dependencies {
+  def camerax = "1.5.1"
+  implementation "androidx.camera:camera-camera2:$camerax"
+  implementation "androidx.camera:camera-lifecycle:$camerax"
+  implementation "com.google.ai.edge.litert:litert:2.4.1"
+  implementation "com.google.ai.edge.litert:litert-gpu:2.4.1"
+}
