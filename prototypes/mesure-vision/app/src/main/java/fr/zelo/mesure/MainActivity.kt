@@ -186,6 +186,7 @@ class MainActivity : ComponentActivity() {
             }
             suivi.vider()
             voieCamera.vider()
+            visibilite.vider()
             lignesIA = listOf(null, null); voiesImage = emptyList(); bordsImage = emptyList()
             if (source != SourceVoies.CONTRASTE) fileSeg.execute {
                 try {
@@ -281,11 +282,12 @@ class MainActivity : ComponentActivity() {
                         lignesIA
                     } else v.lignes(b).also { msVoie = v.ms }
                     j.image(d, msVoie, null, null)
+                    val vis = mesurerVisibilite(b, lignes.all { it != null }).also { j.visibilite = it }
                     val l = b.width; val h = b.height
                     val c = v.camera
                     val vi = voiesImage; val bi = bordsImage
-                    publier3D(objets, lignes, c, bi)
-                    principal.post { calque.montrer(objets, l, h, lignes, c, vi, bi) }
+                    publier3D(objets, lignes, c, bi, vis.niveau)
+                    principal.post { calque.montrer(objets, l, h, lignes, c, vi, bi, vis.niveau) }
                 }
                 img.close()
             }
@@ -340,11 +342,12 @@ class MainActivity : ComponentActivity() {
                     val lignes = if (rv != null) voie.depuisVoies(rv.voies[1], rv.voies[2], b.width, b.height) else voie.lignes(b)
                     j.camera = voie.camera                                  // réglage affiné par les lignes de la voie
                     j.image(d, rv?.ms ?: voie.ms, objets, lignes)
+                    val vis = mesurerVisibilite(b, lignes.all { it != null }).also { j.visibilite = it }
                     val c = voie.camera
-                    publier3D(objets, lignes, c, rv?.bords.orEmpty())
+                    publier3D(objets, lignes, c, rv?.bords.orEmpty(), vis.niveau)
                     if (!vue3D) principal.post {
                         imageFichier.setImageBitmap(b)
-                        calque.montrer(objets, b.width, b.height, lignes, c, rv?.voies.orEmpty(), rv?.bords.orEmpty())
+                        calque.montrer(objets, b.width, b.height, lignes, c, rv?.voies.orEmpty(), rv?.bords.orEmpty(), vis.niveau)
                     }
                 }
                 i += lot.size
@@ -379,19 +382,41 @@ class MainActivity : ComponentActivity() {
     /** Objets posés au sol et lignes de la voie, pour la vue 3D (feux et panneaux pas encore dessinés). */
     private val bordsSol = arrayOfNulls<DoubleArray>(2)
 
-    private fun publier3D(objets: List<Objet>, lignes: List<DoubleArray?>, c: Camera, bords: List<FloatArray?> = emptyList()) {
+    // Visibilité : luminosité, contraste et netteté sur une petite copie de l'image, et part des lignes validées
+    private val visibilite = Visibilite()
+    private val petite = IntArray(Visibilite.L * Visibilite.H)
+    private val luminance = FloatArray(Visibilite.L * Visibilite.H)
+
+    private fun mesurerVisibilite(b: Bitmap, deuxLignes: Boolean): Visibilite.Etat {
+        Bitmap.createScaledBitmap(b, Visibilite.L, Visibilite.H, true).getPixels(petite, 0, Visibilite.L, 0, 0, Visibilite.L, Visibilite.H)
+        for (i in petite.indices) {
+            val c = petite[i]
+            luminance[i] = 0.299f * (c shr 16 and 255) + 0.587f * (c shr 8 and 255) + 0.114f * (c and 255)
+        }
+        return visibilite.mesurer(luminance, Visibilite.L, Visibilite.H, deuxLignes)
+    }
+
+    private fun publier3D(objets: List<Objet>, lignes: List<DoubleArray?>, c: Camera, bords: List<FloatArray?> = emptyList(),
+                          niveau: Visibilite.Niveau = Visibilite.Niveau.BONNE) {
         if (!vue3D) return
+        // Visibilité faible : la vue 3D garde la route par défaut plutôt que des lignes peu sûres
+        if (niveau == Visibilite.Niveau.FAIBLE) {
+            bordsSol.fill(null)
+            Scene3D.partagee.publier(sols3D(objets, c), listOf(null, null), System.nanoTime())
+            return
+        }
         // Bords de route au sol, lissés (ils viennent de la chaussée vue par TwinLiteNet, qui bouge d'une image à l'autre)
         for (s in 0..1) {
             val p = bords.getOrNull(s)?.let { c.auSol(it) }
             val prev = bordsSol[s]
             bordsSol[s] = when { p == null -> null; prev == null -> p; else -> DoubleArray(3) { prev[it] + 0.3 * (p[it] - prev[it]) } }
         }
-        val sols = objets.mapNotNull { o ->
-            if (o.classe == "feu" || o.classe == "stop") null
-            else c.sol((o.x1 + o.x2) / 2, o.y2, o.classe)?.let { Scene3D.ObjetSol(o.id, o.classe, it.first, it.second) }
-        }
-        Scene3D.partagee.publier(sols, lignes, System.nanoTime(), bordsSol.toList())
+        Scene3D.partagee.publier(sols3D(objets, c), lignes, System.nanoTime(), bordsSol.toList())
+    }
+
+    private fun sols3D(objets: List<Objet>, c: Camera) = objets.mapNotNull { o ->
+        if (o.classe == "feu" || o.classe == "stop") null
+        else c.sol((o.x1 + o.x2) / 2, o.y2, o.classe)?.let { Scene3D.ObjetSol(o.id, o.classe, it.first, it.second) }
     }
 
     // ——— Réglage du support : focale lue sur l'objectif, horizon d'après l'inclinaison, capot placé à la main
@@ -475,7 +500,8 @@ class MainActivity : ComponentActivity() {
     private fun texteStats(r: Journal.Resume): String = String.format(Locale.FRANCE,
         "%d images/s   inférence %.0f ms (p95 %.0f)   prép. %.0f ms   post %.0f ms   voie %.0f ms\nthermique : %s   batterie %d %% · %.0f °C%s   %d:%02d",
         r.images, r.p50, r.p95, r.prep, r.post, r.voie, Journal.THERMIQUE.getOrElse(r.thermique) { "?" },
-        r.batterie, r.tempBatterie, if (r.enCharge) " · en charge" else "", r.t.toInt() / 60, r.t.toInt() % 60)
+        r.batterie, r.tempBatterie, if (r.enCharge) " · en charge" else "", r.t.toInt() / 60, r.t.toInt() % 60) +
+        (r.visibilite?.let { v -> "\nvisibilité : ${v.niveau.nom}" + if (v.raisons.isEmpty()) "" else " (${v.raisons.joinToString(", ")})" } ?: "")
 
     private fun afficher(t: String) { stats.text = t }
 
