@@ -1,0 +1,44 @@
+# Maquettes
+
+Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome. Il ne faut ni serveur ni connexion.
+
+| Fichier | Ce qu'il montre |
+|---|---|
+| [`reims-3d.html`](reims-3d.html) | La vue « Tesla » à Reims : rue Libergier jusqu'à la cathédrale, vraies données IGN, véhicules détectés, place libre, arrivée à pied |
+| [`mode-camera.html`](mode-camera.html) | Le mode caméra : route en direct, borne bloquée détectée, fiche borne chez un autre conducteur |
+| [`ecrans-cles.html`](ecrans-cles.html) | Zelo V2 : carte avec badges de confiance, fiche borne, arrivée |
+
+## Reims en 3D : d'où viennent les données
+
+- **Bâtiments** : 2 659 bâtiments de la BD TOPO, avec leur forme et leur hauteur réelles.
+- **Bordures et lignes axiales** : calculées à partir des tronçons de route de la BD TOPO, à leur largeur réelle.
+- **Cathédrale** : maillage tiré du LiDAR HD au pas de 50 cm. La BD TOPO ne lui donne qu'une hauteur de 43 m, alors que les tours font environ 80 m.
+- **Véhicules :**
+  - berline, SUV, utilitaire et camion modélisés pour Zelo ([`vehicles.py`](reims-3d/modeles/vehicles.py), Blender 5.3), en couleurs unies, autour de 1 000 faces chacun ;
+  - voiture du conducteur et sportives : « Car Concept » d'Eric Chadwick (Darmstadt Graphics Group), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), allégée par [`prep_cc.py`](reims-3d/modeles/prep_cc.py) (intérieur retiré, 28 000 faces, puis 12 000 pour la version légère).
+- **Compression** : les six modèles sont quantifiés et compressés avec meshopt, soit 375 Ko au total (1,3 Mo avant).
+- **Rendu** : un tirage par pièce et par type de véhicule, quel que soit le nombre de voitures garées.
+
+Les voitures garées, la circulation et la place libre sont simulées. Elles représentent ce que la caméra détectera.
+
+Sources IGN sous Licence Ouverte Etalab 2.0, téléchargées le 29/11/2026 sur data.geopf.fr.
+
+## Reconstruire
+
+```sh
+cd reims-3d
+npm install && npm run build          # → ../reims-3d.html
+
+# Repartir des données brutes (facultatif)
+mkdir travail && cd travail && ../fetch.sh
+python ../prep/1_batiments_routes.py   # bâtiments, rue Libergier (et orthophoto, non utilisée)
+python ../prep/2_cathedrale_lidar.py   # cathédrale depuis le LiDAR HD
+python ../prep/3_arbres_lidar.py       # arbres (non affichés pour l'instant)
+python ../prep/4_bordures_sol.py       # bordures, lignes axiales, sol
+cp scene.json ../data/scene.json && cp ground2.jpg ../data/ground.jpg
+
+# Véhicules (pip install bpy)
+cd ../modeles && python vehicles.py && cd .. && npm run pack
+```
+
+Les scripts Python ont besoin de numpy, scipy, opencv-python et Pillow.
