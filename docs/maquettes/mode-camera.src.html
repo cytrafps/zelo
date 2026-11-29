@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zelo · Mode caméra · Maquettes iOS</title>
+<style>
+:root{
+  --sol:#F2EFE9;--surface:#fff;--attenue:#F6F4F0;--sep:#EEEAE3;
+  --t1:#1C1B19;--t2:#5F5B54;--t3:#736E66;
+  --action:#007AFF;
+  --rech:#0B7A61;--rech-doux:#DDF2EA;--rech-txt:#0A6650;
+  --alerte:#C8361F;--alerte-doux:#FBE4DF;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E4E0D8;color:var(--t1);font:15px/20px -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.page{max-width:1360px;margin:0 auto;padding:48px 32px 80px}
+.head{margin-bottom:40px}
+.head h1{font-size:28px;line-height:34px;font-weight:600;letter-spacing:-.4px}
+.head p{color:var(--t2);margin-top:8px;max-width:680px}
+.row{display:flex;gap:40px;justify-content:center;flex-wrap:wrap}
+.col{width:390px;display:flex;flex-direction:column;gap:20px}
+.label{display:flex;justify-content:space-between;align-items:center;height:28px}
+.label b{font-weight:600}
+.label i{font-style:normal;color:var(--t3);font-size:13px}
+.notes{color:var(--t2);font-size:13px;line-height:19px;display:flex;flex-direction:column;gap:8px;padding:0 4px}
+.notes li{list-style:none;padding-left:14px;position:relative}
+.notes li::before{content:"";position:absolute;left:0;top:8px;width:4px;height:4px;border-radius:2px;background:var(--t3)}
+.code{background:#1C1B19;color:#E9E6E0;border-radius:16px;padding:16px;font:12px/18px ui-monospace,"SF Mono",Menlo,monospace;white-space:pre;overflow:auto}
+.code b{color:#7DDBB6;font-weight:400}
+.code .c{color:#8A857D}
+.code-h{display:flex;justify-content:space-between;color:var(--t2);font-size:13px;margin-bottom:-12px;padding:0 4px}
+
+.phone{width:390px;height:844px;border-radius:55px;background:#000;position:relative;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 30px 60px -20px rgba(40,30,10,.35),0 12px 24px -12px rgba(40,30,10,.25)}
+.screen{position:absolute;inset:0;border-radius:55px;overflow:hidden;background:#ECEAE6}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000;z-index:40}
+.status{position:absolute;top:0;left:0;right:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:4px 34px 0 46px;z-index:30;font-weight:600;font-size:16px}
+.status .ic{display:flex;gap:6px;align-items:center}
+.home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#1C1B19;z-index:40}
+.glass{background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.9),0 0 0 .5px rgba(28,27,25,.08),0 8px 24px -8px rgba(28,27,25,.2)}
+
+/* Bandeau de manœuvre */
+.man{position:absolute;left:12px;right:12px;top:60px;border-radius:24px;padding:12px 16px 12px 12px;display:flex;align-items:center;gap:12px;z-index:20}
+.man .arrow{width:56px;height:56px;border-radius:16px;background:var(--t1);display:grid;place-items:center;flex:none}
+.man .dist{font-size:28px;line-height:32px;font-weight:600;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.man .street{font-size:17px;line-height:22px;color:var(--t2)}
+.lanes{margin-left:auto;display:flex;gap:4px;align-self:center}
+.lanes span{width:28px;height:36px;border-radius:8px;display:grid;place-items:center;background:rgba(28,27,25,.06);color:var(--t3)}
+.lanes span.on{background:var(--action);color:#fff}
+/* Vitesse */
+.speed{position:absolute;left:12px;top:148px;display:flex;gap:8px;z-index:20}
+.spd{width:60px;height:60px;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.spd b{font-size:22px;line-height:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.spd small{font-size:11px;color:var(--t3);line-height:12px}
+.limit{width:44px;height:44px;border-radius:22px;background:#fff;border:5px solid #C8361F;display:grid;place-items:center;font-weight:700;font-size:17px;margin-top:8px;box-shadow:0 4px 12px -4px rgba(28,27,25,.3);font-variant-numeric:tabular-nums}
+/* Caméra active */
+.cam{position:absolute;right:12px;top:156px;height:36px;border-radius:18px;padding:0 12px 0 10px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--t2);z-index:20}
+.cam i{width:8px;height:8px;border-radius:4px;background:var(--rech);box-shadow:0 0 0 3px rgba(11,122,97,.18)}
+/* Feuille d'arrivée */
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:0 -12px 32px -12px rgba(28,27,25,.2);z-index:25;padding:8px 16px 34px}
+.grab{width:36px;height:5px;border-radius:3px;background:#D9D5CE;margin:0 auto 12px}
+.eta{display:flex;align-items:center;gap:12px}
+.eta .t{font-size:28px;line-height:32px;font-weight:600;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.eta .m{color:var(--t2);font-size:15px;font-variant-numeric:tabular-nums}
+.end{margin-left:auto;height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--alerte-doux);color:var(--alerte);font:inherit;font-weight:600;font-size:15px}
+.dest{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--t2);font-size:15px}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:500}
+.tag.ok{color:var(--rech-txt)}
+/* Étiquette dans la scène */
+.wtag{position:absolute;z-index:15;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 6px;border-radius:14px;background:var(--alerte);color:#fff;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 6px 14px -6px rgba(28,27,25,.35)}
+.wtag i{width:18px;height:18px;border-radius:9px;background:rgba(255,255,255,.22);display:grid;place-items:center}
+/* Toast */
+.toast{position:absolute;left:12px;right:12px;top:148px;border-radius:20px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px;z-index:26;animation:rise .4s var(--ease) both}
+.toast .ti{width:36px;height:36px;border-radius:18px;background:var(--alerte-doux);display:grid;place-items:center;flex:none}
+.toast b{display:block;white-space:nowrap;font-size:15px;line-height:20px;font-weight:600}
+.toast span{font-size:13px;color:var(--t2)}
+.toast button{margin-left:auto;border:0;background:none;font:inherit;font-size:15px;color:var(--action);padding:12px 4px;cursor:pointer;white-space:nowrap}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* Écran 3 */
+.map2d{position:absolute;inset:0}
+.map2d svg{width:100%;height:100%}
+.fiche{padding:8px 16px 34px}
+.h2{font-size:20px;line-height:25px;font-weight:600;letter-spacing:-.2px}
+.sub{color:var(--t2);font-size:15px}
+.muted{color:var(--t3);font-size:13px;line-height:18px}
+.state{display:flex;align-items:center;gap:12px;margin-top:16px}
+.state .big{font-size:40px;line-height:44px;font-weight:600;letter-spacing:-1px;color:var(--alerte)}
+.card{background:var(--attenue);border-radius:16px;padding:12px 16px;margin-top:16px}
+.ev{display:grid;grid-template-columns:20px 1fr auto;gap:12px;align-items:start;padding:8px 0}
+.ev+.ev{border-top:.5px solid var(--sep)}
+.ev .w{font-size:13px;color:var(--t3);white-space:nowrap;padding-top:1px;font-variant-numeric:tabular-nums}
+.alt{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 16px;border-radius:16px;background:var(--rech-doux)}
+.btn{height:52px;border-radius:26px;border:0;font:inherit;font-size:17px;font-weight:600;width:100%;margin-top:16px;background:var(--action);color:#fff;cursor:pointer}
+.priv{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:16px}
+.pin{position:absolute;transform:translate(-50%,-100%);z-index:10}
+.pill{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 4px;border-radius:15px;background:#fff;box-shadow:0 0 0 .5px rgba(28,27,25,.1),0 4px 10px -4px rgba(28,27,25,.3);font-weight:600;font-size:14px;white-space:nowrap}
+.pill .dot{width:22px;height:22px;border-radius:11px;display:grid;place-items:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <h1>Zelo · Mode caméra</h1>
+    <p>Version iOS, de jour. Le téléphone est posé sur son support. La maquette 3D montre ce que la caméra voit, mais jamais la vidéo elle-même, et aucune image ne sort du téléphone. Les données de Reims sont fictives.</p>
+  </header>
+
+  <div class="row">
+
+    <!-- 1 -->
+    <section class="col">
+      <div class="label"><b>1 · La route en direct</b><i>Guidage</i></div>
+      <div class="phone"><div class="screen" id="s1">
+        <canvas role="img" aria-label="Vue 3D : ta voiture sur la voie de droite, trajet bleu jusqu'au virage à droite rue de Vesle, voitures et feu vert devant"></canvas>
+        <div class="island"></div>
+        <div class="status"><span>14:03</span><span class="ic" data-status></span></div>
+        <div class="man glass">
+          <div class="arrow"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21V12a4 4 0 014-4h8"/><path d="M15 4l4 4-4 4"/></svg></div>
+          <div><div class="dist">120 m</div><div class="street">Rue de Vesle</div></div>
+          <div class="lanes" aria-label="Voie de droite"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 20V4M6 10l6-6 6 6"/></svg></span><span class="on"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20v-7a4 4 0 014-4h6M14 5l4 4-4 4"/></svg></span></div>
+        </div>
+        <div class="speed"><div class="spd glass"><b>47</b><small>km/h</small></div><div class="limit">50</div></div>
+        <div class="cam glass"><i></i>Caméra · rien n'est envoyé</div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="eta"><div><div class="t">14 h 07</div><div class="m">4 min · 1,2 km</div></div><button class="end">Arrêter</button></div>
+          <div class="dest"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#0B7A61"/><path d="M4.6 8.2l2.2 2.2 4.6-4.8" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Boulingrin · libre à 88&nbsp;% à ton arrivée</div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <ul class="notes">
+        <li>La caméra voit les voitures, les vélos, les piétons et le feu. Zelo les dessine autour de ta voiture, placés grâce à la géométrie de la caméra, pas au GPS : la vue reste juste même quand le GPS dérive.</li>
+        <li>Le trajet est peint sur la bonne voie, et le prochain virage est dessiné au sol. Le bandeau reprend la même voie.</li>
+        <li>« Caméra · rien n'est envoyé » reste toujours visible : le conducteur sait ce que fait son téléphone.</li>
+      </ul>
+    </section>
+
+    <!-- 2 -->
+    <section class="col">
+      <div class="label"><b>2 · Une borne bloquée, repérée en passant</b><i>Sans geste</i></div>
+      <div class="phone"><div class="screen" id="s2">
+        <canvas role="img" aria-label="Vue 3D : une voiture garée sur la place de la borne Cours Langlet, encadrée en rouge"></canvas>
+        <div class="island"></div>
+        <div class="status"><span>14:03</span><span class="ic" data-status></span></div>
+        <div class="man glass">
+          <div class="arrow"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21V12a4 4 0 014-4h8"/><path d="M15 4l4 4-4 4"/></svg></div>
+          <div><div class="dist">80 m</div><div class="street">Rue de Vesle</div></div>
+        </div>
+        <div class="speed" style="top:220px"><div class="spd glass"><b>32</b><small>km/h</small></div><div class="limit">50</div></div>
+        <div class="wtag" data-tag><i><svg width="11" height="11" viewBox="0 0 24 24" fill="#fff"><path d="M13.3 2.2a.8.8 0 011.3.8l-1.7 7h5.6a.8.8 0 01.6 1.3l-8.5 10.5a.8.8 0 01-1.4-.7l1.7-7.1H5.4a.8.8 0 01-.6-1.3z"/></svg></i>Borne bloquée</div>
+        <div class="toast glass">
+          <div class="ti"><svg width="18" height="18" viewBox="0 0 24 24" fill="#C8361F"><path d="M13.3 2.2a.8.8 0 011.3.8l-1.7 7h5.6a.8.8 0 01.6 1.3l-8.5 10.5a.8.8 0 01-1.4-.7l1.7-7.1H5.4a.8.8 0 01-.6-1.3z"/></svg></div>
+          <div><b>Cours Langlet bloquée</b><span>Partagé sans image</span></div>
+          <button>Corriger</button>
+        </div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="eta"><div><div class="t">14 h 07</div><div class="m">3 min · 0,9 km</div></div><button class="end">Arrêter</button></div>
+          <div class="dest"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#0B7A61"/><path d="M4.6 8.2l2.2 2.2 4.6-4.8" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Boulingrin · libre à 88&nbsp;% à ton arrivée</div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <div class="code-h"><span>Ce qui est sorti du téléphone</span><span>222 octets</span></div>
+<div class="code">{
+  <b>"type"</b>: "borne_bloquee",
+  <b>"borne"</b>: "FR*GRE*E3104",
+  <b>"zone"</b>: "891fb46622bffff", <span class="c">// zone, pas un point</span>
+  <b>"vu"</b>: "2027-05-12T14:03:41Z",
+  <b>"confiance"</b>: 0.93,
+  <b>"sig"</b>: "ed25519:9f3c…"    <span class="c">// appareil vérifié</span>
+}</div>
+      <ul class="notes">
+        <li>Le conducteur ne fait rien : la caméra voit une voiture garée sur la place sans câble branché, et Zelo l'annonce par une bannière en haut, qui disparaît après 4 s et ne masque jamais la route. « Corriger » permet de rectifier d'un geste.</li>
+        <li>Seul cet événement part, signé par l'appareil : ni image, ni plaque, ni trajet. C'est le bloc à montrer au jury : 222 octets, signature complète comprise.</li>
+      </ul>
+    </section>
+
+    <!-- 3 -->
+    <section class="col">
+      <div class="label"><b>3 · Chez un autre conducteur, 3 s plus tard</b><i>Fiche borne</i></div>
+      <div class="phone"><div class="screen" id="s3" style="background:#E9E4DB">
+        <div class="map2d"><svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+          <rect width="390" height="844" fill="#E9E4DB"/>
+          <g transform="rotate(-14 195 300)">
+            <path d="M-40 150H440M-40 300H440M120 -40V500M260 -40V500" stroke="#fff" stroke-width="14"/>
+            <g fill="#F5F1EA" stroke="#E2DACD"><rect x="-20" y="20" width="126" height="116" rx="5"/><rect x="134" y="20" width="112" height="116" rx="5"/><rect x="274" y="20" width="140" height="116" rx="5"/><rect x="-20" y="164" width="126" height="122" rx="5"/><rect x="274" y="164" width="140" height="122" rx="5"/><rect x="-20" y="314" width="126" height="160" rx="5"/><rect x="134" y="314" width="112" height="160" rx="5"/><rect x="274" y="314" width="140" height="160" rx="5"/></g>
+            <rect x="134" y="164" width="112" height="122" rx="10" fill="#D6E7CC"/>
+          </g>
+        </svg></div>
+        <div class="pin" style="left:196px;top:206px"><div class="pill" style="box-shadow:0 0 0 2px #C8361F,0 8px 18px -6px rgba(28,27,25,.3)"><span class="dot" style="background:#C8361F"><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><path d="M13.3 2.2a.8.8 0 011.3.8l-1.7 7h5.6a.8.8 0 01.6 1.3l-8.5 10.5a.8.8 0 01-1.4-.7l1.7-7.1H5.4a.8.8 0 01-.6-1.3z"/></svg></span>0/1</div></div>
+        <div class="island"></div>
+        <div class="status"><span>14:03</span><span class="ic" data-status></span></div>
+        <div class="sheet fiche">
+          <div class="grab"></div>
+          <div class="h2">Cours Langlet</div>
+          <div class="sub">Grand Reims · 22 kW · Type 2</div>
+          <div class="state"><div class="big">Bloquée</div><div class="sub" style="line-height:20px">Une voiture est garée<br>sur la place, sans câble</div></div>
+          <div class="card">
+            <div class="ev"><svg width="20" height="20" viewBox="0 0 24 24" fill="#C8361F"><path d="M9.4 4.6A2 2 0 0111.1 3.6h1.8a2 2 0 011.7 1l.8 1.4H18a3 3 0 013 3v8a3 3 0 01-3 3H6a3 3 0 01-3-3V9a3 3 0 013-3h2.6zM12 9a4 4 0 100 8 4 4 0 000-8z"/></svg><div>Vue par la caméra d'une voiture Zelo</div><div class="w">3 s</div></div>
+            <div class="ev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#736E66" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg><div>Opérateur : libre <span class="muted">· il ne voit pas la voiture garée</span></div><div class="w">4 min</div></div>
+          </div>
+          <div class="alt"><svg width="20" height="20" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#0B7A61"/><path d="M4.6 8.2l2.2 2.2 4.6-4.8" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><div style="font-weight:600">Boulingrin est libre à 88&nbsp;%</div><div class="sub">À 4 min, prix identique</div></div></div>
+          <button class="btn">Aller à Boulingrin</button>
+          <div class="muted priv"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 015 5v2h.5A2.5 2.5 0 0120 11.5v8a2.5 2.5 0 01-2.5 2.5h-11A2.5 2.5 0 014 19.5v-8A2.5 2.5 0 016.5 9H7V7a5 5 0 015-5zm0 2a3 3 0 00-3 3v2h6V7a3 3 0 00-3-3z"/></svg>Aucune image n'a été partagée</div>
+        </div>
+        <div class="home"></div>
+      </div></div>
+      <ul class="notes">
+        <li>L'opérateur dit « libre », la caméra dit « bloquée ». La fiche montre les deux, explique pourquoi elles diffèrent, et propose tout de suite une autre borne.</li>
+        <li>C'est le moment de la démo où le jury voit son propre téléphone changer, 3 secondes après le passage de la voiture.</li>
+      </ul>
+    </section>
+
+  </div>
+</div>
+
+<script>/*THREE*/</script>
+<script>
+const statusIcons='<svg width="18" height="12" viewBox="0 0 18 12" fill="#1C1B19"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="#1C1B19" opacity=".4"/><rect x="2" y="2" width="16" height="9" rx="2.4" fill="#1C1B19"/><path d="M25 4.5v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2z" fill="#1C1B19" opacity=".4"/></svg>';
+document.querySelectorAll('[data-status]').forEach(e=>e.innerHTML=statusIcons);
+
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C={bg:0xECEAE6,ground:0xE4E1DB,road:0xD3CFC8,park:0xDBD7D0,walk:0xEFECE7,line:0xFFFFFF,bld:[0xF6F3EE,0xF2EEE7,0xF8F6F2,0xEFEBE4],car:0xDCD8D2,ego:0x2A2926,route:0x007AFF,green:0x0B7A61,alert:0xC8361F};
+
+function rng(seed){return()=>((seed=Math.imul(seed^seed>>>15,seed|1)^(seed+Math.imul(seed^seed>>>7,seed|61)),((seed^seed>>>14)>>>0)/4294967296))}
+
+function box(w,h,d,color,opts={}){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:opts.r??.85,metalness:0,emissive:opts.e??0x000000,emissiveIntensity:opts.ei??0,transparent:!!opts.o,opacity:opts.o??1}));
+  m.castShadow=opts.cast!==false;m.receiveShadow=true;return m;
+}
+function plane(w,d,color,y=0,o){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({color,roughness:1,transparent:!!o,opacity:o??1}));
+  m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;return m;
+}
+function car(color,ego){
+  const g=new THREE.Group();
+  // Profil latéral arrondi, extrudé sur la largeur : silhouette lisse, sans arêtes vives
+  const side=new THREE.Shape();
+  side.moveTo(-2.2,.22);side.lineTo(2.2,.22);side.quadraticCurveTo(2.32,.22,2.3,.55);side.quadraticCurveTo(2.26,.82,1.7,.86);
+  side.lineTo(-1.8,.9);side.quadraticCurveTo(-2.28,.9,-2.28,.6);side.quadraticCurveTo(-2.3,.22,-2.2,.22);
+  const ex={depth:1.66,bevelEnabled:true,bevelThickness:.07,bevelSize:.07,bevelSegments:3,curveSegments:12};
+  const bm=new THREE.MeshStandardMaterial({color,roughness:ego?.32:.5,metalness:ego?.2:0});
+  const body=new THREE.Mesh(new THREE.ExtrudeGeometry(side,ex),bm);body.rotation.y=Math.PI/2;body.position.x=-.83;body.castShadow=true;body.receiveShadow=true;g.add(body);
+  const gh=new THREE.Shape();
+  gh.moveTo(-1.35,.86);gh.lineTo(1.05,.86);gh.quadraticCurveTo(.55,1.32,.15,1.36);gh.lineTo(-.85,1.36);gh.quadraticCurveTo(-1.25,1.32,-1.35,.86);
+  const gm=new THREE.MeshStandardMaterial({color:ego?0x3A3936:0x8E8A84,roughness:.15,metalness:.3});
+  const glass=new THREE.Mesh(new THREE.ExtrudeGeometry(gh,{depth:1.42,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:2,curveSegments:10}),gm);
+  glass.rotation.y=Math.PI/2;glass.position.x=-.71;glass.castShadow=true;g.add(glass);
+  const wg=new THREE.CylinderGeometry(.33,.33,.22,20);const wm=new THREE.MeshStandardMaterial({color:0x2C2B28,roughness:.9});
+  for(const[x,z]of[[-.86,1.42],[.86,1.42],[-.86,-1.38],[.86,-1.38]]){const w=new THREE.Mesh(wg,wm);w.rotation.z=Math.PI/2;w.position.set(x,.33,z);g.add(w)}
+  if(ego){const l=box(1.5,.07,.05,C.alert,{e:C.alert,ei:.7,cast:false});l.position.set(0,.66,2.3);g.add(l)}
+  return g;
+}
+function buildScene(variant){
+  const s=new THREE.Scene();s.background=new THREE.Color(C.bg);s.fog=new THREE.Fog(C.bg,70,190);
+  s.add(new THREE.HemisphereLight(0xffffff,0xd8d2c6,1.7));
+  const sun=new THREE.DirectionalLight(0xfff6ea,2.1);sun.position.set(-30,60,25);sun.castShadow=true;
+  Object.assign(sun.shadow.camera,{left:-50,right:50,top:60,bottom:-90,far:200});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.radius=4;
+  s.add(sun);
+  const R=rng(7);
+  s.add(plane(400,400,C.ground,-.01));
+  // Rue principale (axe z) et rue de Vesle (axe x, en z=-70)
+  const road=plane(9.6,400,C.road,0);road.position.z=-100;s.add(road);
+  const cross=plane(400,10,C.road,.002);cross.position.z=-70;s.add(cross);
+  for(const x of[-6.2,6.2]){const p=plane(2.8,400,C.walk,.03);p.position.set(x,.03,-100);s.add(p)}
+  // places de stationnement à droite (x 2.5..4.8)
+  const pk=plane(2.3,400,C.park,.004);pk.position.set(3.65,.004,-100);s.add(pk);
+  // pointillés centraux
+  for(let z=30;z>-200;z-=6){if(z<-64&&z>-76)continue;const d=plane(.14,3,C.line,.01);d.position.set(-.1,.01,z);s.add(d)}
+  // passage piéton
+  for(let i=0;i<8;i++){const st=plane(.5,3.2,C.line,.012);st.position.set(-2+i*.9- -0,.012,-62);s.add(st)}
+  // bâtiments
+  for(const side of[-1,1]){
+    let z=28;
+    while(z>-200){
+      const len=10+R()*10;
+      if(z-len< -64 && z> -76){z=-77;continue}
+      const h=7+R()*15,dep=10+R()*8;
+      const b=box(dep,h,len-1.2,C.bld[Math.floor(R()*4)],{r:.95});
+      b.position.set(side*(8+dep/2),h/2,z-len/2);s.add(b);
+      z-=len;
+    }
+  }
+  // bâtiments de la rue de Vesle
+  for(let x=-60;x<80;x+=16){if(Math.abs(x)<10)continue;for(const zz of[-82,-58]){const h=7+R()*12;const b=box(14,h,10,C.bld[Math.floor(R()*4)],{r:.95});b.position.set(x,h/2,zz+(zz<-70?-2:2));s.add(b)}}
+  // arbres stylisés
+  const tm=new THREE.MeshStandardMaterial({color:0xC9D9BE,roughness:1});
+  for(let z=12;z>-180;z-=14){if(z<-60&&z>-80)continue;for(const x of[-6.9,6.9]){const t=new THREE.Mesh(new THREE.SphereGeometry(1.5,16,12),tm);t.position.set(x,3.4,z+(x>0?4:0));t.castShadow=true;s.add(t)}}
+
+  // trajet : voie de droite jusqu'au carrefour, puis à droite
+  const pts=[];
+  for(let z=6;z>=-64;z-=1)pts.push(new THREE.Vector3(1.6,0,z));
+  for(let a=0;a<=Math.PI/2;a+=Math.PI/24){pts.push(new THREE.Vector3(1.6+6-6*Math.cos(a),0,-64-6*Math.sin(a)))}
+  for(let x=8;x<=80;x+=1)pts.push(new THREE.Vector3(x,0,-70));
+  const curve=new THREE.CatmullRomCurve3(pts);
+  s.add(ribbon(curve,2.4,C.route,.26,.02));
+  s.add(ribbon(curve,.32,C.route,.75,.025));
+  // chevrons du virage
+  for(const t of[.36,.42,.48]){const p=curve.getPointAt(t),tg=curve.getTangentAt(t);const ch=chevron();ch.position.set(p.x,.03,p.z);ch.rotation.y=Math.atan2(tg.x,tg.z);s.add(ch)}
+
+  // feu au carrefour
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,4.2,8),new THREE.MeshStandardMaterial({color:0x5F5B54}));pole.position.set(5.4,2.1,-63.5);s.add(pole);
+  const head=box(.45,1.2,.4,0x2C2B28);head.position.set(5.4,4.4,-63.5);s.add(head);
+  const g=new THREE.Mesh(new THREE.SphereGeometry(.14,12,8),new THREE.MeshStandardMaterial({color:C.green,emissive:0x2BD46A,emissiveIntensity:1.6}));g.position.set(5.4,4.0,-63.3);s.add(g);
+
+  // ego
+  const ego=car(C.ego,true);ego.position.set(1.6,0,0);s.add(ego);
+  // trafic
+  const cars=[];
+  const ahead=car(C.car);ahead.position.set(1.6,0,-24);s.add(ahead);cars.push({m:ahead,v:-0.0});
+  const on1=car(C.car);on1.position.set(-1.7,0,-48);on1.rotation.y=Math.PI;s.add(on1);cars.push({m:on1,v:7});
+  const on2=car(C.car);on2.position.set(-1.7,0,-95);on2.rotation.y=Math.PI;s.add(on2);cars.push({m:on2,v:7});
+  for(const z of[-6,-36,-44,-52]){const p=car(C.car);p.position.set(3.65,0,z);s.add(p)}
+  // cycliste
+  const bike=new THREE.Group();const fr=box(.12,.9,1.7,0x5F5B54);fr.position.y=.55;bike.add(fr);const rider=person();rider.position.set(0,.55,0);rider.scale.setScalar(.9);bike.add(rider);bike.position.set(2.2+.4,0,-14);s.add(bike);
+  // piéton
+  const ped=person();ped.position.set(-3,0,-62);s.add(ped);
+
+  // borne de Cours Langlet (écran 2) : place peinte en vert, borne, voiture garée sans câble
+  let tagAnchor=null;
+  if(variant===2){
+    const bay=plane(2.3,5.2,C.green,.012,.28);bay.position.set(3.65,.012,-20);s.add(bay);
+    const post=box(.4,1.5,.3,0xF7F5F1,{r:.4});post.position.set(5.2,.75,-20);s.add(post);
+    const scr=box(.3,.32,.04,C.green,{e:0x2BD46A,ei:.9,cast:false});scr.position.set(5.2,1.18,-19.84);s.add(scr);
+    const blocker=car(C.car);blocker.position.set(3.65,0,-20);s.add(blocker);
+    const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.3,1.7,4.9)),new THREE.LineBasicMaterial({color:C.alert}));outline.position.set(3.65,.85,-20);s.add(outline);
+    const glow=plane(2.6,5.4,C.alert,.016,.18);glow.position.set(3.65,.016,-20);s.add(glow);
+    tagAnchor=new THREE.Vector3(3.65,2.1,-20);
+    ahead.position.z=-30;
+  }
+  return {s,ego,cars,ped,bike,tagAnchor};
+}
+function person(){
+  const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0xA39E96,roughness:.8});
+  const b=new THREE.Mesh(new THREE.CapsuleGeometry(.24,.7,4,10),m);b.position.y=.6;b.castShadow=true;g.add(b);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),m);h.position.y=1.35;h.castShadow=true;g.add(h);
+  return g;
+}
+function ribbon(curve,w,color,o,y){
+  const N=400,pos=[],idx=[];
+  for(let i=0;i<=N;i++){const t=i/N,p=curve.getPointAt(t),tg=curve.getTangentAt(t);const nx=-tg.z,nz=tg.x,l=Math.hypot(nx,nz)||1;
+    pos.push(p.x+nx/l*w/2,y,p.z+nz/l*w/2,p.x-nx/l*w/2,y,p.z-nz/l*w/2);
+    if(i<N){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  return new THREE.Mesh(g,new THREE.MeshBasicMaterial({color,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide}));
+}
+function chevron(){
+  const sh=new THREE.Shape();sh.moveTo(-.9,-.5);sh.lineTo(0,.5);sh.lineTo(.9,-.5);sh.lineTo(.55,-.5);sh.lineTo(0,.12);sh.lineTo(-.55,-.5);sh.closePath();
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:0xffffff}));m.rotation.x=-Math.PI/2;
+  const g=new THREE.Group();g.add(m);return g;
+}
+
+function mount(id,variant){
+  const host=document.getElementById(id),canvas=host.querySelector('canvas');
+  const r=new THREE.WebGLRenderer({canvas,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(390,844,false);
+  r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+  const {s,ego,cars,ped,bike,tagAnchor}=buildScene(variant);
+  const cam=new THREE.PerspectiveCamera(56,390/844,.5,400);
+  const tag=host.querySelector('[data-tag]');
+  let t0=performance.now();
+  function frame(now){
+    const t=(now-t0)/1000;
+    if(!reduce){
+      for(const c of cars){if(c.v){c.m.position.z+=c.v/60;if(c.m.position.z>20)c.m.position.z=-120}}
+      ped.position.x=-3+((t*1.1)%6);
+      bike.position.z=-14-((t*1.5)%10);
+    }
+    const sway=reduce?0:Math.sin(t*.4)*.25;
+    cam.position.set(ego.position.x-1.6+sway,18,ego.position.z+21);
+    cam.lookAt(ego.position.x+.6,0,ego.position.z-10);
+    r.render(s,cam);
+    if(tag&&tagAnchor){const v=tagAnchor.clone().project(cam);tag.style.left=((v.x+1)/2*390)+'px';tag.style.top=((1-v.y)/2*844)+'px'}
+    if(!reduce)requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+mount('s1',1);mount('s2',2);
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "zelo-maquette-reims-3d",
+  "private": true,
+  "description": "Maquette 3D de Reims (données IGN) assemblée en un seul fichier HTML.",
+  "scripts": {
+    "three": "esbuild three-entry.js --bundle --format=iife --global-name=THREE --minify --outfile=vendor/three.iife.js",
+    "build": "npm run three && python3 build.py",
+    "pack": "for f in modeles/out/*.glb; do gltfpack -i \"$f\" -o \"modeles/$(basename \"$f\")\" -cc -km -vp 14 -vn 8; done"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "gltfpack": "1.3.0",
+    "three": "0.170.0"
+  }
+}
