@@ -18,6 +18,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.app.AlertDialog
+import android.location.LocationManager
 import android.util.Size
 import android.view.Gravity
 import android.view.View
@@ -43,6 +46,7 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.FileProvider
+import java.io.File
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -100,6 +104,13 @@ class MainActivity : ComponentActivity() {
     private val vue3d by lazy { Vue3D(this).also { cadre3D.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) } }
     private lateinit var bouton3D: TextView
     private var cameras: ProcessCameraProvider? = null
+    // Mémoire de la route (ADR 0018) : lue et écrite sur le fil d'analyse seulement, gardée dans l'app
+    private val memoire = MemoireRoute()
+    private val fichierMemoire by lazy { File(filesDir, "memoire-route.bin") }
+    private var memoireChargee = false
+    private val position by lazy { Position(getSystemService(LocationManager::class.java)) }
+    @Volatile private var gpsActif = false
+    private lateinit var boutonMemoire: TextView
     @Volatile private var enCours = false
     private var derniers: Journal? = null
 
@@ -121,6 +132,12 @@ class MainActivity : ComponentActivity() {
 
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (!ok) afficher("Sans la caméra, seul le mode Fichier fonctionne.") else if (enReglage) ouvrirReglage() else demarrer()
+    }
+    // Android 12 et plus ignore une demande de position précise faite sans la position approximative
+    private val permissionGps = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        val ok = r[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        if (ok && enCours && mode == Mode.CAMERA) { position.demarrer(); gpsActif = true }
+        else if (!ok) afficher("Sans la position précise, la mémoire de la route reste éteinte.")
     }
     private val choisirVideo = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) { video = uri; afficher("Vidéo choisie. Appuie sur Démarrer.") }
@@ -184,6 +201,7 @@ class MainActivity : ComponentActivity() {
                 }
                 return@execute
             }
+            if (!memoireChargee) { runCatching { memoire.lire(fichierMemoire) }; memoireChargee = true }
             suivi.vider()
             voieCamera.vider()
             visibilite.vider()
@@ -202,7 +220,11 @@ class MainActivity : ComponentActivity() {
             principal.post {
                 journal = j
                 principal.postDelayed(chaqueSeconde, 1000)
-                if (mode == Mode.CAMERA) camera() else travail.execute { fichier(j) }
+                if (mode == Mode.CAMERA) {
+                    if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) { position.demarrer(); gpsActif = true }
+                    else permissionGps.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                    camera()
+                } else travail.execute { fichier(j) }
             }
         }
     }
@@ -210,12 +232,14 @@ class MainActivity : ComponentActivity() {
     private fun arreter() {
         enCours = false
         cameras?.unbindAll()
+        if (gpsActif) { position.arreter(); gpsActif = false }
         if (mode == Mode.CAMERA && prefs.contains("f")) enregistrer(voieCamera.camera)   // garde l'auto-réglage
         principal.removeCallbacks(chaqueSeconde)
         val j = journal ?: return
         journal = null
         travail.execute {
             // Passe après la dernière image en cours de traitement
+            if (memoire.taille > 0) runCatching { memoire.ecrire(fichierMemoire) }
             val bilan = j.fermer()
             principal.post {
                 derniers = j
@@ -285,6 +309,7 @@ class MainActivity : ComponentActivity() {
                     } else v.lignes(b).also { msVoie = v.ms }
                     j.image(d, msVoie, null, null)
                     val vis = mesurerVisibilite(b, lignes.all { it != null }).also { j.visibilite = it }
+                    memoriser(lignes, vis.niveau, maintenant, j)
                     val l = b.width; val h = b.height
                     val c = v.camera
                     val vi = voiesImage; val bi = bordsImage
@@ -412,6 +437,31 @@ class MainActivity : ComponentActivity() {
             pixelsBoite[j * 12 + i] = b.getPixel(x, y)
         }
         return pixelsBoite
+    }
+
+    /**
+     * Mémoire de la route : relue d'abord (comparée à ce que voit la caméra, c'est la mesure de l'écart S),
+     * puis complétée si la visibilité est bonne et les deux lignes validées. L'affichage viendra avec #150.
+     */
+    private fun memoriser(lignes: List<DoubleArray?>, niveau: Visibilite.Niveau, t: Long, j: Journal) {
+        val pose = if (gpsActif) position.pose(SystemClock.elapsedRealtimeNanos()) else null
+        if (pose == null) { j.memoire(null, memoire.taille, position.precision); return }
+        val jour = (System.currentTimeMillis() / 86_400_000L).toInt()
+        val relue = memoire.relire(pose, lignes, jour)
+        if (niveau == Visibilite.Niveau.BONNE && lignes.all { it != null }) memoire.enregistrer(pose, lignes, jour, t)
+        j.memoire(relue, memoire.taille, position.precision)
+    }
+
+    private fun effacerMemoire() {
+        AlertDialog.Builder(this)
+            .setTitle("Effacer la mémoire de la route ?")
+            .setMessage("Les lignes gardées sur ce téléphone seront oubliées. Il faudra deux nouveaux passages pour les réapprendre.")
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Effacer") { _, _ ->
+                travail.execute { memoire.effacer(); memoireChargee = true; fichierMemoire.delete() }
+                afficher("Mémoire de la route effacée.")
+            }
+            .show()
     }
 
     private class Voies(val voies: List<FloatArray?>, val bords: List<FloatArray?>, val ms: Double)
@@ -555,7 +605,9 @@ class MainActivity : ComponentActivity() {
         "%d images/s   inférence %.0f ms (p95 %.0f)   prép. %.0f ms   post %.0f ms   voie %.0f ms\nthermique : %s   batterie %d %% · %.0f °C%s   %d:%02d",
         r.images, r.p50, r.p95, r.prep, r.post, r.voie, Journal.THERMIQUE.getOrElse(r.thermique) { "?" },
         r.batterie, r.tempBatterie, if (r.enCharge) " · en charge" else "", r.t.toInt() / 60, r.t.toInt() % 60) +
-        (r.visibilite?.let { v -> "\nvisibilité : ${v.niveau.nom}" + if (v.raisons.isEmpty()) "" else " (${v.raisons.joinToString(", ")})" } ?: "")
+        (r.visibilite?.let { v -> "\nvisibilité : ${v.niveau.nom}" + if (v.raisons.isEmpty()) "" else " (${v.raisons.joinToString(", ")})" } ?: "") +
+        (if (r.memoirePoints >= 0) String.format(Locale.FRANCE, "\nmémoire : %d points · relue %.0f %%%s", r.memoirePoints, r.memoireRelue * 100,
+            if (r.memoireEcart >= 0) String.format(Locale.FRANCE, " · écart %.0f cm", r.memoireEcart * 100) else "") else "")
 
     private fun afficher(t: String) { stats.text = t }
 
@@ -595,6 +647,7 @@ class MainActivity : ComponentActivity() {
         boutonReglage = pastille("Régler") { if (!enCours) ouvrirReglage() }.also { barre.addView(it) }
         lancer = pastille("Démarrer") { basculer() }.also { barre.addView(it) }
         partager = pastille("Envoyer") { partager() }.also { barre.addView(it) }
+        boutonMemoire = pastille("Effacer la mémoire") { if (!enCours) effacerMemoire() }.also { barre.addView(it) }
 
         reglage = Reglage(this).apply { visibility = View.GONE }
         controles = TextView(this).apply { setTextColor(0xE6FFFFFF.toInt()); textSize = 14f; setLineSpacing(4 * d, 1f) }
@@ -649,6 +702,7 @@ class MainActivity : ComponentActivity() {
         style(lancer, true)
         style(boutonReglage, false, !enCours)
         style(partager, false, !enCours && derniers != null)
+        style(boutonMemoire, false, !enCours)
     }
 
     private companion object { const val LOT = 4 }
