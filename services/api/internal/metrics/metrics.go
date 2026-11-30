@@ -28,7 +28,7 @@ var (
 		Help: "Heure de la dernière collecte réussie (pour alerter si les données vieillissent).",
 	}, []string{"source"})
 
-	// Divisée par jour dans Grafana (increase sur 1 j) : la taille réelle de l'historique (ADR 0019).
+	// Divisée par jour dans Grafana (increase sur 1 j) : la taille réelle de l'historique (ADR 0020).
 	ChargeHistoryRows = promauto.NewCounter(prometheus.CounterOpts{
 		Name: "zelo_charge_history_rows_total",
 		Help: "Changements d'état de bornes ajoutés à l'historique.",

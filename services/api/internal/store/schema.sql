@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS charge_status (
     observed_at  timestamptz NOT NULL
 );
 
--- Historique des états des bornes (ADR 0019) : une ligne par changement d'état ou d'occupation,
+-- Historique des états des bornes (ADR 0020) : une ligne par changement d'état ou d'occupation,
 -- jamais pour une collecte identique. Sert à mesurer la fiabilité de chaque opérateur (moteur de
 -- confiance) et à prédire l'état à l'arrivée. Gardé 400 jours (purge_historique_bornes).
 CREATE TABLE IF NOT EXISTS charge_status_history (

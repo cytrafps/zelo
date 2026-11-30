@@ -23,6 +23,7 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0016](0016-conditions-difficiles.md) | Pluie, nuit, neige, brouillard : la caméra dit ce qu'elle voit, la météo et la carte complètent | Proposée |
 | [0017](0017-panneaux-et-feux.md) | Panneaux et feux : trouver, puis reconnaître, avec des modèles entraînés par nous | Proposée |
 | [0018](0018-memoire-de-la-route.md) | Se souvenir de la route vue par temps clair, et s'en servir pour guider la file | Proposée |
-| [0019](0019-historique-des-bornes.md) | Historiser l'état des bornes dans PostgreSQL, une ligne par changement | Proposée |
+| [0019](0019-trafic.md) | Trafic : les données publiques maintenant, les vitesses des utilisateurs plus tard | Proposée |
+| [0020](0020-historique-des-bornes.md) | Historiser l'état des bornes dans PostgreSQL, une ligne par changement | Proposée |
 
 Nouvelle décision : copier [le modèle](modele.md), prendre le numéro suivant, l'ajouter à ce tableau dans la même PR.

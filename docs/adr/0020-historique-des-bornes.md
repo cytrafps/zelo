@@ -1,4 +1,4 @@
-# 0019. Historiser l'état des bornes dans PostgreSQL, une ligne par changement
+# 0020. Historiser l'état des bornes dans PostgreSQL, une ligne par changement
 
 Statut : Proposée
 Date : 2026-11-30
