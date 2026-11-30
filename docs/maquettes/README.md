@@ -4,6 +4,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 
 | Fichier | Ce qu'il montre |
 |---|---|
+| [`accueil.html`](accueil.html) | L'accueil refait (V6, à revoir sur le téléphone) : ta voiture dans la vraie rue Libergier, une seule action « Partir » avec l'heure de départ tirée de l'agenda, prix datés, pastilles à la place du menu des calques, marquages au sol, cathédrale signalée ; jour, crépuscule, nuit ; premier lancement, localisation refusée, hors ligne ; Android et iOS |
 | [`conduite.html`](conduite.html) | L'écran de conduite refait après la revue UX : accueil, mémoire de la route (vu / mémorisé / estimé), consigne de file, alerte qui ne cache plus la manœuvre, rond-point, désaccord caméra–mémoire, iOS en Liquid Glass, Android Auto ([ADR 0018](../adr/0018-memoire-de-la-route.md)) |
 | [`vision-test.html`](vision-test.html) | Test de vision : une vraie vidéo de conduite, et à côté la vue Zelo reconstruite à partir des détections ([prototype](../../prototypes/vision/README.md)) |
 | [`parcours-android.html`](parcours-android.html) | Le parcours Android de la version 1 : premier lancement (autorisations, réglage du support), conduite de jour et de nuit, les quatre alertes par priorité, signalement partagé puis confirmé, vie privée, Android Auto |
@@ -25,6 +26,20 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 Les voitures garées, la circulation et la place libre sont simulées. Elles représentent ce que la caméra détectera.
 
 Sources IGN sous Licence Ouverte Etalab 2.0, téléchargées le 29/11/2026 sur data.geopf.fr.
+
+## Accueil
+
+La maquette respecte les limites de MapLibre Native, pour ne rien promettre que l'app ne saurait afficher :
+- inclinaison de la caméra limitée à 60° et focale de 37° ;
+- bâtiments en volumes extrudés, chaussée et marquages en lignes, arbres en disques, sans ombres portées.
+
+La voiture du conducteur et la cathédrale seront, dans l'app, des images rendues dans Blender sous 36 angles (jour et nuit), puis du Filament ([ADR 0015](../adr/0015-vue-3d-filament-native.md)). Les carrefours de la maquette sont repérés sur le fond IGN ; dans l'app, passages piétons, flèches au sol et noms de rues viendront d'OpenStreetMap.
+
+Couleurs et rythme : la discipline du design system Tesla (un seul bleu `#3E6AE1` pour l'action et le trajet, gris carbone `#171A20` et étain `#5C5E62`, blanc pur, filets plutôt qu'ombres, transitions de 0,33 s), dans des composants natifs (Material 3 Expressive, Liquid Glass).
+
+Destinations, durées et prix sont des exemples. Prochaine étape : le prototype dans l'app sur le Pixel 9a, puis le test par 10 conducteurs (#153).
+
+Reconstruire : `python3 accueil/build.py`, après `npm run three` dans `reims-3d`.
 
 ## Parcours Android
 
