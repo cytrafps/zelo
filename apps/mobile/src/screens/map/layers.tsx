@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 
 import type { ChargeStation, FuelStation, Parking, Report } from '@/api/zelo';
 import { REPORT_META, type Couleurs } from '@/theme';
-import { FUEL_ORDER } from '@/utils/format';
+import { pickFuel } from '@/utils/format';
 
 import { chargePin, fuelPin, PIN_MIN_ZOOM, TEXT_OFFSET } from './pins';
 
@@ -20,9 +20,9 @@ const collection = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => (
   features,
 });
 
-/** Prix affiché sous le point : le carburant le plus courant que la station vend. */
-function headlinePrice(prices: Record<string, number>) {
-  const fuel = FUEL_ORDER.find((f) => f in prices);
+/** Prix affiché sous le point : le carburant de la voiture, ou le plus courant sans fiche voiture. */
+function headlinePrice(prices: Record<string, number>, mine?: string | null) {
+  const fuel = pickFuel(prices, mine);
   return fuel ? `${fuel} ${prices[fuel].toFixed(3).replace('.', ',')}` : '';
 }
 
@@ -30,8 +30,8 @@ const radius = ['interpolate', ['linear'], ['zoom'], 11, 4, 15, 8] as const;
 const font = ['Noto Sans Bold'];
 
 /** Prix de la pastille : 2 décimales suffisent à comparer d'un coup d'œil. */
-function pinPrice(prices: Record<string, number>) {
-  const fuel = FUEL_ORDER.find((f) => f in prices);
+function pinPrice(prices: Record<string, number>, mine?: string | null) {
+  const fuel = pickFuel(prices, mine);
   return fuel ? prices[fuel].toFixed(2).replace('.', ',') : '';
 }
 
@@ -62,24 +62,36 @@ function PinLayer({ id, c }: { id: string; c: Couleurs }) {
   );
 }
 
-export function FuelLayer({ stations, c, onPress }: { stations: FuelStation[]; c: Couleurs; onPress: Press }) {
+export function FuelLayer({
+  stations,
+  fuel,
+  c,
+  onPress,
+}: {
+  stations: FuelStation[];
+  /** Carburant de la fiche voiture ; null sans fiche. */
+  fuel: string | null;
+  c: Couleurs;
+  onPress: Press;
+}) {
   const data = useMemo(
     () =>
       collection(
         stations.map((s) => {
-          const pinLabel = pinPrice(s.prices);
+          const pinLabel = pinPrice(s.prices, fuel);
           return point(s.lon, s.lat, {
             id: s.id,
-            label: headlinePrice(s.prices),
+            label: headlinePrice(s.prices, fuel),
             pin: fuelPin(pinLabel),
             pinLabel,
-            muted: false,
+            // Ne vend pas le carburant de la voiture : grisée, sans prix.
+            muted: !pinLabel,
             // La moins chère au-dessus quand les pastilles se chevauchent.
             sort: pinLabel ? -Number(pinLabel.replace(',', '.')) : -99,
           });
         }),
       ),
-    [stations],
+    [stations, fuel],
   );
   return (
     <GeoJSONSource id="fuel" data={data} onPress={onPress}>
