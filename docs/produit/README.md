@@ -6,6 +6,8 @@ Zelo accompagne le trajet du début à la fin. **Avant**, il aide à choisir où
 
 Le fil qui relie les trois : ce que la caméra voit en roulant (une place libre, une borne bloquée) devient un statut vérifié et daté pour le conducteur suivant, avant et après son propre trajet.
 
+Pour le MVP de fin février, le fil rouge se limite aux bornes : la caméra signale une borne bloquée (#164). Les places libres viennent après, avec le même circuit.
+
 | | Ce que fait Zelo | Où c'est |
 |---|---|---|
 | **Avant** | Carburant au meilleur prix (mis à jour toutes les 10 min) ; l'économie nette du détour est prévue, pas encore codée. Bornes avec leur état et leur prix. Parkings et parkings relais. Jusqu'à trois itinéraires, avec l'heure d'arrivée marche comprise, les péages, la ZFE et les signalements sur le chemin. | API Go (`fuel`, `irve`, `parking`, `toll`, `zfe`, `vigilance`), Valhalla, écrans carte et aperçu du trajet. Statuts vérifiés : [`zelo-v2/`](zelo-v2/zelo-v2.md) |
