@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo aperçu du trajet V4</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* Aperçu du trajet : une seule question, « à quelle heure je suis à la porte, et où je me gare ».
+   Mêmes jetons que l'accueil et la recherche (un seul bleu #3E6AE1, carbone, étain, blanc, filets). */
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.stage{position:sticky;top:24px;grid-column:1;grid-row:1/3}.intro,.panel{grid-column:2}.intro{align-self:end}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:56ch}
+.ctl{display:grid;gap:14px;margin-bottom:28px}
+.ctl label{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.why{border-top:1px solid var(--line);padding-top:18px}
+.why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
+.why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
+.why p b{color:var(--ink);font-weight:600}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage,.intro,.panel{grid-column:1;grid-row:auto}.stage{position:static;order:2;justify-self:center}.intro{order:1}.panel{order:3}}
+@media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
+
+
+.tel{--dest:#171a20;--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#3e6ae1;--fuel:#c2570c;--ev:#0b7a61;--park:#1d5fd1;--warn:#b45309;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+  --sol:#eef0f2;--rue:#ffffff;--rue2:#f8f9fa;--bloc:#e3e6e9;--parc:#d7ebd9;--eau:#cfe3f3;--alt:#a9b0ba;--txt:#5c5e62;
+  position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--sol);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1)}
+.tel.sombre{--dest:#5a606b;--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--fuel:#f97316;--ev:#2bd46a;--park:#5b8def;--warn:#f59e0b;
+  --sol:#1d2026;--rue:#33373f;--rue2:#2a2e35;--bloc:#23262c;--parc:#1f3326;--eau:#1b2d3d;--alt:#6b717b;--txt:#a2a4a8}
+.tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
+.sb{position:absolute;inset:0 0 auto;height:48px;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);color:var(--t1)}
+.sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
+.ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
+.sb svg{fill:currentColor}
+.carte{position:absolute;inset:0}
+.carte svg{display:block;width:100%;height:100%;overflow:visible}
+.bulle{font:600 13px var(--f)}
+.recentrer{position:absolute;right:16px;top:64px;width:44px;height:44px;border-radius:22px;border:0;background:var(--surface);color:var(--t1);display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}
+.ios .recentrer{top:70px}
+
+.feuille{position:absolute;inset:auto 0 0;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:0 -1px 0 var(--line);display:flex;flex-direction:column;transition:height .33s cubic-bezier(.5,0,0,.75)}
+.ios .feuille{border-radius:38px 38px 0 0}
+.feuille::before{content:"";display:block;width:32px;height:4px;border-radius:2px;background:var(--line);margin:10px auto 2px;flex:none}
+.ios .feuille::before{width:36px;height:5px}
+.contenu{padding:6px 20px 14px;flex:none}
+.tete{display:flex;align-items:center;gap:8px}
+.tete h2{flex:1;margin:0;font:600 22px/28px var(--f);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ios .tete h2{font-size:22px;letter-spacing:-.4px}
+.rond{width:40px;height:40px;border-radius:20px;border:0;background:var(--surface2);color:var(--t1);display:grid;place-items:center;flex:none}
+.rond:active,.carte-p:active,.alt:active,.chip:active{background:color-mix(in srgb,var(--t1) 10%,var(--surface2))}
+.resume{margin:10px 0 0}
+.duree{font:700 34px/38px var(--f);letter-spacing:-.6px}
+.duree small{font:500 15px var(--f);color:var(--t2);letter-spacing:0;margin-left:6px}
+.sous{font:400 15px/21px var(--f);color:var(--t2);margin-top:2px}
+.sous b{color:var(--t1);font-weight:600}
+.alts{display:flex;gap:8px;margin:12px 0 0}
+.alt{height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--surface);font:400 14px var(--f);color:var(--t2);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.alt b{color:var(--t1);font-weight:600}.alt,.alt>*{flex:none}
+.warn{color:var(--warn)}
+.gain{color:var(--ev);font-weight:600}
+.h{font:600 13px var(--f);color:var(--t2);margin:14px 0 8px;letter-spacing:.1px}
+.ios .h{font-size:14px;letter-spacing:-.224px}
+.rail{display:flex;gap:8px;overflow:hidden;margin:0 -20px;padding:0 20px}
+.carte-p{flex:none;width:160px;text-align:left;font:inherit;color:inherit;border-radius:16px;background:var(--surface2);padding:12px;border:2px solid transparent;position:relative}
+.carte-p.sel{border-color:var(--action);background:color-mix(in srgb,var(--action) 7%,var(--surface))}
+.carte-p svg.ic{vertical-align:-6px;margin-right:6px}
+.carte-p .ic{width:24px;height:24px;border-radius:7px;display:inline-grid;place-items:center;color:#fff;font:700 14px var(--f);vertical-align:-5px;margin-right:6px}
+.carte-p b{display:block;font:600 15px/24px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px;padding-right:18px}
+.carte-p small{display:block;font:400 13px/18px var(--f);color:var(--t2);white-space:nowrap}
+.carte-p .ok{position:absolute;top:10px;right:10px;color:var(--action)}
+.encart{display:flex;gap:12px;align-items:center;border-radius:16px;background:var(--surface2);padding:12px;margin-top:14px}
+.encart .ic{width:36px;height:36px;border-radius:18px;display:grid;place-items:center;flex:none;background:var(--surface)}
+.encart div{flex:1;font:400 14px/19px var(--f);color:var(--t2)}
+.encart div b{display:block;color:var(--t1);font:600 15px/20px var(--f)}
+.encart button{height:36px;padding:0 14px;border-radius:18px;border:0;background:var(--t1);color:var(--surface);font:600 14px var(--f);flex:none}
+.encart button.fait{background:transparent;color:var(--action);box-shadow:inset 0 0 0 1.5px var(--action)}
+.heures{display:flex;gap:8px;margin-top:10px}
+.chip{height:40px;padding:0 16px;border-radius:20px;border:0;background:var(--surface2);color:var(--t1);font:500 15px var(--f)}
+.chip.sel{background:var(--t1);color:var(--surface)}
+.pied{flex:none;display:flex;gap:10px;padding:14px 20px 30px;border-top:1px solid var(--line)}
+.ios .pied{padding-bottom:40px}
+.pied .sec{height:52px;padding:0 18px;border-radius:26px;border:0;background:var(--surface2);color:var(--t1);font:600 16px var(--f);display:flex;align-items:center;gap:8px}
+.pied .go{flex:1;height:52px;border-radius:26px;border:0;background:var(--action);color:#fff;font:600 17px var(--f);letter-spacing:.1px}
+.ios .pied .go{font-size:17px;letter-spacing:-.374px}
+.ios .duree{letter-spacing:-.8px}.ios .sous,.ios .alt{font-size:15px;letter-spacing:-.24px}
+.dot{fill:var(--action)}
+.trace{stroke-dasharray:1;stroke-dashoffset:0}
+.anime .trace{animation:trace .6s cubic-bezier(.5,0,0,.75) both}
+@keyframes trace{from{stroke-dashoffset:1}}
+.anime .resume,.anime .rail{animation:monte .33s cubic-bezier(.5,0,0,.75) both}
+@keyframes monte{from{opacity:0;transform:translateY(6px)}}
+.prixp{cursor:pointer}
+.carte-p{transition:border-color .33s cubic-bezier(.5,0,0,.75),background .33s cubic-bezier(.5,0,0,.75)}
+.feuille .go:active{transform:scale(.98)}
+#vol{transform-box:view-box}
+.ouvre #vol{animation:vol .7s cubic-bezier(.5,0,0,.75) both}
+@keyframes vol{from{transform:scale(2.6)}}
+.carte{transform-origin:var(--ox,50%) var(--oy,80%);transition:transform .9s cubic-bezier(.5,0,0,.75)}
+.conduite .carte{transform:translate(var(--dx),var(--dy)) perspective(900px) rotateX(52deg) scale(2.1) rotate(var(--cap))}
+.ciel{position:absolute;inset:0 0 auto;height:250px;background:linear-gradient(var(--sol) 35%,transparent);opacity:0;transition:opacity .6s .3s;pointer-events:none;z-index:1}
+.conduite .ciel{opacity:1}
+.voiture{opacity:0}.conduite .voiture{opacity:1}.conduite .point{opacity:0}
+.lib{font:500 10.5px var(--f);fill:var(--txt);paint-order:stroke;stroke:var(--sol);stroke-width:3.5px;stroke-linejoin:round}
+.lib.dest{font:700 13px var(--f);fill:var(--t1);stroke-width:4px}
+.conduite .lib:not(.dest){opacity:0}
+.conduite .feuille{transform:translateY(105%)}
+.feuille{transition:height .33s cubic-bezier(.5,0,0,.75),transform .6s cubic-bezier(.5,0,0,.75)}
+.conduite .prixp,.conduite .bul,.conduite .altr,.conduite .recentrer{opacity:0;transition:opacity .3s}
+.bandeau,.bas{position:absolute;left:12px;right:12px;opacity:0;transform:translateY(-12px);transition:opacity .4s .5s,transform .4s .5s cubic-bezier(.5,0,0,.75);pointer-events:none;z-index:6}
+.bandeau{top:56px;background:var(--action);color:#fff;border-radius:22px;padding:14px 16px;display:flex;gap:14px;align-items:center}
+.ios .bandeau{top:62px}
+.bandeau b{display:block;font:700 26px/30px var(--f)}.bandeau small{font:500 16px var(--f);opacity:.9}
+.bas{bottom:24px;background:var(--surface);border-radius:24px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;transform:translateY(12px);box-shadow:0 0 0 1px var(--line)}
+.bas b{font:700 22px var(--f)}.bas small{display:block;color:var(--t2);font:400 14px var(--f)}
+.bas button{height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--surface2);color:var(--t1);font:600 15px var(--f)}
+.conduite .bandeau,.conduite .bas{opacity:1;transform:none;pointer-events:auto}
+.carte-p.tous{display:flex;flex-direction:column;justify-content:center}
+.carte-p.tous b{color:var(--action);padding-right:0}
+
+.jetons{--dest:#171a20;--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#3e6ae1;--fuel:#c2570c;--ev:#0b7a61;--park:#1d5fd1;--warn:#b45309;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+  --sol:#eef0f2;--rue:#ffffff;--rue2:#f8f9fa;--bloc:#e3e6e9;--parc:#d7ebd9;--eau:#cfe3f3;--alt:#a9b0ba;--txt:#5c5e62;
+  font-family:"Google Sans Flex","Roboto Flex",Roboto,sans-serif}
+.jetons.sombre{--dest:#5a606b;--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--fuel:#f97316;--ev:#2bd46a;--park:#5b8def;--warn:#f59e0b;
+  --sol:#1d2026;--rue:#33373f;--rue2:#2a2e35;--bloc:#23262c;--parc:#1f3326;--eau:#1b2d3d;--alt:#6b717b;--txt:#a2a4a8}
+.planche-ic{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 24px}
+.planche-ic .jetons{background:var(--sol);border-radius:18px;padding:8px}
+.planche-ic svg{display:block;width:100%;height:auto}
+.planche-ic h3{grid-column:1/-1;margin:0;font-size:15px}
+@media (prefers-reduced-motion:reduce){.ouvre #vol,.carte,.feuille,.bandeau,.bas{animation:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.anime .trace,.anime .resume,.anime .rail{animation:none}}
+@media (prefers-reduced-motion:reduce){.feuille{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="intro">
+    <h1>Aperçu du trajet V4 : vraies rues, heure à la porte, et le passage en conduite</h1>
+    <p class="lead">Le plan et les trajets viennent de l'IGN. Touche une carte de parking ou une pastille de prix sur le plan, rejoue l'ouverture, puis appuie sur « Partir » pour voir la bascule en conduite.</p>
+  </div>
+  <div class="stage">
+    <div class="tel" id="tel">
+      <div class="carte" id="carte"></div>
+      <button class="recentrer" aria-label="Recentrer"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4.5 20.3l.7.7L12 18l6.8 3 .7-.7z"/></svg></button>
+      <div class="sb"><span>19:57</span><span class="cam"></span><span style="display:flex;gap:6px;align-items:center"><svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.5" width="3" height="6.5" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor"/><rect x="2" y="2" width="15" height="8" rx="1.6"/><rect x="22.5" y="4" width="2" height="4" rx="1"/></svg></span></div>
+      <div class="ciel"></div>
+      <div class="bandeau"><svg id="manI" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V10a3 3 0 0 1 3-3h7M13 3l4 4-4 4"/></svg><div><b id="manM">200 m</b><small id="manR">Rue</small></div></div>
+      <div class="bas"><div><b id="basH">20:06</b><small>à la porte · Opéraims</small></div><button id="revenir">Aperçu</button></div>
+      <div class="feuille" id="feuille"><div class="contenu" id="contenu"></div><div class="pied" id="pied"></div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ctl">
+      <div><label>État</label><div class="seg" data-k="etat"><button data-v="apercu" aria-pressed="true">Aperçu</button><button data-v="parking">Autre parking</button><button data-v="energie">Plein ou recharge</button><button data-v="tard">Partir plus tard</button></div></div>
+      <div><label>Animations</label><div class="seg"><button id="rejouer">Rejouer l'ouverture</button><button id="demo">Appuyer sur « Partir »</button></div></div>
+      <div><label>Ta voiture</label><div class="seg" data-k="energie"><button data-v="essence" aria-pressed="true">Essence</button><button data-v="electrique">Électrique</button></div></div>
+      <div><label>Système</label><div class="seg" data-k="os"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iOS</button></div></div>
+      <div><label>Thème</label><div class="seg" data-k="theme"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
+    </div>
+    <div class="planche-ic" id="planche"></div>
+    <div class="why" id="why"></div>
+    <p class="note">Plan et itinéraires : IGN BD TOPO, Licence Ouverte 2.0, téléchargés le 30/11/2026 ; points placés par le géocodeur IGN. Durées calculées sur les vitesses moyennes IGN (× 1,25 pour les feux). Prix, places, travaux et batterie sont des exemples. La bascule en conduite imite la caméra MapLibre (inclinaison ≤ 60°).</p>
+  </div>
+</main>
+<script>
+{
+const S = { etat: 'apercu', energie: 'essence', os: 'android', theme: 'clair' };
+const C = /*CARTE*/null;
+const P = { moi: C.points.depart, cine: C.points.cine, erlon: C.points.erlon, bouling: C.points.bouling };
+const T = C.trajets;
+const pts = a => a.map(p => p.join(',')).join(' ');
+const ligne = (a, c, w, extra = '') => `<polyline points="${pts(a)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+const a40 = (a, f = .5) => a[Math.floor(a.length * f)];
+const bulle = ([x, y], t, sel, dx = 0) => {
+  const w = t.length * 6.9 + 20;
+  const gx = Math.min(404 - w, Math.max(8, x - w / 2 + dx));
+  return `<g class="bul" transform="translate(${gx},${y - 15})"><rect width="${w}" height="30" rx="15" fill="${sel ? 'var(--action)' : 'var(--surface)'}" stroke="${sel ? 'none' : 'var(--line)'}"/><text x="${w / 2}" y="20" text-anchor="middle" class="bulle" fill="${sel ? '#fff' : 'var(--t1)'}">${t}</text></g>`;
+};
+// ——— système de repères : carré arrondi, filet blanc, pictogramme SVG, une couleur par sens ———
+const GLY = {
+  P: '<path d="M-3.5 7V-7h4.5a4.2 4.2 0 0 1 0 8.4h-4.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>',
+  ev: '<path d="M1.5-8-5.5 1.5h5L-1.5 8l7-9.5h-5z" fill="#fff"/>',
+  fuel: '<g fill="#fff"><rect x="-6.5" y="-7" width="9" height="14" rx="1.6"/><rect x="-4.6" y="-5" width="5.2" height="4" rx=".8" fill="var(--fuel)"/><path d="M2.5-2.5h1.8a1 1 0 0 1 1 1V3.2a1.1 1.1 0 0 0 2.2 0V-3.4L5.2-6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>',
+  cine: '<g fill="#fff"><rect x="-7" y="-1.5" width="14" height="8.5" rx="1.8"/><path d="M-7-3.5h14V-6.2a.8.8 0 0 0-.8-.8H-6.2a.8.8 0 0 0-.8.8z"/><path d="M-2.6-7-4.6-3.5M2.4-7 .4-3.5" stroke="var(--dest)" stroke-width="2"/></g>',
+};
+const COUL = { P: 'var(--park)', ev: 'var(--ev)', fuel: 'var(--fuel)', cine: 'var(--dest)' };
+function repere(type, [x, y], o = {}) {
+  const sel = !!o.sel, t = sel ? 36 : 28, r = sel ? 10 : 8, k = sel ? 1.2 : 1;
+  const c = o.inconnu ? '#8a8d93' : COUL[type];
+  const cy = sel ? -t / 2 - 9 : 0;   // le repère choisi se pose sur sa pointe
+  let g = `<g class="rep" transform="translate(${x},${y})">`;
+  if (sel) g += `<path d="M-6 ${cy + t / 2 - 2} 0 ${cy + t / 2 + 8} 6 ${cy + t / 2 - 2}z" fill="${c}" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/>`;
+  g += `<rect x="${-t / 2}" y="${cy - t / 2}" width="${t}" height="${t}" rx="${r}" fill="${c}" stroke="var(--surface)" stroke-width="2"/>`;
+  if (sel) g += `<rect x="-5" y="${cy + t / 2 - 3}" width="10" height="4" fill="${c}"/>`;
+  g += `<g transform="translate(0,${cy}) scale(${k})">${GLY[type]}</g>`;
+  if (o.badge) { const w = o.badge.length * 6.6 + 10; g += `<g transform="translate(${t / 2 - 6},${cy - t / 2 - 8})"><rect width="${w}" height="17" rx="8.5" fill="var(--surface)" stroke="var(--line)"/><text x="${w / 2}" y="12.5" text-anchor="middle" fill="var(--t1)" style="font:700 11px var(--f)">${o.badge}</text></g>`; }
+  if (o.prix) { const w = o.prix.length * 7.4 + 16; g += `<g transform="translate(${t / 2 + 4},${cy - 12})"><rect width="${w}" height="24" rx="12" fill="var(--surface)" stroke="var(--line)"/><text x="${w / 2}" y="16.5" text-anchor="middle" fill="var(--t1)" style="font:700 13px var(--f)">${o.prix}</text></g>`; }
+  return g + '</g>';
+}
+// ta position : point + cône de direction à l'arrêt ; ta voiture en conduite (dans l'app : rendu 3D de l'accueil)
+const moi = ([x, y], cap) => `<g class="moi" transform="translate(${x},${y})">
+  <g class="point"><circle r="22" fill="var(--action)" opacity=".12"/><path transform="rotate(${cap})" d="M0 0-15-30a34 34 0 0 1 30 0z" fill="var(--action)" opacity=".28"/><circle r="9" fill="var(--action)" stroke="#fff" stroke-width="3"/></g>
+  <g class="voiture" transform="rotate(${cap})"><rect x="-8" y="-15" width="16" height="30" rx="6" fill="var(--t1)" stroke="var(--surface)" stroke-width="1.6"/><path d="M-6-7q6-3 12 0l-1.2 5h-9.6z" fill="var(--surface)" opacity=".85"/><path d="M-5.5 8h11l-1 4h-9z" fill="var(--surface)" opacity=".55"/></g></g>`;
+const incident = ([x, y], c) => `<g transform="translate(${x},${y})"><circle r="11" fill="${c}" stroke="var(--surface)" stroke-width="2.5"/><path d="M0-5v6M0 4v.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>`;
+const FOND = `<path d="${C.eau}" fill="var(--eau)"/><path d="${C.veg}" fill="var(--parc)"/><path d="${C.bat}" fill="var(--bloc)"/>`
+  + `<path d="${C.rues.pieton}" fill="none" stroke="var(--rue2)" stroke-width="3" stroke-linecap="round"/>`
+  + `<path d="${C.rues.r3}" fill="none" stroke="var(--rue)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`
+  + `<path d="${C.rues.r2}" fill="none" stroke="var(--rue)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`
+  + `<path d="${C.rues.r1}" fill="none" stroke="var(--rue)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+let CAP = 0;
+function carte() {
+  const boul = S.etat === 'parking', ev = S.energie === 'electrique';
+  const sel = boul ? T.bouling : T.rapide;
+  const arrivee = boul ? P.bouling : P.erlon;
+  const n1 = sel[Math.floor(sel.length * .35)], cap = Math.atan2(n1[0] - sel[0][0], -(n1[1] - sel[0][1])) * 180 / Math.PI;
+  CAP = cap;
+  let s = `<svg viewBox="0 0 412 917" preserveAspectRatio="xMidYMin slice"><rect width="412" height="917" fill="var(--sol)"/><g id="vol"><g id="plan">` + FOND;
+  if (!boul) s += `<g class="altr">${ligne(T.alt1, 'var(--surface)', 9) + ligne(T.alt1, 'var(--alt)', 5) + incident(a40(T.alt1, .55), 'var(--warn)')}</g>`;
+  s += ligne(sel, 'var(--surface)', 12, 'class="trace" pathLength="1"') + ligne(sel, 'var(--action)', 7, 'class="trace" pathLength="1"');
+  s += ligne([arrivee, P.cine], 'var(--action)', 3.5, 'stroke-dasharray="0.1 7"');
+  if (S.etat === 'energie' && !ev) s += repere('fuel', a40(T.rapide, .22), { prix: '1,76' });
+  C.libelles.forEach((l, n) => {
+    const [a, b] = [l.pts[0], l.pts[l.pts.length - 1]], ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    s += `<text class="lib" transform="translate(${mx},${my}) rotate(${ang})" y="3.5" text-anchor="middle">${l.nom}</text>`;
+  });
+  s += repere('cine', P.cine, {});
+  s += `<text class="lib dest" x="${P.cine[0] + 20}" y="${P.cine[1] + 5}">Opéraims</text>`;
+  s += repere(ev && !boul ? 'ev' : 'P', arrivee, { sel: true, badge: ev && !boul ? '2/4' : (boul ? '' : '41') });
+  const autre = boul ? [P.erlon, '2,30 €/h', 'apercu'] : [P.bouling, 'Gratuit', 'parking'];
+  const lw = autre[1].length * 7 + 8;
+  s += `<g class="prixp" data-etat="${autre[2]}">${repere('P', autre[0], {})}</g>`;
+  s += `<g class="prixp" data-etat="${autre[2]}" transform="translate(${autre[0][0] + 20},${autre[0][1] - 13})"><rect width="${lw}" height="26" rx="13" fill="var(--surface)" stroke="var(--line)"/><text x="11" y="17.5" fill="var(--t1)" style="font:600 12px var(--f)">${autre[1]}</text></g>`;
+  if (!boul) s += bulle(a40(T.alt1, .4), `+${D.alt} min`, false);
+  s += bulle(a40(sel, .55), `${boul ? D.boul : D.voit} min`, true);
+  s += moi(P.moi, cap);
+  return s + '</g></g></svg>';
+}
+
+const ico = {
+  partage: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>',
+  options: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  fermer: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  horloge: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+  ok: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+  pompe: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--fuel)" stroke-width="2.2" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>',
+  eclair: '<svg width="18" height="18" viewBox="0 0 24 24" fill="var(--ev)"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+};
+const ic = (l, c) => { const g = l === 'P' ? GLY.P : l === '⚡' ? GLY.ev : null;
+  return g ? `<svg class="ic" width="24" height="24" viewBox="-12 -12 24 24"><rect x="-12" y="-12" width="24" height="24" rx="7" fill="${c}"/><g transform="scale(.82)">${g}</g></svg>` : `<span class="ic" style="background:${c}">${l}</span>`; };
+const carteP = (sel, c, lettre, titre, l1, l2) => `<button class="carte-p${sel ? ' sel' : ''}" aria-pressed="${sel}" data-etat="${titre === 'Boulingrin' ? 'parking' : 'apercu'}">${sel ? `<span class="ok">${ico.ok}</span>` : ''}<b>${ic(lettre, c)}${titre}</b><small>${l1}</small><small>${l2}</small></button>`;
+
+// durées : itinéraires calculés sur le réseau IGN (vitesses moyennes × 1,25 pour les feux), marche à 75 m/min
+const marche = (q) => Math.max(1, Math.round(Math.hypot(q[0] - P.cine[0], q[1] - P.cine[1]) / C.echelle * 1.3 / 75));
+const D = { voit: Math.round(C.info.rapide.min * 1.25), boul: Math.round(C.info.bouling.min * 1.25) };
+D.alt = Math.round(C.info.alt1.min * 1.25) - D.voit; D.pE = marche(P.erlon); D.pB = marche(P.bouling);
+const hm = (min) => { const t = 19 * 60 + 57 + min; return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+
+function arrivee() {
+  const boul = S.etat === 'parking', ev = S.energie === 'electrique';
+  const tous = `<button class="carte-p tous"><b>Voir les 6</b><small>sur la carte</small><small>et en liste</small></button>`;
+  const cartes = ev ? [
+    carteP(!boul, 'var(--ev)', '⚡', 'Erlon', '2 bornes libres', '22 kW · il y a 3 min'),
+    carteP(boul, 'var(--park)', 'P', 'Boulingrin', 'Gratuit', `${D.pB} min à pied`),
+  ] : [
+    carteP(!boul, 'var(--park)', 'P', 'Erlon', `${D.pE} min à pied · 2,30 €/h`, '41 libres · il y a 4 min'),
+    carteP(boul, 'var(--park)', 'P', 'Boulingrin', `Gratuit · ${D.pB} min à pied`, '<span class="gain">−4,60 € pour 2 h</span>'),
+    carteP(false, '#5c5e62', '↓', 'Te déposer', 'à l\'entrée', 'sans te garer'),
+  ];
+  return `<p class="h">Où te garer · 6 parkings à moins de 10 min à pied</p><div class="rail">${cartes.join('')}${tous}</div>`;
+}
+
+function contenu() {
+  const boul = S.etat === 'parking', ev = S.energie === 'electrique', e = S.etat;
+  let h = `<div class="tete"><h2>Opéraims</h2><button class="rond" aria-label="Partager l'heure d'arrivée">${ico.partage}</button><button class="rond" aria-label="Options : péages, autoroutes">${ico.options}</button><button class="rond" aria-label="Fermer">${ico.fermer}</button></div>`;
+  if (e === 'tard') {
+    const tot = D.voit + D.pE;
+    h += `<div class="resume"><div class="duree">Pars à ${hm(28 - tot)}</div><div class="sous"><b>À la porte à 20:25</b> · ${D.voit} min de route + ${D.pE} à pied</div></div>
+      <p class="h">Être à la porte à</p><div class="heures"><button class="chip">20:15</button><button class="chip sel">20:25</button><button class="chip">20:30</button><button class="chip">Autre</button></div>
+      <div class="encart"><span class="ic">${ico.horloge}</span><div><b>Je te préviens à ${hm(23 - tot)}</b>Avec le trafic du moment, recalculé jusqu'au départ</div></div>`;
+    return h;
+  }
+  const voit = boul ? D.boul : D.voit, pied = boul ? D.pB : D.pE, tot = voit + pied;
+  h += `<div class="resume"><div class="duree"><span class="compte" data-v="${tot}">${tot}</span> min<small>porte à porte</small></div><div class="sous"><b>À la porte à ${hm(tot)}</b> · ${voit} min de route + ${pied} à pied</div></div>`;
+  if (!boul && e !== 'energie') h += `<div class="alts"><button class="alt"><b>+${D.alt} min</b>bd Leclerc · <span class="warn">travaux</span></button></div>`;
+  if (e === 'energie') {
+    h += ev
+      ? `<div class="encart"><span class="ic">${ico.eclair}</span><div><b>Batterie à 8 %</b>Borne Erlon choisie : 74 % à la fin du film</div><button class="fait">Choisie</button></div>`
+      : `<div class="encart"><span class="ic">${ico.pompe}</span><div><b>Réservoir : 30 km environ</b>Station sur le trajet · 1,76 € · +1 min</div><button>Ajouter</button></div>`;
+  }
+  h += arrivee();
+  return h;
+}
+
+const POURQUOI = {
+  apercu: [
+    ['De vraies rues, de vrais itinéraires', 'Le plan vient de la BD TOPO de l\'IGN (rues, bâtiments, parcs), et les itinéraires sont calculés sur ce réseau, sens uniques compris, depuis le quartier de la cathédrale (rue Clovis), près de la rue Libergier où l\'accueil gare la voiture. Dans l\'app, ce sera MapLibre et Valhalla.'],
+    ['L\'heure à la porte', 'La durée compte la marche depuis la place : le parking Erlon est à une minute d\'Opéraims, d\'où « à la porte à ' + hm(D.voit + D.pE) + ' ».'],
+    ['Un seul « Partir », une seule variante', 'La troisième route faisait 7 minutes de plus : un vrai GPS ne la propose pas. La variante garde son nom de rue, sur la carte et dans la pastille.'],
+    ['Un seul système de repères', 'Carré arrondi, filet blanc, pictogramme dessiné, une couleur par sens : bleu parking (comme le panneau), vert recharge, orange carburant, gris si l\'état est inconnu. Le repère choisi grandit et se pose sur sa pointe ; l\'info utile (places, prix) est sur le repère.'],
+    ['Des places datées', '« 41 libres · il y a 4 min » : comme pour les prix, on dit de quand date l\'info, ou on ne l\'affiche pas.'],
+  ],
+  parking: [
+    ['Le vrai compromis', 'Boulingrin est gratuit, mais à ' + D.pB + ' min à pied : ' + (D.boul + D.pB) + ' min porte à porte au lieu de ' + (D.voit + D.pE) + '. Les chiffres défilent au changement, le tracé se redessine.'],
+    ['Choisir sur la carte ou dans la liste', 'La pastille de prix sur la carte et la carte de parking font la même chose, comme les prix sur la carte d\'Airbnb.'],
+  ],
+  energie: [
+    ['Seulement s\'il le faut', 'L\'encart n\'apparaît que si le réservoir ou la batterie ne suffit pas, avec l\'arrêt le plus utile sur le trajet et son coût en temps.'],
+    ['En électrique, recharger pendant le film', 'La borne du parking passe en premier choix : 74 % à la sortie, sans arrêt en plus.'],
+  ],
+  tard: [
+    ['On part de l\'heure voulue', 'On choisit l\'heure à la porte, Zelo donne l\'heure de départ, avec le trafic prévu à ce moment-là.'],
+    ['Un rappel, pas une alarme', 'Zelo recalcule jusqu\'au départ et prévient 5 min avant. Le bouton devient « Me prévenir ».'],
+  ],
+};
+let avant = '';
+function maj() {
+  const tel = document.getElementById('tel');
+  const cle = S.etat + S.energie; tel.classList.remove('anime', 'conduite'); if (cle !== avant) { void tel.offsetWidth; tel.classList.add('anime'); avant = cle; }
+  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('sombre', S.theme === 'sombre');
+  document.getElementById('carte').innerHTML = carte();
+  document.getElementById('contenu').innerHTML = contenu();
+  const tard = S.etat === 'tard';
+  document.getElementById('pied').innerHTML = tard
+    ? `<button class="sec" aria-label="Partir maintenant">Maintenant</button><button class="go">Me prévenir</button>`
+    : `<button class="sec">${ico.horloge}Plus tard</button><button class="go">Partir</button>`;
+  // la feuille prend la hauteur de son contenu ; le plan se resserre pour rester au-dessus
+  const f = document.getElementById('feuille');
+  const hF = 16 + document.getElementById('contenu').offsetHeight + document.getElementById('pied').offsetHeight;
+  f.style.height = hF + 'px';
+  document.querySelector('.recentrer').style.top = (tel.offsetHeight - hF - 60) + 'px';
+  const vis = tel.offsetHeight - hF, k = Math.min(.92, (vis - 28 - 62) / 395);
+  const tx = (412 - 412 * k) / 2, ty = 62 - 85 * k;
+  document.getElementById('plan').setAttribute('transform', `translate(${tx},${ty}) scale(${k})`);
+  const ux = tx + k * P.moi[0], uy = ty + k * P.moi[1];
+  document.getElementById('vol').style.transformOrigin = `${ux}px ${uy}px`;
+  const carteEl = document.getElementById('carte'); carteEl.style.setProperty('--ox', ux + 'px'); carteEl.style.setProperty('--oy', uy + 'px');
+  carteEl.style.setProperty('--cap', -CAP + 'deg'); carteEl.style.setProperty('--dx', (tel.offsetWidth / 2 - ux) + 'px'); carteEl.style.setProperty('--dy', (tel.offsetHeight * .7 - uy) + 'px');
+  const boul = S.etat === 'parking'; document.getElementById('basH').textContent = hm(boul ? D.boul + D.pB : D.voit + D.pE);
+  const mn = boul ? C.info.manB : C.info.man;
+  document.getElementById('manM').textContent = mn.m + ' m'; document.getElementById('manR').textContent = 'À ' + mn.sens + ', ' + mn.rue;
+  document.getElementById('manI').style.transform = mn.sens === 'gauche' ? 'scaleX(-1)' : '';
+  compter();
+  document.getElementById('why').innerHTML = POURQUOI[S.etat].map(([t, p]) => `<h2>${t}</h2><p>${p}</p>`).join('');
+  document.querySelectorAll('.seg[data-k]').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[g.dataset.k])));
+}
+let compteAvant = null;
+function compter() {
+  const el = document.querySelector('.compte'); if (!el) return;
+  const fin = +el.dataset.v, dep = compteAvant ?? fin; compteAvant = fin;
+  if (dep === fin || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now();
+  const pas = (t) => { const k = Math.min(1, (t - t0) / 420); el.textContent = Math.round(dep + (fin - dep) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(pas); };
+  requestAnimationFrame(pas);
+}
+function ouvrir() { const tel = document.getElementById('tel'); tel.classList.remove('ouvre', 'conduite'); void tel.offsetWidth; tel.classList.add('ouvre'); }
+document.getElementById('tel').addEventListener('click', e => {
+  if (e.target.closest('.go') && S.etat !== 'tard') { document.getElementById('tel').classList.add('conduite'); return; }
+  if (e.target.closest('#revenir')) { document.getElementById('tel').classList.remove('conduite'); return; } const t = e.target.closest('[data-etat]'); if (t && t.dataset.etat !== S.etat) { S.etat = t.dataset.etat; maj(); } });
+document.querySelectorAll('.seg[data-k]').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S[g.dataset.k] = b.dataset.v; maj(); } }));
+function planche() {
+  const ligneRep = () => `<svg viewBox="0 0 330 150">`
+    + repere('P', [30, 40], {}) + repere('P', [92, 52], { sel: true, badge: '41' })
+    + repere('ev', [160, 40], { badge: '2/4' }) + repere('ev', [212, 40], { inconnu: true })
+    + repere('fuel', [262, 40], { prix: '1,76' })
+    + repere('cine', [30, 112], {}) + moi([100, 112], 0) + `<g transform="translate(160,112)"><rect x="-8" y="-15" width="16" height="30" rx="6" fill="var(--t1)" stroke="var(--surface)" stroke-width="1.6"/><path d="M-6-7q6-3 12 0l-1.2 5h-9.6z" fill="var(--surface)" opacity=".85"/><path d="M-5.5 8h11l-1 4h-9z" fill="var(--surface)" opacity=".55"/></g>`
+    + `<text x="200" y="104" class="lib" style="font-size:10px">Parking · choisi · recharge</text><text x="200" y="118" class="lib" style="font-size:10px">inconnue · carburant · lieu</text><text x="200" y="132" class="lib" style="font-size:10px">toi à l'arrêt · en conduite</text></svg>`;
+  document.getElementById('planche').innerHTML = `<h3>Repères de la carte</h3><div class="jetons">${ligneRep()}</div><div class="jetons sombre">${ligneRep()}</div>`;
+}
+planche();
+maj();
+ouvrir();
+document.getElementById('rejouer').onclick = ouvrir;
+document.getElementById('demo').onclick = () => { if (S.etat === 'tard') { S.etat = 'apercu'; maj(); } document.getElementById('tel').classList.add('conduite'); };
+}
+</script>
+</body>
+</html>
