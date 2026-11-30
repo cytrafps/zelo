@@ -4,7 +4,7 @@ Module natif Kotlin qui regarde la route avec la caméra arrière et renvoie à 
 
 - **Rien ne sort du téléphone** : les images restent dans le module et ne sont jamais envoyées. Aucun aperçu vidéo n'est affiché, car le code de la route interdit de montrer une vidéo au conducteur en roulant (article R412-6-2). Le JavaScript ne reçoit que des objets, environ 1 Ko par image.
 - **Chaîne** : caméra en 640 × 360 (ultra grand-angle si présent), YOLO11n sur le GPU via LiteRT, suivi d'une image à l'autre, position au sol, lignes de la voie.
-- **Code commun** avec l'[app de mesure](../../../../prototypes/mesure-vision/README.md) : `Detecteur`, `Suivi`, `Voie` et `Camera` en sont repris tels quels. Une correction faite dans l'un doit être reportée dans l'autre.
+- **Code commun** avec l'[app de mesure](../../../../prototypes/mesure-vision/README.md) : `Detecteur`, `Suivi`, `Voie` et `Camera` en viennent, mais **les deux ont divergé** (état au 30/11/2026). Le prototype a en plus les lignes par TwinLiteNet et UFLD, la visibilité, les panneaux et les feux, le réglage du support, la mémoire de la route et le journal ; ici, `Voie.kt` ne garde que l'analyse de contraste et `Detecteur.kt` filtre encore les « stops ». Une correction faite dans l'un doit être reportée dans l'autre, en attendant de réunir les deux.
 
 ## Utiliser
 

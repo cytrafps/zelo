@@ -451,7 +451,9 @@ func (a *API) vote(w http.ResponseWriter, r *http.Request) {
 }
 
 // voter identifie qui signale ou vote, sans compte : l'appareil (identifiant aléatoire envoyé par
-// l'app, X-Zelo-Device, à défaut l'IP) et son réseau. Seules des empreintes sont conservées.
+// l'app, X-Zelo-Device, à défaut l'IP) et son réseau. Seules des empreintes SHA-256 sont conservées.
+// Elles ne sont pas salées : une IP se retrouve par force brute, ce sont donc des données pseudonymes,
+// pas anonymes (à passer en HMAC avec une clé qui change).
 func (a *API) voter(r *http.Request) store.Voter {
 	ip := a.clientIP(r)
 	id := r.Header.Get("X-Zelo-Device")

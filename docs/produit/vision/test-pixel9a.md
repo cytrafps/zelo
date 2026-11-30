@@ -36,7 +36,7 @@
 
 ### Validation
 
-Les seuils ne bougent plus une fois cochés par les quatre membres :
+Les seuils ne bougent plus une fois cochés par les quatre membres. Ils ont été proposés le 30/11/2026, après les premiers essais sur écran filmé du 29/11, et fusionnés avant d'être cochés : ils ne valent qu'une fois les quatre cases cochées, avant le premier vrai trajet de test.
 
 - [ ] Luka
 - [ ] Cyber 1
