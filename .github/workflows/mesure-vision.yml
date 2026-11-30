@@ -74,8 +74,15 @@ jobs:
         with:
           name: zelo-mesure-apk
       - run: |
-          mv app-release.apk zelo-mesure-${{ github.run_number }}.apk
-          gh release create "mesure-vision-${{ github.run_number }}" "zelo-mesure-${{ github.run_number }}.apk" \
+          # Une relance garde le même numéro : on remplace alors l'APK de la release existante.
+          apk="zelo-mesure-${{ github.run_number }}.apk"
+          tag="mesure-vision-${{ github.run_number }}"
+          mv app-release.apk "$apk"
+          if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" --repo "${{ github.repository }}" --clobber
+            exit 0
+          fi
+          gh release create "$tag" "$apk" \
             --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
             --title "App de mesure vision ${{ github.run_number }}" \
             --notes "APK de l'app de mesure (prototypes/mesure-vision), construit depuis ${{ github.sha }}. Mode d'emploi : prototypes/mesure-vision/README.md. Signé avec la clé de débogage : outil de mesure, pas une version publiée."
