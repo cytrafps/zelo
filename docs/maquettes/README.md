@@ -5,6 +5,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 | Fichier | Ce qu'il montre |
 |---|---|
 | [`accueil.html`](accueil.html) | L'accueil refait (V6, à revoir sur le téléphone) : ta voiture dans la vraie rue Libergier, une seule action « Partir » avec l'heure de départ tirée de l'agenda, prix datés, pastilles à la place du menu des calques, marquages au sol, cathédrale signalée ; jour, crépuscule, nuit ; premier lancement, localisation refusée, hors ligne ; Android et iOS |
+| [`recherche.html`](recherche.html) | La recherche refaite (V2.2) : trajet habituel en un appui (« Pars à 7:46 »), ta voiture garée, récents avec la durée en voiture, résultats sur deux lignes (horaire seulement s'il gêne, parking ou bornes, adresse), plein trié par économie réelle détour compris, faute de frappe sans impasse, recherche vocale ; Android et iOS, clair et sombre |
 | [`conduite.html`](conduite.html) | L'écran de conduite refait après la revue UX : accueil, mémoire de la route (vu / mémorisé / estimé), consigne de file, alerte qui ne cache plus la manœuvre, rond-point, désaccord caméra–mémoire, iOS en Liquid Glass, Android Auto ([ADR 0018](../adr/0018-memoire-de-la-route.md)) |
 | [`vision-test.html`](vision-test.html) | Test de vision : une vraie vidéo de conduite, et à côté la vue Zelo reconstruite à partir des détections ([prototype](../../prototypes/vision/README.md)) |
 | [`parcours-android.html`](parcours-android.html) | Le parcours Android de la version 1 : premier lancement (autorisations, réglage du support), conduite de jour et de nuit, les quatre alertes par priorité, signalement partagé puis confirmé, vie privée, Android Auto |
@@ -40,6 +41,12 @@ Couleurs et rythme : la discipline du design system Tesla (un seul bleu `#3E6AE1
 Destinations, durées et prix sont des exemples. Prochaine étape : le prototype dans l'app sur le Pixel 9a, puis le test par 10 conducteurs (#153).
 
 Reconstruire : `python3 accueil/build.py`, après `npm run three` dans `reims-3d`.
+
+## Recherche
+
+Chaque ligne de résultat tient en deux lignes : le nom, puis dans l'ordre l'horaire (seulement s'il gêne : fermé, ferme bientôt), le parking ou les bornes libres, l'adresse. C'est l'adresse qui se coupe en premier. L'âge d'un prix ne s'affiche que s'il dépasse 15 minutes. Quand un horaire est inconnu, rien ne s'affiche plutôt qu'un faux « Ouvert ».
+
+Sources possibles des lieux et des horaires pour toute la France : [lieux-et-horaires.md](../produit/lieux-et-horaires.md).
 
 ## Parcours Android
 

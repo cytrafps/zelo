@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo recherche</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : maquette produit à valider, suite directe de l'accueil V6
+   IDEA la recherche d'une app de voiture : on répond « combien de temps » et « où je me gare », pas seulement « où c'est »
+   PICTURE le téléphone, écran de recherche plein, avec clavier natif
+   COLOUR mêmes jetons que l'accueil (discipline Tesla : un seul bleu #3E6AE1, gris carbone, blanc pur, filets)
+   TYPE Inter pour la planche, Google Sans Flex (repli Roboto Flex) sur Android, SF Pro sur iOS
+   LAYOUT téléphone à gauche, réglages et ce qui change à droite ; sur téléphone : titre, téléphone, réglages */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.stage{position:sticky;top:24px;grid-column:1;grid-row:1/3}.intro,.panel{grid-column:2}.intro{align-self:end}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:56ch}
+.ctl{display:grid;gap:14px;margin-bottom:28px}
+.ctl label{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.why{border-top:1px solid var(--line);padding-top:18px}
+.why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
+.why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
+.why p b{color:var(--ink);font-weight:600}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage,.intro,.panel{grid-column:1;grid-row:auto}.stage{position:static;order:2;justify-self:center}.intro{order:1}.panel{order:3}}
+@media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
+
+/* ——— téléphone : mêmes jetons que l'accueil V6 ——— */
+.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#3e6ae1;--fuel:#c2570c;--ev:#0b7a61;--park:#1d5fd1;--kb:#e8eaed;--key:#fff;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+  position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
+.tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;--kb:#d1d3d9;width:402px;height:874px;border-radius:56px;background:#c9ced3}
+.tel.sombre{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--fuel:#f97316;--ev:#2bd46a;--park:#5b8def;--kb:#202227;--key:#3a3d44}
+.tel.ios.sombre{background:#0b0c0f;--kb:#2b2c30;--key:#545458}
+.sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative;color:var(--t1)}
+.sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
+.ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
+.sb svg{fill:currentColor}
+.feuille{flex:1;display:flex;flex-direction:column;background:var(--surface);min-height:0}
+.ios .feuille{margin-top:10px;border-radius:38px 38px 0 0}
+.ios .feuille::before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 4px}
+
+/* barre de recherche */
+.barre{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px 10px 4px}
+.ios .barre{padding:6px 16px 10px}
+.retour{width:48px;height:48px;border:0;background:none;color:var(--t1);display:grid;place-items:center;border-radius:24px;flex:none}
+.ios .retour{display:none}
+.champ{flex:1;display:flex;align-items:center;gap:10px;height:52px;padding:0 14px 0 16px;border-radius:26px;background:var(--surface2);font:400 17px var(--f);color:var(--t1)}
+.ios .champ{height:44px;border-radius:22px;background:color-mix(in srgb,var(--t1) 8%,transparent)}
+.champ .txt{flex:1;white-space:nowrap;overflow:hidden}
+.champ .ph{color:var(--t2)}
+.curseur{display:inline-block;width:2px;height:22px;background:var(--action);vertical-align:-4px;margin-left:1px}
+@media(prefers-reduced-motion:no-preference){.curseur{animation:cl 1s steps(1) infinite}@keyframes cl{50%{opacity:0}}}
+.jeton{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:16px;background:var(--t1);color:var(--surface);font:600 14px var(--f)}
+.annuler{display:none;border:0;background:none;color:var(--action);font:400 17px var(--f);padding:0 2px}
+.ios .annuler{display:block}
+
+.liste{flex:1;overflow:hidden;padding:0 16px}
+.chips{display:flex;gap:8px;overflow:hidden;margin:4px -16px 10px;padding:0 16px}
+.chip{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 12px;border-radius:20px;background:var(--surface2);font:500 14px var(--f);white-space:nowrap;color:var(--t1)}
+.chip em{font-style:normal;color:var(--t2)}
+.h{font:600 14px var(--f);color:var(--t2);margin:14px 2px 4px}
+.carte{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:20px;background:var(--surface2);margin-bottom:4px}
+.carte .ic{width:40px;height:40px;border-radius:12px;background:var(--t1);color:var(--surface);display:grid;place-items:center}
+.l{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line)}
+.l:last-child{border-bottom:0}
+.l .ic{width:40px;height:40px;border-radius:20px;background:var(--surface2);display:grid;place-items:center;color:var(--t1)}
+.l b,.carte b{display:block;font:600 16px/22px var(--f)}
+.l b mark{background:none;color:inherit;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--action) 60%,transparent)}
+.l small,.carte small{display:block;font:400 14px/19px var(--f);color:var(--t2)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px;font:500 13px/18px var(--f);color:var(--t2)}
+.meta span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.meta .p{color:var(--park);font-weight:700}.meta .e{color:var(--ev)}
+.droite{text-align:right;white-space:nowrap}
+.l>span:nth-child(2)>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.droite b{font:600 15px var(--f)}
+.droite small{font-size:13px}
+.lien{color:var(--action);font-weight:600}
+.prix{font:600 20px/24px var(--f);letter-spacing:-.01em}
+.gain{color:var(--ev);font-weight:600}
+.nw,.gain{white-space:nowrap}
+.badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:color-mix(in srgb,var(--action) 14%,transparent);color:var(--action);font:600 12px/18px var(--f);vertical-align:2px}
+.explique{font:400 14px/20px var(--f);color:var(--t2);margin:6px 2px 4px}
+.vide{text-align:center;padding:26px 8px 10px}
+.vide b{display:block;font:600 18px/24px var(--f);margin-top:8px}
+.vide small{display:block;font:400 14px/20px var(--f);color:var(--t2);margin-top:4px}
+
+/* clavier natif dessiné */
+.clavier{flex:none;background:var(--kb);padding:8px 4px 26px;display:grid;gap:10px}
+.ios .clavier{padding:8px 3px 38px}
+.rang{display:flex;gap:5px;justify-content:center}
+.k{flex:1;max-width:36px;height:44px;border-radius:6px;background:var(--key);display:grid;place-items:center;font:400 21px var(--f);color:var(--t1);box-shadow:0 1px 0 #0003}
+.ios .k{height:42px;border-radius:5px;font-size:22px}
+.k.g{max-width:52px;background:color-mix(in srgb,var(--key) 60%,var(--kb));font-size:15px}
+.k.esp{max-width:none;flex:5;font-size:15px;color:var(--t2)}
+.k.ok{max-width:64px;background:var(--action);color:#fff}
+.ios .k.ok{max-width:none;flex:2.2;font-size:15px}
+.l2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.l2 .p{color:var(--park);font-weight:700}.l2 .e{color:var(--ev);font-weight:600}
+.ferme{color:var(--warn);font-weight:600}
+.tel{--warn:#b45309}.tel.sombre{--warn:#f59e0b}
+.habit{border-bottom:0;margin-bottom:6px}
+/* états appuyés (DESIGN.md Uber : gris d'appui, jamais d'ombre) */
+.l:active,.carte:active,.chip:active{background:color-mix(in srgb,var(--t1) 10%,var(--surface2))}
+.partir:active,.k.ok:active{filter:brightness(.9)}
+.partir{height:44px;padding:0 20px;border:0;border-radius:20px;background:var(--action);color:#fff;font:600 15px var(--f)}
+.ecoute{display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 12px 0;gap:26px}
+.dit{font:600 24px/30px var(--f);letter-spacing:-.01em;margin:0;max-width:22ch}
+.gris{color:var(--t2);font-weight:500}
+.onde{display:flex;align-items:center;gap:4px;height:64px}
+.onde i{width:5px;height:calc(var(--h)*64px);border-radius:3px;background:var(--action);opacity:.85}
+@media(prefers-reduced-motion:no-preference){.onde i{animation:on .9s ease-in-out var(--d) infinite alternate}@keyframes on{to{transform:scaleY(.35)}}}
+.stop{width:76px;height:76px;border-radius:38px;border:0;background:var(--action);display:grid;place-items:center;box-shadow:0 0 0 10px color-mix(in srgb,var(--action) 16%,transparent)}
+.aide{margin:0;font:400 15px/21px var(--f);color:var(--t2);max-width:30ch}
+/* iOS : échelle typographique du DESIGN.md Apple (corps 17 px, légendes 14 px, approche négative) ; Android garde l'échelle Material 3 */
+.ios .l b,.ios .carte b{font-size:17px;letter-spacing:-.374px}
+.ios .l small,.ios .carte small,.ios .explique{font-size:14px;letter-spacing:-.224px}
+.ios .meta{letter-spacing:-.12px}
+.ios .droite b{font-size:17px;letter-spacing:-.374px}
+.ios .champ{letter-spacing:-.374px}
+.ios .h{font-size:14px;letter-spacing:-.224px}
+.prix{letter-spacing:-.374px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="intro">
+    <h1>Recherche V2 : partir plus vite, sans mauvaise surprise</h1>
+    <p class="lead">Deux lignes par résultat, l'horaire seulement quand il gêne, « Partir » sur le trajet habituel, et la recherche vocale. Change l'état, la voiture, le système et le thème.</p>
+  </div>
+
+  <div class="stage">
+    <div class="tel" id="tel">
+      <div class="sb"><span>7:41</span><span class="cam"></span><span style="display:flex;gap:6px;align-items:center"><svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.5" width="3" height="6.5" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="15" height="8" rx="2"/></svg></span></div>
+      <div class="feuille">
+        <div class="barre">
+          <button class="retour" aria-label="Retour"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+          <div class="champ" id="champ"></div>
+          <button class="annuler">Annuler</button>
+        </div>
+        <div class="liste" id="liste"></div>
+        <div class="clavier" id="clavier"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ctl">
+      <div><label>État</label><div class="seg" data-k="etat"><button data-v="vide" aria-pressed="true">Recherche vide</button><button data-v="saisie">« ciné »</button><button data-v="plein">Plein le moins cher</button><button data-v="faute">Faute de frappe</button><button data-v="voix">Voix</button></div></div>
+      <div><label>Ta voiture</label><div class="seg" data-k="energie"><button data-v="essence" aria-pressed="true">Essence</button><button data-v="electrique">Électrique</button></div></div>
+      <div><label>Système</label><div class="seg" data-k="os"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iOS</button></div></div>
+      <div><label>Thème</label><div class="seg" data-k="theme"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
+    </div>
+    <div class="why" id="why"></div>
+    <p class="note">Lieux réels de Reims (Opéraims, gare, CHU, rue Gambetta) ; durées, prix, places et stations sont des exemples.</p>
+  </div>
+</main>
+<script>
+{
+const I = {
+  loupe: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>',
+  micro: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  horloge: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+  pompe: c => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>`,
+  eclair: c => `<svg width="18" height="18" viewBox="0 0 24 24" fill="${c}"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>`,
+  p: c => `<svg width="18" height="18" viewBox="0 0 24 24"><path d="M7 21V3h6a5 5 0 0 1 0 10H7" fill="none" stroke="${c}" stroke-width="2.8" stroke-linejoin="round"/></svg>`,
+  maison: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>',
+  travail: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8"/></svg>',
+  voiture: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5 11 6.6 6.5A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.5L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1.2-3.5H8.4z"/></svg>',
+  film: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 9h18M8 5v4M13 5v4M18 5v4"/></svg>',
+  rue: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3 5 21M16 3l3 18M12 4v3M12 11v3M12 18v2"/></svg>',
+  chevron: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>'
+};
+const S = { etat: 'vide', energie: 'essence', os: 'android', theme: 'clair' };
+const VAR = { fuel: 'var(--fuel)', ev: 'var(--ev)', park: 'var(--park)' };
+
+// Pastilles : le calque d'énergie suit la voiture, comme sur l'accueil
+const chips = () => (S.energie === 'essence'
+  ? `<span class="chip">${I.pompe(VAR.fuel)}Plein le moins cher</span>`
+  : `<span class="chip">${I.eclair(VAR.ev)}Borne libre</span>`)
+  + `<span class="chip">${I.p(VAR.park)}Parking</span><span class="chip">${I.maison}Maison <em>12 min</em></span>`;
+
+// Deuxième ligne d'un résultat : l'horaire seulement s'il gêne, puis l'arrivée (parking ou bornes), puis l'adresse, coupée en premier
+const ligne2 = (horaire, lieu, p, bornes) => `<small class="l2">${horaire ? `<span class="ferme">${horaire}</span> · ` : ''}${S.energie === 'electrique' && bornes
+  ? `<span class="e">${I.eclair(VAR.ev).replace(/18/g, '13')} ${bornes}</span>` : `<span class="p">P</span> ${p}`} · ${lieu}</small>`;
+
+const ETATS = {
+  vide: {
+    champ: `<span class="txt"><span class="curseur"></span><span class="ph"> Où vas-tu ?</span></span>${I.micro}`,
+    clavier: true,
+    liste: () => `<div class="chips">${chips()}</div>
+      <div class="l habit"><span class="ic">${I.travail}</span><span><b>ADM Bazancourt</b><small>Pars à 7:46 · arrivée 8:13</small></span><button class="partir">Partir</button></div>
+      <div class="carte"><span class="ic">${I.voiture}</span><span><b>Ta voiture</b><small>Parking Erlon · niveau −2 · place 214</small></span><span class="droite"><b>6 min</b><small>à pied</small></span></div>
+      <div class="h">Récents</div>
+      <div class="l"><span class="ic">${I.horloge}</span><span><b>Cinéma Opéraims</b><small>3 rue de Thillois</small></span><span class="droite"><b>6 min</b><small>1,2 km</small></span></div>
+      <div class="l"><span class="ic">${I.horloge}</span><span><b>Gare de Reims</b><small>Boulevard Joffre</small></span><span class="droite"><b>5 min</b><small>900 m</small></span></div>
+      <div class="l"><span class="ic">${I.horloge}</span><span><b>Hôpital Robert-Debré</b><small>Avenue du Général Koenig</small></span><span class="droite"><b>11 min</b><small>4,1 km</small></span></div>`,
+    why: [['Partir sans détour', 'Le trajet habituel du moment est en tête, avec son bouton « Partir » : pas besoin de passer par l\'aperçu du trajet. Quand ta voiture est garée loin, l\'heure tient compte des 6 minutes à pied.'],
+          ['Le temps en voiture d\'abord', 'Chaque lieu affiche d\'abord sa durée en voiture, la distance passe en petit. On choisit un trajet, pas un point sur la carte.'],
+          ['Ta voiture, seulement quand tu n\'es pas dedans', 'La carte « Ta voiture » n\'apparaît que si le téléphone n\'est pas relié à la voiture. Elle donne le temps à pied et la place exacte.'],
+          ['Les mêmes pastilles qu\'à l\'accueil', 'Plein le moins cher pour une voiture à essence, borne libre pour une électrique, puis parking, Maison et Travail avec leur durée.']]
+  },
+  saisie: {
+    champ: `<span class="txt">ciné<span class="curseur"></span></span>${I.micro}`,
+    clavier: true,
+    liste: () => `<div class="l"><span class="ic">${I.film}</span><span><b><mark>Ciné</mark>ma Opéraims</b>${ligne2('Fermé · ouvre à 13:30', '3 rue de Thillois', '3 min à pied', '4 libres')}</span><span class="droite"><b>6 min</b><small>1,2 km</small></span></div>
+      <div class="l"><span class="ic">${I.film}</span><span><b><mark>Ciné</mark>ma Gaumont Parc Millésime</b>${ligne2('Fermé · ouvre à 10:45', 'Thillois', 'gratuit', '5 libres')}</span><span class="droite"><b>14 min</b><small>9,8 km</small></span></div>
+      <div class="l"><span class="ic">${I.loupe}</span><span><b class="lien">Chercher « ciné » autour de moi</b></span><span></span></div>`,
+    why: [['Deux lignes, pas trois', 'Le nom, puis sur une seule ligne : l\'horaire s\'il gêne, le parking à l\'arrivée, puis l\'adresse, qui est coupée en premier si la place manque. Le nombre de places passe dans l\'aperçu du trajet.'],
+          ['L\'horaire seulement quand il compte', 'À 7 h 41, les cinémas sont fermés : Zelo le dit (« Fermé · ouvre à 13:30 »). Un lieu ouvert normalement n\'affiche rien. Horaires tirés d\'OpenStreetMap.'],
+          ['Où te garer, avant même d\'y aller', 'Sous chaque résultat : le parking le plus proche et le temps à pied jusqu\'à l\'entrée. Avec une voiture électrique, ce sont les bornes libres. C\'est la question qu\'on se pose en voiture, et Google Maps n\'y répond pas ici.'],
+          ['Ce qui correspond est souligné', 'Les lettres tapées sont soulignées dans le nom, pour lire le résultat d\'un coup d\'œil.'],
+          ['Des icônes neutres', 'Une seule couleur d\'action sur l\'écran ; les catégories se reconnaissent à leur pictogramme, pas à leur couleur.']]
+  },
+  plein: {
+    champ: () => `<span class="txt"><span class="jeton">${S.energie === 'essence' ? I.pompe('currentColor').replace(/18/g, '16') + 'Plein le moins cher' : I.eclair('currentColor').replace(/18/g, '16') + 'Borne libre'}</span></span>${I.micro}`,
+    clavier: false,
+    liste: () => S.energie === 'essence' ? `<p class="explique">Économie réelle, détour compris · plein de 40 L de SP95. Prix vérifiés il y a moins de 15 min, sauf mention.</p>
+      <div class="l"><span class="ic">${I.pompe('currentColor')}</span><span><b>Station · Cormontreuil<span class="badge">Meilleur choix</span></b><small><span class="gain">−3,65 €</span> · +4 min de détour</small></span><span class="droite"><span class="prix">1,74 €</span></span></div>
+      <div class="l"><span class="ic">${I.pompe('currentColor')}</span><span><b>Station · Avenue de Laon</b><small><span class="gain">−3,11 €</span> · +1 min de détour</small></span><span class="droite"><span class="prix">1,76 €</span></span></div>
+      <div class="l"><span class="ic">${I.pompe('currentColor')}</span><span><b>Station · Tinqueux</b><small><span class="ferme">Ferme dans 20 min</span> · <span class="gain">−2,00 €</span></small></span><span class="droite"><span class="prix">1,79 €</span><small>il y a 3 h</small></span></div>`
+      : `<p class="explique">Bornes libres maintenant, triées par temps de trajet.</p>
+      <div class="l"><span class="ic">${I.eclair('currentColor')}</span><span><b>Parking Erlon<span class="badge">Meilleur choix</span></b><small>2 libres sur 4 · 22 kW · il y a 3 min</small></span><span class="droite"><b>5 min</b><small>0,30 €/kWh</small></span></div>
+      <div class="l"><span class="ic">${I.eclair('currentColor')}</span><span><b>Gare de Reims</b><small>1 libre sur 2 · 50 kW · il y a 6 min</small></span><span class="droite"><b>6 min</b><small>0,45 €/kWh</small></span></div>
+      <div class="l"><span class="ic">${I.eclair('currentColor')}</span><span><b>Parking Boulingrin</b><small>état inconnu depuis 2 h</small></span><span class="droite"><b>8 min</b><small>0,30 €/kWh</small></span></div>`,
+    why: [['L\'économie réelle, pas le prix le plus bas', 'La liste est triée par ce que tu gagnes vraiment, détour compris. La station la moins chère n\'est pas toujours la meilleure si elle t\'éloigne de 10 minutes. L\'API sait déjà calculer cette économie nette.'],
+          ['Chaque donnée dit son âge', '« Il y a 3 h » se voit tout de suite : un prix ancien est moins sûr. Une borne sans nouvelles depuis 2 h est dite « état inconnu », jamais « libre ».'],
+          ['Pas de clavier', 'Une pastille lance une recherche toute faite : le clavier se range pour laisser la place à la liste.']]
+  },
+  voix: {
+    champ: `<span class="txt ph">Je t'écoute…</span>`,
+    clavier: false,
+    liste: () => `<div class="ecoute">
+        <p class="dit">« le plein le moins cher <span class="gris">sur la route</span> »</p>
+        <div class="onde" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i style="--h:${[.35, .6, .9, .5, .75, 1, .55, .8, .4, .7, .95, .5, .65, .85, .45, .9, .6, .75, .4, .8, .55, .7, .35, .5][i]};--d:${(i % 6) * .08}s"></i>`).join('')}</div>
+        <button class="stop" aria-label="Arrêter l'écoute">${I.micro.replace(/22/g, '30').replace('stroke="currentColor"', 'stroke="#fff"')}</button>
+        <p class="aide">Par exemple « me garer près de la gare » ou « Maison ».</p>
+      </div>`,
+    why: [['Parler, plutôt que taper', 'En voiture à l\'arrêt ou au volant, la voix remplace le clavier. Ce qui est compris s\'écrit en direct ; la fin de phrase, encore incertaine, est en gris.'],
+          ['Des exemples, pas un mode d\'emploi', 'Une seule ligne d\'aide montre les phrases qui marchent, avec le vocabulaire de Zelo : plein, parking, Maison.'],
+          ['Un seul bouton', 'Le grand bouton arrête l\'écoute ; la recherche part toute seule à la fin de la phrase.']]
+  },
+  faute: {
+    champ: `<span class="txt">Gambeta<span class="curseur"></span></span>${I.micro}`,
+    clavier: true,
+    liste: () => `<div class="l"><span class="ic">${I.rue}</span><span><b>Rue Gambetta</b><small>Reims · tu voulais sûrement dire ceci</small></span><span class="droite"><b>7 min</b><small>2,1 km</small></span></div>
+      <div class="l"><span class="ic">${I.loupe}</span><span><b class="lien">Chercher « Gambeta » quand même</b></span><span></span></div>
+      <div class="vide"><small>Aucun lieu ne s'appelle exactement « Gambeta ».</small></div>`,
+    why: [['Jamais d\'impasse', 'Le Figma affichait « Aucun résultat » au milieu d\'un écran vide. Ici, Zelo propose la rue la plus proche du mot tapé, avec sa durée : un appui suffit.'],
+          ['La recherche exacte reste possible', 'Si la correction est fausse, « Chercher « Gambeta » quand même » garde ce qui a été tapé.']]
+  }
+};
+
+const RANGS = { android: ['azertyuiop', 'qsdfghjklm', '⇧wxcvbn\'⌫'], ios: ['azertyuiop', 'qsdfghjklm', '⇧wxcvbn⌫'] };
+const clavier = () => RANGS[S.os].map(r => `<div class="rang">${[...r].map(c => `<span class="k${'⇧⌫'.includes(c) ? ' g' : ''}">${c}</span>`).join('')}</div>`).join('')
+  + `<div class="rang"><span class="k g">${S.os === 'ios' ? '123' : '?123'}</span><span class="k g">${S.os === 'ios' ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>' : ','}</span><span class="k esp">${S.os === 'ios' ? 'espace' : 'Français'}</span><span class="k ok">${S.os === 'ios' ? 'Rechercher' : I.loupe.replace('stroke="currentColor"', 'stroke="#fff"')}</span></div>`;
+
+function maj() {
+  const tel = document.getElementById('tel'), e = ETATS[S.etat];
+  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('sombre', S.theme === 'sombre');
+  const ch = typeof e.champ === 'function' ? e.champ() : e.champ;
+  document.getElementById('champ').innerHTML = (S.os === 'ios' ? I.loupe : '') + ch;
+  document.getElementById('liste').innerHTML = e.liste();
+  const k = document.getElementById('clavier'); k.hidden = !e.clavier; if (e.clavier) k.innerHTML = clavier();
+  document.getElementById('why').innerHTML = '<h2>Ce qui change par rapport au Figma</h2>' + e.why.map(([t, d]) => `<p><b>${t}.</b> ${d}</p>`).join('');
+}
+document.querySelectorAll('.seg').forEach(g => g.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  S[g.dataset.k] = b.dataset.v; maj();
+}));
+maj();
+}
+</script>
+</body>
+</html>
