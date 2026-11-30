@@ -14,6 +14,12 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 | [`mode-camera.html`](mode-camera.html) | Le mode caméra : route en direct, borne bloquée détectée, fiche borne chez un autre conducteur |
 | [`ecrans-cles.html`](ecrans-cles.html) | Zelo V2 : carte avec badges de confiance, fiche borne, arrivée |
 
+**Ce que les maquettes montrent mais que l'app n'a pas encore** (inventaire du 30/11/2026) :
+- les « places libres » des parkings (accueil) : aucune source d'occupation n'existe encore ([ADR 0002](../adr/0002-parkings-openstreetmap.md)) ;
+- le mode « hors ligne · carte enregistrée » (accueil) : les fonds de carte sont chargés en ligne ;
+- le prix « avec ton badge » et les frais d'occupation (écrans clés) : seul le prix public publié par l'opérateur est connu ;
+- la vue 3D de Zelo sur l'écran de la voiture (conduite, parcours Android) : l'[ADR 0011](../adr/0011-android-auto-parking-recharge.md) retient les catégories parking et recharge d'Android Auto, qui ne permettent pas de dessiner sa propre carte ; il faudrait la catégorie navigation et sa revue par Google.
+
 ## Reims en 3D : d'où viennent les données
 
 - **Bâtiments** : 2 659 bâtiments de la BD TOPO, avec leur forme et leur hauteur réelles.
