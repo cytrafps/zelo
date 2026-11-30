@@ -29,8 +29,11 @@ L'objection du prof, « ça existe déjà », est donc **vraie pour l'app**. Ell
 | **EasyPark** | indirect (voirie Reims) | Paiement du stationnement à Reims, abonnements résidents | Gratuit (frais) | — |
 | **PayByPhone** | indirect (voirie) | Paiement, rappel de fin ; 260 villes | Gratuit (SMS payant) | — |
 | **Yespark** | indirect (parking privé) | Places en parkings privés à Reims | Variable | — |
+| **ABRP** (A Better Routeplanner, Rivian) | indirect (longs trajets en électrique) | Planification des recharges selon la voiture (plus de 1 000 modèles), carte mondiale des bornes avec dispo en direct, navigation ; note de fiabilité des bornes Rivian (A à F) aux États-Unis et au Canada | Gratuit ; Premium à partir de 5 €/mois (CarPlay, Android Auto, Android Automotive) | n. c. |
 | **PlugShare** | substitut | Carte et avis de bornes | Gratuit + achats | n. c. |
 | **Apps des opérateurs** | substitut | Statut temps réel de leur seul réseau | Gratuit | — |
+
+Ajouté le 30/11/2026 : ABRP, racheté par Rivian en 2023 ([Business Wire](https://www.businesswire.com/news/home/20230621721913/en)), et sa **note de fiabilité des bornes** (*Charging Score*). Une Rivian qui se branche sur une borne rapide enregistre la vitesse atteinte, la réussite du paiement et celle de la session. Quand assez de sessions sont réunies, le site reçoit une note de A à F, et le planificateur privilégie les sites notés A et B ([Rivian](https://rivian.com/stories/software-spotlight-charging-reliability)). ABRP l'affiche gratuitement aux États-Unis et au Canada depuis sa version 5.0 de juin 2024 ([ABRP](https://abetterrouteplanner.com/resources/article/2024-06-20_abrp-5-0)). Étude complète : [`abrp.md`](abrp.md).
 
 Autres substituts : le GPS de la voiture, le duo Waze + Chargemap, et l'habitude (la station de l'hypermarché, le même parking).
 
@@ -84,7 +87,7 @@ Le coin en haut à droite est vide : toutes les couches, avec une confiance lisi
 
 Un trou existe, mais pas là où le cadrage le plaçait.
 
-1. **Une confiance lisible sur chaque statut.** Aucun acteur relevé n'affiche, pour une borne ou un parking, l'âge de l'information, le nombre de confirmations et une probabilité d'être réellement disponible à l'arrivée. Ils affichent un statut brut (flux de l'opérateur) ou des avis. C'est la plainte n°1 et elle est mesurable.
+1. **Une confiance lisible sur chaque statut.** Aucun acteur relevé en France n'affiche, pour une borne ou un parking, l'âge de l'information, le nombre de confirmations et une probabilité d'être réellement disponible à l'arrivée. Ils affichent un statut brut (flux de l'opérateur) ou des avis. C'est la plainte n°1 et elle est mesurable. **L'idée a un précédent** : la note A à F de Rivian, reprise par ABRP. Mais elle ne vaut qu'en Amérique du Nord, pour les bornes rapides, avec les données d'une flotte de voitures connectées d'une seule marque. Elle ne voit ni une voiture garée devant une borne sans recharger, ni une borne lente de ville, ni un parking. C'est la preuve que le problème compte assez pour qu'un constructeur le traite, et la place de Zelo : la même idée en France, pour n'importe quelle voiture, sans flotte connectée.
 2. **La prédiction.** Personne n'annonce « libre à 80 % dans 20 min ». C'est cohérent avec le différenciateur « prédiction par créneau » du cadrage.
 3. **Reims, maintenant.** En août 2026, Roole déploie le stationnement en voirie ville par ville (Strasbourg, Montpellier, Nantes) et Reims n'est pas annoncée ([notes de version](https://apps.apple.com/fr/app/id1621923838)). Les zones, le FPS et les parkings relais + tram Citura en temps réel sont donc libres à Reims. C'est une fenêtre, pas un fossé : elle peut se fermer à la prochaine mise à jour de Roole.
 4. **L'ouverture.** Aucun acteur n'est open source, ne publie une API pour la ville ni ne rend les données agrégées. La vie privée devient vérifiable dans le code, pas seulement promise.
@@ -95,6 +98,7 @@ Pour le jury, la réponse à « ça existe déjà » tient en une phrase : *Rool
 
 - **Roole Map** peut copier le plus vite. Le produit est déjà à 90 %, l'équipe déploie le stationnement par ville, et elle a ajouté les signalements en quelques mois. Si Zelo se bat sur la combinaison de couches, il perd.
 - **Chargemap** a la matière pour un score de confiance : 433 775 avis collectés en 2025 ([Motorsactu](https://motorsactu.com/classement-chargemap-2026-des-meilleurs-reseaux-de-recharge-pour-voitures-electriques-en-europe/)). Il ne l'affiche pas par statut aujourd'hui.
+- **ABRP** a déjà la note de fiabilité des bornes et la planification des longs trajets électriques. S'il étend la note à l'Europe, il prendra la place des bornes rapides. Zelo ne refait pas de planificateur de longs trajets et renvoie vers ABRP pour ces trajets.
 - **Google Maps** a déjà la dispo en direct des grands réseaux rapides en France ([iPhoneSoft](https://iphonesoft.fr/2025/11/13/google-maps-utilisation-superchargers-telsa-temps-reel?AMP=1)), mais rien sur les bornes lentes de ville ni sur le stationnement local.
 
 Conséquence pour Zelo V2 : ne pas présenter « une app de plus qui combine tout ». Présenter le moteur qui rend la donnée fiable, et la mesure qui le prouve à Reims.
