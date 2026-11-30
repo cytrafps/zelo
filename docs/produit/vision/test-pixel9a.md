@@ -4,7 +4,7 @@
 **Appareil.** Pixel 9a, posé sur un support de pare-brise, en charge.
 **Règle.** Les seuils ci-dessous sont validés par le groupe **avant** le premier essai et ne bougent plus ensuite.
 
-## Les seuils (à valider en groupe)
+## Les seuils (proposés le 30/11/2026, à valider en groupe)
 
 | Mesure | Seuil pour continuer | Comment on mesure |
 |---|---|---|
@@ -17,6 +17,33 @@
 | Borne bloquée | 8 passages justes sur 10 | 10 bornes de Reims dont l'état est noté sur place |
 | Place libre | Précision ≥ 0,80 sur une rue | Une rue, places comptées à la main au même moment |
 | Placement dans la vue 3D | Côté (gauche, devant, droite) et distance à ±3 m pour 90 % des véhicules | Comparaison avec la vidéo |
+| Lignes de notre voie, de jour | Deux lignes trouvées et validées ≥ 85 % du temps roulé en visibilité « bonne » ; saut d'une ligne à 10 m ≤ 10 cm (95ᵉ centile) | Colonnes `lignes_pct` et `visibilite` du journal ; saut mesuré en rejouant la vidéo du trajet dans `outils/evaluer_voie.py` |
+| Limitations de vitesse | ≥ 85 % des panneaux de limitation croisés affichés avec la bonne valeur ; aucune valeur fausse affichée plus de 2 s | Enregistrement de l'écran du téléphone pendant le trajet : chaque panneau croisé est comparé au badge affiché |
+| Couleur des feux | Juste pour ≥ 90 % des feux à moins de 30 m | Même enregistrement de l'écran : chaque feu à moins de 30 m est comparé à son étiquette |
+| Visibilité | Niveau juste ≥ 90 % des minutes (jour clair : « bonne » ; nuit sans éclairage, pluie forte : au moins « réduite ») | Colonne `visibilite` du journal, minute par minute, comparée à la vidéo et à la météo |
+
+### La mémoire de la route ([ADR 0018](../../adr/0018-memoire-de-la-route.md))
+
+| Seuil | Valeur | Pourquoi |
+|---|---|---|
+| **S**, écart maximal | **30 cm** de décalage latéral à 10 m devant la voiture, au 95ᵉ centile | Une voiture de 1,8 m dans une voie de ville de 3 m laisse 60 cm de chaque côté. Avec 30 cm d'erreur au plus, une ligne mémorisée reste du bon côté de la roue : elle ne peut pas faire croire qu'on est dans la voie voisine. |
+| **A**, âge maximal | **30 jours** | Assez long pour couvrir les trajets répétés d'un mois (domicile, travail, Soissons), assez court pour qu'un chantier ou un nouveau marquage ne survive pas longtemps. Au-delà, la ligne redevient « estimée ». |
+| Mémorisation | Une ligne n'est mémorisée qu'après **2 passages** en visibilité « bonne » qui s'accordent à moins de S | Un seul passage peut être faux (voiture garée sur la ligne, ombre). |
+
+**Comment on mesure S** : par temps clair, on compare la ligne mémorisée lors d'un passage précédent à la ligne vue par la caméra au passage suivant, tous les 10 m. S est tenu si le 95ᵉ centile de l'écart reste sous 30 cm sur l'ensemble des trajets de référence (banc #148).
+
+**Critère d'arrêt** : si S n'est pas tenu, la mémoire de la route n'est pas montrée au jury. On garde l'affichage « vu » ou « estimé », et on revoit le cœur du *pendant*.
+
+### Validation
+
+Les seuils ne bougent plus une fois cochés par les quatre membres :
+
+- [ ] Luka
+- [ ] Cyber 1
+- [ ] Cyber 2
+- [ ] Dev
+
+Date de validation : à remplir.
 
 Pour le placement : les objets sont dessinés **autour de notre voiture**, à partir de la géométrie de la caméra, et non à leur position GPS. Comme Tesla, la vue reste juste même quand le GPS dérive de plusieurs mètres.
 
