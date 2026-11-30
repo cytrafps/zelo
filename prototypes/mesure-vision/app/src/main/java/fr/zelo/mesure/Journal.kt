@@ -28,7 +28,7 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
     val json = File(dossier, "$nom.json")
     private val sortie = csv.bufferedWriter().apply {
         write("t_s,images_par_s,inference_p50_ms,inference_p95_ms,prep_ms,post_ms,etat_thermique,marge_thermique,batterie_pct,batterie_c,en_charge,voie_ms," +
-            "luminosite,contraste,nettete,lignes_pct,visibilite\n")
+            "luminosite,contraste,nettete,lignes_pct,visibilite,gps_precision_m,memoire_points,memoire_relue_pct,memoire_ecart_p95_cm\n")
     }
 
     // Fenêtre de la seconde en cours, puis toute la session
@@ -47,6 +47,12 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
     var camera: Camera? = null
     /** Dernier état de visibilité, écrit avec la seconde en cours. */
     @Volatile var visibilite: Visibilite.Etat? = null
+    // Mémoire de la route, sur la seconde en cours
+    private var memImages = 0
+    private var memRelues = 0
+    private val memEcarts = ArrayList<Double>()
+    private var memPoints = -1
+    private var gpsPrecision = -1f
     var fps = 0.0
 
     /** Dernière seconde, pour l'affichage. */
@@ -60,6 +66,12 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
         if (objets != null) images.put(JSONObject()
             .put("o", JSONArray().apply { objets.forEach { put(enJson(it)) } })
             .put("l", JSONArray().apply { (lignes ?: listOf(null, null)).forEach { put(if (it == null) JSONObject.NULL else JSONArray().apply { it.forEach { c -> put(arrondi(c, 5)) } }) } }))
+    }
+
+    /** Mémoire de la route pour cette image : [relue] null si rien à relire ou pas de position. */
+    @Synchronized fun memoire(relue: MemoireRoute.Relue?, points: Int, precision: Float) {
+        memImages++; memPoints = points; gpsPrecision = precision
+        if (relue != null) { memEcarts += relue.ecart; if (relue.ok) memRelues++ }
     }
 
     /** Appelé chaque seconde. */
@@ -76,16 +88,21 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
         val temp = (b?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10.0
         val charge = (b?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
         val v = visibilite
-        sortie.write(String.format(Locale.ROOT, "%.0f,%d,%.1f,%.1f,%.1f,%.1f,%d,%.2f,%d,%.1f,%d,%.1f,%.1f,%.1f,%.1f,%.0f,%s\n",
+        val ecart = if (memEcarts.isEmpty()) -1.0 else centile(memEcarts.sorted(), .95)
+        val relue = if (memImages > 0) memRelues.toDouble() / memImages else 0.0
+        sortie.write(String.format(Locale.ROOT, "%.0f,%d,%.1f,%.1f,%.1f,%.1f,%d,%.2f,%d,%.1f,%d,%.1f,%.1f,%.1f,%.1f,%.0f,%s,%.1f,%d,%.0f,%s\n",
             t, n, p50, p95, if (n > 0) prep / n else 0.0, if (n > 0) post / n else 0.0, thermique, marge, niveau, temp, if (charge) 1 else 0, if (n > 0) voie / n else 0.0,
-            v?.luminosite ?: 0.0, v?.contraste ?: 0.0, v?.nettete ?: 0.0, (v?.lignes ?: 0.0) * 100, v?.niveau?.name?.lowercase() ?: ""))
+            v?.luminosite ?: 0.0, v?.contraste ?: 0.0, v?.nettete ?: 0.0, (v?.lignes ?: 0.0) * 100, v?.niveau?.name?.lowercase() ?: "",
+            gpsPrecision, memPoints, relue * 100, if (ecart < 0) "" else String.format(Locale.ROOT, "%.0f", ecart * 100)))
         if (n > 0) cadences += n
         inferences += fenetre
         pireThermique = maxOf(pireThermique, thermique)
         if (batterieDebut < 0) batterieDebut = niveau
         batterieFin = niveau
-        resume = Resume(n, p50, p95, if (n > 0) prep / n else 0.0, if (n > 0) post / n else 0.0, thermique, temp, niveau, charge, t, if (n > 0) voie / n else 0.0, v)
+        resume = Resume(n, p50, p95, if (n > 0) prep / n else 0.0, if (n > 0) post / n else 0.0, thermique, temp, niveau, charge, t, if (n > 0) voie / n else 0.0, v,
+            memPoints, relue, ecart)
         fenetre.clear(); prep = 0.0; post = 0.0; voie = 0.0
+        memImages = 0; memRelues = 0; memEcarts.clear()
     }
 
     /** Ferme les fichiers et renvoie le bilan de la session. */
@@ -119,6 +136,7 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
         val images: Int = 0, val p50: Double = 0.0, val p95: Double = 0.0, val prep: Double = 0.0, val post: Double = 0.0,
         val thermique: Int = 0, val tempBatterie: Double = 0.0, val batterie: Int = -1, val enCharge: Boolean = false, val t: Double = 0.0,
         val voie: Double = 0.0, val visibilite: Visibilite.Etat? = null,
+        val memoirePoints: Int = -1, val memoireRelue: Double = 0.0, val memoireEcart: Double = -1.0,
     )
 
     companion object {

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo nouvel accueil</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : maquette produit à valider, au niveau d'un écran livré
+   IDEA l'écran d'accueil d'une voiture premium : ta voiture au centre, une seule action évidente
+   PICTURE le téléphone, avec la vraie scène 3D de Reims (IGN + LiDAR) et la voiture du conducteur
+   COLOUR planche blanche et encre ; dans l'app, la lumière suit le soleil (jour, crépuscule, nuit)
+   TYPE Inter pour la planche, Google Sans Flex (repli Roboto Flex) sur Android, SF Pro sur iOS
+   LAYOUT téléphone à gauche, réglages et ce qui change à droite ; sur téléphone : titre, téléphone, réglages */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.stage{position:sticky;top:24px;grid-column:1;grid-row:1/3}.intro,.panel{grid-column:2}.intro{align-self:end}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:56ch}
+.ctl{display:grid;gap:14px;margin-bottom:28px}
+.ctl label{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid #1a73e8;outline-offset:2px}
+.why{border-top:1px solid var(--line);padding-top:18px}
+.why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
+.why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
+.why p b{color:var(--ink);font-weight:600}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage,.intro,.panel{grid-column:1;grid-row:auto}.stage{position:static;order:2;justify-self:center}.intro{order:1}.panel{order:3}}
+@media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
+
+/* ——— téléphone : discipline du DESIGN.md Tesla (un seul bleu, gris carbone, blanc pur, filets plutôt qu'ombres) ——— */
+.tel{--surface:#ffffff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eeeeee;--action:#3e6ae1;--ease:.33s cubic-bezier(.5,0,0,.75);--fuel:#c2570c;--ev:#0b7a61;--park:#1d5fd1;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+  position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:linear-gradient(var(--zen,#bcd3ec),var(--hor,#eef1f2) 38%,var(--hor,#eef1f2));box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);isolation:isolate;user-select:none}
+.tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
+.tel.nuit{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#30333a;--action:#3e6ae1;--fuel:#f97316;--ev:#2bd46a;--park:#5b8def}
+
+.tel canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sb{position:absolute;inset:0 0 auto;height:48px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);z-index:9;color:var(--t1)}
+.sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
+.ios .sb{padding:16px 36px 0;height:54px}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
+.sb svg{fill:currentColor}
+.fade{position:absolute;inset:0 0 auto;height:110px;z-index:2;pointer-events:none;background:linear-gradient(var(--sky,#f2f1ee),transparent)}
+
+/* repères projetés */
+.tag{position:absolute;transform:translate(-50%,-100%);z-index:3;display:flex;align-items:center;gap:6px;height:32px;padding:0 11px 0 4px;border-radius:16px;background:var(--surface);color:var(--t1);font:600 13px var(--f);white-space:nowrap;box-shadow:0 0 0 1px #0000000f;transition:opacity var(--ease)}
+.tag i{width:24px;height:24px;border-radius:12px;display:grid;place-items:center;color:#fff;font:700 14px var(--f);font-style:normal}
+.tag::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:var(--surface);border-bottom:0}
+.lab{position:absolute;transform:translate(-50%,-50%);z-index:3;font:600 13px var(--f);color:var(--t1);white-space:nowrap;text-shadow:0 0 2px var(--sky),0 0 4px var(--sky),0 0 6px var(--sky),0 0 8px var(--sky);transition:opacity var(--ease)}
+.moi{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#1a73e8;box-shadow:0 0 0 4px #fff,0 0 0 18px #1a73e826,0 2px 6px #0004;z-index:3;transition:opacity var(--ease)}
+
+/* feuille */
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-radius:28px 28px 0 0;padding:10px 16px 34px;box-shadow:0 -1px 0 var(--line);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.ios .sheet{left:8px;right:8px;bottom:8px;border-radius:40px;padding:10px 16px 22px;background:color-mix(in srgb,var(--surface) 76%,transparent);backdrop-filter:blur(28px) saturate(1.8);-webkit-backdrop-filter:blur(28px) saturate(1.8);box-shadow:0 0 0 .5px #ffffff70 inset,0 10px 40px #0003}
+.grip{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sugg{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:4px 0 16px}
+.sugg .ic{width:48px;height:48px;border-radius:24px;background:var(--surface2);display:grid;place-items:center}
+.sugg b{display:block;font:600 20px/26px var(--f)}
+.sugg span{display:block;font:400 15px/20px var(--f);color:var(--t2);white-space:nowrap}
+.go{height:52px;padding:0 26px;border:0;border-radius:26px;background:var(--action);color:#fff;font:600 17px var(--f);cursor:pointer}
+
+.row{display:flex;gap:10px;align-items:center}
+.field{flex:1;display:flex;align-items:center;gap:12px;height:48px;padding:0 16px;border-radius:24px;background:var(--surface2);color:var(--t2);font:400 16px var(--f)}
+.field span{flex:1}
+.ios .field{background:color-mix(in srgb,var(--t1) 8%,transparent)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:12px -16px 0;padding:0 16px;scrollbar-width:none}
+.chip{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 12px;border-radius:22px;background:var(--surface2);font:500 14px var(--f);white-space:nowrap;color:var(--t1)}
+.ios .chip{background:color-mix(in srgb,var(--t1) 8%,transparent)}
+.chip em{font-style:normal;color:var(--t2)}
+
+/* état « en voiture » */
+.depart .d{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 0 14px}
+.depart .d b{font:600 26px/32px var(--f);letter-spacing:-.01em}
+.depart .d strong{font:600 34px/38px var(--f);letter-spacing:-.02em;white-space:nowrap}
+.depart .big{width:100%;height:60px;border-radius:30px;font-size:18px}
+.depart .alt{display:flex;justify-content:space-between;margin-top:12px;font:500 15px var(--f);color:var(--t2)}
+.depart .alt span{display:flex;align-items:center;gap:8px;min-height:44px}
+.voit{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:2px 0 14px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.voit .ic{width:48px;height:48px;border-radius:24px;background:var(--surface2);display:grid;place-items:center}
+.voit b{display:block;font:600 17px/22px var(--f)}
+.voit span{display:block;font:400 15px/20px var(--f);color:var(--t2)}
+.ghost{height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:none;color:var(--action);font:600 15px var(--f)}
+[hidden]{display:none!important}
+.tel .i-ev,.tel .c-ev{display:none}.tel.ve .i-ev,.tel.ve .c-ev{display:flex}.tel.ve .i-carb,.tel.ve .c-carb{display:none}
+.ios .sheet::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,#ffffff38,transparent 22%);mix-blend-mode:soft-light}
+.pied{position:absolute;width:2px;margin-left:-1px;z-index:2;background:color-mix(in srgb,var(--t1) 45%,transparent);transition:opacity var(--ease)}
+.pied::after{content:"";position:absolute;left:50%;bottom:-4px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--t1);box-shadow:0 0 0 2px var(--surface)}
+.horsligne .tag i{background:#8f8b84!important} /* l'icône a sa couleur en style en ligne */
+.mon{position:absolute;transform:translate(-50%,-100%);z-index:3;display:flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 9px;border-radius:15px;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--t1);font:600 14px var(--f);white-space:nowrap;box-shadow:0 0 0 1px #0000000f;transition:opacity var(--ease)}
+.mon svg{color:#a5773a}
+.mon[data-loin]::after{content:attr(data-loin);margin-left:2px;font-weight:500;color:var(--t2)}
+[data-etat=gps] .go.big{width:100%;height:56px}
+.hl{display:none;position:absolute;left:14px;bottom:272px;z-index:5;height:40px;align-items:center;gap:8px;padding:0 14px;border-radius:20px;background:var(--surface);color:var(--t1);font:600 14px var(--f);box-shadow:0 0 0 1px #0000000f;}
+.ios .hl{bottom:292px}.horsligne .hl{display:flex}
+.sugg .t-off,.horsligne .sugg .t-on{display:none}.horsligne .sugg .t-off{display:block}
+.hello{font:600 26px/32px var(--f);letter-spacing:-.01em;margin:2px 2px 14px}
+.field.big{height:56px;border-radius:28px}
+.chip.add{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--action)}
+.gpsb{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:14px}
+.gpsb .ic{width:48px;height:48px;border-radius:24px;background:var(--surface2);display:grid;place-items:center}
+.gpsb b{display:block;font:600 18px/24px var(--f)}.gpsb span span{display:block;font:400 15px/20px var(--f);color:var(--t2)}
+button.chip{border:0;cursor:pointer;font-family:var(--f)}
+.chip[aria-pressed=true]{background:var(--t1);color:var(--surface)}
+.chip[aria-pressed=true] em{color:color-mix(in srgb,var(--surface) 70%,transparent)}
+.chip[aria-pressed=true] svg [stroke]:not([stroke=none]),.chip[aria-pressed=true] svg[stroke]{stroke:currentColor}
+.chip[aria-pressed=true] svg[fill]:not([fill=none]){fill:currentColor}
+.chip[aria-pressed=true] path[stroke]{stroke:currentColor}
+.chip:focus-visible{outline:2px solid var(--action);outline-offset:2px}
+.kick{display:flex;align-items:center;gap:6px;font:500 13px/18px var(--f);color:var(--t2);margin:0 2px 6px}
+.sugg #sLigne{color:var(--t1);font-weight:500}
+.tag small{font-weight:500;color:var(--t2)}.tag small.off,.horsligne .tag small.on{display:none}.horsligne .tag small.off{display:inline}
+</style>
+</head>
+<body>
+<main>
+  <div class="intro">
+    <h1>Accueil V6 : la rigueur d'une Tesla, l'utile de Waze</h1>
+    <p class="lead">Un seul bleu, des gris carbone, du blanc pur, aucune ombre décorative : la discipline du design system Tesla, appliquée à l'heure de départ, aux rues nommées et aux prix datés.</p>
+  </div>
+
+  <div class="stage">
+    <div class="tel" id="tel">
+      <canvas id="c" aria-label="Carte 3D de Reims autour de ta voiture"></canvas>
+      <div class="fade"></div>
+      <div id="tags"></div>
+      <div class="sb"><span id="heure">7:40</span><span class="cam"></span>
+        <span style="display:flex;gap:6px;align-items:center"><svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.5" width="3" height="6.5" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="15" height="8" rx="2"/></svg></span>
+      </div>
+
+      <div class="hl" id="hl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 8.5a16 16 0 0 1 20 0M5.5 12a11 11 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M3 3l18 18"/></svg>Hors ligne · carte enregistrée</div>
+      <section class="sheet" id="sheet">
+        <div class="grip"></div>
+        <!-- accueil -->
+        <div data-etat="accueil parking horsligne">
+          <div class="kick"><svg class="ico-agenda" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><svg class="ico-maison" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span id="sKick">Alternance ADM · 8:15</span></div>
+          <div class="sugg">
+            <span class="ic" id="sIco"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8"/></svg></span>
+            <span><b id="sTitre">ADM Bazancourt</b><span class="t-on" id="sLigne">Partir à 7:52 · arrivée 8:13</span><span class="t-off" id="sOff">Trajet enregistré</span></span>
+            <button class="go">Partir</button>
+          </div>
+          <div class="row">
+            <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Où vas-tu&nbsp;?</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+          </div>
+          <div class="chips">
+            <button class="chip c-carb" data-act="energie" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--fuel)" stroke-width="2.2" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>Plein le moins cher <em>1,79 €</em></button>
+            <button class="chip c-ev" data-act="energie" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="var(--ev)"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Recharge libre <em>400 m</em></button>
+            <button class="chip" data-act="parking" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M7 21V3h6a5 5 0 0 1 0 10H7" fill="none" stroke="var(--park)" stroke-width="2.8" stroke-linejoin="round"/></svg>Parking</button>
+            <span class="chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>Maison <em>12 min</em></span>
+          </div>
+        </div>
+        <!-- en voiture -->
+        <div data-etat="voiture" class="depart" hidden>
+                    <div class="kick"><svg class="ico-agenda" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><svg class="ico-maison" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span id="dKick"></span></div>
+          <div class="d"><b id="dTitre">ADM Bazancourt</b><strong id="dDuree">21 min</strong></div>
+          <button class="go big" id="dBouton">Partir · arrivée 8:13</button>
+          <div class="alt"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>Autre destination</span><span>Par la D980</span></div>
+        </div>
+        <!-- premier lancement -->
+        <div data-etat="premier" hidden>
+          <div class="hello">Où va-t-on&nbsp;?</div>
+          <div class="row"><div class="field big"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Rechercher une adresse</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div></div>
+          <div class="chips"><span class="chip add"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>Ajouter Maison</span><span class="chip add"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8"/></svg>Ajouter Travail</span></div>
+        </div>
+        <!-- localisation refusée -->
+        <div data-etat="gps" hidden>
+          <div class="gpsb"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-6-5.7-6-11a6 6 0 0 1 12 0c0 5.3-6 11-6 11z"/><path d="M4 4l16 16" stroke-linecap="round"/></svg></span>
+            <span><b>Localisation désactivée</b><span>Zelo en a besoin pour te guider et trouver ta voiture.</span></span></div>
+          <button class="go big">Activer la localisation</button>
+          <div class="row" style="margin-top:12px"><div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Où vas-tu&nbsp;?</span></div></div>
+        </div>
+        <!-- voiture garée loin -->
+        <div data-etat="loin" hidden>
+          <div class="voit">
+            <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M5 11 6.6 6.5A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.5L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1.2-3.5H8.4z"/></svg></span>
+            <span><b>Ta voiture</b><span>Rue Libergier · 2 min à pied</span></span>
+            <button class="ghost">Guider</button>
+          </div>
+          <div class="row">
+            <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Où vas-tu&nbsp;?</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ctl">
+      <div><label>Moment de la journée</label><div class="seg" data-k="moment"><button data-v="jour" aria-pressed="true">Jour</button><button data-v="crepuscule">Crépuscule</button><button data-v="nuit">Nuit</button></div></div>
+      <div><label>État</label><div class="seg" data-k="etat"><button data-v="accueil" aria-pressed="true">Accueil</button><button data-v="voiture">Montée en voiture</button><button data-v="loin">Voiture garée loin</button><button data-v="parking">Parking affiché</button><button data-v="premier">Premier lancement</button><button data-v="gps">Localisation refusée</button><button data-v="horsligne">Hors ligne</button></div></div>
+      <div><label>Ta voiture</label><div class="seg" data-k="energie"><button data-v="essence" aria-pressed="true">Essence</button><button data-v="electrique">Électrique</button></div></div>
+      <div><label>Système</label><div class="seg" data-k="os"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iOS</button></div></div>
+    </div>
+    <div class="why" id="why"></div>
+    <p class="note">Bâtiments, chaussée, arbres et cathédrale : BD TOPO et LiDAR HD de l'IGN (Licence Ouverte 2.0). Voiture : « Car Concept » d'Eric Chadwick, CC BY 4.0. Destinations, durées et prix sont des exemples.</p>
+  </div>
+</main>
+<script id="scene" type="application/json">/*SCENE*/</script>
+<script>/*THREE*/</script>
+<script>
+/*ACCUEIL_JS*/
+</script>
+</body>
+</html>
