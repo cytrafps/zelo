@@ -1,4 +1,5 @@
 // Aires d'autoroute sur le trajet : ce que l'app en dit, sans dépendance (testé avec `npm test`).
+import { allOutOfOrder, outOfOrderSuffix } from './charge.ts';
 import { FUEL_ORDER } from './format.ts';
 import type { Area, AreaService } from './route.ts';
 
@@ -27,12 +28,14 @@ export function areaFuel(a: Area) {
     .join(' · ');
 }
 
-/** « 3/4 bornes libres », « 4 bornes » sans état publié. */
+/** « 3/4 bornes libres », « 0/4 bornes libres · 1 en panne », « Bornes en panne », « 4 bornes » sans état publié. */
 export function areaCharge(a: Area) {
   if (!a.charge) return '';
   const { total, available } = a.charge;
   if (available === null) return `${total} borne${total > 1 ? 's' : ''}`;
-  return `${available}/${total} borne${total > 1 ? 's' : ''} libre${available > 1 ? 's' : ''}`;
+  if (allOutOfOrder(a.charge)) return total > 1 ? 'Bornes en panne' : 'Borne en panne';
+  // L'accord suit le total : « 0/4 bornes libres », comme on lit la fraction.
+  return `${available}/${total} borne${total > 1 ? 's' : ''} libre${total > 1 ? 's' : ''}${outOfOrderSuffix(a.charge)}`;
 }
 
 /** Prochaine aire devant soi (à `traveled` mètres du départ), si elle est à moins de `within` mètres. */

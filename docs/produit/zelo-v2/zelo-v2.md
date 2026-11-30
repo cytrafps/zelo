@@ -16,7 +16,7 @@ On ne repart pas de zéro. Le socle actuel (API Go, collecte, Valhalla, K3s GitO
 | Carte | Chaque borne et parking porte un badge de confiance : vérifié, douteux, inconnu | ✓ | |
 | Fiche borne | Libre à 88 % à l'arrivée · vu il y a 6 min · 3 confirmations · prix avec ton badge | ✓ | prédiction par créneau |
 | Arrivée | « Elle marche ? » en un geste ou à la voix ; après une charge : chargé ? puissance ? prix ? | ✓ | |
-| Station | Économie nette du détour (existe), statut prix vérifié | ✓ | |
+| Station | Économie nette du détour (à coder : annoncée « existe » jusqu'au 30/11, mais aucun code), statut prix vérifié | ✓ | |
 | Ma voiture | Hors ligne, étage, place, photo du panneau lue sur le téléphone | ✓ | |
 | Zone Reims | Règles, minuteur, alerte avant FPS | ✓ | preuve de stationnement signée |
 | Parkings | Confiance sur les places restantes | | ✓ |

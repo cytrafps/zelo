@@ -638,6 +638,7 @@ type AreaOnRoute struct {
 	Fuel           map[string]float64
 	ChargeTotal    int
 	ChargeFree     int
+	ChargeBroken   int // points hors service
 	ChargeKnown    int // points avec un état publié depuis moins de 24 h
 }
 
@@ -663,11 +664,12 @@ func (s *Store) AreasAlong(ctx context.Context, line [][2]float64, within float6
 					FROM fuel_station f JOIN fuel_price p ON p.station_id = f.id
 					WHERE ST_DWithin(f.geom, a.geom, 50) AND p.updated_at > now() - interval '7 days'
 					GROUP BY p.fuel) x), '{}'),
-			c.total, c.free, c.known
+			c.total, c.free, c.broken, c.known
 		FROM service_area a, line
 		CROSS JOIN LATERAL (
 			SELECT count(*) AS total,
 				count(*) FILTER (WHERE st.occupancy = 'libre' AND st.state = 'en_service' AND st.observed_at > now() - interval '24 hours') AS free,
+				count(*) FILTER (WHERE st.state = 'hors_service' AND st.observed_at > now() - interval '24 hours') AS broken,
 				count(st.id) FILTER (WHERE st.observed_at > now() - interval '24 hours') AS known
 			FROM charge_point cp LEFT JOIN charge_status st ON st.id = cp.id
 			WHERE ST_DWithin(cp.geom, a.geom, 30)) c
@@ -677,7 +679,7 @@ func (s *Store) AreasAlong(ctx context.Context, line [][2]float64, within float6
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (AreaOnRoute, error) {
 		var a AreaOnRoute
-		err := r.Scan(&a.ID, &a.Kind, &a.Name, &a.Lat, &a.Lon, &a.Services, &a.Fuel, &a.ChargeTotal, &a.ChargeFree, &a.ChargeKnown)
+		err := r.Scan(&a.ID, &a.Kind, &a.Name, &a.Lat, &a.Lon, &a.Services, &a.Fuel, &a.ChargeTotal, &a.ChargeFree, &a.ChargeBroken, &a.ChargeKnown)
 		return a, err
 	})
 }
@@ -748,7 +750,10 @@ type ChargeStation struct {
 	Sockets    []string `json:"sockets"`
 	Total      int      `json:"total"`
 	// Available est nil quand aucun état récent (moins de 24 h) n'est publié.
-	Available  *int       `json:"available"`
+	Available *int `json:"available"`
+	// OutOfOrder : points déclarés hors service, même règle de fraîcheur. Sans lui, une station
+	// entièrement en panne se lisait « 0 libre », comme une station pleine.
+	OutOfOrder *int       `json:"outOfOrder"`
 	ObservedAt *time.Time `json:"observedAt"`
 	// Price : prix au kWh annoncé par l'opérateur, nil s'il n'est pas publié lisiblement.
 	Price *ChargePrice `json:"price"`
@@ -779,6 +784,7 @@ func (s *Store) ChargeStations(ctx context.Context, b BBox, limit int) ([]Charge
 			(SELECT coalesce(array_agg(DISTINCT x), '{}') FROM charge_point c2, unnest(c2.sockets) AS x WHERE c2.station_id = c.station_id),
 			count(*),
 			count(*) FILTER (WHERE st.occupancy = 'libre' AND st.state = 'en_service' AND st.observed_at > now() - interval '24 hours'),
+			count(*) FILTER (WHERE st.state = 'hors_service' AND st.observed_at > now() - interval '24 hours'),
 			count(st.id) FILTER (WHERE st.observed_at > now() - interval '24 hours'),
 			max(st.observed_at),
 			bool_and(c.free), min(c.price_kwh), bool_or(c.price_from) OR count(DISTINCT c.price_kwh) > 1,
@@ -796,13 +802,13 @@ func (s *Store) ChargeStations(ctx context.Context, b BBox, limit int) ([]Charge
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (ChargeStation, error) {
 		var c ChargeStation
-		var free, withStatus int
+		var free, broken, withStatus int
 		var allFree, priceFrom bool
 		var price *float32
-		err := r.Scan(&c.ID, &c.Name, &c.Operator, &c.Lat, &c.Lon, &c.MaxPowerKW, &c.Sockets, &c.Total, &free, &withStatus, &c.ObservedAt,
+		err := r.Scan(&c.ID, &c.Name, &c.Operator, &c.Lat, &c.Lon, &c.MaxPowerKW, &c.Sockets, &c.Total, &free, &broken, &withStatus, &c.ObservedAt,
 			&allFree, &price, &priceFrom, &c.Reserved, &c.PMR, &c.MaxHeight, &c.TwoWheels, &c.Placement, &c.Bookable)
 		if withStatus > 0 {
-			c.Available = &free
+			c.Available, c.OutOfOrder = &free, &broken
 		}
 		switch {
 		case allFree:

@@ -26,6 +26,8 @@ type AreaCharge struct {
 	Total int `json:"total"`
 	// Available : points libres ; nil sans état récent publié.
 	Available *int `json:"available"`
+	// OutOfOrder : points hors service ; nil sans état récent publié.
+	OutOfOrder *int `json:"outOfOrder"`
 }
 
 // AreaReach : au-delà de cette distance au tracé, le centre d'une aire n'est pas desservi par lui.

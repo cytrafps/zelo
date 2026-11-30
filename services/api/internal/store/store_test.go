@@ -289,6 +289,52 @@ func TestChargeStationPrice(t *testing.T) {
 	}
 }
 
+// Une station en panne ne doit pas se lire comme une station pleine : les points hors service
+// sont comptés à part.
+func TestChargeStationOutOfOrder(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	pt := func(id, station string) irve.ChargePoint {
+		return irve.ChargePoint{ID: id, StationID: station, StationName: station, Lat: 49.2701, Lon: 4.0501, PowerKW: 22}
+	}
+	if err := s.SaveChargePoints(ctx, []irve.ChargePoint{
+		pt("T-HS-1", "T-HS-PANNE"), pt("T-HS-2", "T-HS-PANNE"),
+		pt("T-HS-3", "T-HS-PLEINE"), pt("T-HS-4", "T-HS-PLEINE"),
+		pt("T-HS-5", "T-HS-SANS"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(ctx, `DELETE FROM charge_status WHERE id LIKE 'T-HS-%'`); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	if _, err := s.SaveChargeStatus(ctx, []irve.Status{
+		{ID: "T-HS-1", State: "hors_service", Occupancy: "inconnu", ObservedAt: now},
+		{ID: "T-HS-2", State: "hors_service", Occupancy: "inconnu", ObservedAt: now},
+		{ID: "T-HS-3", State: "en_service", Occupancy: "occupe", ObservedAt: now},
+		{ID: "T-HS-4", State: "en_service", Occupancy: "occupe", ObservedAt: now},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	stations, err := s.ChargeStations(ctx, BBox{4.05, 49.27, 4.0502, 49.2702}, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	by := map[string]ChargeStation{}
+	for _, c := range stations {
+		by[c.ID] = c
+	}
+	if c := by["T-HS-PANNE"]; c.Available == nil || *c.Available != 0 || c.OutOfOrder == nil || *c.OutOfOrder != 2 {
+		t.Errorf("station en panne : libres %v, hors service %v", c.Available, c.OutOfOrder)
+	}
+	if c := by["T-HS-PLEINE"]; c.Available == nil || *c.Available != 0 || c.OutOfOrder == nil || *c.OutOfOrder != 0 {
+		t.Errorf("station pleine : libres %v, hors service %v", c.Available, c.OutOfOrder)
+	}
+	if c := by["T-HS-SANS"]; c.Available != nil || c.OutOfOrder != nil {
+		t.Errorf("station sans état : libres %v, hors service %v", c.Available, c.OutOfOrder)
+	}
+}
+
 // Le flux dynamique est national : seuls les points connus gardent un état, le plus récent.
 func TestChargeStatusKeepsKnownPoints(t *testing.T) {
 	s := testStore(t)

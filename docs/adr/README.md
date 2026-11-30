@@ -25,5 +25,6 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0018](0018-memoire-de-la-route.md) | Se souvenir de la route vue par temps clair, et s'en servir pour guider la file | Proposée |
 | [0019](0019-trafic.md) | Trafic : les données publiques maintenant, les vitesses des utilisateurs plus tard | Proposée |
 | [0020](0020-historique-des-bornes.md) | Historiser l'état des bornes dans PostgreSQL, une ligne par changement | Proposée |
+| [0021](0021-licence.md) | Publier le code de Zelo sous licence AGPL-3.0 | Proposée |
 
 Nouvelle décision : copier [le modèle](modele.md), prendre le numéro suivant, l'ajouter à ce tableau dans la même PR.

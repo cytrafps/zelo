@@ -3,6 +3,8 @@
 Statut : Acceptée
 Date : 2026-10-27
 
+> Mise à jour du 30/11/2026 : le graphe ne couvre plus seulement la Marne, mais les extraits Alsace, Champagne-Ardenne, Lorraine, Nord-Pas-de-Calais et Picardie (`services/valhalla/build.sh`, ADR 0012). Les mentions de la Marne ci-dessous datent de la décision d'origine.
+
 ## Contexte
 
 Le parcours principal (aperçu, guidage, fin à pied) demande des itinéraires voiture et piéton en français. Une API commerciale facture chaque calcul et voit les trajets des utilisateurs.
