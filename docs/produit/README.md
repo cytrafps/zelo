@@ -9,7 +9,7 @@ Le fil qui relie les trois : ce que la caméra voit en roulant (une place libre,
 | | Ce que fait Zelo | Où c'est |
 |---|---|---|
 | **Avant** | Carburant au meilleur prix (mis à jour toutes les 10 min), avec l'économie nette du détour. Bornes avec leur état et leur prix. Parkings et parkings relais. Jusqu'à trois itinéraires, avec l'heure d'arrivée marche comprise, les péages, la ZFE et les signalements sur le chemin. | API Go (`fuel`, `irve`, `parking`, `toll`, `zfe`, `vigilance`), Valhalla, écrans carte et aperçu du trajet. Statuts vérifiés : [`zelo-v2/`](zelo-v2/zelo-v2.md) |
-| **Pendant** | Guidage GPS recalé sur la route. Vue 3D façon Tesla des voitures, piétons, feux et lignes vus par la caméra. Limitations et panneaux. Mémoire de la route quand on voit mal (ADR 0018, PR #146). Consigne de file en bonus. Signalements en temps réel. | Module natif `zelo-vision`, prototype `prototypes/mesure-vision`, [ADR 0013](../adr/0013-vision-embarquee.md) à 0017 |
+| **Pendant** | Guidage GPS recalé sur la route. Vue 3D façon Tesla des voitures, piétons, feux et lignes vus par la caméra. Limitations et panneaux. Mémoire de la route quand on voit mal ([ADR 0018](../adr/0018-memoire-de-la-route.md)). Consigne de file en bonus. Signalements en temps réel. | Module natif `zelo-vision`, prototype `prototypes/mesure-vision`, [ADR 0013](../adr/0013-vision-embarquee.md) à 0018 |
 | **Après** | Le stationnement est proposé avant d'arriver, puis la voiture est enregistrée au parking (étage, place, hors ligne) et le trajet continue à pied. Minuteur et règles de la zone. Retour sur la borne (« elle marche ? »). Retrouver sa voiture. | Écrans guidage et « Ma voiture », `use-parked-car`, `use-parking-memory`. Badges de confiance : [`zelo-v2/`](zelo-v2/zelo-v2.md) |
 
 Rien de la V1 n'est abandonné : le carburant, les bornes, le stationnement et « Ma voiture » restent dans le code et dans l'app. La caméra ne les remplace pas, elle les rend plus fiables. C'est elle qui répond au refus du prof (« trop classique ») : les autres apps affichent ce que déclarent les opérateurs, Zelo vérifie sur le terrain.
@@ -25,8 +25,15 @@ Un téléphone fixé derrière le rétroviseur voit la route, puis guide et pré
 | Prévenir | Véhicule devant qui freine, feu passé au vert, limitation, zones de danger légales | Animaux sauvages la nuit |
 | Partager | Événements anonymes signés, confirmés par une deuxième voiture, avec expiration | Données de la voiture en lecture seule (OBD, CAN) |
 
+## Le cœur du pendant : la mémoire de la route
+
+La nuit ou dans le brouillard, Zelo réaffiche les lignes et les voies déjà vues par temps clair sur tes trajets, avec leur âge, et dit toujours si ce qu'il montre est *vu*, *mémorisé* ou *estimé*. En bonus, il s'en sert pour dire la bonne file. Décision : [ADR 0018](../adr/0018-memoire-de-la-route.md).
+
 ## Dossiers
 
+- [`idees-camera/`](idees-camera/) : 5 idées passées dans l'analyse des concurrents, l'offre et le comité (mémoire de la route, feux, replay signé, guidage humain, carte qui se corrige).
+- [`guidage-humain/`](guidage-humain/) : le guidage humain seul repassé devant les trois outils, et pourquoi la mémoire de la route l'emporte.
+- [`revue-ux.md`](revue-ux.md) : revue des maquettes, problèmes classés et priorités.
 - [`zelo-v2/`](zelo-v2/) : l'avant et l'après, c'est-à-dire carburant, bornes, stationnement et « Ma voiture » avec des statuts vérifiés et datés (moteur de confiance, architecture, lots, indicateurs).
 - [`vision/`](vision/) : le pendant, avec l'idée, la [feuille de route de la « Tesla maison » complète](vision/feuille-de-route.md) (caméras, créneau, place, état de la voiture), le comité des trois lentilles, les concurrents (Navmii, Nexar, comma.ai, Mobileye…), l'offre, le pitch et le [plan de test sur Pixel 9a](vision/test-pixel9a.md).
 

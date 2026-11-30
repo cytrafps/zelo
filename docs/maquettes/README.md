@@ -4,7 +4,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 
 | Fichier | Ce qu'il montre |
 |---|---|
-| [`conduite.html`](conduite.html) | L'écran de conduite refait après la revue UX : accueil, mémoire de la route (vu / mémorisé / estimé), consigne de file, alerte qui ne cache plus la manœuvre, rond-point, désaccord caméra–mémoire, iOS en Liquid Glass, Android Auto ([ADR 0017](../adr/0017-memoire-de-la-route.md)) |
+| [`conduite.html`](conduite.html) | L'écran de conduite refait après la revue UX : accueil, mémoire de la route (vu / mémorisé / estimé), consigne de file, alerte qui ne cache plus la manœuvre, rond-point, désaccord caméra–mémoire, iOS en Liquid Glass, Android Auto ([ADR 0018](../adr/0018-memoire-de-la-route.md)) |
 | [`vision-test.html`](vision-test.html) | Test de vision : une vraie vidéo de conduite, et à côté la vue Zelo reconstruite à partir des détections ([prototype](../../prototypes/vision/README.md)) |
 | [`parcours-android.html`](parcours-android.html) | Le parcours Android de la version 1 : premier lancement (autorisations, réglage du support), conduite de jour et de nuit, les quatre alertes par priorité, signalement partagé puis confirmé, vie privée, Android Auto |
 | [`reims-3d.html`](reims-3d.html) | La vue « Tesla » à Reims : rue Libergier jusqu'à la cathédrale, vraies données IGN, véhicules détectés, place libre, arrivée à pied |
