@@ -1,7 +1,7 @@
 name: API
 
-# Chaque partie du dépôt a son workflow, lancé seulement quand ses fichiers changent : le dépôt est
-# privé, et GitHub facture chaque job à la minute entamée (8 jobs = 12 min par passage avant).
+# Chaque partie du dépôt a son workflow, lancé seulement quand ses fichiers changent : chaque job
+# coûte au moins une minute de runner (8 jobs = 12 min par passage avant le découpage).
 on:
   push:
     branches: [main]
