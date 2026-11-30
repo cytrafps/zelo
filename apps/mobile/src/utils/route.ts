@@ -134,8 +134,8 @@ export type Area = {
   services: AreaService[];
   /** Prix le plus bas de chaque carburant à l'aire (€/L). */
   fuel?: Record<string, number>;
-  /** Points de recharge ; `available` null sans état publié. */
-  charge?: { total: number; available: number | null };
+  /** Points de recharge ; `available` et `outOfOrder` null sans état publié. */
+  charge?: { total: number; available: number | null; outOfOrder?: number | null };
   /** Mètres depuis le départ. */
   along: number;
 };

@@ -679,8 +679,8 @@ func toAreas(found []store.AreaOnRoute) []route.Area {
 		if f.ChargeTotal > 0 {
 			a.Charge = &route.AreaCharge{Total: f.ChargeTotal}
 			if f.ChargeKnown > 0 {
-				free := f.ChargeFree
-				a.Charge.Available = &free
+				free, broken := f.ChargeFree, f.ChargeBroken
+				a.Charge.Available, a.Charge.OutOfOrder = &free, &broken
 			}
 		}
 		out[i] = a

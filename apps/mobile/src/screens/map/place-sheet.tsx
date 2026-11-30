@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import type { ChargeStation, FuelStation, Parking } from '@/api/zelo';
 import { texte, useTheme, type Couleurs } from '@/theme';
+import { allOutOfOrder, outOfOrderSuffix } from '@/utils/charge';
 import { formatAgo, formatCents, formatChargePrice, formatPrice, formatStay, FUEL_ORDER, SOCKET_LABEL } from '@/utils/format';
 
 export type Selection =
@@ -70,10 +71,13 @@ function FuelDetails({ s, c, onGo }: { s: FuelStation; c: Couleurs; onGo: () => 
 }
 
 function ChargeDetails({ s, c, onGo }: { s: ChargeStation; c: Couleurs; onGo: () => void }) {
+  const broken = allOutOfOrder(s);
   const availability =
     s.available === null
       ? 'Disponibilité non publiée'
-      : `${s.available} sur ${s.total} point${s.total > 1 ? 's' : ''} libre${s.available > 1 ? 's' : ''}`;
+      : broken
+        ? `En panne (${s.total > 1 ? `les ${s.total} points` : 'le point'})`
+        : `${s.available} sur ${s.total} point${s.total > 1 ? 's' : ''} libre${s.available > 1 ? 's' : ''}${outOfOrderSuffix(s)}`;
   const color = s.available === null ? c.texte.secondaire : s.available > 0 ? c.recharge.texte : c.alerte.base;
   return (
     <>
