@@ -297,7 +297,7 @@ func TestChargeStatusKeepsKnownPoints(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC().Truncate(time.Second)
-	if err := s.SaveChargeStatus(ctx, []irve.Status{
+	if _, err := s.SaveChargeStatus(ctx, []irve.Status{
 		{ID: "T-ST-1", State: "en_service", Occupancy: "occupe", ObservedAt: now.Add(-time.Minute)},
 		{ID: "T-ST-1", State: "en_service", Occupancy: "libre", ObservedAt: now}, // doublon du flux : le plus récent gagne
 		{ID: "T-ST-INCONNU", State: "en_service", Occupancy: "libre", ObservedAt: now},
@@ -311,6 +311,60 @@ func TestChargeStatusKeepsKnownPoints(t *testing.T) {
 	var unknown int
 	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM charge_status WHERE id = 'T-ST-INCONNU'`).Scan(&unknown); err != nil || unknown != 0 {
 		t.Fatalf("point inconnu enregistré (%d, %v)", unknown, err)
+	}
+}
+
+// L'historique ne garde que les changements : une collecte identique n'écrit rien, un état revenu
+// à l'identique après un changement est bien une nouvelle ligne.
+func TestChargeHistoryKeepsChangesOnly(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	if err := s.SaveChargePoints(ctx, []irve.ChargePoint{{ID: "T-HI-1", StationID: "T-HI", Lat: 49.26, Lon: 4.04}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(ctx, `DELETE FROM charge_status_history WHERE id = 'T-HI-1'; DELETE FROM charge_status WHERE id = 'T-HI-1'`); err != nil {
+		t.Fatal(err)
+	}
+	t0 := time.Now().UTC().Truncate(time.Second).Add(-time.Hour)
+	collecte := func(minutes int, occupancy string, observed int) int64 {
+		t.Helper()
+		n, err := s.SaveChargeStatus(ctx, []irve.Status{
+			{ID: "T-HI-1", State: "en_service", Occupancy: occupancy, ObservedAt: t0.Add(time.Duration(observed) * time.Minute)},
+			{ID: "T-HI-INCONNU", State: "en_service", Occupancy: occupancy, ObservedAt: t0},
+		})
+		if err != nil {
+			t.Fatalf("collecte à %d min : %v", minutes, err)
+		}
+		return n
+	}
+	steps := []struct {
+		occupancy string
+		observed  int
+		want      int64
+	}{
+		{"libre", 0, 1},   // premier état connu
+		{"libre", 0, 0},   // même collecte rejouée
+		{"libre", 5, 0},   // même état, nouvel horodatage : rien
+		{"occupe", 10, 1}, // changement
+		{"libre", 3, 0},   // plus ancien que l'état courant : ignoré
+		{"libre", 20, 1},  // retour à libre : nouvelle ligne
+	}
+	for i, st := range steps {
+		if n := collecte(i*5, st.occupancy, st.observed); n != st.want {
+			t.Errorf("étape %d (%s à %d min) : %d ligne(s), attendu %d", i, st.occupancy, st.observed, n, st.want)
+		}
+	}
+	h, err := s.ChargeHistory(ctx, "T-HI-1", t0.Add(15*time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// L'état en vigueur au début de la fenêtre (occupé depuis 10 min), puis le retour à libre
+	if len(h) != 2 || h[0].Occupancy != "occupe" || h[1].Occupancy != "libre" {
+		t.Fatalf("historique : %+v", h)
+	}
+	var unknown int
+	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM charge_status_history WHERE id = 'T-HI-INCONNU'`).Scan(&unknown); err != nil || unknown != 0 {
+		t.Fatalf("point hors zone historisé (%d, %v)", unknown, err)
 	}
 }
 

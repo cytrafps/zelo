@@ -67,6 +67,19 @@ CREATE TABLE IF NOT EXISTS charge_status (
     observed_at  timestamptz NOT NULL
 );
 
+-- Historique des états des bornes (ADR 0019) : une ligne par changement d'état ou d'occupation,
+-- jamais pour une collecte identique. Sert à mesurer la fiabilité de chaque opérateur (moteur de
+-- confiance) et à prédire l'état à l'arrivée. Gardé 400 jours (purge_historique_bornes).
+CREATE TABLE IF NOT EXISTS charge_status_history (
+    id           text NOT NULL,
+    state        text NOT NULL,
+    occupancy    text NOT NULL,
+    observed_at  timestamptz NOT NULL,
+    PRIMARY KEY (id, observed_at)
+);
+-- Les lignes arrivent dans l'ordre du temps : un index BRIN de quelques pages suffit à la purge.
+CREATE INDEX IF NOT EXISTS charge_status_history_time ON charge_status_history USING brin (observed_at);
+
 CREATE TABLE IF NOT EXISTS report (
     id          bigserial PRIMARY KEY,
     kind        text NOT NULL,
