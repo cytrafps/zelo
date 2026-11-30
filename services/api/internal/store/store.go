@@ -358,8 +358,11 @@ func (s *Store) SaveChargePoints(ctx context.Context, points []irve.ChargePoint)
 	})
 }
 
-func (s *Store) SaveChargeStatus(ctx context.Context, statuses []irve.Status) error {
-	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+// SaveChargeStatus enregistre l'état courant des points de charge connus, et ajoute à l'historique
+// ceux dont l'état ou l'occupation a changé. Renvoie le nombre de changements historisés.
+func (s *Store) SaveChargeStatus(ctx context.Context, statuses []irve.Status) (int64, error) {
+	var changes int64
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `CREATE TEMP TABLE tmp_cs (id text, state text, occupancy text, observed_at timestamptz) ON COMMIT DROP`); err != nil {
 			return err
 		}
@@ -371,14 +374,32 @@ func (s *Store) SaveChargeStatus(ctx context.Context, statuses []irve.Status) er
 			return err
 		}
 		// Le flux est national (~90 000 points) : seuls les points connus (zone importée) sont gardés,
-		// et les états de points disparus ou figés depuis une semaine sont effacés.
-		_, err := tx.Exec(ctx, `
-			INSERT INTO charge_status (id, state, occupancy, observed_at)
+		// le plus récent par point. Un horodatage dans le futur figerait l'état : jamais remplacé,
+		// toujours « récent ».
+		if _, err := tx.Exec(ctx, `
+			CREATE TEMP TABLE tmp_last ON COMMIT DROP AS
 			SELECT DISTINCT ON (t.id) t.id, t.state, t.occupancy, t.observed_at
 			FROM tmp_cs t JOIN charge_point c ON c.id = t.id
-			-- Un horodatage dans le futur figerait l'état : jamais remplacé, toujours « récent ».
 			WHERE t.observed_at <= now() + interval '10 minutes'
-			ORDER BY t.id, t.observed_at DESC
+			ORDER BY t.id, t.observed_at DESC`); err != nil {
+			return err
+		}
+		// Historique d'abord : comparé à l'état courant d'avant cette collecte
+		tag, err := tx.Exec(ctx, `
+			INSERT INTO charge_status_history (id, state, occupancy, observed_at)
+			SELECT l.id, l.state, l.occupancy, l.observed_at
+			FROM tmp_last l LEFT JOIN charge_status s ON s.id = l.id
+			WHERE s.id IS NULL
+				OR (s.observed_at < l.observed_at AND (s.state, s.occupancy) IS DISTINCT FROM (l.state, l.occupancy))
+			ON CONFLICT DO NOTHING`)
+		if err != nil {
+			return err
+		}
+		changes = tag.RowsAffected()
+		// Les états de points disparus ou figés depuis une semaine sont effacés.
+		_, err = tx.Exec(ctx, `
+			INSERT INTO charge_status (id, state, occupancy, observed_at)
+			SELECT id, state, occupancy, observed_at FROM tmp_last
 			ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state, occupancy = EXCLUDED.occupancy, observed_at = EXCLUDED.observed_at
 			WHERE charge_status.observed_at < EXCLUDED.observed_at;
 
@@ -387,6 +408,36 @@ func (s *Store) SaveChargeStatus(ctx context.Context, statuses []irve.Status) er
 				OR NOT EXISTS (SELECT 1 FROM charge_point c WHERE c.id = s.id);`)
 		return err
 	})
+	return changes, err
+}
+
+// StatusChange : un changement d'état d'un point de charge.
+type StatusChange struct {
+	State      string    `json:"state"`
+	Occupancy  string    `json:"occupancy"`
+	ObservedAt time.Time `json:"observed_at"`
+}
+
+// ChargeHistory renvoie les changements d'état d'un point de charge depuis since, du plus ancien
+// au plus récent, précédés de l'état en vigueur à since s'il est connu.
+func (s *Store) ChargeHistory(ctx context.Context, id string, since time.Time) ([]StatusChange, error) {
+	rows, err := s.db.Query(ctx, `
+		(SELECT state, occupancy, observed_at FROM charge_status_history
+		 WHERE id = $1 AND observed_at < $2 ORDER BY observed_at DESC LIMIT 1)
+		UNION ALL
+		(SELECT state, occupancy, observed_at FROM charge_status_history
+		 WHERE id = $1 AND observed_at >= $2)
+		ORDER BY observed_at`, id, since)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[StatusChange])
+}
+
+// PruneChargeHistory efface l'historique des états de plus de 400 jours.
+func (s *Store) PruneChargeHistory(ctx context.Context) (int64, error) {
+	tag, err := s.db.Exec(ctx, `DELETE FROM charge_status_history WHERE observed_at < now() - interval '400 days'`)
+	return tag.RowsAffected(), err
 }
 
 // SaveParkings remplace les parkings de la zone importée : un parking disparu d'OSM disparaît ici.

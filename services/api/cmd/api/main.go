@@ -102,7 +102,13 @@ func run(log *slog.Logger, once bool) error {
 			if err != nil {
 				return 0, err
 			}
-			return len(s), db.SaveChargeStatus(ctx, s)
+			n, err := db.SaveChargeStatus(ctx, s)
+			metrics.ChargeHistoryRows.Add(float64(n))
+			return len(s), err
+		}},
+		{"purge_historique_bornes", 24 * time.Hour, func(ctx context.Context) (int, error) {
+			n, err := db.PruneChargeHistory(ctx)
+			return int(n), err
 		}},
 		{"purge_signalements", time.Hour, func(ctx context.Context) (int, error) {
 			n, err := db.PurgeReports(ctx)
