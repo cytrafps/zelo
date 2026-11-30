@@ -72,7 +72,7 @@ Branches, commits et PR : voir [CONTRIBUTING.md](CONTRIBUTING.md).
 | --- | --- |
 | Git | Récupérer le dépôt |
 | Node 20.19+ (22 LTS conseillé) | Script de dev, dépendances, Metro |
-| GitHub CLI (`gh`) | Cloner le dépôt privé sans gérer de token à la main |
+| GitHub CLI (`gh`) | Ouvrir les PR et suivre la CI depuis le terminal |
 | Docker Desktop | API et base en local ; inutile si l'API tourne ailleurs (`--api`, voir plus bas) |
 | Compte Expo gratuit ([expo.dev/signup](https://expo.dev/signup)) | Development build Android dans le cloud EAS |
 | Téléphone Android, même Wi-Fi que le PC | L'app ; un iPhone demande un compte Apple Developer payant |
@@ -118,7 +118,7 @@ Options : `npm run dev -- --rebuild` force un nouveau build, `npm run dev -- --i
 ```sh
 # Sur une VM Linux (Ubuntu Server sur Proxmox par exemple)
 curl -fsSL https://get.docker.com | sh
-git clone https://github.com/cytrafps/zelo && cd zelo   # dépôt privé : identifiant GitHub + token, ou gh auth login
+git clone https://github.com/cytrafps/zelo && cd zelo
 docker compose -f infra/compose.yaml up -d --build
 
 # Sur le PC
@@ -283,3 +283,7 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 | [Base nationale des zones à faibles émissions](https://www.data.gouv.fr/datasets/base-nationale-consolidee-des-zones-a-faibles-emissions) (transport.data.gouv.fr) | 24 h | Licence Ouverte 2.0 ; la vignette du conducteur reste sur le téléphone |
 | [Open-Meteo](https://open-meteo.com/) (modèles Météo-France AROME et ARPEGE), prévision au quart d'heure | 15 min, par maille de 4 km | CC BY 4.0, usage non commercial gratuit |
 | [Open EV Data](https://github.com/KilowattApp/open-ev-data) (batterie et consommation des voitures électriques) | À chaque version (`services/api/internal/evdata/update.py`) | MIT avec attribution |
+
+## Licence
+
+Le code de Zelo est sous licence [GNU AGPL-3.0](LICENSE) ([ADR 0021](docs/adr/0021-licence.md)). Tu peux le lire, le modifier et le redistribuer, à condition de publier tes modifications sous la même licence, y compris quand tu les fais tourner sur un serveur. Les données gardent leur propre licence (tableau ci-dessus), et les modèles de vision la leur (voir l'ADR).
