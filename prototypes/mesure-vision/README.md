@@ -36,6 +36,17 @@ Le panneau en haut se met à jour chaque seconde :
 
 Pour le test des seuils : 30 min en mode caméra, téléphone en charge, une fois par accélération.
 
+## Mémoire de la route
+
+En mode caméra, l'app demande la position. Elle garde alors les lignes de la voie vues par bonne visibilité, sur le téléphone seulement ([ADR 0018](../../docs/adr/0018-memoire-de-la-route.md)), et les relit aux passages suivants. Ces lignes ne s'affichent pas encore (#150) : pour l'instant, on mesure.
+
+- **Il faut deux passages par beau temps** sur la même route, dans le même sens, à plus de 15 km/h. Une ligne vue une seule fois n'est jamais relue.
+- **Le GPS ne place jamais une ligne.** Il dit seulement où chercher dans la mémoire, car il se trompe de plusieurs mètres. La mémoire est ensuite recalée sur ce que la caméra voit encore de près (6 à 12 m), puis contrôlée jusqu'à 20 m. Sans aucune ligne vue, rien n'est relu.
+- **La caméra gagne** : si elle voit autre chose que la mémoire pendant plusieurs images (travaux, nouveau marquage), ce tronçon est oublié, puis réappris.
+- Une ligne de plus de 30 jours n'est plus relue, ni une ligne décalée de plus de 30 cm (seuils S et A du [plan de test](../../docs/produit/vision/test-pixel9a.md)).
+
+Le panneau affiche le nombre de points gardés, la part des images où la mémoire est relue, et l'écart avec ce que voit la caméra. Le CSV ajoute `gps_precision_m`, `memoire_points`, `memoire_relue_pct` et `memoire_ecart_p95_cm`. Par beau temps, `memoire_ecart_p95_cm` est la mesure du seuil S. **Effacer la mémoire** oublie tout.
+
 ## Comparer avec le prototype sur ordinateur
 
 Le `det.json` du mode fichier a le format de [`prototypes/vision`](../vision/README.md). Sur la vidéo d'exemple Udacity, la comparaison est directe :
