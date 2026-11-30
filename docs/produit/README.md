@@ -34,6 +34,7 @@ La nuit ou dans le brouillard, Zelo réaffiche les lignes et les voies déjà vu
 - [`idees-camera/`](idees-camera/) : 5 idées passées dans l'analyse des concurrents, l'offre et le comité (mémoire de la route, feux, replay signé, guidage humain, carte qui se corrige).
 - [`guidage-humain/`](guidage-humain/) : le guidage humain seul repassé devant les trois outils, et pourquoi la mémoire de la route l'emporte.
 - [`revue-ux.md`](revue-ux.md) : revue des maquettes, problèmes classés et priorités.
+- [`comparatif.md`](comparatif.md) : Zelo face au marché, noté sur 10 aspect par aspect.
 - [`zelo-v2/`](zelo-v2/) : l'avant et l'après (dont l'[étude d'ABRP](zelo-v2/abrp.md)), c'est-à-dire carburant, bornes, stationnement et « Ma voiture » avec des statuts vérifiés et datés (moteur de confiance, architecture, lots, indicateurs).
 - [`vision/`](vision/) : le pendant, avec l'idée, la [feuille de route de la « Tesla maison » complète](vision/feuille-de-route.md) (caméras, créneau, place, état de la voiture), le comité des trois lentilles, les concurrents (Navmii, Nexar, comma.ai, Mobileye…), l'offre, le pitch et le [plan de test sur Pixel 9a](vision/test-pixel9a.md).
 
