@@ -32,6 +32,8 @@ export type ChargeStation = {
   total: number;
   /** null : aucun état publié depuis 24 h. */
   available: number | null;
+  /** Points déclarés hors service (même fraîcheur) ; null sans état, absent d'une ancienne API. */
+  outOfOrder?: number | null;
   observedAt: string | null;
   /** Prix annoncé par l'opérateur ; null s'il ne le publie pas lisiblement. */
   price: { free: boolean; kwh: number; from: boolean } | null;

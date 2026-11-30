@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 
 import type { ChargeStation, FuelStation, Parking, Report } from '@/api/zelo';
 import { REPORT_META, type Couleurs } from '@/theme';
+import { allOutOfOrder } from '@/utils/charge';
 import { FUEL_ORDER } from '@/utils/format';
 
 import { chargePin, fuelPin, PIN_MIN_ZOOM, TEXT_OFFSET } from './pins';
@@ -117,7 +118,9 @@ export function ChargeLayer({ stations, now, c, onPress }: { stations: ChargeSta
         stations.map((s) => {
           // L'API garde un état jusqu'à 24 h : « 3/4 » relevé ce matin ne dit pas ce qui est libre ce soir.
           const stale = s.available !== null && (!s.observedAt || now - Date.parse(s.observedAt) > STALE_STATUS_MS);
-          const label = s.available === null ? '' : `${stale ? '≈' : ''}${s.available}/${s.total}`;
+          // Tous les points hors service : « HS », pas « 0/2 » qui se lirait comme une station pleine.
+          const broken = allOutOfOrder(s);
+          const label = s.available === null ? '' : `${stale ? '≈' : ''}${broken ? 'HS' : `${s.available}/${s.total}`}`;
           return point(s.lon, s.lat, {
             id: s.id,
             // Réservée aux clients : grisée comme une borne sans état, le public ne peut pas s'y fier.
@@ -127,7 +130,7 @@ export function ChargeLayer({ stations, now, c, onPress }: { stations: ChargeSta
             pinLabel: label,
             muted: s.reserved || s.available === 0 || stale,
             // Au-dessus : la plus libre, puis sans état publié, les pleines en dessous.
-            sort: s.available === null ? 0 : s.available > 0 ? s.available : -100,
+            sort: s.available === null ? 0 : s.available > 0 ? s.available : broken ? -200 : -100,
           });
         }),
       ),

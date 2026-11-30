@@ -357,11 +357,11 @@ func (f fixedRouter) Routes(context.Context, route.Point, route.Point, route.Mod
 
 func TestToAreas(t *testing.T) {
 	got := toAreas([]store.AreaOnRoute{
-		{ID: "a", Fuel: map[string]float64{"Gazole": 1.8}, ChargeTotal: 4, ChargeFree: 2, ChargeKnown: 4},
+		{ID: "a", Fuel: map[string]float64{"Gazole": 1.8}, ChargeTotal: 4, ChargeFree: 2, ChargeBroken: 1, ChargeKnown: 4},
 		{ID: "b", ChargeTotal: 2},
 		{ID: "c", Fuel: map[string]float64{}},
 	})
-	if got[0].Charge == nil || *got[0].Charge.Available != 2 || got[0].Fuel["Gazole"] != 1.8 {
+	if got[0].Charge == nil || *got[0].Charge.Available != 2 || *got[0].Charge.OutOfOrder != 1 || got[0].Fuel["Gazole"] != 1.8 {
 		t.Errorf("a : %+v", got[0])
 	}
 	if got[1].Charge == nil || got[1].Charge.Available != nil {
