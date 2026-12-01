@@ -34,8 +34,21 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 
 .tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#3e6ae1;--park:#1d5fd1;--ev:#0b7a61;--warn:#b45309;--ciel:#eef1f4;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--ciel);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1)}
-.tel.nuit{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--park:#5b8def;--ev:#2bd46a;--warn:#f59e0b;--action:#4a76ea}
+.tel.nuit{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--park:#5b8def;--ev:#2bd46a;--warn:#f59e0b;--action:#3e6ae1}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
+/* très grand texte du téléphone : la consigne et l'heure d'arrivée grandissent, la fiche passe sur plusieurs lignes */
+.grand #manD{font-size:40px;line-height:44px}.grand #manR{font-size:22px;line-height:28px}
+.grand #puis{font-size:20px}.grand #voies span{height:40px}
+.grand .eta .h{font-size:36px;line-height:40px}.grand .eta .s{font-size:20px;line-height:26px}
+.grand .pchip{height:auto;min-height:44px;font-size:18px;flex-wrap:wrap;padding:6px 12px 6px 6px}
+.grand .act b{font-size:21px;line-height:26px}.grand .act small{font-size:18px;line-height:23px}
+.grand .vitesse .v{width:70px;height:70px;font-size:28px}.grand .vitesse .v small{font-size:14px}
+.grand .lab{font-size:17px}.grand .propo b{font-size:21px;line-height:26px}.grand .propo small{font-size:18px;line-height:24px}.grand .propo button{height:auto;min-height:52px;font-size:20px}
+/* signal visuel (réglage d'accessibilité) : avant chaque manœuvre, le bandeau s'allume une fois et la distance grossit */
+.nuit .bandeau.signal{box-shadow:0 0 0 4px #7f9df0,0 0 0 10px #3e6ae155}
+.bandeau.signal{box-shadow:0 0 0 4px #fff,0 0 0 10px color-mix(in srgb,var(--action) 45%,transparent)}
+.bandeau.signal #manD{font-size:48px;line-height:52px}
+@media (prefers-reduced-motion:no-preference){.bandeau.signal{animation:allume .6s cubic-bezier(.5,0,0,.75) 2}@keyframes allume{50%{background:#fff;color:var(--action)}}.nuit .bandeau.signal{animation-name:allumeNuit}@keyframes allumeNuit{50%{background:#7f9df0}}}
 [hidden]{display:none!important}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sb{position:absolute;inset:0 0 auto;height:48px;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);color:var(--t1)}
@@ -50,9 +63,9 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 #man.change{animation:change .45s cubic-bezier(.5,0,0,.75)}
 @keyframes change{from{opacity:0;transform:translateY(-8px)}}
 #manD{display:block;font:700 30px/34px var(--f);letter-spacing:-.4px}
-#manR{display:block;font:400 17px/22px var(--f);opacity:.95}
+#manR{display:block;font:400 17px/22px var(--f)}
 .ios #manD{letter-spacing:-.8px}
-#puis{display:flex;align-items:center;gap:8px;margin:10px -4px 0;padding:8px 10px;border-radius:14px;background:#ffffff1f;font:500 15px var(--f)}
+#puis{display:flex;align-items:center;gap:8px;margin:10px -4px 0;padding:8px 10px;border-radius:14px;background:#0000002e;font:600 15px var(--f)}
 #voies{display:flex;gap:6px;margin-top:10px}
 #voies span{flex:1;height:34px;border-radius:10px;background:#ffffff26;display:grid;place-items:center}
 #voies span.cible{background:#fff}
@@ -65,7 +78,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .vitesse{position:absolute;left:14px;bottom:200px;z-index:3;display:flex;flex-direction:column-reverse;gap:8px;align-items:center}
 .ios .vitesse{bottom:212px}
 .vitesse .v{width:58px;height:58px;border-radius:29px;background:var(--surface);display:grid;place-items:center;font:700 22px/1 var(--f);box-shadow:0 0 0 1px var(--line)}
-.vitesse .v{flex-direction:column;gap:0;align-content:center}.vitesse .v small{display:block;font:500 10px var(--f);color:var(--t2);margin-top:2px}
+.vitesse .v{flex-direction:column;gap:0;align-content:center}.vitesse .v small{display:block;font:500 11px var(--f);color:var(--t2);margin-top:2px}
 .vitesse .lim{width:42px;height:42px;border-radius:21px;background:#fff;border:4px solid #d62d2d;display:grid;place-items:center;font:700 16px var(--f);color:#171a20}
 .recentrer{position:absolute;right:14px;bottom:206px;z-index:3;width:48px;height:48px;border-radius:24px;border:0;background:var(--surface);color:var(--t1);display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}
 .ios .recentrer{bottom:218px}
@@ -73,7 +86,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 /* feuille du bas */
 .feuille{position:absolute;inset:auto 0 0;z-index:4;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:0 -1px 0 var(--line);padding:0 18px 28px;transition:transform .45s cubic-bezier(.5,0,0,.75)}
 .ios .feuille{border-radius:38px 38px 0 0;padding-bottom:38px}
-#poignee{display:block;width:100%;height:22px;border:0;background:none;padding:0;cursor:pointer}
+#poignee{display:block;width:100%;height:44px;margin-bottom:-22px;border:0;background:none;padding:0;cursor:pointer}
 #poignee::before{content:"";display:block;width:32px;height:4px;border-radius:2px;background:var(--line);margin:10px auto 0}
 .eta{display:flex;align-items:center;gap:12px}
 .eta .h{font:700 28px/32px var(--f);letter-spacing:-.4px}
@@ -191,7 +204,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
       <p id="sousT" hidden></p>
       <div id="lab" class="lab"></div>
       <div class="feu" aria-hidden="true"><i></i><i></i><i></i></div><div class="feu" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div id="repT" class="repT" aria-label="Travaux signalés"><svg width="30" height="38" viewBox="-15 -34 30 38"><path d="M-5-7 0 2 5-7z" fill="#f59e0b" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="-33" width="28" height="28" rx="8" fill="#f59e0b" stroke="var(--surface)" stroke-width="2"/><path d="M-8-11h16M-6-11l3-13h6l3 13M-4.5-18h9" fill="none" stroke="#171a20" stroke-width="2" stroke-linejoin="round"/></svg></div>
+      <div id="repT" class="repT" role="img" aria-label="Travaux signalés"><svg width="30" height="38" viewBox="-15 -34 30 38"><path d="M-5-7 0 2 5-7z" fill="#f59e0b" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="-33" width="28" height="28" rx="8" fill="#f59e0b" stroke="var(--surface)" stroke-width="2"/><path d="M-8-11h16M-6-11l3-13h6l3 13M-4.5-18h9" fill="none" stroke="#171a20" stroke-width="2" stroke-linejoin="round"/></svg></div>
       <div class="vitesse"><div class="v"><span id="vit">27</span><small>km/h</small></div><div class="lim" id="lim" hidden>30</div></div>
       <button class="recentrer" aria-label="Vue d'ensemble"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <div class="propo" role="alertdialog" aria-label="Trajet plus rapide">
@@ -230,6 +243,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
       <div><label>État</label><div class="seg" data-k="etat"><button data-v="guidage" aria-pressed="true">Guidage</button><button data-v="feuille">Fiche dépliée</button><button data-v="rapide">Trajet plus rapide</button><button data-v="alerte">Alerte de danger</button></div></div>
       <div><label>Écran</label><div class="seg" data-k="support"><button data-v="tel" aria-pressed="true">Téléphone</button><button data-v="paysage">Paysage</button><button data-v="aa">Android Auto</button><button data-v="carplay">CarPlay</button></div></div>
       <div><label>Moment</label><div class="seg" data-k="moment"><button data-v="jour" aria-pressed="true">Jour</button><button data-v="nuit">Nuit</button></div></div>
+      <div><label>Accessibilité</label><div class="seg" data-k="texte"><button data-v="normal" aria-pressed="true">Texte normal</button><button data-v="grand">Très grand texte</button></div></div>
+      <div><label>Signal visuel avant manœuvre (sur le téléphone)</label><div class="seg" data-k="signal"><button data-v="non" aria-pressed="true">Non</button><button data-v="oui">Oui</button></div></div>
       <div><label>Système</label><div class="seg" data-k="os"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iOS</button></div></div>
       <div><label>Animation</label><div class="seg"><button id="rouler">Rouler jusqu'au parking</button></div></div>
     </div>

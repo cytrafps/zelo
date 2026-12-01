@@ -190,7 +190,7 @@ function cadrage(etat) {
   return { cible: p.clone(), dist: 60, tangage: 30, lacet: place.yaw + Math.PI + .1, haut: .56 };
 }
 
-const S = { moment: 'jour', etat: 'accueil', os: 'android', energie: 'essence' };
+const S = { moment: 'jour', etat: 'accueil', os: 'android', energie: 'essence', texte: 'normal' };
 let cur = null, from = null, to = null, t0 = 0, dur = 1, palCur = { ...PAL.jour }, palFrom = null, palT0 = 0, dirty = true;
 
 function appliquerPal(p) {
@@ -259,7 +259,8 @@ const WHY = {
             'Des repères qui se lisent seuls', 'Chaque prix dit son carburant (« SP95 · 1,79 € »). En voiture électrique, les bornes libres remplacent les prix.',
             'La rue dessinée', 'Passages piétons, lignes d\'arrêt et flèches au sol avant chaque carrefour, et le nom des rues qui croisent (Rue Clovis, Rue Chabaud, d\'après OpenStreetMap).',
             'Quand partir, pas seulement où', 'Le matin, Zelo lit ton agenda sur le téléphone (avec ta permission) : « Alternance ADM · 8:15 », donc « Partir à 7:52 ». Rien n\'est envoyé au serveur.',
-            'Des données fraîches et datées', 'Chaque prix affiche son âge (« 8 min »). C\'est ce que Waze ne fait pas.'],
+            'Des données fraîches et datées', 'Chaque prix affiche son âge (« 8 min »). C\'est ce que Waze ne fait pas.',
+            'Réglages à côté de la recherche', 'Sans compte, pas d\'avatar : un bouton rond ouvre la vie privée et l\'accessibilité, au même endroit sur tous les écrans d\'accueil.'],
   voiture: ['Montée en voiture', 'Le téléphone vient de se connecter au Bluetooth de la Polo (détecté par zelo-auto). L\'accueil passe en mode départ, sans rien toucher.',
             'Le trajet sort de ta place', 'Ruban bleu fin qui part de l\'avant de la voiture et rejoint la voie. La voiture reste visible au-dessus du bouton.',
             'Un bouton, au pouce', '« Partir » est le seul gros bouton. Une autre destination reste à un appui.'],
@@ -268,7 +269,7 @@ const WHY = {
   premier: ['Premier lancement', 'Zelo ne connaît pas encore tes trajets : pas de suggestion inventée. La recherche passe en premier, avec deux raccourcis à créer.',
             'Déjà utile', 'Les prix et bornes autour de toi s\'affichent tout de suite, sans compte.'],
   gps: ['Localisation refusée', 'Pas de voiture ni de position inventées : la carte montre Reims de haut, autour de la cathédrale.',
-        'Une seule demande, claire', 'Le bandeau dit pourquoi Zelo a besoin de ta position et propose de l\'activer. La recherche reste utilisable.'],
+        'La recherche d\'abord', 'Sans position, Zelo reste utile : recherche, prix, parkings. Une seule ligne propose de réactiver, sans bloquer l\'écran ni répéter la demande.'],
   horsligne: ['Hors ligne, sans rien cacher', 'La carte de la région est enregistrée sur le téléphone. Une pastille le dit, et chaque prix affiche son âge.',
               'Le trajet habituel marche quand même', 'L\'itinéraire vers Bazancourt a été gardé au dernier trajet : « Partir » reste possible, le reste attend le réseau.'],
   parking: ['Plus de menu', 'Les pastilles sont les calques : celle allumée dit ce que montre la carte. Toucher « Parking » remplace les prix par les places libres.',
@@ -292,7 +293,7 @@ function majUI() {
   document.querySelectorAll('.ico-agenda').forEach(e => e.style.display = g.ico === 'agenda' ? '' : 'none');
   document.querySelectorAll('.ico-maison').forEach(e => e.style.display = g.ico === 'maison' ? '' : 'none');
   tel.classList.toggle('horsligne', S.etat === 'horsligne');
-  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('nuit', S.moment === 'nuit'); tel.classList.toggle('ve', S.energie === 'electrique');
+  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('nuit', S.moment === 'nuit'); tel.classList.toggle('ve', S.energie === 'electrique'); tel.classList.toggle('grand', S.texte === 'grand');
   document.getElementById('heure').textContent = PAL[S.moment].heure;
   document.querySelectorAll('[data-etat]').forEach(e => e.hidden = !e.dataset.etat.split(' ').includes(S.etat));
   document.querySelectorAll('[data-act]').forEach(c => c.setAttribute('aria-pressed', (c.dataset.act === 'parking') === (S.etat === 'parking')));
