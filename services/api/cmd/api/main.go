@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -259,7 +260,15 @@ func run(log *slog.Logger, once bool) error {
 	} else {
 		log.Warn("METEOFRANCE_API_KEY vide : pas de vigilance Météo-France")
 	}
+	voterKey, err := hex.DecodeString(os.Getenv("VOTER_KEY"))
+	switch {
+	case err != nil || len(voterKey) > 0 && len(voterKey) < 32:
+		return fmt.Errorf("VOTER_KEY : 32 octets au moins, en hexadécimal (openssl rand -hex 32)")
+	case len(voterKey) == 0:
+		log.Warn("VOTER_KEY vide : empreintes des IP sans clé, réversibles par force brute (ADR 0023)")
+	}
 	cfg := httpapi.Config{
+		VoterKey:            voterKey,
 		TrustProxy:          os.Getenv("TRUST_PROXY") == "true",
 		TrustedProxies:      trusted,
 		Transit:             timetable.Load,

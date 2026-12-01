@@ -66,6 +66,13 @@ spec:
                   name: zelo-meteofrance
                   key: api-key
                   optional: true
+            # Clé des empreintes d'appareil et de réseau (ADR 0023) ; sans elle, SHA-256 sans clé.
+            - name: VOTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: zelo-voter
+                  key: key
+                  optional: true
             - name: TRUST_PROXY
               value: "false"
             - name: VALHALLA_URL
