@@ -362,14 +362,20 @@ func TestChargeTrust(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.AddCheck(ctx, "T-TR-INCONNU", trust.Broken, Voter{"a", "n1"}); !errors.Is(err, ErrUnknownPoint) {
+	if _, _, err := s.AddCheck(ctx, "T-TR-INCONNU", trust.Broken, Voter{"a", "n1"}); !errors.Is(err, ErrUnknownPoint) {
 		t.Fatalf("point inconnu : %v", err)
 	}
-	// Le même appareil répète trois fois, un autre appareil du même réseau aussi : une preuve.
-	for _, v := range []Voter{{"a", "n1"}, {"a", "n1"}, {"a", "n1"}, {"b", "n1"}} {
-		if err := s.AddCheck(ctx, "T-TR-1", trust.Broken, v); err != nil {
-			t.Fatal(err)
+	// Le même appareil renvoie trois fois (file hors ligne) : une seule ligne. Un autre appareil du
+	// même réseau en ajoute une, mais le réseau ne compte qu'une fois : une preuve.
+	for i, v := range []Voter{{"a", "n1"}, {"a", "n1"}, {"a", "n1"}, {"b", "n1"}} {
+		station, created, err := s.AddCheck(ctx, "T-TR-1", trust.Broken, v)
+		if err != nil || station != "T-TR-A" || created != (i == 0 || i == 3) {
+			t.Fatalf("réponse %d : station %q, créée %v, %v", i, station, created, err)
 		}
+	}
+	var rows int
+	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM charge_check WHERE point_id = 'T-TR-1'`).Scan(&rows); err != nil || rows != 2 {
+		t.Fatalf("%d lignes, %v", rows, err)
 	}
 	points, err := s.ChargePoints(ctx, "T-TR-A")
 	if err != nil || len(points) != 2 {
@@ -386,7 +392,7 @@ func TestChargeTrust(t *testing.T) {
 		t.Errorf("occupée selon l'opérateur : %+v", p.Trust)
 	}
 	// Un second réseau confirme la panne : deux preuves contre l'opérateur.
-	if err := s.AddCheck(ctx, "T-TR-1", trust.Broken, Voter{"c", "n2"}); err != nil {
+	if _, _, err := s.AddCheck(ctx, "T-TR-1", trust.Broken, Voter{"c", "n2"}); err != nil {
 		t.Fatal(err)
 	}
 	stations, err := s.ChargeStations(ctx, BBox{4.06, 49.28, 4.0602, 49.2802}, 50)

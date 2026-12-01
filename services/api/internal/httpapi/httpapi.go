@@ -29,6 +29,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/metrics"
 	"github.com/cytrafps/zelo/services/api/internal/route"
 	"github.com/cytrafps/zelo/services/api/internal/store"
+	"github.com/cytrafps/zelo/services/api/internal/trust"
 	"github.com/cytrafps/zelo/services/api/internal/tarif"
 	"github.com/cytrafps/zelo/services/api/internal/toll"
 	"github.com/cytrafps/zelo/services/api/internal/transit"
@@ -60,6 +61,7 @@ type Store interface {
 	FuelTrend(ctx context.Context, b store.BBox, fuel string, days int) ([]store.FuelDay, error)
 	ChargeStations(context.Context, store.BBox, int) ([]store.ChargeStation, error)
 	ChargePoints(ctx context.Context, stationID string) ([]store.ChargePoint, error)
+	AddCheck(ctx context.Context, pointID string, kind trust.Kind, v store.Voter) (station string, created bool, err error)
 	Parkings(ctx context.Context, b store.BBox, limit int, vehicle string) ([]store.Parking, error)
 	ControlsAlong(ctx context.Context, line [][2]float64, within float64) ([]junction.Control, error)
 	TollPointsAlong(ctx context.Context, line [][2]float64, within float64) ([]store.TollPoint, error)
@@ -120,6 +122,7 @@ type API struct {
 	cfg     Config
 	limiter *ipLimiter // création de signalements
 	votes   *ipLimiter // votes, plus fréquents
+	checks  *ipLimiter // « elle marche ? » et preuves de la caméra
 	routes  *ipLimiter // itinéraires (recalculés en roulant)
 	reads   *ipLimiter // lectures coûteuses : météo (appel Open-Meteo), tendance des prix, relais
 	sockets *connLimiter
@@ -129,6 +132,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	a := &API{store: s, hub: hub, log: log, cfg: cfg,
 		limiter: newIPLimiter(rate.Every(12*time.Second), 5),
 		votes:   newIPLimiter(rate.Every(3*time.Second), 10),
+		checks:  newIPLimiter(rate.Every(3*time.Second), 10),
 		routes:  newIPLimiter(rate.Every(time.Second), 20),
 		reads:   newIPLimiter(rate.Every(time.Second), 30),
 		sockets: &connLimiter{max: maxSocketsPerNet, open: map[string]int{}}}
@@ -139,6 +143,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/fuel-trend", a.fuelTrend)
 	mux.HandleFunc("GET /v1/charge-stations", a.chargeStations)
 	mux.HandleFunc("GET /v1/charge-stations/{id}/points", a.chargePoints)
+	mux.HandleFunc("POST /v1/confirmations", a.addConfirmation)
 	mux.HandleFunc("GET /v1/parkings", a.parkings)
 	mux.HandleFunc("GET /v1/reports", a.reports)
 	mux.HandleFunc("POST /v1/reports", a.addReport)
@@ -466,6 +471,56 @@ func (a *API) vote(w http.ResponseWriter, r *http.Request) {
 		metrics.Votes.WithLabelValues(strconv.FormatBool(*in.Up)).Inc()
 		writeJSON(w, http.StatusOK, map[string]any{"report": rep, "removed": removed})
 	}
+}
+
+// addConfirmation : POST /v1/confirmations {"pointId", "kind"} — une preuve terrain sur un point
+// de charge (« elle marche ? » #160, caméra #164). Renvoie le point réévalué : la réponse se voit
+// tout de suite. Un renvoi (file hors ligne, double appui) répond 200 sans rien ajouter.
+func (a *API) addConfirmation(w http.ResponseWriter, r *http.Request) {
+	if !a.checks.allow(netKey(a.clientIP(r))) {
+		httpError(w, http.StatusTooManyRequests, "trop de réponses, réessaie dans un instant")
+		return
+	}
+	var in struct {
+		PointID string     `json:"pointId"`
+		Kind    trust.Kind `json:"kind"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&in); err != nil || in.PointID == "" || len(in.PointID) > 64 {
+		httpError(w, http.StatusBadRequest, `JSON attendu : {"pointId": "…", "kind": "marche|en_panne|libre|occupee"}`)
+		return
+	}
+	if !in.Kind.Valid() {
+		httpError(w, http.StatusBadRequest, "kind : marche, en_panne, libre ou occupee")
+		return
+	}
+	station, created, err := a.store.AddCheck(r.Context(), in.PointID, in.Kind, a.voter(r))
+	if errors.Is(err, store.ErrUnknownPoint) {
+		httpError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	points, err := a.store.ChargePoints(r.Context(), station)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	status := http.StatusOK
+	if created {
+		status = http.StatusCreated
+		metrics.ChargeChecks.WithLabelValues(string(in.Kind)).Inc()
+	}
+	for _, p := range points {
+		if p.ID == in.PointID {
+			writeJSON(w, status, p)
+			return
+		}
+	}
+	w.WriteHeader(status) // point retiré entre-temps par l'import IRVE
 }
 
 // voter identifie qui signale ou vote, sans compte : l'appareil (identifiant aléatoire envoyé par
