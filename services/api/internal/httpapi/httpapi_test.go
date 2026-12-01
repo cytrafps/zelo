@@ -550,7 +550,7 @@ func TestLiveSocketsPerNetwork(t *testing.T) {
 func TestWeatherOutsideZone(t *testing.T) {
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	calls := 0
-	cache := &weather.Cache{TTL: time.Minute, Fetch: func(context.Context, float64, float64) ([]weather.Slot, error) {
+	cache := &weather.Cache[[]weather.Slot]{TTL: time.Minute, Fetch: func(context.Context, float64, float64) ([]weather.Slot, error) {
 		calls++
 		return nil, errors.New("hors test")
 	}}

@@ -267,8 +267,12 @@ func run(log *slog.Logger, once bool) error {
 		Vigilance:           vigil.Load,
 		VigilanceDepartment: envOr("VIGILANCE_DEPARTMENT", "51"),
 		Zone:                store.BBox{MinLon: areasBox.MinLon, MinLat: areasBox.MinLat, MaxLon: areasBox.MaxLon, MaxLat: areasBox.MaxLat},
-		Weather: &weather.Cache{TTL: 15 * time.Minute, Fetch: func(ctx context.Context, lat, lon float64) ([]weather.Slot, error) {
+		Weather: &weather.Cache[[]weather.Slot]{TTL: 15 * time.Minute, Fetch: func(ctx context.Context, lat, lon float64) ([]weather.Slot, error) {
 			return weather.Fetch(ctx, weatherClient, envOr("WEATHER_URL", weather.BaseURL), lat, lon)
+		}},
+		// Maille de 0,02° (environ 2 km) : le brouillard et les averses sont locaux.
+		Conditions: &weather.Cache[weather.Conditions]{TTL: 15 * time.Minute, Mesh: 0.02, Fetch: func(ctx context.Context, lat, lon float64) (weather.Conditions, error) {
+			return weather.FetchConditions(ctx, weatherClient, envOr("WEATHER_URL", weather.BaseURL), lat, lon)
 		}},
 		Zones: func() []zfe.Zone {
 			if z := zones.Load(); z != nil {
