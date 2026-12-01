@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"os"
 	"sync/atomic"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/junction"
 	"github.com/cytrafps/zelo/services/api/internal/overpass"
 	"github.com/cytrafps/zelo/services/api/internal/servicearea"
+	"github.com/cytrafps/zelo/services/api/internal/trust"
 )
 
 // Tests d'intégration : ils demandent une vraie base PostGIS (ZELO_TEST_DATABASE_URL),
@@ -332,6 +334,85 @@ func TestChargeStationOutOfOrder(t *testing.T) {
 	}
 	if c := by["T-HS-SANS"]; c.Available != nil || c.OutOfOrder != nil {
 		t.Errorf("station sans état : libres %v, hors service %v", c.Available, c.OutOfOrder)
+	}
+}
+
+// Le moteur de confiance lit le statut officiel et les preuves terrain : une preuve compte une
+// fois par appareil et par réseau, et chaque preuve recopie le statut du moment, ce qui mesure la
+// fiabilité de l'opérateur.
+func TestChargeTrust(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	if _, err := s.db.Exec(ctx, `DELETE FROM charge_check WHERE point_id LIKE 'T-TR-%'`); err != nil {
+		t.Fatal(err)
+	}
+	pt := func(id, station, operator string) irve.ChargePoint {
+		return irve.ChargePoint{ID: id, StationID: station, StationName: station, Operator: operator, Lat: 49.2801, Lon: 4.0601, PowerKW: 50}
+	}
+	if err := s.SaveChargePoints(ctx, []irve.ChargePoint{
+		pt("T-TR-1", "T-TR-A", "T-TR-OP"), pt("T-TR-2", "T-TR-A", "T-TR-OP"), pt("T-TR-3", "T-TR-B", "T-TR-OP"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	if _, err := s.SaveChargeStatus(ctx, []irve.Status{
+		{ID: "T-TR-1", State: "en_service", Occupancy: "libre", ObservedAt: now},
+		{ID: "T-TR-2", State: "en_service", Occupancy: "occupe", ObservedAt: now},
+		{ID: "T-TR-3", State: "en_service", Occupancy: "libre", ObservedAt: now},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.AddCheck(ctx, "T-TR-INCONNU", trust.Broken, Voter{"a", "n1"}); !errors.Is(err, ErrUnknownPoint) {
+		t.Fatalf("point inconnu : %v", err)
+	}
+	// Le même appareil répète trois fois, un autre appareil du même réseau aussi : une preuve.
+	for _, v := range []Voter{{"a", "n1"}, {"a", "n1"}, {"a", "n1"}, {"b", "n1"}} {
+		if err := s.AddCheck(ctx, "T-TR-1", trust.Broken, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	points, err := s.ChargePoints(ctx, "T-TR-A")
+	if err != nil || len(points) != 2 {
+		t.Fatalf("%d points, %v", len(points), err)
+	}
+	by := map[string]ChargePoint{}
+	for _, p := range points {
+		by[p.ID] = p
+	}
+	if p := by["T-TR-1"]; p.Trust.Evidence != 2 || p.Trust.State != trust.Incertain {
+		t.Errorf("une panne signalée : %+v", p.Trust)
+	}
+	if p := by["T-TR-2"]; p.Trust.State != trust.Occupee || p.Trust.Evidence != 1 {
+		t.Errorf("occupée selon l'opérateur : %+v", p.Trust)
+	}
+	// Un second réseau confirme la panne : deux preuves contre l'opérateur.
+	if err := s.AddCheck(ctx, "T-TR-1", trust.Broken, Voter{"c", "n2"}); err != nil {
+		t.Fatal(err)
+	}
+	stations, err := s.ChargeStations(ctx, BBox{4.06, 49.28, 4.0602, 49.2802}, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := map[string]ChargeStation{}
+	for _, c := range stations {
+		st[c.ID] = c
+	}
+	if a := st["T-TR-A"].Trust; a.State != trust.Occupee || a.Evidence != 4 || a.LastSeenAt == nil {
+		t.Errorf("station A (une en panne, une occupée) : %+v", a)
+	}
+	// L'opérateur a eu tort 2 fois sur 2 : sa fiabilité baisse, partout, au prochain recalcul.
+	if err := s.RefreshReliability(ctx); err != nil {
+		t.Fatal(err)
+	}
+	points, err = s.ChargePoints(ctx, "T-TR-B")
+	if err != nil || len(points) != 1 {
+		t.Fatalf("%d points, %v", len(points), err)
+	}
+	if want := trust.Reliability(0, 2); points[0].OperatorReliability != math.Round(want*100)/100 || points[0].OperatorReliability >= trust.DefaultReliability {
+		t.Errorf("fiabilité de l'opérateur : %.2f, attendu %.2f", points[0].OperatorReliability, want)
+	}
+	if st := st["T-TR-B"].Trust; st.State != trust.Libre {
+		t.Errorf("station B : %+v", st)
 	}
 }
 
