@@ -11,6 +11,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 | [`arrivee.html`](arrivee.html) | L'arrivée refaite (V4) : entrée du parking choisi, garé en zéro geste (niveau proposé ou « Niveau ? », photo), à pied jusqu'à la porte, retour à la voiture, retour de nuit par les rues éclairées, garé dans la rue ; une action par écran |
 | [`reglages.html`](reglages.html) | Réglages vie privée et accessibilité (V3) : autorisations demandées au bon moment, ce qui reste sur le téléphone, profil d'accessibilité, tout effacer ; Android et iOS, très grand texte |
 | [`notifications.html`](notifications.html) | Notifications en route (V6) : parking complet ou borne prise avec bascule par défaut, hauteur du véhicule (coffre de toit compris), zone de danger, « Toujours là ? », écran verrouillé, autre app, Android Auto et CarPlay ; véhicule en 3D (voiture, SUV, utilitaire, camping-car, camion), français, anglais, allemand |
+| [`signaler.html`](signaler.html) | Signaler (V3) : bouton en route, grille de cinq types en roulant, envoi immédiat annulable 5 s, voix, sans réseau, ce que voient les autres, place libérée au départ, grille Android Auto et CarPlay ; français, anglais, allemand |
 | [`conduite.html`](conduite.html) | L'écran de conduite refait après la revue UX : accueil, mémoire de la route (vu / mémorisé / estimé), consigne de file, alerte qui ne cache plus la manœuvre, rond-point, désaccord caméra–mémoire, iOS en Liquid Glass, Android Auto ([ADR 0018](../adr/0018-memoire-de-la-route.md)) |
 | [`vision-test.html`](vision-test.html) | Test de vision : une vraie vidéo de conduite, et à côté la vue Zelo reconstruite à partir des détections ([prototype](../../prototypes/vision/README.md)) |
 | [`parcours-android.html`](parcours-android.html) | Le parcours Android de la version 1 : premier lancement (autorisations, réglage du support), conduite de jour et de nuit, les quatre alertes par priorité, signalement partagé puis confirmé, vie privée, Android Auto |
@@ -109,6 +110,17 @@ Une information n'apparaît que si elle demande une action, une seule à la fois
 - véhicules 3D : `reims-3d/modeles/vehicles.py` (Blender, `pip install bpy`) ajoute le camping-car.
 
 Reconstruire : `cd notifications && python3 build.py`.
+
+## Signaler
+
+Un appui, ou la voix, pour prévenir ceux qui suivent. Les types sont ceux de l'API (`services/api`), jamais police ni radar (ADR 0003).
+
+- en roulant : accident, bouchon, travaux, obstacle, route fermée ; la place libérée se propose quand tu repars (PR #47) ;
+- envoi immédiat, annulable 5 s ; sans réseau, envoi au retour du réseau (PR #50) ;
+- ceux qui suivent voient une pastille sous la consigne et un repère sur la route ;
+- occultation préfectorale (code de la route, art. L130-11) : silencieuse, car l'annoncer révélerait le contrôle.
+
+Reconstruire : `cd signaler && python3 build.py`.
 
 ## Parcours Android
 
