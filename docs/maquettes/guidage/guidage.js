@@ -198,7 +198,7 @@ halo.position.set(0, .12, 11); ego.add(halo);
 
 // ——— états
 const MAN = D.man.filter(m => m.sens !== 'tout droit');
-const S = { etat: 'guidage', moment: 'jour', os: 'android', support: 'tel' };
+const S = { texte: 'normal', signal: 'non', etat: 'guidage', moment: 'jour', os: 'android', support: 'tel' };
 const POS = { guidage: 515, feuille: 515, rapide: 330, alerte: 640 };
 let recul = 0, tangLisse = 30, sCar = POS.guidage, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.jour }, palFrom = null, palT0 = 0;
 const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;   // départ 19:57, 8 min de route, 1 min à pied (aperçu)
@@ -240,7 +240,7 @@ function bandeau() {
   const pv = n && n.s - m.s < 260 ? (n.sens === 'arrivee' ? 'puis arrivée' : `puis ${n.rue}`) : '';
   document.getElementById('aaP').innerHTML = pv ? fleche(n.sens, 20) + `<span>${pv}</span>` : ''; document.getElementById('aaP').hidden = !pv;
   document.getElementById('manI').innerHTML = fleche(m.sens);
-  document.getElementById('manD').textContent = distTxt(d);
+  document.getElementById('manD').textContent = distTxt(d); document.querySelector('.bandeau').classList.toggle('signal', S.signal === 'oui' && d < 120 && d > 15);
   document.getElementById('manR').textContent = `${txt} · ${rue}`;
   const puis = n && n.s - m.s < 260 ? (n.sens === 'arrivee' ? 'puis arrivée au parking' : `puis à ${n.sens}, ${n.rue}`) : '';
   const p = document.getElementById('puis'); p.hidden = !puis || S.etat === 'rapide' || (d < 150 && !!voiesIGN(m));
@@ -346,7 +346,7 @@ const ICOS = {
   voix: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
 };
 function majUI() {
-  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('nuit', S.moment === 'nuit');
+  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('nuit', S.moment === 'nuit'); tel.classList.toggle('grand', S.texte === 'grand');
   tel.dataset.etat = S.etat; tel.dataset.support = S.support;
   document.getElementById('actions').innerHTML = [
     ['pompe', 'Ajouter un arrêt', 'Carburant ou recharge sur le trajet'],

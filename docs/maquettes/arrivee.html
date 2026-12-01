@@ -34,8 +34,26 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 
 .tel{--dest:#171a20;--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#3e6ae1;--park:#1d5fd1;--ev:#0b7a61;--warn:#b45309;--ciel:#eef1f4;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--ciel);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1)}
-.tel.nuit{--dest:#5a606b;--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--park:#5b8def;--ev:#2bd46a;--warn:#f59e0b;--action:#4a76ea}
+.tel.nuit{--dest:#5a606b;--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--park:#5b8def;--ev:#2bd46a;--warn:#f59e0b;--action:#3e6ae1}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
+/* très grand texte du téléphone : la consigne et l'heure d'arrivée grandissent, la fiche passe sur plusieurs lignes */
+.grand #manD{font-size:40px;line-height:44px}.grand #manR{font-size:22px;line-height:28px}
+.grand #puis{font-size:20px}.grand #voies span{height:40px}
+.grand .eta .h{font-size:36px;line-height:40px}.grand .eta .s{font-size:20px;line-height:26px}
+.grand .pchip{height:auto;min-height:44px;font-size:18px;flex-wrap:wrap;padding:6px 12px 6px 6px}
+.grand .act b{font-size:21px;line-height:26px}.grand .act small{font-size:18px;line-height:23px}
+.grand .vitesse .v{width:70px;height:70px;font-size:28px}.grand .vitesse .v small{font-size:14px}
+.grand .lab{font-size:17px}.grand .propo b{font-size:21px;line-height:26px}.grand .propo small{font-size:18px;line-height:24px}.grand .propo button{height:auto;min-height:52px;font-size:20px}
+/* signal visuel (réglage d'accessibilité) : avant chaque manœuvre, le bandeau s'allume une fois et la distance grossit */
+.nuit .bandeau.signal{box-shadow:0 0 0 4px #7f9df0,0 0 0 10px #3e6ae155}
+.bandeau.signal{box-shadow:0 0 0 4px #fff,0 0 0 10px color-mix(in srgb,var(--action) 45%,transparent)}
+.bandeau.signal #manD{font-size:48px;line-height:52px}
+@media (prefers-reduced-motion:no-preference){.bandeau.signal{animation:allume .6s cubic-bezier(.5,0,0,.75) 2}@keyframes allume{50%{background:#fff;color:var(--action)}}.nuit .bandeau.signal{animation-name:allumeNuit}@keyframes allumeNuit{50%{background:#7f9df0}}}
+.grand .titre{font-size:30px;line-height:36px}.grand .feuille .sous{font-size:20px;line-height:26px}
+.grand .ligne b{font-size:21px;line-height:26px}.grand .ligne small{font-size:18px;line-height:23px}
+.grand .pil{height:auto;min-height:48px;font-size:19px}.grand .feuille .go{height:auto;min-height:60px;font-size:21px}
+.grand .lien,.grand .expl{font-size:17px;line-height:23px}.grand .arrive b{font-size:30px;line-height:36px}.grand .arrive span{font-size:20px}
+.grand .toast{font-size:18px;bottom:300px}.grand #sousT{font-size:18px}
 [hidden]{display:none!important}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sb{position:absolute;inset:0 0 auto;height:48px;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);color:var(--t1)}
@@ -50,9 +68,9 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 #man.change{animation:change .45s cubic-bezier(.5,0,0,.75)}
 @keyframes change{from{opacity:0;transform:translateY(-8px)}}
 #manD{display:block;font:700 30px/34px var(--f);letter-spacing:-.4px}
-#manR{display:block;font:400 17px/22px var(--f);opacity:.95}
+#manR{display:block;font:400 17px/22px var(--f)}
 .ios #manD{letter-spacing:-.8px}
-#puis{display:flex;align-items:center;gap:8px;margin:10px -4px 0;padding:8px 10px;border-radius:14px;background:#ffffff1f;font:500 15px var(--f)}
+#puis{display:flex;align-items:center;gap:8px;margin:10px -4px 0;padding:8px 10px;border-radius:14px;background:#0000002e;font:600 15px var(--f)}
 #voies{display:flex;gap:6px;margin-top:10px}
 #voies span{flex:1;height:34px;border-radius:10px;background:#ffffff26;display:grid;place-items:center}
 #voies span.cible{background:#fff}
@@ -73,21 +91,21 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .pil{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--t1);font:600 15px var(--f)}
 .pil.fait{color:var(--ev);border-color:color-mix(in srgb,var(--ev) 40%,var(--line))}
 .pas{display:flex;align-items:center;gap:2px;flex:none;border:1px solid var(--line);border-radius:22px;padding:2px}
-.pas button{width:40px;height:40px;border-radius:20px;border:0;background:var(--surface2);color:var(--t1);font:600 20px var(--f)}
+.pas button{width:44px;height:44px;border-radius:22px;border:0;background:var(--surface2);color:var(--t1);font:600 20px var(--f)}
 .pas b{min-width:40px;text-align:center;font:700 17px var(--f)}
 .tete2{display:flex;align-items:flex-start;gap:10px}.tete2>div{flex:1}
 .mini.ph{display:flex;align-items:center;gap:6px;height:40px}
 .vignette{display:flex;align-items:center;gap:8px;height:52px;padding:4px 10px 4px 4px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--t2);font:500 11px/13px var(--f);text-align:left}
 .vignette i{width:44px;height:44px;border-radius:10px;background:linear-gradient(160deg,#9aa3ad,#59616b);display:grid;place-items:center;color:#fff}
-.vieprivee{display:flex;gap:6px;align-items:flex-start;margin:0 0 6px;font:400 12px/16px var(--f);color:var(--t2)}
+.vieprivee{display:flex;gap:6px;align-items:flex-start;margin:0 0 6px;font:400 13px/18px var(--f);color:var(--t2)}
 .vieprivee svg{flex:none;margin-top:1px}
 .choix{display:flex;gap:8px;margin:6px 0 4px}
 .choix button{flex:1;text-align:left;padding:10px 12px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);color:var(--t1)}
 .choix button.on{border-color:var(--action);background:color-mix(in srgb,var(--action) 8%,var(--surface))}
-.choix b{display:block;font:600 14px/18px var(--f)}.choix small{display:block;font:400 12px var(--f);color:var(--t2);margin-top:2px}
+.choix b{display:block;font:600 14px/18px var(--f)}.choix small{display:block;font:400 13px var(--f);color:var(--t2);margin-top:2px}
 [data-etat=nuit] .vitesse,[data-etat=rue] .vitesse{display:none}
 .niveaux{display:flex;gap:4px;flex:none}
-.nv{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--t1);font:600 14px var(--f)}
+.nv{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--t1);font:600 14px var(--f)}
 .nv.on{background:var(--t1);color:var(--surface);border-color:var(--t1)}
 .ligne.photo{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit;color:inherit;padding:0}
 #repVoit.avec-toi svg rect{stroke:var(--action);stroke-width:3}
@@ -98,7 +116,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .ligne{display:flex;align-items:center;gap:12px;min-height:58px;border-top:1px solid var(--line)}
 .ligne .ai{width:40px;height:40px;border-radius:20px;background:var(--surface2);display:grid;place-items:center;flex:none;color:var(--t1)}
 .ligne .t{flex:1}.ligne b{display:block;font:600 16px/21px var(--f)}.ligne small{display:block;font:400 13px/18px var(--f);color:var(--t2)}
-.mini{height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--t1);font:600 14px var(--f)}
+.mini{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--t1);font:600 14px var(--f)}
 .interr{width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;flex:none}
 .interr.on{background:var(--action)}.interr::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}.interr.on::after{left:21px}
 .feuille .go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;margin-top:10px;border:0;border-radius:27px;background:var(--action);color:#fff;font:600 17px var(--f)}
@@ -110,7 +128,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .vitesse{position:absolute;left:14px;bottom:200px;z-index:3;display:flex;flex-direction:column-reverse;gap:8px;align-items:center}
 .ios .vitesse{bottom:212px}
 .vitesse .v{width:58px;height:58px;border-radius:29px;background:var(--surface);display:grid;place-items:center;font:700 22px/1 var(--f);box-shadow:0 0 0 1px var(--line)}
-.vitesse .v{flex-direction:column;gap:0;align-content:center}.vitesse .v small{display:block;font:500 10px var(--f);color:var(--t2);margin-top:2px}
+.vitesse .v{flex-direction:column;gap:0;align-content:center}.vitesse .v small{display:block;font:500 11px var(--f);color:var(--t2);margin-top:2px}
 .vitesse .lim{width:42px;height:42px;border-radius:21px;background:#fff;border:4px solid #d62d2d;display:grid;place-items:center;font:700 16px var(--f);color:#171a20}
 .recentrer{position:absolute;right:14px;bottom:206px;z-index:3;width:48px;height:48px;border-radius:24px;border:0;background:var(--surface);color:var(--t1);display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}
 .ios .recentrer{bottom:218px}
@@ -118,7 +136,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 /* feuille du bas */
 .feuille{position:absolute;inset:auto 0 0;z-index:4;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:0 -1px 0 var(--line);padding:0 18px 28px;transition:transform .45s cubic-bezier(.5,0,0,.75)}
 .ios .feuille{border-radius:38px 38px 0 0;padding-bottom:38px}
-#poignee{display:block;width:100%;height:22px;border:0;background:none;padding:0;cursor:pointer}
+#poignee{display:block;width:100%;height:44px;margin-bottom:-22px;border:0;background:none;padding:0;cursor:pointer}
 #poignee::before{content:"";display:block;width:32px;height:4px;border-radius:2px;background:var(--line);margin:10px auto 0}
 .eta{display:flex;align-items:center;gap:12px}
 .eta .h{font:700 28px/32px var(--f);letter-spacing:-.4px}
@@ -163,7 +181,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 [data-support=aa] #sousT,[data-support=carplay] #sousT{display:none!important}
 .danger{display:none;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:18px;background:var(--surface);box-shadow:0 0 0 1px var(--line)}
 .danger .ai{width:30px;height:30px;border-radius:9px;background:#f59e0b;color:#171a20;display:grid;place-items:center}
-.danger b{display:block;font:600 14px/18px var(--f)}.danger small{display:block;font:400 12px/16px var(--f);color:var(--t2)}
+.danger b{display:block;font:600 14px/18px var(--f)}.danger small{display:block;font:400 13px/18px var(--f);color:var(--t2)}
 .danger:not([hidden]){display:flex;animation:monte .45s cubic-bezier(.5,0,0,.75)}
 #sousT{position:absolute;left:84px;right:84px;bottom:206px;margin:0;text-align:center;padding:7px 12px;border-radius:14px;background:color-mix(in srgb,var(--surface) 92%,transparent);font:500 13px/18px var(--f);color:var(--t2);box-shadow:0 0 0 1px var(--line)}
 .tel{transition:width .4s cubic-bezier(.5,0,0,.75),height .4s cubic-bezier(.5,0,0,.75)}
@@ -240,7 +258,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
       <div id="repVoit" class="rep-html"><svg width="34" height="44" viewBox="-17 -40 34 44"><path d="M-6-8 0 3 6-8z" fill="var(--t1)" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-16" y="-39" width="32" height="32" rx="9" fill="var(--t1)" stroke="var(--surface)" stroke-width="2"/><g transform="translate(-12,-35)" fill="none" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5z"/><path d="M5 12h14M6 17v2M18 17v2"/></g></svg></div>
       <div id="moiPied" class="moi-html"><i></i></div>
       <div class="feu" aria-hidden="true"><i></i><i></i><i></i></div><div class="feu" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div id="repT" class="repT" aria-label="Travaux signalés"><svg width="30" height="38" viewBox="-15 -34 30 38"><path d="M-5-7 0 2 5-7z" fill="#f59e0b" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="-33" width="28" height="28" rx="8" fill="#f59e0b" stroke="var(--surface)" stroke-width="2"/><path d="M-8-11h16M-6-11l3-13h6l3 13M-4.5-18h9" fill="none" stroke="#171a20" stroke-width="2" stroke-linejoin="round"/></svg></div>
+      <div id="repT" class="repT" role="img" aria-label="Travaux signalés"><svg width="30" height="38" viewBox="-15 -34 30 38"><path d="M-5-7 0 2 5-7z" fill="#f59e0b" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="-33" width="28" height="28" rx="8" fill="#f59e0b" stroke="var(--surface)" stroke-width="2"/><path d="M-8-11h16M-6-11l3-13h6l3 13M-4.5-18h9" fill="none" stroke="#171a20" stroke-width="2" stroke-linejoin="round"/></svg></div>
       <div class="vitesse"><div class="v"><span id="vit">27</span><small>km/h</small></div><div class="lim" id="lim" hidden>30</div></div>
       <button class="recentrer" aria-label="Vue d'ensemble"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <div class="propo" role="alertdialog" aria-label="Trajet plus rapide">
@@ -278,6 +296,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
       <div><label>Profil</label><div class="seg" data-k="profil"><button data-v="standard" aria-pressed="true">Standard</button><button data-v="accessible">Carte mobilité inclusion</button></div></div>
       <div><label>Ta voiture</label><div class="seg" data-k="energie"><button data-v="essence" aria-pressed="true">Essence</button><button data-v="electrique">Électrique</button></div></div>
       <div><label>Moment</label><div class="seg" data-k="moment"><button data-v="jour" aria-pressed="true">Jour</button><button data-v="nuit">Nuit</button></div></div>
+      <div><label>Accessibilité</label><div class="seg" data-k="texte"><button data-v="normal" aria-pressed="true">Texte normal</button><button data-v="grand">Très grand texte</button></div></div>
+      <div><label>Signal visuel avant manœuvre (sur le téléphone)</label><div class="seg" data-k="signal"><button data-v="non" aria-pressed="true">Non</button><button data-v="oui">Oui</button></div></div>
       <div><label>Système</label><div class="seg" data-k="os"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iOS</button></div></div>
       <div><label>Animation</label><div class="seg"><button id="rouler">Rejouer l'arrivée</button></div></div>
     </div>
@@ -4321,7 +4341,7 @@ halo.position.set(0, .12, 11); ego.add(halo);
 
 // ——— états
 const MAN = D.man.filter(m => m.sens !== 'tout droit');
-const S = { connu: true, expl: false, editNiv: false, etat: 'entree', moment: 'jour', os: 'android', support: 'tel', energie: 'essence', fiche: false, niveau: -2, photo: false, profil: 'standard', abonne: false, choixNuit: 'nuit' };
+const S = { texte: 'normal', signal: 'non', connu: true, expl: false, editNiv: false, etat: 'entree', moment: 'jour', os: 'android', support: 'tel', energie: 'essence', fiche: false, niveau: -2, photo: false, profil: 'standard', abonne: false, choixNuit: 'nuit' };
 const POS = { entree: LONG - 28, gare: LONG, pied: LONG, retour: LONG, nuit: LONG, rue: LONG };
 const NIV = n => n === 0 ? '0' : (n < 0 ? '−' : '+') + Math.abs(n);
 // retour de nuit depuis le cinéma jusqu'au parking Boulingrin (chemins piétons OpenStreetMap)
@@ -4395,7 +4415,7 @@ function bandeau() {
   const pv = n && n.s - m.s < 260 ? (n.sens === 'arrivee' ? 'puis arrivée' : `puis ${n.rue}`) : '';
   document.getElementById('aaP').innerHTML = pv ? fleche(n.sens, 20) + `<span>${pv}</span>` : ''; document.getElementById('aaP').hidden = !pv;
   document.getElementById('manI').innerHTML = fleche(m.sens === 'arrivee' ? 'droite' : m.sens);
-  document.getElementById('manD').textContent = distTxt(d);
+  document.getElementById('manD').textContent = distTxt(d); document.querySelector('.bandeau').classList.toggle('signal', S.signal === 'oui' && d < 120 && d > 15);
   document.getElementById('manR').textContent = `${txt} · ${rue}`;
   const puis = m.sens === 'arrivee' ? 'puis à pied · Opéraims · 1 min' : n && n.s - m.s < 260 ? (n.sens === 'arrivee' ? 'puis entrée du parking Erlon' : `puis à ${n.sens}, ${n.rue}`) : '';
   const p = document.getElementById('puis'); p.hidden = !puis || S.etat === 'rapide' || (d < 150 && !!voiesIGN(m));
@@ -4432,11 +4452,11 @@ function majFeuille() {
   if (S.etat === 'pied') { f.innerHTML = kPied >= 1 ? `<div class="arrive"><b>Tu es arrivé · 20:06</b><span>Ta voiture : Parking Erlon, niveau ${NIV(S.niveau)}</span></div>`
       : `<div class="eta"><div class="txt"><div class="h">20:06</div><div class="s"><b>à la porte</b> · 1 min</div></div></div>`; return; }
   if (S.etat === 'retour') { f.innerHTML = `<div class="eta"><div class="txt"><div class="h">Niveau ${NIV(S.niveau)}</div><div class="s">${ev ? 'Chargée à 81 % · pense à débrancher' : S.abonne ? 'Parking Erlon' : '6,20 € à payer en sortant'}</div></div></div>`; return; }
-  if (S.etat === 'nuit') { f.innerHTML = `<h3 class="titre">Retour à ta voiture</h3><p class="sous">10 min · par les rues éclairées</p><button class="go">${PIETON(20)}Y aller</button>`; return; }
-  if (S.etat === 'rue') { f.innerHTML = `<h3 class="titre">Garé · rue Buirette</h3><p class="sous">${acc() ? 'Gratuit avec ta carte mobilité inclusion' : 'Payant · 2 h au plus'}</p><button class="go">${PIETON(20)}À pied · 4 min</button>`; return; }
+  if (S.etat === 'nuit') { f.innerHTML = `<h2 class="titre">Retour à ta voiture</h2><p class="sous">10 min · par les rues éclairées</p><button class="go">${PIETON(20)}Y aller</button>`; return; }
+  if (S.etat === 'rue') { f.innerHTML = `<h2 class="titre">Garé · rue Buirette</h2><p class="sous">${acc() ? 'Gratuit avec ta carte mobilité inclusion' : 'Payant · 2 h au plus'}</p><button class="go">${PIETON(20)}À pied · 4 min</button>`; return; }
   // la première fois seulement : comment Zelo sait qu'on est garé (une ligne, qui se déplie si on la touche)
   const expl = S.connu ? '' : S.expl ? `<p class="expl">Ta voiture s'est déconnectée du Bluetooth : la place est gardée sur ton téléphone, même sans réseau. Réglages › Confidentialité pour l'arrêter.</p>` : `<button class="lien" data-expl>Enregistré automatiquement · comment ?</button>`;
-  f.innerHTML = `<h3 class="titre">Garé · Parking Erlon</h3>${expl}${pastilles}<button class="go">${PIETON(20)}À pied · 1 min</button>`;
+  f.innerHTML = `<h2 class="titre">Garé · Parking Erlon</h2>${expl}${pastilles}<button class="go">${PIETON(20)}À pied · 1 min</button>`;
 }
 function feuilleBas() {
   if (!document.getElementById('heureP')) { document.getElementById('horloge').textContent = S.etat === 'entree' ? '20:05' : S.etat === 'nuit' ? '22:41' : S.etat === 'retour' ? '22:38' : S.etat === 'rue' ? '20:04' : '20:06'; return; }
@@ -4544,7 +4564,7 @@ const ICOS = {
 let toastT = 0;
 function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('vu'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('vu'), 3200); }
 function majUI() {
-  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('nuit', S.moment === 'nuit');
+  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('nuit', S.moment === 'nuit'); tel.classList.toggle('grand', S.texte === 'grand');
   tel.dataset.etat = S.etat; tel.dataset.support = S.support;
   document.getElementById('actions').innerHTML = [
     ['pompe', 'Ajouter un arrêt', 'Carburant ou recharge sur le trajet'],

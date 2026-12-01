@@ -9,6 +9,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 | [`apercu.html`](apercu.html) | L'aperçu du trajet refait (V4) : vraies rues et itinéraires IGN de la cathédrale à Opéraims, heure à la porte (marche depuis la place comptée), parking choisi en cartes ou sur le plan, plein ou recharge seulement s'il le faut, partir plus tard, système de repères, animations d'ouverture et passage en conduite ; Android et iOS, clair et sombre |
 | [`guidage.html`](guidage.html) | Le guidage refait (V5) en 3D sur les rues de Reims (IGN + OpenStreetMap) : une consigne et ce qui suit, voies et flèches au sol, trajet dans la bonne voie, « au feu », marquages (passages piétons réels, lignes, stops), limitation quand elle est connue, heure à la porte et parking, alerte de travaux, trajet plus rapide ; téléphone, paysage, Android Auto et CarPlay ; jour et nuit |
 | [`arrivee.html`](arrivee.html) | L'arrivée refaite (V4) : entrée du parking choisi, garé en zéro geste (niveau proposé ou « Niveau ? », photo), à pied jusqu'à la porte, retour à la voiture, retour de nuit par les rues éclairées, garé dans la rue ; une action par écran |
+| [`reglages.html`](reglages.html) | Réglages vie privée et accessibilité (V3) : autorisations demandées au bon moment, ce qui reste sur le téléphone, profil d'accessibilité, tout effacer ; Android et iOS, très grand texte |
 | [`conduite.html`](conduite.html) | L'écran de conduite refait après la revue UX : accueil, mémoire de la route (vu / mémorisé / estimé), consigne de file, alerte qui ne cache plus la manœuvre, rond-point, désaccord caméra–mémoire, iOS en Liquid Glass, Android Auto ([ADR 0018](../adr/0018-memoire-de-la-route.md)) |
 | [`vision-test.html`](vision-test.html) | Test de vision : une vraie vidéo de conduite, et à côté la vue Zelo reconstruite à partir des détections ([prototype](../../prototypes/vision/README.md)) |
 | [`parcours-android.html`](parcours-android.html) | Le parcours Android de la version 1 : premier lancement (autorisations, réglage du support), conduite de jour et de nuit, les quatre alertes par priorité, signalement partagé puis confirmé, vie privée, Android Auto |
@@ -92,6 +93,10 @@ La fin du trajet cathédrale → Opéraims, sur le même moteur 3D que le guidag
 - le soir, le chemin à pied préfère les rues éclairées et fréquentées (OpenStreetMap : éclairage, grandes rues, caméras de la ville) si le détour est faible ; on dit « éclairées », jamais « sûr ».
 
 `arrivee/scene.json` est versionnée : elle combine la scène du guidage (IGN BD TOPO, Licence Ouverte 2.0 ; OpenStreetMap, ODbL), étendue au nord jusqu'au parking Boulingrin, et les chemins piétons de nuit calculés sur OpenStreetMap. Reconstruire : `cd reims-3d && npm run three` (une fois), puis `cd ../arrivee && python3 build.py`.
+
+## Accessibilité et vie privée
+
+Passe sur tout le trajet : contraste, zones d'appui de 44 px, très grand texte (accueil, guidage, arrivée), signal visuel avant manœuvre, bouton Réglages sur l'accueil, position refusée en une ligne. Les choix et ce qui reste à tester dans l'app sont dans [`../produit/accessibilite-vie-privee.md`](../produit/accessibilite-vie-privee.md).
 
 ## Parcours Android
 

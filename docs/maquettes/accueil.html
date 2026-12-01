@@ -70,7 +70,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .field span{flex:1}
 .ios .field{background:color-mix(in srgb,var(--t1) 8%,transparent)}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:12px -16px 0;padding:0 16px;scrollbar-width:none}
-.chip{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 12px;border-radius:22px;background:var(--surface2);font:500 14px var(--f);white-space:nowrap;color:var(--t1)}
+.chip{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border-radius:22px;background:var(--surface2);font:500 14px var(--f);white-space:nowrap;color:var(--t1)}
 .ios .chip{background:color-mix(in srgb,var(--t1) 8%,transparent)}
 .chip em{font-style:normal;color:var(--t2)}
 
@@ -86,6 +86,26 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .voit b{display:block;font:600 17px/22px var(--f)}
 .voit span{display:block;font:400 15px/20px var(--f);color:var(--t2)}
 .ghost{height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:none;color:var(--action);font:600 15px var(--f)}
+.prof{flex:none;width:48px;height:48px;border-radius:24px;border:0;background:var(--surface2);color:var(--t1);display:grid;place-items:center;cursor:pointer}
+.ios .prof{background:color-mix(in srgb,var(--t1) 8%,transparent)}
+.field.big+.prof{width:56px;height:56px;border-radius:28px}
+.gpsl{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:10px;padding:0 4px;font:400 15px var(--f);color:var(--t2)}
+.gpsl span{flex:1}
+.lienb{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:none;color:var(--action);font:600 15px var(--f);cursor:pointer}
+/* très grand texte du téléphone (Android 200 %, iOS tailles d'accessibilité) : le texte grandit, la mise en page passe sur plusieurs lignes */
+.grand .sugg{grid-template-columns:48px minmax(0,1fr)}.grand .sugg .go{grid-column:1/-1;height:auto;min-height:56px;font-size:22px}
+.grand .sugg b{font-size:26px;line-height:32px}.grand .sugg span{font-size:20px;line-height:26px;white-space:normal}
+.grand .kick{font-size:17px;line-height:22px}
+.grand .field{height:auto;min-height:56px;font-size:21px}
+.grand .chips{flex-wrap:wrap;overflow:visible}.grand .chip{height:auto;min-height:52px;font-size:19px}
+.grand .depart .d{flex-direction:column;align-items:flex-start;gap:4px}.grand .depart .d b{font-size:32px;line-height:38px}.grand .depart .d strong{font-size:40px;line-height:44px}
+.grand .depart .big{height:auto;min-height:64px;font-size:22px}
+.grand .depart .alt{flex-direction:column;font-size:19px}
+.grand .voit{grid-template-columns:48px minmax(0,1fr)}.grand .voit .ghost{grid-column:1/-1;min-height:52px;font-size:19px}.grand .voit b{font-size:22px;line-height:28px}.grand .voit span{font-size:19px;line-height:25px}
+.grand .hello{font-size:32px;line-height:38px}
+.grand .gpsl{font-size:19px}.grand .lienb{font-size:19px}
+.grand .tag{height:auto;min-height:40px;font-size:17px}.grand .tag small{font-size:15px}
+.grand .lab{font-size:16px}.grand .mon{height:auto;min-height:36px;font-size:17px}
 [hidden]{display:none!important}
 .tel .i-ev,.tel .c-ev{display:none}.tel.ve .i-ev,.tel.ve .c-ev{display:flex}.tel.ve .i-carb,.tel.ve .c-carb{display:none}
 .ios .sheet::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,#ffffff38,transparent 22%);mix-blend-mode:soft-light}
@@ -105,6 +125,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .gpsb{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:14px}
 .gpsb .ic{width:48px;height:48px;border-radius:24px;background:var(--surface2);display:grid;place-items:center}
 .gpsb b{display:block;font:600 18px/24px var(--f)}.gpsb span span{display:block;font:400 15px/20px var(--f);color:var(--t2)}
+.tag small{font-size:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 button.chip{border:0;cursor:pointer;font-family:var(--f)}
 .chip[aria-pressed=true]{background:var(--t1);color:var(--surface)}
 .chip[aria-pressed=true] em{color:color-mix(in srgb,var(--surface) 70%,transparent)}
@@ -145,7 +167,7 @@ button.chip{border:0;cursor:pointer;font-family:var(--f)}
             <button class="go">Partir</button>
           </div>
           <div class="row">
-            <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Où vas-tu&nbsp;?</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+            <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Où vas-tu&nbsp;?</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><button class="prof" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
           </div>
           <div class="chips">
             <button class="chip c-carb" data-act="energie" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--fuel)" stroke-width="2.2" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>Plein le moins cher <em>1,79 €</em></button>
@@ -164,15 +186,13 @@ button.chip{border:0;cursor:pointer;font-family:var(--f)}
         <!-- premier lancement -->
         <div data-etat="premier" hidden>
           <div class="hello">Où va-t-on&nbsp;?</div>
-          <div class="row"><div class="field big"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Rechercher une adresse</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div></div>
+          <div class="row"><div class="field big"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Rechercher une adresse</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><button class="prof" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
           <div class="chips"><span class="chip add"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>Ajouter Maison</span><span class="chip add"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8"/></svg>Ajouter Travail</span></div>
         </div>
         <!-- localisation refusée -->
         <div data-etat="gps" hidden>
-          <div class="gpsb"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-6-5.7-6-11a6 6 0 0 1 12 0c0 5.3-6 11-6 11z"/><path d="M4 4l16 16" stroke-linecap="round"/></svg></span>
-            <span><b>Localisation désactivée</b><span>Zelo en a besoin pour te guider et trouver ta voiture.</span></span></div>
-          <button class="go big">Activer la localisation</button>
-          <div class="row" style="margin-top:12px"><div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Où vas-tu&nbsp;?</span></div></div>
+          <div class="row"><div class="field big"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Où vas-tu&nbsp;?</span></div><button class="prof" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+          <div class="gpsl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.7-6-11a6 6 0 0 1 12 0c0 5.3-6 11-6 11z"/><path d="M4 4l16 16" stroke-linecap="round"/></svg><span>Position désactivée</span><button class="lienb">Activer</button></div>
         </div>
         <!-- voiture garée loin -->
         <div data-etat="loin" hidden>
@@ -182,7 +202,7 @@ button.chip{border:0;cursor:pointer;font-family:var(--f)}
             <button class="ghost">Guider</button>
           </div>
           <div class="row">
-            <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Où vas-tu&nbsp;?</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+            <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Où vas-tu&nbsp;?</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><button class="prof" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
           </div>
         </div>
       </section>
@@ -194,6 +214,7 @@ button.chip{border:0;cursor:pointer;font-family:var(--f)}
       <div><label>Moment de la journée</label><div class="seg" data-k="moment"><button data-v="jour" aria-pressed="true">Jour</button><button data-v="crepuscule">Crépuscule</button><button data-v="nuit">Nuit</button></div></div>
       <div><label>État</label><div class="seg" data-k="etat"><button data-v="accueil" aria-pressed="true">Accueil</button><button data-v="voiture">Montée en voiture</button><button data-v="loin">Voiture garée loin</button><button data-v="parking">Parking affiché</button><button data-v="premier">Premier lancement</button><button data-v="gps">Localisation refusée</button><button data-v="horsligne">Hors ligne</button></div></div>
       <div><label>Ta voiture</label><div class="seg" data-k="energie"><button data-v="essence" aria-pressed="true">Essence</button><button data-v="electrique">Électrique</button></div></div>
+      <div><label>Taille du texte du téléphone</label><div class="seg" data-k="texte"><button data-v="normal" aria-pressed="true">Normale</button><button data-v="grand">Très grande</button></div></div>
       <div><label>Système</label><div class="seg" data-k="os"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iOS</button></div></div>
     </div>
     <div class="why" id="why"></div>
@@ -4228,7 +4249,7 @@ function cadrage(etat) {
   return { cible: p.clone(), dist: 60, tangage: 30, lacet: place.yaw + Math.PI + .1, haut: .56 };
 }
 
-const S = { moment: 'jour', etat: 'accueil', os: 'android', energie: 'essence' };
+const S = { moment: 'jour', etat: 'accueil', os: 'android', energie: 'essence', texte: 'normal' };
 let cur = null, from = null, to = null, t0 = 0, dur = 1, palCur = { ...PAL.jour }, palFrom = null, palT0 = 0, dirty = true;
 
 function appliquerPal(p) {
@@ -4297,7 +4318,8 @@ const WHY = {
             'Des repères qui se lisent seuls', 'Chaque prix dit son carburant (« SP95 · 1,79 € »). En voiture électrique, les bornes libres remplacent les prix.',
             'La rue dessinée', 'Passages piétons, lignes d\'arrêt et flèches au sol avant chaque carrefour, et le nom des rues qui croisent (Rue Clovis, Rue Chabaud, d\'après OpenStreetMap).',
             'Quand partir, pas seulement où', 'Le matin, Zelo lit ton agenda sur le téléphone (avec ta permission) : « Alternance ADM · 8:15 », donc « Partir à 7:52 ». Rien n\'est envoyé au serveur.',
-            'Des données fraîches et datées', 'Chaque prix affiche son âge (« 8 min »). C\'est ce que Waze ne fait pas.'],
+            'Des données fraîches et datées', 'Chaque prix affiche son âge (« 8 min »). C\'est ce que Waze ne fait pas.',
+            'Réglages à côté de la recherche', 'Sans compte, pas d\'avatar : un bouton rond ouvre la vie privée et l\'accessibilité, au même endroit sur tous les écrans d\'accueil.'],
   voiture: ['Montée en voiture', 'Le téléphone vient de se connecter au Bluetooth de la Polo (détecté par zelo-auto). L\'accueil passe en mode départ, sans rien toucher.',
             'Le trajet sort de ta place', 'Ruban bleu fin qui part de l\'avant de la voiture et rejoint la voie. La voiture reste visible au-dessus du bouton.',
             'Un bouton, au pouce', '« Partir » est le seul gros bouton. Une autre destination reste à un appui.'],
@@ -4306,7 +4328,7 @@ const WHY = {
   premier: ['Premier lancement', 'Zelo ne connaît pas encore tes trajets : pas de suggestion inventée. La recherche passe en premier, avec deux raccourcis à créer.',
             'Déjà utile', 'Les prix et bornes autour de toi s\'affichent tout de suite, sans compte.'],
   gps: ['Localisation refusée', 'Pas de voiture ni de position inventées : la carte montre Reims de haut, autour de la cathédrale.',
-        'Une seule demande, claire', 'Le bandeau dit pourquoi Zelo a besoin de ta position et propose de l\'activer. La recherche reste utilisable.'],
+        'La recherche d\'abord', 'Sans position, Zelo reste utile : recherche, prix, parkings. Une seule ligne propose de réactiver, sans bloquer l\'écran ni répéter la demande.'],
   horsligne: ['Hors ligne, sans rien cacher', 'La carte de la région est enregistrée sur le téléphone. Une pastille le dit, et chaque prix affiche son âge.',
               'Le trajet habituel marche quand même', 'L\'itinéraire vers Bazancourt a été gardé au dernier trajet : « Partir » reste possible, le reste attend le réseau.'],
   parking: ['Plus de menu', 'Les pastilles sont les calques : celle allumée dit ce que montre la carte. Toucher « Parking » remplace les prix par les places libres.',
@@ -4330,7 +4352,7 @@ function majUI() {
   document.querySelectorAll('.ico-agenda').forEach(e => e.style.display = g.ico === 'agenda' ? '' : 'none');
   document.querySelectorAll('.ico-maison').forEach(e => e.style.display = g.ico === 'maison' ? '' : 'none');
   tel.classList.toggle('horsligne', S.etat === 'horsligne');
-  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('nuit', S.moment === 'nuit'); tel.classList.toggle('ve', S.energie === 'electrique');
+  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('nuit', S.moment === 'nuit'); tel.classList.toggle('ve', S.energie === 'electrique'); tel.classList.toggle('grand', S.texte === 'grand');
   document.getElementById('heure').textContent = PAL[S.moment].heure;
   document.querySelectorAll('[data-etat]').forEach(e => e.hidden = !e.dataset.etat.split(' ').includes(S.etat));
   document.querySelectorAll('[data-act]').forEach(c => c.setAttribute('aria-pressed', (c.dataset.act === 'parking') === (S.etat === 'parking')));
