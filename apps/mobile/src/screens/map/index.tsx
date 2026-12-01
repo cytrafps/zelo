@@ -18,7 +18,9 @@ import { useTrip, type TripTarget } from '@/hooks/use-trip';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { espace, rayon, texte, useTheme, type Couleurs } from '@/theme';
 import { FREED_FOR_MS } from '@/utils/car-events';
+import { fitsCar } from '@/utils/charge';
 import type { Combustion } from '@/utils/cost';
+import type { EvModel } from '@/utils/ev';
 import type { Zone } from '@/utils/zfe';
 import { distance, type LatLon } from '@/utils/geo';
 import { pushRecent } from '@/utils/recents';
@@ -51,6 +53,7 @@ export function MapScreen() {
   const [category, setCategory] = useStored<Category>('zelo.categorie', 'stationnement');
   // Même clé que la fiche voiture du trajet : la carte montre le prix du carburant de la voiture.
   const [combustion] = useStored<Combustion | null>('zelo.carburant', null);
+  const [ev] = useStored<EvModel | null>('zelo.ve', null);
   const [recents, setRecents] = useStored<Place[]>('zelo.recents', []);
   const [panelHeight, setPanelHeight] = useState(0);
   const style = useMemo(() => mapStyle(dark), [dark]);
@@ -184,8 +187,8 @@ export function MapScreen() {
       getChargeStations(box).catch(() => []),
       getParkRides(place, location.position).catch(() => []),
     ]).then(([cars, motos, bikes, charge, relays]) =>
-      // Une borne réservée aux clients n'est pas un arrêt à proposer.
-      targets(place, [...cars, ...motos, ...bikes], charge.filter((b) => !b.reserved), relays),
+      // Une borne réservée aux clients, ou sans prise pour la voiture, n'est pas un arrêt à proposer.
+      targets(place, [...cars, ...motos, ...bikes], charge.filter((b) => !b.reserved && fitsCar(b.sockets, ev?.ports)), relays),
     );
     return startTrip(place, options);
   };
