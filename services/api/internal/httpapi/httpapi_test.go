@@ -22,6 +22,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/route"
 	"github.com/cytrafps/zelo/services/api/internal/store"
 	"github.com/cytrafps/zelo/services/api/internal/toll"
+	"github.com/cytrafps/zelo/services/api/internal/trust"
 	"github.com/cytrafps/zelo/services/api/internal/weather"
 )
 
@@ -51,6 +52,13 @@ func (f *fakeStore) TollPointsAlong(context.Context, [][2]float64, float64) ([]s
 }
 func (f *fakeStore) ChargeStations(context.Context, store.BBox, int) ([]store.ChargeStation, error) {
 	return nil, nil
+}
+func (f *fakeStore) ChargePoints(_ context.Context, id string) ([]store.ChargePoint, error) {
+	if id != "FR-S1" {
+		return nil, nil
+	}
+	return []store.ChargePoint{{ID: "FR-S1-1", PowerKW: 22, Sockets: []string{"t2"}, OperatorReliability: 0.86,
+		Trust: trust.Assessment{PFree: 0.64, PWorks: 0.8, State: trust.Libre, Evidence: 1}}}, nil
 }
 func (f *fakeStore) Parkings(_ context.Context, _ store.BBox, _ int, vehicle string) ([]store.Parking, error) {
 	f.vehicle = vehicle
@@ -181,6 +189,30 @@ func TestLivezIgnoresDatabase(t *testing.T) {
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/livez", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("code = %d", rec.Code)
+	}
+}
+
+// Chaque point de charge sort avec les trois champs du moteur de confiance.
+func TestChargePoints(t *testing.T) {
+	h, _, _ := newTestAPI()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/charge-stations/FR-S1/points", nil))
+	var body struct {
+		Items []map[string]any `json:"items"`
+	}
+	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &body) != nil || len(body.Items) != 1 {
+		t.Fatalf("code %d : %s", rec.Code, rec.Body)
+	}
+	tr, _ := body.Items[0]["trust"].(map[string]any)
+	for _, k := range []string{"pFree", "pWorks", "state", "evidence", "lastSeenAt"} {
+		if _, ok := tr[k]; !ok {
+			t.Errorf("champ %s absent : %v", k, tr)
+		}
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/charge-stations/INCONNUE/points", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("station inconnue : code %d", rec.Code)
 	}
 }
 

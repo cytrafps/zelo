@@ -59,6 +59,7 @@ type Store interface {
 	FuelStations(context.Context, store.BBox, int) ([]store.FuelStation, error)
 	FuelTrend(ctx context.Context, b store.BBox, fuel string, days int) ([]store.FuelDay, error)
 	ChargeStations(context.Context, store.BBox, int) ([]store.ChargeStation, error)
+	ChargePoints(ctx context.Context, stationID string) ([]store.ChargePoint, error)
 	Parkings(ctx context.Context, b store.BBox, limit int, vehicle string) ([]store.Parking, error)
 	ControlsAlong(ctx context.Context, line [][2]float64, within float64) ([]junction.Control, error)
 	TollPointsAlong(ctx context.Context, line [][2]float64, within float64) ([]store.TollPoint, error)
@@ -137,6 +138,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/fuel-stations", a.fuelStations)
 	mux.HandleFunc("GET /v1/fuel-trend", a.fuelTrend)
 	mux.HandleFunc("GET /v1/charge-stations", a.chargeStations)
+	mux.HandleFunc("GET /v1/charge-stations/{id}/points", a.chargePoints)
 	mux.HandleFunc("GET /v1/parkings", a.parkings)
 	mux.HandleFunc("GET /v1/reports", a.reports)
 	mux.HandleFunc("POST /v1/reports", a.addReport)
@@ -227,6 +229,22 @@ func (a *API) fuelTrend(w http.ResponseWriter, r *http.Request) {
 
 func (a *API) chargeStations(w http.ResponseWriter, r *http.Request) {
 	list(a, w, r, a.store.ChargeStations, 60)
+}
+
+// chargePoints : GET /v1/charge-stations/{id}/points — chaque point avec ce qu'en dit le moteur
+// de confiance : probabilité qu'il soit libre, qu'il marche, nombre de preuves, dernière preuve.
+func (a *API) chargePoints(w http.ResponseWriter, r *http.Request) {
+	points, err := a.store.ChargePoints(r.Context(), r.PathValue("id"))
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if len(points) == 0 {
+		httpError(w, http.StatusNotFound, "station inconnue")
+		return
+	}
+	w.Header().Set("Cache-Control", "public, max-age=60")
+	writeJSON(w, http.StatusOK, map[string]any{"items": points})
 }
 
 // parking : un parking OSM, avec ses tarifs quand ils ont été relevés.

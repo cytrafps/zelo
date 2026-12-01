@@ -106,6 +106,9 @@ func run(log *slog.Logger, once bool) error {
 			metrics.ChargeHistoryRows.Add(float64(n))
 			return len(s), err
 		}},
+		{"fiabilite_operateurs", 15 * time.Minute, func(ctx context.Context) (int, error) {
+			return 0, db.RefreshReliability(ctx)
+		}},
 		{"purge_historique_bornes", 24 * time.Hour, func(ctx context.Context) (int, error) {
 			n, err := db.PruneChargeHistory(ctx)
 			return int(n), err

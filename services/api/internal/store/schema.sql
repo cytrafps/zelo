@@ -80,6 +80,45 @@ CREATE TABLE IF NOT EXISTS charge_status_history (
 -- Les lignes arrivent dans l'ordre du temps : un index BRIN de quelques pages suffit à la purge.
 CREATE INDEX IF NOT EXISTS charge_status_history_time ON charge_status_history USING brin (observed_at);
 
+-- Preuves terrain sur un point de charge (moteur de confiance, ADR 0022) : « elle marche ? » (#160),
+-- caméra (#164), relevés (#159). Le statut officiel du moment est recopié : comparer les deux mesure
+-- la fiabilité de chaque opérateur. Gardées 400 jours, comme l'historique.
+CREATE TABLE IF NOT EXISTS charge_check (
+    id                  bigserial PRIMARY KEY,
+    point_id            text NOT NULL,
+    kind                text NOT NULL CHECK (kind IN ('marche', 'en_panne', 'libre', 'occupee')),
+    device              text NOT NULL,
+    net                 text NOT NULL,
+    created_at          timestamptz NOT NULL DEFAULT now(),
+    official_state      text,
+    official_occupancy  text
+);
+CREATE INDEX IF NOT EXISTS charge_check_point ON charge_check (point_id, created_at);
+CREATE INDEX IF NOT EXISTS charge_check_time ON charge_check USING brin (created_at);
+
+-- Fiabilité de chaque opérateur sur 90 jours : part des preuves terrain qui donnent raison à son
+-- statut officiel. Une preuve par point et par réseau, sinon un seul appareil qui insiste ferait
+-- baisser un opérateur entier. Recalculée tous les quarts d'heure (fiabilite_operateurs) : la
+-- calculer à chaque lecture de la carte coûterait 250 ms pour 200 000 preuves.
+CREATE MATERIALIZED VIEW IF NOT EXISTS operator_reliability AS
+SELECT cp.operator, count(*) FILTER (WHERE x.agree) AS agree, count(x.agree) AS total
+FROM (
+    SELECT DISTINCT ON (point_id, net, kind IN ('libre', 'occupee')) *
+    FROM charge_check WHERE created_at > now() - interval '90 days'
+    ORDER BY point_id, net, kind IN ('libre', 'occupee'), created_at DESC
+) k
+JOIN charge_point cp ON cp.id = k.point_id
+CROSS JOIN LATERAL (SELECT CASE
+    WHEN k.kind IN ('marche', 'en_panne') AND k.official_state IN ('en_service', 'hors_service')
+        THEN (k.kind = 'marche') = (k.official_state = 'en_service')
+    WHEN k.kind IN ('libre', 'occupee') AND k.official_state = 'en_service'
+        AND k.official_occupancy IN ('libre', 'occupe', 'reserve')
+        THEN (k.kind = 'libre') = (k.official_occupancy = 'libre')
+END AS agree) x
+WHERE cp.operator <> ''
+GROUP BY cp.operator;
+CREATE UNIQUE INDEX IF NOT EXISTS operator_reliability_operator ON operator_reliability (operator);
+
 CREATE TABLE IF NOT EXISTS report (
     id          bigserial PRIMARY KEY,
     kind        text NOT NULL,

@@ -20,6 +20,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/junction"
 	"github.com/cytrafps/zelo/services/api/internal/parking"
 	"github.com/cytrafps/zelo/services/api/internal/servicearea"
+	"github.com/cytrafps/zelo/services/api/internal/trust"
 )
 
 //go:embed schema.sql
@@ -434,10 +435,14 @@ func (s *Store) ChargeHistory(ctx context.Context, id string, since time.Time) (
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[StatusChange])
 }
 
-// PruneChargeHistory efface l'historique des états de plus de 400 jours.
+// PruneChargeHistory efface l'historique des états et les preuves terrain de plus de 400 jours.
 func (s *Store) PruneChargeHistory(ctx context.Context) (int64, error) {
 	tag, err := s.db.Exec(ctx, `DELETE FROM charge_status_history WHERE observed_at < now() - interval '400 days'`)
-	return tag.RowsAffected(), err
+	if err != nil {
+		return 0, err
+	}
+	checks, err := s.db.Exec(ctx, `DELETE FROM charge_check WHERE created_at < now() - interval '400 days'`)
+	return tag.RowsAffected() + checks.RowsAffected(), err
 }
 
 // SaveParkings remplace les parkings de la zone importée : un parking disparu d'OSM disparaît ici.
@@ -766,6 +771,8 @@ type ChargeStation struct {
 	TwoWheels bool     `json:"twoWheels"`
 	Placement string   `json:"placement"` // voirie, parking, parking-clients, recharge-rapide, ou vide
 	Bookable  bool     `json:"bookable"`
+	// Trust : probabilité qu'au moins un point soit libre, et l'état du meilleur (ADR 0022).
+	Trust trust.Assessment `json:"trust"`
 }
 
 type ChargePrice struct {
@@ -800,7 +807,7 @@ func (s *Store) ChargeStations(ctx context.Context, b BBox, limit int) ([]Charge
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (ChargeStation, error) {
+	stations, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (ChargeStation, error) {
 		var c ChargeStation
 		var free, broken, withStatus int
 		var allFree, priceFrom bool
@@ -818,6 +825,25 @@ func (s *Store) ChargeStations(ctx context.Context, b BBox, limit int) ([]Charge
 		}
 		return c, err
 	})
+	if err != nil || len(stations) == 0 {
+		return stations, err
+	}
+	ids := make([]string, len(stations))
+	for i, c := range stations {
+		ids[i] = c.ID
+	}
+	points, err := s.chargePoints(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	byStation := map[string][]trust.Assessment{}
+	for _, p := range points {
+		byStation[p.StationID] = append(byStation[p.StationID], p.Trust)
+	}
+	for i := range stations {
+		stations[i].Trust = trust.Combine(byStation[stations[i].ID])
+	}
+	return stations, nil
 }
 
 type Parking struct {

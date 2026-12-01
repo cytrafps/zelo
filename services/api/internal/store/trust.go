@@ -1,0 +1,111 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/cytrafps/zelo/services/api/internal/trust"
+)
+
+var ErrUnknownPoint = errors.New("point de charge inconnu")
+
+// ChargePoint : un point de charge et ce qu'en dit le moteur de confiance (ADR 0022).
+type ChargePoint struct {
+	ID        string   `json:"id"`
+	StationID string   `json:"-"`
+	PowerKW   float32  `json:"powerKw"`
+	Sockets   []string `json:"sockets"`
+	// OperatorReliability : part des preuves terrain qui donnent raison au statut officiel de
+	// l'opérateur, DefaultReliability tant qu'il n'y en a pas.
+	OperatorReliability float64          `json:"operatorReliability"`
+	Trust               trust.Assessment `json:"trust"`
+}
+
+// AddCheck enregistre une preuve terrain, avec le statut officiel du moment (moins de 24 h).
+func (s *Store) AddCheck(ctx context.Context, pointID string, kind trust.Kind, v Voter) error {
+	if !kind.Valid() {
+		return fmt.Errorf("preuve inconnue : %q", kind)
+	}
+	tag, err := s.db.Exec(ctx, `
+		INSERT INTO charge_check (point_id, kind, device, net, official_state, official_occupancy)
+		SELECT c.id, $2, $3, $4, st.state, st.occupancy
+		FROM charge_point c
+		LEFT JOIN charge_status st ON st.id = c.id AND st.observed_at > now() - interval '24 hours'
+		WHERE c.id = $1`, pointID, string(kind), v.Device, v.Net)
+	if err == nil && tag.RowsAffected() == 0 {
+		err = ErrUnknownPoint
+	}
+	return err
+}
+
+// RefreshReliability recalcule la fiabilité des opérateurs (vue operator_reliability), sans
+// bloquer les lectures.
+func (s *Store) RefreshReliability(ctx context.Context) error {
+	_, err := s.db.Exec(ctx, `REFRESH MATERIALIZED VIEW CONCURRENTLY operator_reliability`)
+	return err
+}
+
+// ChargePoints : les points d'une station, chacun avec son évaluation.
+func (s *Store) ChargePoints(ctx context.Context, stationID string) ([]ChargePoint, error) {
+	return s.chargePoints(ctx, []string{stationID})
+}
+
+// chargePoints évalue les points des stations données. Une preuve compte une fois par appareil et
+// par réseau (la plus récente), séparément pour l'état et pour l'occupation.
+func (s *Store) chargePoints(ctx context.Context, stations []string) ([]ChargePoint, error) {
+	now := time.Now()
+	rows, err := s.db.Query(ctx, `
+		WITH pts AS (
+			SELECT id, station_id, operator, power_kw, sockets FROM charge_point WHERE station_id = ANY($1)
+		), latest AS (
+			SELECT DISTINCT ON (point_id, net, occupancy) point_id, kind, created_at
+			FROM (
+				SELECT DISTINCT ON (point_id, device, occupancy) point_id, net, kind, created_at, occupancy
+				FROM charge_check, LATERAL (SELECT kind IN ('libre', 'occupee') AS occupancy) d
+				WHERE point_id IN (SELECT id FROM pts) AND created_at > $2
+				ORDER BY point_id, device, occupancy, created_at DESC
+			) by_device
+			ORDER BY point_id, net, occupancy, created_at DESC
+		), checks AS (
+			SELECT point_id, array_agg(kind) AS kinds, array_agg(created_at) AS ats FROM latest GROUP BY point_id
+		)
+		SELECT p.id, p.station_id, p.power_kw, p.sockets, st.state, st.occupancy, st.observed_at,
+			coalesce(r.agree, 0), coalesce(r.total, 0), coalesce(c.kinds, '{}'), coalesce(c.ats, '{}')
+		FROM pts p
+		LEFT JOIN charge_status st ON st.id = p.id
+		LEFT JOIN operator_reliability r ON r.operator = p.operator
+		LEFT JOIN checks c ON c.point_id = p.id
+		ORDER BY p.station_id, p.power_kw DESC, p.id`,
+		stations, now.Add(-trust.MaxHalfLives*trust.WorksHalfLife))
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (ChargePoint, error) {
+		var p ChargePoint
+		var state, occupancy *string
+		var at *time.Time
+		var agree, total int
+		var kinds []string
+		var ats []time.Time
+		if err := r.Scan(&p.ID, &p.StationID, &p.PowerKW, &p.Sockets, &state, &occupancy, &at, &agree, &total, &kinds, &ats); err != nil {
+			return p, err
+		}
+		var off *trust.Official
+		if state != nil {
+			off = &trust.Official{State: *state, Occupancy: *occupancy, At: *at}
+		}
+		checks := make([]trust.Check, len(kinds))
+		for i, k := range kinds {
+			checks[i] = trust.Check{Kind: trust.Kind(k), At: ats[i]}
+		}
+		reliability := trust.Reliability(agree, total)
+		p.OperatorReliability = math.Round(reliability*100) / 100
+		p.Trust = trust.Assess(now, off, reliability, checks)
+		return p, nil
+	})
+}
