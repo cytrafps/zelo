@@ -5,7 +5,7 @@ import { test } from 'node:test';
 // AVANT de charger le module, pour reproduire le téléphone (un appel au chargement planterait).
 const intl = Intl as unknown as Record<string, unknown>;
 delete intl.RelativeTimeFormat;
-const { formatAgo, formatCents, formatChargePrice, formatPrice, formatStay } = await import('./format.ts');
+const { formatAgo, formatCents, formatChargePrice, formatPrice, formatStay, pickFuel } = await import('./format.ts');
 
 const now = Date.parse('2026-10-26T20:00:00Z');
 const at = (min: number) => new Date(now + min * 60_000).toISOString();
@@ -36,4 +36,12 @@ test('formatChargePrice', () => {
   assert.equal(nb(formatChargePrice({ free: false, kwh: 0.59, from: false })), '0,59 €/kWh');
   assert.equal(nb(formatChargePrice({ free: false, kwh: 0.399, from: true })), 'dès 0,399 €/kWh');
   assert.equal(formatChargePrice({ free: true, kwh: 0, from: false }), 'Gratuite');
+});
+
+test('pickFuel : le carburant de la voiture, sinon le plus courant', () => {
+  const prices = { Gazole: 1.75, E10: 1.79 };
+  assert.equal(pickFuel(prices), 'Gazole'); // pas de fiche voiture
+  assert.equal(pickFuel(prices, 'E10'), 'E10');
+  assert.equal(pickFuel(prices, 'SP98'), undefined); // ne pas montrer le gazole à une voiture essence
+  assert.equal(pickFuel({}, null), undefined);
 });

@@ -38,6 +38,16 @@ export function formatAgo(iso: string, now = Date.now()) {
 /** Ordre d'affichage des carburants, du plus courant au plus rare. */
 export const FUEL_ORDER = ['Gazole', 'E10', 'SP95', 'SP98', 'E85', 'GPLc'];
 
+/**
+ * Carburant dont on affiche le prix pour une station : celui de la voiture (fiche voiture) ; sans
+ * fiche, le plus courant vendu. Si la station ne vend pas celui de la voiture, aucun : afficher le
+ * prix du gazole à une voiture essence l'induirait en erreur.
+ */
+export function pickFuel(prices: Record<string, number>, mine?: string | null) {
+  if (mine) return mine in prices ? mine : undefined;
+  return FUEL_ORDER.find((f) => f in prices);
+}
+
 export const SOCKET_LABEL: Record<string, string> = {
   type2: 'Type 2',
   ccs: 'CCS',

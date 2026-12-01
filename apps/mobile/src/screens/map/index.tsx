@@ -18,6 +18,7 @@ import { useTrip, type TripTarget } from '@/hooks/use-trip';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { espace, rayon, texte, useTheme, type Couleurs } from '@/theme';
 import { FREED_FOR_MS } from '@/utils/car-events';
+import type { Combustion } from '@/utils/cost';
 import type { Zone } from '@/utils/zfe';
 import { distance, type LatLon } from '@/utils/geo';
 import { pushRecent } from '@/utils/recents';
@@ -48,6 +49,8 @@ export function MapScreen() {
   /** Centre de la carte, à 300 m près : il ne sert qu'à orienter la recherche et à défaut de GPS. */
   const [center, setCenter] = useState(REIMS);
   const [category, setCategory] = useStored<Category>('zelo.categorie', 'stationnement');
+  // Même clé que la fiche voiture du trajet : la carte montre le prix du carburant de la voiture.
+  const [combustion] = useStored<Combustion | null>('zelo.carburant', null);
   const [recents, setRecents] = useStored<Place[]>('zelo.recents', []);
   const [panelHeight, setPanelHeight] = useState(0);
   const style = useMemo(() => mapStyle(dark), [dark]);
@@ -287,7 +290,7 @@ export function MapScreen() {
           }}
         />
         {!trip && category === 'stationnement' && <ParkingLayer parkings={data.parkings} c={c} onPress={select('parking')} />}
-        {!trip && category === 'carburant' && <FuelLayer stations={data.fuel} c={c} onPress={select('fuel')} />}
+        {!trip && category === 'carburant' && <FuelLayer stations={data.fuel} fuel={combustion?.fuel ?? null} c={c} onPress={select('fuel')} />}
         {!trip && category === 'recharge' && <ChargeLayer stations={data.charge} now={now} c={c} onPress={select('charge')} />}
         {trip && route && (
           <RouteLayer
