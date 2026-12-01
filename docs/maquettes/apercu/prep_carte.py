@@ -95,24 +95,33 @@ def joli(n):
         out.append(lw if lw in PETITS else '-'.join(x.capitalize() for x in lw.split('-')))
     return ' '.join(out).replace('General', 'Général')
 
-# — première manœuvre, tirée de l'itinéraire : premier changement de nom de rue
-def manoeuvre(es):
-    d = 0; prem = es[0]['nom']
-    for i in range(1, len(es)):
-        d += es[i - 1]['L']
-        if es[i]['nom'] and es[i]['nom'] != prem:
-            a = es[i - 1]['xy'][-2] if len(es[i - 1]['xy']) > 1 else es[i - 1]['xy'][0]
-            b = es[i - 1]['xy'][-1]; c = es[i]['xy'][1] if len(es[i]['xy']) > 1 else es[i]['xy'][-1]
-            # orientation : les tronçons peuvent être parcourus à l'envers
-            if math.dist(es[i]['xy'][-1], b) < math.dist(es[i]['xy'][0], b): c = es[i]['xy'][-2]
-            if math.dist(es[i - 1]['xy'][0], es[i]['xy'][0]) < 1 or math.dist(es[i - 1]['xy'][0], es[i]['xy'][-1]) < 1:
-                a = es[i - 1]['xy'][1]; b = es[i - 1]['xy'][0]
-            cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
-            return dict(m=round(d / 10) * 10, rue=joli(es[i]['nom']), sens='gauche' if cr > 0 else 'droite', depart=joli(prem))
-    return dict(m=round(d / 10) * 10, rue='', sens='droite', depart=joli(prem))
+# — première manœuvre, tirée de la géométrie du trajet : premier vrai virage (> 30°),
+#   pas un simple changement de nom de rue
+def manoeuvre(pts, es):
+    """pts : le tracé orienté du départ à l'arrivée ; es : ses tronçons, pour nommer les rues"""
+    cum = [0]
+    for u, v in zip(pts, pts[1:]): cum.append(cum[-1] + math.dist(u, v))
+    def pt(s):
+        s = max(0, min(cum[-1], s))
+        for i in range(1, len(cum)):
+            if cum[i] >= s:
+                k = (s - cum[i - 1]) / max(1e-6, cum[i] - cum[i - 1]); return (pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k)
+        return pts[-1]
+    def nom(q):
+        return min(es, key=lambda e: min(math.dist(q, z) for z in e['xy']))['nom']
+    cap = lambda s: math.atan2(pt(s + 8)[0] - pt(s - 8)[0], pt(s + 8)[1] - pt(s - 8)[1])
+    ang = lambda u: (math.degrees(cap(u + 12) - cap(u - 12)) + 540) % 360 - 180
+    s = 15
+    while s < cum[-1] - 15:
+        if abs(ang(s)) > 30:
+            u = max(range(int(s), int(s) + 30, 2), key=lambda v: abs(ang(v)))
+            # repère en mètres, y vers le nord : un cap qui augmente tourne à droite
+            return dict(m=round(u / 10) * 10, rue=joli(nom(pt(u + 40))), sens='droite' if ang(u) > 0 else 'gauche', depart=joli(nom(pts[0])))
+        s += 2
+    return dict(m=round(cum[-1] / 10) * 10, rue='', sens='droite', depart=joli(nom(pts[0])))
 
 ids1 = {id(e) for e in e1}
-info = dict(man=manoeuvre(e1), manB=manoeuvre(e4), rapide=resume(e1), alt1=resume(e2, ids1), alt2=resume(e3, ids1 | {id(e) for e in e2} | {id(e) for e in e3 if 'LIBERGIER' in e['nom']}), bouling=resume(e4))
+info = dict(man=manoeuvre(r1, e1), manB=manoeuvre(r4, e4), rapide=resume(e1), alt1=resume(e2, ids1), alt2=resume(e3, ids1 | {id(e) for e in e2} | {id(e) for e in e3 if 'LIBERGIER' in e['nom']}), bouling=resume(e4))
 
 # cadrage : tous les trajets et points tiennent dans x 34..378, y 92..468 du plan
 tout = r1 + r2 + r3 + r4 + [m(*p) for p in PTS.values()]

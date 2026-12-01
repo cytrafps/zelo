@@ -7,6 +7,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 | [`accueil.html`](accueil.html) | L'accueil refait (V6, à revoir sur le téléphone) : ta voiture dans la vraie rue Libergier, une seule action « Partir » avec l'heure de départ tirée de l'agenda, prix datés, pastilles à la place du menu des calques, marquages au sol, cathédrale signalée ; jour, crépuscule, nuit ; premier lancement, localisation refusée, hors ligne ; Android et iOS |
 | [`recherche.html`](recherche.html) | La recherche refaite (V2.2) : trajet habituel en un appui (« Pars à 7:46 »), ta voiture garée, récents avec la durée en voiture, résultats sur deux lignes (horaire seulement s'il gêne, parking ou bornes, adresse), plein trié par économie réelle détour compris, faute de frappe sans impasse, recherche vocale ; Android et iOS, clair et sombre |
 | [`apercu.html`](apercu.html) | L'aperçu du trajet refait (V4) : vraies rues et itinéraires IGN de la cathédrale à Opéraims, heure à la porte (marche depuis la place comptée), parking choisi en cartes ou sur le plan, plein ou recharge seulement s'il le faut, partir plus tard, système de repères, animations d'ouverture et passage en conduite ; Android et iOS, clair et sombre |
+| [`guidage.html`](guidage.html) | Le guidage refait (V5) en 3D sur les rues de Reims (IGN + OpenStreetMap) : une consigne et ce qui suit, voies et flèches au sol, trajet dans la bonne voie, « au feu », marquages (passages piétons réels, lignes, stops), limitation quand elle est connue, heure à la porte et parking, alerte de travaux, trajet plus rapide ; téléphone, paysage, Android Auto et CarPlay ; jour et nuit |
 | [`conduite.html`](conduite.html) | L'écran de conduite refait après la revue UX : accueil, mémoire de la route (vu / mémorisé / estimé), consigne de file, alerte qui ne cache plus la manœuvre, rond-point, désaccord caméra–mémoire, iOS en Liquid Glass, Android Auto ([ADR 0018](../adr/0018-memoire-de-la-route.md)) |
 | [`vision-test.html`](vision-test.html) | Test de vision : une vraie vidéo de conduite, et à côté la vue Zelo reconstruite à partir des détections ([prototype](../../prototypes/vision/README.md)) |
 | [`parcours-android.html`](parcours-android.html) | Le parcours Android de la version 1 : premier lancement (autorisations, réglage du support), conduite de jour et de nuit, les quatre alertes par priorité, signalement partagé puis confirmé, vie privée, Android Auto |
@@ -66,6 +67,20 @@ Règles :
 - animations : tracé qui se dessine à l'ouverture, chiffres qui défilent, bascule en conduite (inclinaison ≤ 60°), toutes coupées si le téléphone demande moins d'animations.
 
 Reconstruire : `cd apercu && ./fetch.sh && python3 prep_carte.py ign && python3 build.py`.
+
+## Guidage
+
+La suite du « Partir » de l'aperçu, sur le même trajet (cathédrale → Opéraims). Bâtiments, rues et parcs : IGN BD TOPO ; voies, sens uniques, limitations, passages piétons, stops, cédez-le-passage et feux : OpenStreetMap (ODbL, © les contributeurs OpenStreetMap). Rendu tenable par MapLibre Native : volumes extrudés, lignes et symboles, inclinaison ≤ 60°, focale de 37°.
+
+Règles :
+- une consigne à la fois (distance, sens, rue), « puis… » si la suivante est à moins de 260 m, remplacée par la bande de voies à moins de 150 m ; « Au feu, à droite » quand un feu est au carrefour ;
+- les manœuvres sont les vrais virages du tracé (plus de 30°) : une rue qui change seulement de nom n'est pas annoncée ;
+- bande de voies et flèches au sol seulement si la rue d'approche a au moins deux voies ; le trajet et la voiture rejoignent la voie de la flèche dans les 80 m avant la manœuvre ;
+- marquages : axe discontinu (3 m / 10 m), continu à 15 m des carrefours, séparateurs de voies discontinus, rives sur les grands axes ; le type de ligne est déduit des règles françaises (OSM ne le donne pas) ;
+- aucune limitation affichée quand elle n'est pas connue ; les alertes s'ajoutent sous la consigne, jamais à sa place ;
+- Android Auto et CarPlay : Zelo dessine la carte, le reste suit les modèles de navigation de Google et d'Apple (au plus 4 actions, 4 boutons de carte ; CarPlay exige l'autorisation « navigation » d'Apple).
+
+Reconstruire : `cd reims-3d && npm run three` (une fois), puis `cd ../guidage && ./fetch.sh && python3 prep_guidage.py ign trajet.json && python3 build.py`. `trajet.json` (le trajet calculé par l'aperçu) est versionné.
 
 ## Parcours Android
 
