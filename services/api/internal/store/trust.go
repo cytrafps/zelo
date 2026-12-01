@@ -109,3 +109,40 @@ func (s *Store) chargePoints(ctx context.Context, stations []string) ([]ChargePo
 		return p, nil
 	})
 }
+
+// StateDuration : durée des épisodes terminés d'un état de borne (libre, occupée, hors service).
+type StateDuration struct {
+	State    string
+	P50, P90 time.Duration
+	Episodes int
+}
+
+// ChargeStateDurations mesure, sur l'historique (ADR 0020), combien de temps un point reste libre,
+// occupé ou hors service avant de changer. Sert à recaler les demi-vies du moteur de confiance
+// (ADR 0022). Seuls les épisodes terminés comptent : une panne encore en cours n'y est pas.
+func (s *Store) ChargeStateDurations(ctx context.Context, window time.Duration) ([]StateDuration, error) {
+	rows, err := s.db.Query(ctx, `
+		SELECT kind, percentile_cont(0.5) WITHIN GROUP (ORDER BY d), percentile_cont(0.9) WITHIN GROUP (ORDER BY d), count(*)
+		FROM (
+			SELECT CASE
+					WHEN state = 'hors_service' THEN 'hors_service'
+					WHEN state = 'en_service' AND occupancy = 'libre' THEN 'libre'
+					WHEN state = 'en_service' AND occupancy IN ('occupe', 'reserve') THEN 'occupe'
+				END AS kind,
+				extract(epoch FROM lead(observed_at) OVER (PARTITION BY id ORDER BY observed_at) - observed_at) AS d
+			FROM charge_status_history
+			WHERE observed_at > now() - make_interval(secs => $1)
+		) e
+		WHERE kind IS NOT NULL AND d IS NOT NULL
+		GROUP BY kind ORDER BY kind`, window.Seconds())
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (StateDuration, error) {
+		var d StateDuration
+		var p50, p90 float64
+		err := r.Scan(&d.State, &p50, &p90, &d.Episodes)
+		d.P50, d.P90 = time.Duration(p50*float64(time.Second)), time.Duration(p90*float64(time.Second))
+		return d, err
+	})
+}
