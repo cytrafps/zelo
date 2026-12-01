@@ -427,7 +427,7 @@ func TestChargeStateDurations(t *testing.T) {
 	t0 := time.Now().Add(-48 * time.Hour).Truncate(time.Minute)
 	for _, r := range []struct {
 		id, state, occ string
-		at              time.Duration
+		at             time.Duration
 	}{
 		{"T-D-1", "en_service", "libre", 0},
 		{"T-D-1", "en_service", "occupe", time.Hour},
