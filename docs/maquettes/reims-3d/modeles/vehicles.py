@@ -1,7 +1,7 @@
 # Véhicules « vue Tesla » : volumes nets aux arêtes arrondies, passages de roue découpés, matières unies.
 # Un profil latéral par volume (carrosserie, vitrage), extrudé sur la largeur puis biseauté.
 # Repère Blender : x = longueur (avant en +x), y = largeur, z = hauteur ; à l'export, l'avant est tourné vers +Z (three.js).
-#   python vehicles.py   (Blender 5.3 en module : pip install bpy) → out/berline.glb, out/suv.glb, out/utilitaire.glb, out/camion.glb
+#   python vehicles.py   (Blender 5.3 en module : pip install bpy) → out/berline.glb, out/suv.glb, out/utilitaire.glb, out/camion.glb, out/camping-car.glb
 import bpy, bmesh, math, os
 from mathutils import Vector
 
@@ -158,5 +158,29 @@ def camion():
     finish("camion", parts)
 
 
+# ——— Camping-car profilé (≈ 7 m, 2,90 m de haut) : cabine de fourgon, cellule haute à bords arrondis,
+# casquette aérodynamique au-dessus de la cabine, baies latérales et porte de cellule
+def camping_car():
+    m = reset()
+    W = 2.30
+    cab = prism("cab", [(.9, .42), (3.42, .42), (3.48, .78), (3.36, 1.06), (2.62, 1.2), (1.96, 2.02), (.9, 2.1)], W - .08, m["Body"], .12)
+    cell = prism("cell", [(-3.52, .5), (1.4, .5), (1.62, 1.98), (1.45, 2.42), (.7, 2.86), (-3.4, 2.9), (-3.55, 2.62), (-3.58, .9)], W, m["Body"], .16, segs=4)
+    cut_arches(cab, [(2.55, 0)], .44)
+    cut_arches(cell, [(-1.55, 0)], .44)
+    g = prism("glass", [(2.6, 1.23), (1.98, 1.98), (1.5, 1.98), (1.5, 1.23)], W - .06, m["Glass"], .04, segs=2)
+    parts = [cab, cell, g]
+    # baies de cellule et porte : plaques sombres affleurantes, côté droit et gauche
+    for x0, x1, z0, z1 in ((-.95, -.05, 1.62, 2.18), (-3.05, -2.2, 1.62, 2.12), (.55, 1.12, 2.5, 2.72)):
+        parts.append(prism("baie", [(x0, z0), (x1, z0), (x1, z1), (x0, z1)], W + .012, m["Glass"], .05, segs=2))
+    parts.append(prism("porte", [(.05, .62), (.62, .62), (.62, 2.26), (.05, 2.26)], W + .008, m["Tyre"], .04, segs=2))
+    for x in (2.55, -1.55):
+        for s in (-1, 1):
+            parts += wheel(x, s * (W / 2 - .17), .37, .26, m)
+    parts += [lights(3.47, .9, 0, .05, 1.6, m), lights(-3.59, .86, 0, .08, 1.9, m)]
+    finish("camping-car", parts)
+
+
+
 utilitaire()
 camion()
+camping_car()
