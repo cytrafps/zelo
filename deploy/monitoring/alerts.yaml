@@ -84,6 +84,14 @@ spec:
           labels: { severity: critical }
           annotations:
             summary: "{{ $value | humanizePercentage }} des calculs d'itinéraire échouent : vérifier Valhalla."
+        # Le graphe routier est reconstruit chaque lundi (CI valhalla) : 9 jours, c'est une semaine
+        # ratée. Du 09/11 au 02/12/2026, le déploiement était bloqué sans que rien ne le signale.
+        - alert: ZeloCarteAncienne
+          expr: time() - max(zelo_valhalla_tileset_timestamp_seconds) > 9 * 86400
+          for: 1h
+          labels: { severity: warning }
+          annotations:
+            summary: "Le graphe routier de Valhalla a {{ $value | humanizeDuration }} : sa reconstruction hebdomadaire n'est plus déployée."
         - alert: ZeloErreursServeur
           expr: |
             sum(rate(zelo_http_requests_total{code=~"5.."}[10m])) / sum(rate(zelo_http_requests_total[10m])) > 0.05

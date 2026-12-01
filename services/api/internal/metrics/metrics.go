@@ -44,6 +44,11 @@ var (
 		Help: "1 si cette instance fait les collectes (verrou PostgreSQL), 0 sinon.",
 	})
 
+	ValhallaTileset = promauto.NewGauge(prometheus.GaugeOpts{
+		Name: "zelo_valhalla_tileset_timestamp_seconds",
+		Help: "Date de construction du graphe chargé par Valhalla (tileset_last_modified).",
+	})
+
 	Votes = promauto.NewCounterVec(prometheus.CounterOpts{
 		Name: "zelo_report_votes_total",
 		Help: "Votes sur les signalements (up=true : toujours là).",
