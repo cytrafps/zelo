@@ -3,6 +3,7 @@ package weather
 import (
 	"context"
 	"os"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -38,7 +39,7 @@ func TestAtRainAndCold(t *testing.T) {
 
 func TestCache(t *testing.T) {
 	calls := 0
-	c := &Cache{TTL: time.Minute, Fetch: func(context.Context, float64, float64) ([]Slot, error) {
+	c := &Cache[[]Slot]{TTL: time.Minute, Fetch: func(context.Context, float64, float64) ([]Slot, error) {
 		calls++
 		return []Slot{{}}, nil
 	}}
@@ -54,7 +55,7 @@ func TestCache(t *testing.T) {
 func TestCacheOutlivesRequest(t *testing.T) {
 	release := make(chan struct{})
 	var calls atomic.Int32
-	c := &Cache{TTL: time.Minute, Fetch: func(context.Context, float64, float64) ([]Slot, error) {
+	c := &Cache[[]Slot]{TTL: time.Minute, Fetch: func(context.Context, float64, float64) ([]Slot, error) {
 		calls.Add(1)
 		<-release
 		return []Slot{{}}, nil
@@ -68,5 +69,42 @@ func TestCacheOutlivesRequest(t *testing.T) {
 	slots, err := c.Get(context.Background(), 49.25, 4.03)
 	if err != nil || len(slots) != 1 || calls.Load() != 1 {
 		t.Fatalf("slots=%v err=%v appels=%d, attendu la lecture déjà lancée", slots, err, calls.Load())
+	}
+}
+
+func TestParseConditions(t *testing.T) {
+	f, err := os.Open("testdata/current-brouillard.json") // forme documentée du bloc current
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	c, err := ParseConditions(f)
+	if err != nil || c.WeatherCode != 45 || c.Day || c.VisibilityM == nil || *c.VisibilityM != 180 {
+		t.Fatalf("%+v %v", c, err)
+	}
+	if got := strings.Join(c.Labels, ","); got != "brouillard,nuit" {
+		t.Errorf("étiquettes : %s", got)
+	}
+	if _, err := ParseConditions(strings.NewReader(`{"hourly":{}}`)); err == nil {
+		t.Error("sans bloc current : erreur attendue")
+	}
+}
+
+func TestLabels(t *testing.T) {
+	vis := func(m float64) *float64 { return &m }
+	for _, c := range []struct {
+		in   Conditions
+		want string
+	}{
+		{Conditions{WeatherCode: 0, Day: true, VisibilityM: vis(24000)}, ""},
+		{Conditions{WeatherCode: 3, Day: true, VisibilityM: vis(600)}, "brouillard"},
+		{Conditions{WeatherCode: 63, Day: true, PrecipMM: 1.2}, "pluie"},
+		{Conditions{WeatherCode: 73, Day: false, SnowfallCm: 0.4, PrecipMM: 0.3}, "neige,nuit"},
+		{Conditions{WeatherCode: 95, Day: true}, "pluie"},
+		{Conditions{WeatherCode: 2, Day: true, PrecipMM: 0.1}, "pluie"},
+	} {
+		if got := strings.Join(labels(c.in), ","); got != c.want {
+			t.Errorf("%+v : %q, attendu %q", c.in, got, c.want)
+		}
 	}
 }

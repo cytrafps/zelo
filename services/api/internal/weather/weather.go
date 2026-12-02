@@ -111,85 +111,96 @@ func At(slots []Slot, arrive time.Time) (o Outlook, ok bool) {
 	return o, true
 }
 
-// Cache : une prévision par maille de 0,05° (environ 4 km), gardée 15 min. Open-Meteo est appelé
-// une fois par maille, quel que soit le nombre de conducteurs.
-type Cache struct {
-	Fetch func(ctx context.Context, lat, lon float64) ([]Slot, error)
+// Cache : une valeur par maille (Mesh degrés, 0,05° soit environ 4 km par défaut), gardée TTL.
+// Open-Meteo est appelé une fois par maille, quel que soit le nombre de conducteurs.
+type Cache[T any] struct {
+	Fetch func(ctx context.Context, lat, lon float64) (T, error)
 	TTL   time.Duration
+	Mesh  float64
 
 	mu       sync.Mutex
-	cells    map[[2]int]cell
-	inflight map[[2]int]*call
+	cells    map[[2]int]cell[T]
+	inflight map[[2]int]*call[T]
 }
 
-type cell struct {
-	at    time.Time
-	slots []Slot
-	err   error // échec récent : gardé ErrorTTL pour ne pas rappeler Open-Meteo à chaque requête
+type cell[T any] struct {
+	at  time.Time
+	v   T
+	err error // échec récent : gardé ErrorTTL pour ne pas rappeler Open-Meteo à chaque requête
 }
 
 // ErrorTTL : durée pendant laquelle un échec d'Open-Meteo est resservi sans nouvel appel.
 var ErrorTTL = time.Minute
 
 // call : une lecture en cours, partagée par toutes les requêtes de la même maille.
-type call struct {
-	done  chan struct{}
-	slots []Slot
-	err   error
+type call[T any] struct {
+	done chan struct{}
+	v    T
+	err  error
 }
 
-const mesh = 0.05
+const defaultMesh = 0.05
 
 // FetchTimeout borne une lecture d'Open-Meteo. Elle ne dépend pas de la requête qui l'a lancée :
 // Open-Meteo répond parfois en 3 à 4 s, plus que ce qu'un client attend ; la lecture se termine
 // quand même et remplit le cache pour les requêtes suivantes.
 var FetchTimeout = 15 * time.Second
 
-// Get : la prévision de la maille du point, ou l'erreur de ctx s'il expire avant la réponse.
-func (c *Cache) Get(ctx context.Context, lat, lon float64) ([]Slot, error) {
-	k := [2]int{int(math.Floor(lat / mesh)), int(math.Floor(lon / mesh))}
+func (c *Cache[T]) mesh() float64 {
+	if c.Mesh > 0 {
+		return c.Mesh
+	}
+	return defaultMesh
+}
+
+// Get : la valeur de la maille du point, ou l'erreur de ctx s'il expire avant la réponse.
+func (c *Cache[T]) Get(ctx context.Context, lat, lon float64) (T, error) {
+	m := c.mesh()
+	k := [2]int{int(math.Floor(lat / m)), int(math.Floor(lon / m))}
 	c.mu.Lock()
 	if e, ok := c.cells[k]; ok && (e.err == nil && time.Since(e.at) < c.TTL || e.err != nil && time.Since(e.at) < ErrorTTL) {
 		c.mu.Unlock()
-		return e.slots, e.err
+		return e.v, e.err
 	}
 	f, ok := c.inflight[k]
 	if !ok {
 		if c.inflight == nil {
-			c.inflight = map[[2]int]*call{}
+			c.inflight = map[[2]int]*call[T]{}
 		}
-		f = &call{done: make(chan struct{})}
+		f = &call[T]{done: make(chan struct{})}
 		c.inflight[k] = f
 		go c.fill(k, f)
 	}
 	c.mu.Unlock()
 	select {
 	case <-f.done:
-		return f.slots, f.err
+		return f.v, f.err
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		var zero T
+		return zero, ctx.Err()
 	}
 }
 
-func (c *Cache) fill(k [2]int, f *call) {
+func (c *Cache[T]) fill(k [2]int, f *call[T]) {
 	ctx, cancel := context.WithTimeout(context.Background(), FetchTimeout)
 	defer cancel()
-	// Centre de la maille : tous les points de la maille partagent la même prévision.
-	f.slots, f.err = c.Fetch(ctx, (float64(k[0])+0.5)*mesh, (float64(k[1])+0.5)*mesh)
+	// Centre de la maille : tous les points de la maille partagent la même valeur.
+	m := c.mesh()
+	f.v, f.err = c.Fetch(ctx, (float64(k[0])+0.5)*m, (float64(k[1])+0.5)*m)
 	c.mu.Lock()
 	delete(c.inflight, k)
 	if c.cells == nil {
-		c.cells = map[[2]int]cell{}
+		c.cells = map[[2]int]cell[T]{}
 	}
 	if f.err != nil {
-		c.cells[k] = cell{at: time.Now(), err: f.err}
+		c.cells[k] = cell[T]{at: time.Now(), err: f.err}
 	} else {
 		for key, e := range c.cells { // les mailles périmées ne s'accumulent pas
 			if time.Since(e.at) >= c.TTL {
 				delete(c.cells, key)
 			}
 		}
-		c.cells[k] = cell{at: time.Now(), slots: f.slots}
+		c.cells[k] = cell[T]{at: time.Now(), v: f.v}
 	}
 	c.mu.Unlock()
 	close(f.done)

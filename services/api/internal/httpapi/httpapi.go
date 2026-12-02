@@ -98,7 +98,9 @@ type Config struct {
 	// VoterKey : clé des empreintes d'appareil et de réseau (ADR 0023) ; vide : SHA-256 sans clé.
 	VoterKey []byte
 	// Weather : prévision au quart d'heure (Open-Meteo, en cache) ; nil : pas de météo.
-	Weather *weather.Cache
+	Weather *weather.Cache[[]weather.Slot]
+	// Conditions : le temps qu'il fait maintenant (Open-Meteo, en cache) ; nil : pas de conditions.
+	Conditions *weather.Cache[weather.Conditions]
 	// Vigilance : dernière carte de Météo-France, et le département de la zone couverte (« 51 ») ;
 	// nil : pas de clé, pas de vigilance.
 	Vigilance           func() *vigilance.Map
@@ -157,6 +159,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/zfe", a.zfe)
 	mux.HandleFunc("GET /v1/closures", a.closures)
 	mux.HandleFunc("GET /v1/weather", a.weather)
+	mux.HandleFunc("GET /v1/conditions", a.conditions)
 	mux.HandleFunc("GET /v1/ev-models", evModels)
 	return instrument(mux)
 }
@@ -344,6 +347,34 @@ func (a *API) weather(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	writeJSON(w, http.StatusOK, map[string]any{"outlook": out, "vigilance": alert})
+}
+
+// conditions : GET /v1/conditions?at=lat,lon — le temps qu'il fait au point (ADR 0016) : code
+// météo, visibilité, jour ou nuit, neige, pluie, et des étiquettes (brouillard, neige, pluie,
+// nuit). Le téléphone appelle cette route, jamais Open-Meteo : une maille de 2 km coûte un appel
+// par quart d'heure, quel que soit le nombre de voitures.
+func (a *API) conditions(w http.ResponseWriter, r *http.Request) {
+	if !a.reads.allow(netKey(a.clientIP(r))) {
+		httpError(w, http.StatusTooManyRequests, "trop de requêtes, réessaie dans un instant")
+		return
+	}
+	p, err := parsePoint(r.URL.Query().Get("at"))
+	if err != nil {
+		httpError(w, http.StatusBadRequest, "attendu : at=lat,lon")
+		return
+	}
+	var out *weather.Conditions
+	if a.cfg.Conditions != nil && a.inZone(p) {
+		ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)
+		defer cancel()
+		if c, err := a.cfg.Conditions.Get(ctx, p.Lat, p.Lon); err != nil {
+			a.log.Warn("conditions météo", "err", err)
+		} else {
+			out = &c
+		}
+	}
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	writeJSON(w, http.StatusOK, map[string]any{"conditions": out})
 }
 
 // inZone : le point est dans la zone couverte (Config.Zone) ; sans zone configurée, partout.
