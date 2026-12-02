@@ -223,7 +223,13 @@ const cheminMesh = (() => { const pos = []; for (let k = 0; k <= 1.0001; k += 2.
   for (let j = 0; j < 10; j++) { const a1 = j / 10 * Math.PI * 2, a2 = (j + 1) / 10 * Math.PI * 2; pos.push(p.x, .12, p.z, p.x + Math.cos(a2) * .55, .12, p.z + Math.sin(a2) * .55, p.x + Math.cos(a1) * .55, .12, p.z + Math.sin(a1) * .55); } }
   const m = new THREE.Mesh(geo(pos), M.trajet); m.renderOrder = 6; m.visible = false; scene.add(m); return m; })();
 let recul = 0, tangLisse = 30, sCar = POS.entree, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.jour }, palFrom = null, palT0 = 0;
-const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;   // départ 19:57, 8 min de route, 1 min à pied (aperçu)
+const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;
+// Tarif horaire d'Erlon (Champagne Parc Auto, grille publiée, indicative) : 30 min offertes, puis par quart d'heure
+// commencé 0,60 € jusqu'à 2 h, 0,50 € de 2 h à 8 h, 0,20 € de 8 h à 9 h 15, 0,10 € de 9 h 15 à 12 h ; 17 € au plus par 24 h.
+const PRIX_ERLON = min => { const q = Math.ceil(Math.max(0, min) / 15); let e = 0;
+  for (let i = 0; i < q; i++) { const t = i * 15; e += t < 30 ? 0 : t < 120 ? .6 : t < 480 ? .5 : t < 555 ? .2 : t < 720 ? .1 : 0; }
+  return Math.min(17, e).toFixed(2).replace('.', ',') + ' €'; };
+const DUREE_GAREE = (22 * 60 + 38) - (20 * 60 + 5), DUREE_TXT = `garée depuis ${Math.floor(DUREE_GAREE / 60)} h ${String(DUREE_GAREE % 60).padStart(2, '0')}`;   // garée 20:05, retour 22:38   // départ 19:57, 8 min de route, 1 min à pied (aperçu)
 const hm = m => { const t = Math.round(m); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const distTxt = d => d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : (d < 100 ? Math.max(10, Math.round(d / 10) * 10) : Math.round(d / 50) * 50) + ' m';
 const ICO = {
@@ -309,7 +315,7 @@ function majFeuille() {
   if (S.etat === 'entree') { f.innerHTML = `<div class="eta"><div class="txt"><div class="h">20:06</div><div class="s"><b>à la porte</b> · 1 min</div></div><button class="stop" aria-label="Arrêter le guidage">✕</button></div>`; return; }
   if (S.etat === 'pied') { f.innerHTML = kPied >= 1 ? `<div class="arrive"><b>Tu es arrivé · 20:06</b><span>Ta voiture : Parking Erlon, niveau ${NIV(S.niveau)}</span></div>`
       : `<div class="eta"><div class="txt"><div class="h">20:06</div><div class="s"><b>à la porte</b> · 1 min</div></div></div>`; return; }
-  if (S.etat === 'retour') { f.innerHTML = `<div class="eta"><div class="txt"><div class="h">Niveau ${NIV(S.niveau)}</div><div class="s">${ev ? 'Chargée à 81 % · pense à débrancher' : S.abonne ? 'Parking Erlon' : '6,20 € à payer en sortant'}</div></div></div>`; return; }
+  if (S.etat === 'retour') { f.innerHTML = `<div class="eta"><div class="txt"><div class="h">Niveau ${NIV(S.niveau)}</div><div class="s">${ev ? 'Chargée à 81 % · pense à débrancher' : S.abonne ? 'Parking Erlon' : `${PRIX_ERLON(DUREE_GAREE)} à payer en sortant · ${DUREE_TXT}`}</div></div></div>`; return; }
   if (S.etat === 'nuit') { f.innerHTML = `<h2 class="titre">Retour à ta voiture</h2><p class="sous">10 min · par les rues éclairées</p><button class="go">${PIETON(20)}Y aller</button>`; return; }
   if (S.etat === 'rue') { f.innerHTML = `<h2 class="titre">Garé · rue Buirette</h2><p class="sous">${acc() ? 'Gratuit avec ta carte mobilité inclusion' : 'Payant · 2 h au plus'}</p><button class="go">${PIETON(20)}À pied · 4 min</button>`; return; }
   // la première fois seulement : comment Zelo sait qu'on est garé (une ligne, qui se déplie si on la touche)
