@@ -1,0 +1,11 @@
+# Jurys simulés
+
+Chaque maquette passe devant un jury de 1 000 profils : c'est une **simulation** (des personas fictives jugées par Claude), pas un test avec de vraies personnes. Les chiffres servent à classer les défauts, pas à mesurer l'usage réel.
+
+- [`jury-profils.md`](jury-profils.md) : composition du jury (toute la France au prorata, outre-mer, frontaliers, âges, handicaps, métiers, véhicules, experts) et règles de restitution.
+- [`mon-vehicule.md`](mon-vehicule.md) : Mon véhicule, V1 à V10 (`docs/maquettes/vehicule.html`).
+- [`guidage.md`](guidage.md) : repères du guidage (feux, noms de rue, itinéraire bis).
+- [`signaler.md`](signaler.md) : Signaler, « parler d'abord ».
+- [`contributions.md`](contributions.md) : Mes contributions.
+
+État des maquettes au moment de chaque compte rendu ; la vérité est dans `docs/maquettes` et l'historique des PR.
