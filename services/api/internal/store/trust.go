@@ -26,21 +26,37 @@ type ChargePoint struct {
 	Trust               trust.Assessment `json:"trust"`
 }
 
-// AddCheck enregistre une preuve terrain, avec le statut officiel du moment (moins de 24 h).
-func (s *Store) AddCheck(ctx context.Context, pointID string, kind trust.Kind, v Voter) error {
+// checkRepeat : la même réponse du même appareil sur le même point, dans ce délai, est un renvoi
+// (file d'envoi hors ligne, double appui) et n'est pas enregistrée une seconde fois.
+const checkRepeat = 10 * time.Minute
+
+// AddCheck enregistre une preuve terrain, avec le statut officiel du moment (moins de 24 h), et
+// renvoie la station du point. created est faux si c'était un renvoi.
+func (s *Store) AddCheck(ctx context.Context, pointID string, kind trust.Kind, v Voter) (station string, created bool, err error) {
 	if !kind.Valid() {
-		return fmt.Errorf("preuve inconnue : %q", kind)
+		return "", false, fmt.Errorf("preuve inconnue : %q", kind)
 	}
-	tag, err := s.db.Exec(ctx, `
-		INSERT INTO charge_check (point_id, kind, device, net, official_state, official_occupancy)
-		SELECT c.id, $2, $3, $4, st.state, st.occupancy
-		FROM charge_point c
-		LEFT JOIN charge_status st ON st.id = c.id AND st.observed_at > now() - interval '24 hours'
-		WHERE c.id = $1`, pointID, string(kind), v.Device, v.Net)
-	if err == nil && tag.RowsAffected() == 0 {
+	// Une seule requête : le point doit exister, et l'insertion n'a lieu que sans renvoi récent.
+	err = s.db.QueryRow(ctx, `
+		WITH p AS (
+			SELECT c.id, c.station_id, st.state, st.occupancy
+			FROM charge_point c
+			LEFT JOIN charge_status st ON st.id = c.id AND st.observed_at > now() - interval '24 hours'
+			WHERE c.id = $1
+		), ins AS (
+			INSERT INTO charge_check (point_id, kind, device, net, official_state, official_occupancy)
+			SELECT id, $2, $3, $4, state, occupancy FROM p
+			WHERE NOT EXISTS (
+				SELECT 1 FROM charge_check
+				WHERE point_id = $1 AND device = $3 AND kind = $2 AND created_at > now() - make_interval(secs => $5))
+			RETURNING 1
+		)
+		SELECT station_id, EXISTS (SELECT 1 FROM ins) FROM p`,
+		pointID, string(kind), v.Device, v.Net, checkRepeat.Seconds()).Scan(&station, &created)
+	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrUnknownPoint
 	}
-	return err
+	return station, created, err
 }
 
 // RefreshReliability recalcule la fiabilité des opérateurs (vue operator_reliability), sans

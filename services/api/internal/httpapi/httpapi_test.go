@@ -37,6 +37,7 @@ type fakeStore struct {
 	vehicle   string
 	trend     string // dernier appel à FuelTrend : « carburant/jours »
 	tolls     []store.TollPoint
+	checks    []string // preuves terrain reçues : type + appareil
 }
 
 func (f *fakeStore) Ping(context.Context) error { return nil }
@@ -59,6 +60,18 @@ func (f *fakeStore) ChargePoints(_ context.Context, id string) ([]store.ChargePo
 	}
 	return []store.ChargePoint{{ID: "FR-S1-1", PowerKW: 22, Sockets: []string{"t2"}, OperatorReliability: 0.86,
 		Trust: trust.Assessment{PFree: 0.64, PWorks: 0.8, State: trust.Libre, Evidence: 1}}}, nil
+}
+func (f *fakeStore) AddCheck(_ context.Context, id string, kind trust.Kind, v store.Voter) (string, bool, error) {
+	if id != "FR-S1-1" {
+		return "", false, store.ErrUnknownPoint
+	}
+	for _, c := range f.checks {
+		if c == string(kind)+v.Device {
+			return "FR-S1", false, nil
+		}
+	}
+	f.checks = append(f.checks, string(kind)+v.Device)
+	return "FR-S1", true, nil
 }
 func (f *fakeStore) Parkings(_ context.Context, _ store.BBox, _ int, vehicle string) ([]store.Parking, error) {
 	f.vehicle = vehicle
@@ -189,6 +202,39 @@ func TestLivezIgnoresDatabase(t *testing.T) {
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/livez", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("code = %d", rec.Code)
+	}
+}
+
+// « Elle marche ? » : une réponse crée une preuve et renvoie le point réévalué ; un renvoi depuis
+// la file hors ligne ne crée rien ; une réponse mal formée ou sur un point inconnu est refusée.
+func TestAddConfirmation(t *testing.T) {
+	h, _, _ := newTestAPI()
+	send := func(body, device string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/v1/confirmations", strings.NewReader(body))
+		req.Header.Set("X-Zelo-Device", device)
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	const device = "appareil-0123456789"
+	rec := send(`{"pointId":"FR-S1-1","kind":"marche"}`, device)
+	var p store.ChargePoint
+	if rec.Code != http.StatusCreated || json.Unmarshal(rec.Body.Bytes(), &p) != nil || p.ID != "FR-S1-1" {
+		t.Fatalf("première réponse : %d %s", rec.Code, rec.Body)
+	}
+	if rec := send(`{"pointId":"FR-S1-1","kind":"marche"}`, device); rec.Code != http.StatusOK {
+		t.Errorf("renvoi : %d", rec.Code)
+	}
+	for body, code := range map[string]int{
+		`{"pointId":"INCONNU","kind":"marche"}`:       http.StatusNotFound,
+		`{"pointId":"FR-S1-1","kind":"peut-etre"}`:    http.StatusBadRequest,
+		`{"pointId":"","kind":"marche"}`:              http.StatusBadRequest,
+		`{"pointId":"FR-S1-1","kind":"marche","x":1}`: http.StatusBadRequest,
+		`{"pointId":"FR-S1-1","kind":"en_panne"`:      http.StatusBadRequest,
+	} {
+		if rec := send(body, device); rec.Code != code {
+			t.Errorf("%s : %d, attendu %d", body, rec.Code, code)
+		}
 	}
 }
 
