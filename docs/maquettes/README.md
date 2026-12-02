@@ -72,6 +72,8 @@ Règles :
 - repères : carré arrondi, filet blanc, pictogramme dessiné, une couleur par sens (bleu parking, vert recharge, orange carburant, gris si inconnu) ; le repère choisi grandit et se pose sur sa pointe ; places et prix sont sur le repère et datés dans la fiche ;
 - animations : tracé qui se dessine à l'ouverture, chiffres qui défilent, bascule en conduite (inclinaison ≤ 60°), toutes coupées si le téléphone demande moins d'animations.
 
+Sans la voiture (bouton « Bus et tram », quand la ZFE interdit le véhicule) : options calculées sur le GTFS du réseau Grand Reims Mobilités de l'API, à pied en premier quand c'est plus rapide. Heure réelle en couleur et heure prévue barrée quand le temps réel arrive, sinon « prévu » en gris. Prix du ticket et sources dans [`recherches/apercu`](../produit/recherches/apercu/transport-reims.md).
+
 Reconstruire : `cd apercu && ./fetch.sh && python3 prep_carte.py ign && python3 build.py`.
 
 ## Guidage

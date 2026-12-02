@@ -1,0 +1,50 @@
+# Aperçu du trajet : jury simulé
+
+Maquette : `docs/maquettes/apercu.html` (source : `docs/maquettes/apercu/`). Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md).
+
+## V11 (validée)
+
+Corrige le point 1 du jury V10 : quand le tram a du retard, l'heure réelle (20:03) s'affiche en couleur et l'heure prévue (20:02) est barrée à côté. Un lecteur d'écran lit « 20:03 au lieu de 20:02 ».
+
+Restent pour plus tard, parce qu'ils demandent des recherches :
+- les vélos Zébullo (vérifier que Champagne Parc Auto publie leurs données en libre accès) ;
+- un chemin par des rues éclairées la nuit ;
+- l'accessibilité du chemin à pied (trottoirs, pentes) ;
+- le lien SMS sur tous les iPhone ;
+- les tarifs des autres réseaux que le Grand Reims ;
+- les dérogations ZFE du Grand Reims, le tarif de Boulingrin, le prix du litre et les limites d'Android Auto et CarPlay.
+
+## V10 : 9,7 / 10 (analyse senior 9,6)
+
+Ticket en carte (carte bancaire sans contact en premier, plafond du jour, bouton « Par SMS »), éclairage « sauf rue Libergier (inconnu) », état « prévu » sans temps réel, « 3 + 5 min à pied ».
+
+Notes par zone : Reims 9,8 ; Paris et grandes villes 9,6 ; montagne et littoral 9,5 ; campagne 9,4 ; outre-mer et frontaliers 9,3.
+Notes par profil : petits budgets 9,7 ; visiteurs étrangers 9,3 ; personnes qui rentrent seules la nuit 9,4 ; personnes en fauteuil 9,4 ; designers et experts 9,6.
+Écran « Sans la voiture » : Zelo 9,4, Google Maps 9,0.
+
+Défauts (part du jury qui le cite) :
+1. « +1 min » ambigu à côté de 20:02 (4 %) : corrigé en V11.
+2. Vélos Zébullo absents (5 %).
+3. La nuit, aucun chemin plus sûr proposé (3 %, et 25 % des personnes qui rentrent seules).
+4. « À pied » ne dit rien pour un fauteuil (3 %, et 30 % des personnes en fauteuil).
+5. Lien SMS peut-être mal pris en charge sur certains iPhone (2 %, à vérifier).
+6. Tarif saisi à la main, seulement pour Reims (2 %).
+
+## V9 : 9,6
+
+Prix du ticket, retards en temps réel, pictogramme fauteuil, rues éclairées sur le chemin à pied. Sources et chiffres dans [`recherches/apercu/transport-reims.md`](../recherches/apercu/transport-reims.md).
+
+## V8 : 9,5
+
+Écran « Sans la voiture » calculé sur le GTFS du réseau (un mercredi, départ 19:57) :
+- à pied, 10 min, arrivée 20:07 ;
+- tram Vesle 20:02 → Langlet 20:05, arrivée 20:10 ;
+- O1 Opéra-Cathédrale 20:09 → Étape 20:11, arrivée 20:13.
+
+Côté voiture : alerte ZFE au-dessus du bouton « Partir », liste « Où te garer » et places libres sous le parking choisi, dans l'app comme dans Android Auto et CarPlay.
+
+## V5 à V7 : 9,1 à 9,4
+
+- V5 : coût du trajet. Le tarif d'Erlon suit la grille de Champagne Parc Auto (`services/api/internal/tarif/tarifs.json`). Le parking est choisi selon la hauteur du véhicule. ZFE du Grand Reims vérifiée, amende 68 €.
+- V6 : véhicule visible, dérogation ZFE, caravane.
+- V7 : écran en paysage, Android Auto, CarPlay.
