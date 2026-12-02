@@ -29,7 +29,23 @@ enum class Acceleration(val nom: String, val modele: String, val accel: Accelera
  */
 class Detecteur(ctx: Context, val acceleration: Acceleration) : AutoCloseable {
 
-    private val modele = CompiledModel.create(ctx.assets, acceleration.modele, CompiledModel.Options(acceleration.accel))
+    /**
+     * Là où le réseau tourne vraiment. `Options(NPU)` seul ajoute le processeur : quand la puce d'IA refuse le
+     * modèle, il tourne en silence sur le processeur. C'est le cas sur les Pixel, où le service EdgeTPU refuse les
+     * apps hors de sa liste (LiteRT #11251). `Options(NPU, NONE)` lève une exception dans ce cas, et on prend le GPU.
+     */
+    val effective: Acceleration
+    private val modele: CompiledModel
+
+    init {
+        var m: CompiledModel? = null
+        if (acceleration == Acceleration.NPU) {
+            try { m = CompiledModel.create(ctx.assets, acceleration.modele, CompiledModel.Options(Accelerator.NPU, Accelerator.NONE)) }
+            catch (e: Exception) { m = null }
+        }
+        effective = if (acceleration == Acceleration.NPU && m == null) Acceleration.GPU else acceleration
+        modele = m ?: CompiledModel.create(ctx.assets, effective.modele, CompiledModel.Options(effective.accel))
+    }
     private val entrees = modele.createInputBuffers()
     private val sorties = modele.createOutputBuffers()
 

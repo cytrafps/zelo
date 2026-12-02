@@ -28,3 +28,11 @@ Par image, presque tout le temps passe dans le réseau de neurones. Ce calcul to
 - **Deux langages côté mobile** : Kotlin pour la vision, TypeScript pour l'interface. La frontière est une seule interface étroite : démarrer, arrêter, recevoir les objets.
 - **iOS demandera son propre module** (Swift, Core ML), avec la même interface. Il n'est pas prévu dans la version 1.
 - **Licence du modèle** : YOLO11 (Ultralytics) est sous AGPL-3.0, sans problème pour le projet d'école. Avant toute publication de l'app, il faudra une licence commerciale ou un modèle sous licence permissive.
+
+## Mise à jour du 2 décembre 2026 : pas de puce d'IA sur le Pixel
+
+Sur les Pixel, le service EdgeTPU de Google refuse la compilation sur l'appareil pour les apps qui ne sont pas sur sa liste ([LiteRT #11251](https://github.com/google-ai-edge/litert/issues/11251) ; constaté aussi par [Ultralytics](https://docs.ultralytics.com/integrations/litert), dont les mesures sur Pixel n'ont pas de colonne « puce d'IA »). Et `CompiledModel.Options(Accelerator.NPU)` ajoute de lui-même le processeur : le modèle se charge sans erreur et tourne sur le processeur.
+
+- **App** : le mode puce d'IA est retiré du module `zelo-vision`. Il n'était pas joignable (le module ne propose que `cpu` et `gpu`). La chaîne tourne sur le **GPU**.
+- **Zelo Mesure** : la puce d'IA est demandée avec `Options(NPU, NONE)`, qui lève une exception si un seul calcul doit sortir de la puce. Dans ce cas, le modèle passe sur le GPU, l'app le dit, et le journal porte le nom de l'accélérateur réellement utilisé. Les journaux « npu » enregistrés avant ce changement sont en réalité des mesures sur processeur.
+

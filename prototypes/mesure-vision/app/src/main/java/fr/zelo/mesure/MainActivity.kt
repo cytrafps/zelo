@@ -201,6 +201,8 @@ class MainActivity : ComponentActivity() {
                 }
                 return@execute
             }
+            val effective = detecteur!!.effective
+            if (effective != accel) principal.post { afficher("${accel.nom} refusée par ce téléphone : le modèle tourne sur ${effective.nom}.") }
             if (!memoireChargee) { runCatching { memoire.lire(fichierMemoire) }; memoireChargee = true }
             suivi.vider()
             voieCamera.vider()
@@ -215,7 +217,7 @@ class MainActivity : ComponentActivity() {
                     if (circuit != "GPU") principal.post { afficher("Lignes de la voie sur le processeur : le GPU a refusé le modèle.") }
                 } catch (e: Exception) { principal.post { afficher("Modèle de voie indisponible : ${e.message}") } }
             }
-            val j = Journal(this, accel, mode.name.lowercase() + if (mode == Mode.CAMERA) "-" + cadence.nom.removeSuffix("/s").lowercase() else "")
+            val j = Journal(this, effective, mode.name.lowercase() + if (mode == Mode.CAMERA) "-" + cadence.nom.removeSuffix("/s").lowercase() else "")
             derniere = 0L
             principal.post {
                 journal = j
