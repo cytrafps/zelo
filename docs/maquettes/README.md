@@ -12,6 +12,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 | [`reglages.html`](reglages.html) | Réglages vie privée et accessibilité (V3) : autorisations demandées au bon moment, ce qui reste sur le téléphone, profil d'accessibilité, tout effacer ; Android et iOS, très grand texte |
 | [`notifications.html`](notifications.html) | Notifications en route (V6) : parking complet ou borne prise avec bascule par défaut, hauteur du véhicule (coffre de toit compris), zone de danger, « Toujours là ? », écran verrouillé, autre app, Android Auto et CarPlay ; véhicule en 3D (voiture, SUV, utilitaire, camping-car, camion), français, anglais, allemand |
 | [`signaler.html`](signaler.html) | Signaler (V3) : bouton en route, grille de cinq types en roulant, envoi immédiat annulable 5 s, voix, sans réseau, ce que voient les autres, place libérée au départ, grille Android Auto et CarPlay ; français, anglais, allemand |
+| [`contributions.html`](contributions.html) | Mes contributions : ce que tes signalements ont changé (alertes reçues à temps), le détail d'un signalement, la ligne à l'arrivée, le prix observé depuis la fiche de la station, l'historique effacé ; français, anglais, allemand |
 | [`conduite.html`](conduite.html) | L'écran de conduite refait après la revue UX : accueil, mémoire de la route (vu / mémorisé / estimé), consigne de file, alerte qui ne cache plus la manœuvre, rond-point, désaccord caméra–mémoire, iOS en Liquid Glass, Android Auto ([ADR 0018](../adr/0018-memoire-de-la-route.md)) |
 | [`vision-test.html`](vision-test.html) | Test de vision : une vraie vidéo de conduite, et à côté la vue Zelo reconstruite à partir des détections ([prototype](../../prototypes/vision/README.md)) |
 | [`parcours-android.html`](parcours-android.html) | Le parcours Android de la version 1 : premier lancement (autorisations, réglage du support), conduite de jour et de nuit, les quatre alertes par priorité, signalement partagé puis confirmé, vie privée, Android Auto |
@@ -121,6 +122,18 @@ Un appui, ou la voix, pour prévenir ceux qui suivent. Les types sont ceux de l'
 - occultation préfectorale (code de la route, art. L130-11) : silencieuse, car l'annoncer révélerait le contrôle.
 
 Reconstruire : `cd signaler && python3 build.py`.
+
+## Mes contributions
+
+Ce que tes signalements ont changé pour les autres, sans compte, sans pseudo ni classement.
+
+- le chiffre compte les alertes reçues à temps (accidents, travaux, bornes) ; les prix et les places ont leur propre mesure (« vu 63 fois », « reprise en 4 min ») ;
+- l'historique reste sur le téléphone : le serveur publie seulement, pour chaque signalement, un total anonyme, et le téléphone retrouve les siens ;
+- à l'arrivée, une ligne quand un signalement a vraiment servi : une fois par signalement, au plus une fois par jour, jamais en conduisant ;
+- prix observé (vu chez Roole Map) : seulement dans la station, voiture arrêtée ; un prix à plus de 50 centimes du prix affiché est signalé, avec la correction proposée (« 17,49 » → « 1,749 ») ;
+- effacer l'historique demande confirmation ; les signalements encore actifs restent en ligne jusqu'à leur expiration.
+
+Fichier autonome, sans étape de construction. Il ne montre pas encore la route du serveur qui publie ces totaux : elle n'existe pas dans `services/api`.
 
 ## Parcours Android
 
