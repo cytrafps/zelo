@@ -142,9 +142,9 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 [data-support=paysage] .btn-sig{bottom:80px;right:20px}
 .grille,.envoi,.ecoute{display:none;position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-radius:28px 28px 0 0;padding:10px 20px 28px;font-family:var(--f);box-shadow:0 -1px 0 var(--line)}
 .grille::before,.ecoute::before{content:"";display:block;width:32px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 14px}
-[data-etat=grille] .grille,[data-etat=voix] .ecoute,:is([data-etat=envoye],[data-etat=horsReseau]) .envoi{display:block}
-:is([data-etat=grille],[data-etat=voix],[data-etat=envoye],[data-etat=horsReseau]) .feuille{transform:translateY(100%)}
-:is([data-etat=grille],[data-etat=voix]) :is(.btn-sig,.recentrer,.vitesse){opacity:0;pointer-events:none}
+[data-etat=grille] .grille,:is([data-etat=voix],[data-etat=silence]) .ecoute,:is([data-etat=mainsLibres]) .envoi,:is([data-etat=envoye],[data-etat=horsReseau]) .envoi{display:block}
+:is([data-etat=grille],[data-etat=voix],[data-etat=silence],[data-etat=mainsLibres],[data-etat=envoye],[data-etat=horsReseau]) .feuille{transform:translateY(100%)}
+:is([data-etat=grille],[data-etat=voix],[data-etat=silence]) :is(.etiq-sig,.btn-sig,.recentrer,.vitesse){opacity:0;pointer-events:none}
 .g-tete{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 .g-tete b{display:block;font:500 22px/28px var(--f)}.g-tete small{display:block;font:400 15px/20px var(--f);color:var(--t2)}
 .fermer{width:44px;height:44px;border-radius:22px;border:0;background:var(--surface2);color:var(--t1);display:grid;place-items:center;flex:none;cursor:pointer}
@@ -166,7 +166,51 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .annuler{position:relative;flex:none;min-width:112px;height:48px;border-radius:24px;border:0;background:var(--surface2);color:var(--t1);font:600 16px var(--f);cursor:pointer;overflow:hidden;isolation:isolate}
 .annuler::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--t1) 12%,transparent);transform-origin:left;animation:delai 5s linear forwards}
 .envoi.fini .annuler{display:none}
-.ecoute{text-align:center;padding-bottom:36px}
+.ecoute{text-align:center;padding-bottom:28px}
+.six{display:none;width:120px;height:4px;margin:10px auto 0;border-radius:2px;background:var(--surface2);overflow:hidden}.six i{display:block;height:100%;background:var(--action);transform-origin:left;animation:vider 6s linear forwards}
+[data-etat=silence] .six{display:block}@keyframes vider{to{transform:scaleX(0)}}
+.v-prive{margin:14px 0 0;font:400 13px/18px var(--f);color:var(--t2)}
+.question{display:none;position:absolute;left:0;right:0;bottom:0;z-index:7;background:var(--surface);border-radius:28px 28px 0 0;padding:24px 20px 28px;font-family:var(--f);box-shadow:0 -1px 0 var(--line)}
+.tel:not([data-support=aa]):not([data-support=carplay])[data-etat=avant] .question{display:block}
+[data-etat=avant] :is(.feuille,.btn-sig,.etiq-sig){visibility:hidden}
+.question b{display:block;font:500 24px/30px var(--f)}.question small{display:block;font:400 17px/24px var(--f);color:var(--t2);margin-top:6px}
+.question .v-b .oui{background:var(--action);color:#fff}
+.assist{display:none;position:absolute;left:12px;right:12px;bottom:128px;z-index:8;align-items:center;gap:12px;padding:14px 16px;border-radius:24px;background:#202124;color:#fff;font:400 16px/22px var(--f)}
+.ios .assist{bottom:140px;background:#000c;border-radius:28px}
+.tel:not([data-support=aa]):not([data-support=carplay])[data-etat=mainsLibres] .assist{display:flex}
+.assist .pt{display:flex;gap:4px;flex:none}.assist .pt i{width:8px;height:8px;border-radius:50%;background:#4285f4}.assist .pt i:nth-child(2){background:#ea4335}.assist .pt i:nth-child(3){background:#fbbc04}.assist .pt i:nth-child(4){background:#34a853}
+.ios .assist .pt i{background:linear-gradient(135deg,#5ac8fa,#af52de)}
+.car-voix{display:none;position:absolute;z-index:31;left:96px;right:24px;bottom:24px;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;background:#202124;color:#fff;font:500 18px Roboto,sans-serif}
+[data-support=carplay] .car-voix{left:100px;right:96px;background:#1c1c1e;font-family:-apple-system,Inter,sans-serif}
+:is([data-support=aa],[data-support=carplay]):is([data-etat=mainsLibres],[data-etat=voix],[data-etat=silence],[data-etat=envoye]) .car-voix{display:flex}
+[data-support=aa]:is([data-etat=mainsLibres],[data-etat=voix],[data-etat=silence],[data-etat=envoye]) .aa-eta{visibility:hidden}
+.cp-bar .mic-car{padding:0;width:44px}.mic-car{display:grid;place-items:center}
+.car-voix .onde{display:flex;gap:4px;height:26px;align-items:center}.car-voix .onde i{width:4px;height:60%;border-radius:2px;background:#8ab4f8}
+.car-voix .r{width:48px;height:48px;border-radius:24px;display:grid;place-items:center;color:#fff;background:var(--c);flex:none}.car-voix .r svg{width:26px;height:26px}
+.car-voix small{display:block;font:400 15px/20px inherit;color:#c4c7c5;margin-top:2px}
+.parler .annuler{height:56px;min-width:132px;border-radius:28px;font-size:18px}
+.entendu{min-height:28px;margin:14px 0 0;font:500 20px/26px var(--f);color:var(--action)}
+.v-b{display:flex;gap:8px;margin-top:18px}.v-b button{flex:1;min-height:56px;border-radius:28px;border:0;background:var(--surface2);color:var(--t1);font:500 17px var(--f);cursor:pointer}
+/* « Pas compris » : une liste large, pas des ronds — plus facile à viser, le mot à côté de l'image */
+.rate{display:none;position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-radius:28px 28px 0 0;padding:20px 16px 28px;font-family:var(--f);box-shadow:0 -1px 0 var(--line)}
+[data-etat=pasCompris] .rate{display:block}[data-etat=pasCompris] .feuille{transform:translateY(100%)}[data-etat=pasCompris] :is(.btn-sig,.etiq-sig,.recentrer,.vitesse){opacity:0;pointer-events:none}
+.rate>b{display:block;font:500 22px/28px var(--f);padding:0 4px}.rate>small{display:block;font:400 15px/20px var(--f);color:var(--t2);margin:4px 4px 12px}
+.liste{display:grid;gap:6px}.liste button{display:flex;align-items:center;gap:14px;min-height:60px;padding:6px 12px;border:0;border-radius:16px;background:var(--surface2);color:var(--t1);font:500 19px var(--f);text-align:left;cursor:pointer}
+.liste .r{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:#fff;background:var(--c);flex:none}.liste .r svg{width:24px;height:24px}
+.v-mic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;margin-top:10px;border:0;border-radius:28px;background:var(--action);color:#fff;font:500 17px var(--f);cursor:pointer}
+[data-support=aa] .rate,[data-support=carplay] .rate{display:none!important}
+/* parler d'abord : le bouton devient un micro, l'étiquette reste, et la feuille commence par la voix */
+.parler .btn-sig{width:64px;height:64px;border-radius:32px;background:var(--action);color:#fff;box-shadow:none}
+.parler .etiq-sig{right:86px;bottom:282px;height:40px;line-height:40px;border-radius:20px;font-size:17px;padding:0 16px}
+.ios.parler .etiq-sig{bottom:294px}
+.parler .tel-note{display:block}
+.parler .grille .micro{order:-1;margin:0 0 18px;padding:0;background:none}
+.parler .grille .micro span{display:none}
+.parler .grille .micro button{width:100%;height:60px;border-radius:30px;gap:10px;display:flex;align-items:center;justify-content:center;font:500 18px var(--f)}
+.parler .grille .micro button::after{content:attr(data-l)}
+.tel:not([data-support=aa]):not([data-support=carplay])[data-etat=grille] .grille{display:flex;flex-direction:column}
+.parler .grille .g-tete{order:-2}.parler .grille::before{order:-3}
+.grand .rate>b,.grand .ecoute b{font-size:28px;line-height:34px}.grand .ecoute small,.grand .rate>small{font-size:19px;line-height:25px}.grand .liste button{font-size:23px;min-height:68px}.grand .entendu{font-size:24px;line-height:30px}.grand .v-b button,.grand .v-mic{font-size:20px;min-height:64px}
 .ecoute .onde{display:flex;justify-content:center;gap:5px;height:40px;align-items:center;margin:10px 0 14px}
 .ecoute .onde i{width:5px;border-radius:3px;background:var(--action);height:30%}
 @media (prefers-reduced-motion:no-preference){.ecoute .onde i{animation:onde 1s ease-in-out infinite}.ecoute .onde i:nth-child(2){animation-delay:.12s}.ecoute .onde i:nth-child(3){animation-delay:.24s}.ecoute .onde i:nth-child(4){animation-delay:.36s}.ecoute .onde i:nth-child(5){animation-delay:.48s}@keyframes onde{50%{height:100%}}}
@@ -353,7 +397,11 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
         <div class="tuiles" id="tuiles"></div><div class="micro"><span id="mT">Ou dis « Signale un accident »</span><button aria-label="Parler"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div></div>
       <div class="depart" role="dialog" aria-labelledby="dT"><div class="e-l"><span class="r" style="--c:#1d5fd1"><svg width="24" height="24" viewBox="-12 -12 24 24"><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg></span><div><b id="dT">Tu libères ta place ?</b><small id="dS">Rue Buirette · ceux qui cherchent la verront</small></div></div><div class="btns deux"><button id="dN">Non</button><button id="dO">Signaler</button></div></div>
       <div class="envoi" id="envoi" role="status"><div class="e-l"><span class="r" id="eI"></span><div><b id="eT"></b><small id="eS"></small></div><button class="annuler" id="eA">Annuler</button></div></div>
-      <div class="ecoute" role="status"><div class="onde" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><b id="vT">« Signale un bouchon »</b><small id="vS">J'écoute…</small></div>
+      <div class="ecoute" role="dialog" aria-labelledby="vT"><div class="onde" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><b id="vT">Dis ce que tu vois</b><small id="vS">accident, bouchon, travaux, obstacle, route fermée</small><p class="entendu" id="vE" role="status"></p><div class="six" aria-hidden="true"><i></i></div><div class="v-b"><button class="v-ecran" id="vC">Choisir à l'écran</button><button class="v-non" id="vN">Annuler</button></div><p class="v-prive" id="vP"></p></div>
+      <div class="question" role="dialog" aria-labelledby="qT"><b id="qT"></b><small id="qS"></small><div class="v-b"><button id="qN"></button><button id="qO" class="oui"></button></div></div>
+      <div class="assist" id="assist" role="status"><span class="pt" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="aT"></span></div>
+      <div class="car-voix" id="carV" role="status"><span class="r" style="--c:#c2570c" id="cvI"></span><div><b id="cvT"></b><small id="cvS"></small></div></div>
+      <div class="rate" role="dialog" aria-labelledby="pT"><b id="pT">Je n'ai pas compris</b><small id="pS">Touche ce que tu vois, ou réessaie</small><div class="liste" id="pL"></div><button class="v-mic" id="pR"></button></div>
       <div class="aa-grid" id="aaG" role="dialog" aria-label="Signaler" data-titre="Signaler"></div><div class="cp-grid" id="cpG" role="dialog" aria-label="Signaler" data-titre="Signaler"></div>
       <div class="autre" aria-hidden="true"><i></i><b>Lecture en cours</b><span>Une autre app est ouverte</span><div class="pr"></div></div>
       <div id="heads" role="alert"></div>
@@ -366,7 +414,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
         <div class="aa-route"><div class="aa-m"><span id="aaI"></span><div><b id="aaD">80 m</b><span id="aaR">Rue Buirette</span></div></div><div id="aaP" class="aa-p"></div></div>
         <div class="aa-eta"><b id="aaH">20:06</b><span id="aaS">4 min · 650 m</span><small><i class="pp">P</i>à la porte · Erlon</small></div>
         <div class="aa-alert" role="alertdialog" aria-label="Notification" id="aaN"></div>
-        <div class="aa-act"><button>Signaler</button><button class="pico"><i class="pp">P</i></button><button>Arrêter</button></div>
+        <div class="aa-act"><button class="pico mic-car" aria-label="Parler pour signaler"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button>Signaler</button><button class="pico"><i class="pp">P</i></button><button>Arrêter</button></div>
         <div class="aa-map"><button>✥</button><button>+</button><button>−</button><button>⌖</button></div>
       </div>
       <div class="ov-cp">
@@ -374,7 +422,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
         <div class="cp-guide"><div class="cp-m"><span id="cpI"></span><div><b id="cpD">80 m</b><span id="cpR">Rue Buirette</span></div></div>
           <div class="cp-eta"><div><b id="cpH">20:06</b><small>à la porte</small></div><div><b id="cpS">4 min · 650 m</b><small>Parking Erlon</small></div></div></div>
         <div class="cp-alert" role="alertdialog" aria-label="Notification" id="cpN"></div>
-        <div class="cp-bar"><button>Signaler</button><button>Parking</button><span></span><button>Fin</button></div>
+        <div class="cp-bar"><button class="mic-car" aria-label="Parler pour signaler"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button>Signaler</button><button>Parking</button><span></span><button>Fin</button></div>
         <div class="cp-map"><button>+</button><button>−</button></div>
       </div>
       <div class="feuille">
@@ -390,11 +438,12 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
   </div>
   <div class="panel">
     <div class="ctl">
-      <div><label>Situation</label><div class="seg" data-k="etat"><button data-v="guidage" aria-pressed="true">En route</button><button data-v="grille">Signaler</button><button data-v="envoye">Envoyé</button><button data-v="voix">À la voix</button><button data-v="horsReseau">Sans réseau</button><button data-v="surRoute">Ce que voient les autres</button><button data-v="depart">Tu repars</button></div></div>
+      <div><label>Situation</label><div class="seg" data-k="etat"><button data-v="avant">Avant de partir</button><button data-v="guidage" aria-pressed="true">En route</button><button data-v="grille">Signaler</button><button data-v="envoye">Envoyé</button><button data-v="voix">À la voix</button><button data-v="silence">Silence</button><button data-v="pasCompris">Pas compris</button><button data-v="mainsLibres">Mains libres</button><button data-v="horsReseau">Sans réseau</button><button data-v="surRoute">Ce que voient les autres</button><button data-v="depart">Tu repars</button></div></div>
       <div><label>Ton véhicule</label><div class="seg" data-k="vehicule"><button data-v="voiture" aria-pressed="true">Voiture</button><button data-v="suv">SUV haut</button><button data-v="utilitaire">Utilitaire</button><button data-v="campingcar">Camping-car</button><button data-v="camion">Camion</button></div></div>
       <div><label>Langue</label><div class="seg" data-k="langue"><button data-v="fr" aria-pressed="true">Français</button><button data-v="en">English</button><button data-v="de">Deutsch</button></div></div>
       <div><label>Écran</label><div class="seg" data-k="support"><button data-v="tel" aria-pressed="true">Téléphone</button><button data-v="paysage">Paysage</button><button data-v="aa">Android Auto</button><button data-v="carplay">CarPlay</button></div></div>
       <div><label>Moment</label><div class="seg" data-k="moment"><button data-v="jour" aria-pressed="true">Jour</button><button data-v="nuit">Nuit</button></div></div>
+      <div><label>Façon de signaler</label><div class="seg" data-k="mode"><button data-v="toucher" aria-pressed="true">Toucher</button><button data-v="parler">Parler d'abord</button></div></div>
       <div><label>Accessibilité</label><div class="seg" data-k="texte"><button data-v="normal" aria-pressed="true">Texte normal</button><button data-v="grand">Très grand texte</button></div></div>
       <div><label>Signal visuel avant manœuvre (sur le téléphone)</label><div class="seg" data-k="signal"><button data-v="non" aria-pressed="true">Non</button><button data-v="oui">Oui</button></div></div>
       <div><label>Système</label><div class="seg" data-k="os"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iOS</button></div></div>

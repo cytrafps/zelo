@@ -11,7 +11,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 | [`arrivee.html`](arrivee.html) | L'arrivée refaite (V4) : entrée du parking choisi, garé en zéro geste (niveau proposé ou « Niveau ? », photo), à pied jusqu'à la porte, retour à la voiture, retour de nuit par les rues éclairées, garé dans la rue ; une action par écran |
 | [`reglages.html`](reglages.html) | Réglages vie privée et accessibilité (V3) : autorisations demandées au bon moment, ce qui reste sur le téléphone, profil d'accessibilité, tout effacer ; Android et iOS, très grand texte |
 | [`notifications.html`](notifications.html) | Notifications en route (V6) : parking complet ou borne prise avec bascule par défaut, hauteur du véhicule (coffre de toit compris), zone de danger, « Toujours là ? », écran verrouillé, autre app, Android Auto et CarPlay ; véhicule en 3D (voiture, SUV, utilitaire, camping-car, camion), français, anglais, allemand |
-| [`signaler.html`](signaler.html) | Signaler (V3) : bouton en route, grille de cinq types en roulant, envoi immédiat annulable 5 s, voix, sans réseau, ce que voient les autres, place libérée au départ, grille Android Auto et CarPlay ; français, anglais, allemand |
+| [`signaler.html`](signaler.html) | Signaler (V6) : bouton en route, grille de cinq types en roulant, envoi immédiat annulable 5 s, mode « parler d'abord », mains libres, silence et « pas compris », micro sur l'écran de la voiture, sans réseau, ce que voient les autres, place libérée au départ, grille Android Auto et CarPlay ; français, anglais, allemand |
 | [`contributions.html`](contributions.html) | Mes contributions : ce que tes signalements ont changé (alertes reçues à temps), le détail d'un signalement, la ligne à l'arrivée, le prix observé depuis la fiche de la station, l'historique effacé ; français, anglais, allemand |
 | [`conduite.html`](conduite.html) | L'écran de conduite refait après la revue UX : accueil, mémoire de la route (vu / mémorisé / estimé), consigne de file, alerte qui ne cache plus la manœuvre, rond-point, désaccord caméra–mémoire, iOS en Liquid Glass, Android Auto ([ADR 0018](../adr/0018-memoire-de-la-route.md)) |
 | [`vision-test.html`](vision-test.html) | Test de vision : une vraie vidéo de conduite, et à côté la vue Zelo reconstruite à partir des détections ([prototype](../../prototypes/vision/README.md)) |
@@ -120,6 +120,16 @@ Un appui, ou la voix, pour prévenir ceux qui suivent. Les types sont ceux de l'
 - envoi immédiat, annulable 5 s ; sans réseau, envoi au retour du réseau (PR #50) ;
 - ceux qui suivent voient une pastille sous la consigne et un repère sur la route ;
 - occultation préfectorale (code de la route, art. L130-11) : silencieuse, car l'annoncer révélerait le contrôle.
+
+**Parler d'abord** (pour qui préfère la voix, seniors en tête) :
+
+- le bouton devient un micro avec l'étiquette « Parler pour signaler » ; un appui, puis un mot suffit (« bouchon ») ; Zelo répète ce qu'il a compris, puis envoie ; « annuler » à la voix pendant 5 s ;
+- pas compris ou rien entendu au bout de 6 s : les cinq choix en grande liste, et « Réessayer à la voix » ;
+- choisi une fois, voiture arrêtée, avant le départ (proposé avec le très grand texte), jamais en roulant ; réglable dans Réglages · Accessibilité ;
+- mains libres : « Ok Google / Dis Siri, signale un bouchon avec Zelo » ; sur Android Auto et CarPlay, un micro à côté de « Signaler » ;
+- le son est reconnu sur le téléphone, rien n'est enregistré : seul le type part.
+
+À vérifier avant de coder : la capture du micro de la voiture par l'app sur Android Auto (`CarAudioRecord`, Car App Library niveau 5 et plus), ce qu'Apple permet à une app de navigation dans CarPlay en dehors de Siri (sinon, le micro lance Siri avec la phrase), et ce qu'Android accepte encore comme phrase à l'assistant depuis le passage à Gemini.
 
 Reconstruire : `cd signaler && python3 build.py`.
 

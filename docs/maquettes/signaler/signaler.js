@@ -217,8 +217,8 @@ halo.position.set(0, .12, 11); ego.add(halo);
 
 // ——— états
 const MAN = D.man.filter(m => m.sens !== 'tout droit');
-const S = { texte: 'normal', signal: 'non', etat: 'guidage', kind: 'accident', energie: 'essence', vehicule: 'voiture', toit: 'non', profil: 'standard', ov: 'animee', langue: 'fr', moment: 'jour', os: 'android', support: 'tel' };
-const POS = { guidage: 515, depart: 515, grille: 515, envoye: 515, voix: 515, horsReseau: 515, surRoute: 470 };
+const S = { etape2: false, mode: 'toucher', texte: 'normal', signal: 'non', etat: 'guidage', kind: 'accident', energie: 'essence', vehicule: 'voiture', toit: 'non', profil: 'standard', ov: 'animee', langue: 'fr', moment: 'jour', os: 'android', support: 'tel' };
+const POS = { avant: 515, silence: 515, mainsLibres: 515, pasCompris: 515, guidage: 515, depart: 515, grille: 515, envoye: 515, voix: 515, horsReseau: 515, surRoute: 470 };
 const ZONE = [440, 740];   // zone de danger d'exemple (environ 300 m), jamais un point précis
 let recul = 0, tangLisse = 30, sCar = POS.parking, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.jour }, palFrom = null, palT0 = 0;
 const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;   // départ 19:57, 8 min de route, 1 min à pied (aperçu)
@@ -278,7 +278,7 @@ function feuilleBas() {
   document.getElementById('resteP').textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
   document.getElementById('horloge').textContent = hm(T0 + DUREE * sCar / LONG);
   { let v = null; for (const [u, x] of D.vmax) if (u <= sCar) v = x; const l = document.getElementById('lim'); l.hidden = !v; if (v) l.textContent = v; }
-  document.getElementById('vit').textContent = S.etat === 'depart' ? 0 : (sCar > LONG - 30 ? 12 : 31);
+  document.getElementById('vit').textContent = (S.etat === 'depart' || S.etat === 'avant') ? 0 : (sCar > LONG - 30 ? 12 : 31);
 }
 
 // ——— caméra de conduite : derrière la voiture, inclinaison 57°, la voiture dans le tiers bas
@@ -380,7 +380,22 @@ const WHY = {
     ['Ce que l\'envoi contient', 'Le type et le lieu, rien d\'autre ; l\'appareil est reconnu par un identifiant aléatoire dont seule une empreinte est gardée, sans compte (ADR 0007).'],
   ],
   voix: [
-    ['Sans lâcher le volant', '« Signale un bouchon » à l\'assistant ou au micro de la feuille. Zelo répète ce qu\'il a compris, puis envoie ; « Annuler » à la voix fonctionne aussi pendant 5 s.'],
+    ['Un mot suffit', 'Pas de phrase à retenir : « bouchon », « accident », « travaux »… Les cinq mots restent écrits sous la consigne. Zelo répète ce qu\'il a compris à voix haute, puis envoie ; « annuler » à la voix marche pendant 5 s.'],
+    ['Parler d\'abord', 'Le bouton Signaler devient un micro bleu avec son étiquette « Parler pour signaler », toujours visible : un appui, et Zelo écoute. Le choix se change dans Réglages · Accessibilité.'],
+    ['Le son reste sur le téléphone', 'La reconnaissance se fait sur l\'appareil (reconnaissance locale d\'Android, option sur l\'appareil de l\'API Speech d\'iOS). Rien n\'est enregistré ni envoyé : seul le type choisi part, comme avec un appui.'],
+  ],
+  avant: [
+    ['Une question, à l\'arrêt', 'Avec le très grand texte, Zelo demande une fois, avant le départ et voiture arrêtée, si tu préfères signaler en parlant. Si oui, il montre aussitôt la phrase à dire à l\'assistant, puis plus jamais. Jamais de question en roulant.'],
+  ],
+  silence: [
+    ['Si on ne dit rien', 'Zelo écoute 6 s, et la barre sous l\'onde se vide pendant ce temps. Sans un mot, il ne relance pas en boucle : « Je n\'ai rien entendu », puis les cinq choix en liste.'],
+  ],
+  mainsLibres: [
+    ['Sans toucher le téléphone', 'Une phrase à l\'assistant du téléphone : « Ok Google, signale un bouchon avec Zelo » ou « Dis Siri, signale un bouchon avec Zelo ». Zelo envoie, la carte confirme, « annuler » à la voix marche 5 s. En voiture, le bouton vocal du volant déclenche la même phrase ; Android Auto et CarPlay affichent la confirmation, et la carte garde un bouton micro à côté de « Signaler », comme le nouveau Google Maps.'],
+    ['À vérifier avant de coder', 'Côté iOS, les App Shortcuts (App Intents) répondent à Siri, aussi dans CarPlay. Côté Android, les App Actions de l\'Assistant sont en recul au profit de Gemini : il faut vérifier ce qui est encore accepté pour une app de cette catégorie avant de promettre la phrase.'],
+  ],
+  pasCompris: [
+    ['Jamais d\'impasse', 'Si Zelo n\'a pas compris, il ne redemande pas en boucle : il montre les cinq choix en grande liste, le mot écrit à côté de l\'image, et garde un bouton pour réessayer à la voix.'],
   ],
   horsReseau: [
     ['Le parking souterrain n\'a pas de réseau', 'Le signalement reste sur le téléphone et repart dès que le réseau revient, de plus en plus espacé (5 s à 2 min). Au bout de 15 min, il est abandonné : il ne décrirait plus la route (PR #50).'],
@@ -466,13 +481,13 @@ const KIND = {
 const SG = () => ({
   fr: { titre: 'Signaler', lieu: 'Ici · Rue Buirette', k: { accident: 'Accident', bouchon: 'Bouchon', travaux: 'Travaux', obstacle: 'Obstacle', route_fermee: 'Route fermée', place_liberee: 'Place libérée' },
     dis: 'Ou dis « Signale un accident »', envoye: n => `${n} signalé`, envoyeF: n => `${n} signalée`, apres: 'Visible pour ceux qui te suivent', hors: 'Envoyé dès que le réseau revient', merci: 'Merci', annuler: 'Annuler',
-    ecoute: 'J\'écoute…', dit: '« Signale un bouchon »', vu: 'confirmé il y a 3 min', accR: 'Accident signalé' },
+    ecoute: 'accident, bouchon, travaux, obstacle, route fermée', dit: 'Dis ce que tu vois', entendu: '« Bouchon »', redit: '« Bouchon, ici. Je l\'envoie. »', ecran: 'Choisir à l\'écran', parler: 'Parler pour signaler', prive: 'Reconnu sur le téléphone · rien n\'est enregistré', rien: 'Je n\'ai rien entendu', qT: 'Préfères-tu signaler en parlant ?', qS: 'Un appui sur le micro, puis un mot. Tu pourras changer dans Réglages.', qN: 'Non, toucher', qO: 'Oui, parler', assistA: '« Ok Google, signale un bouchon avec Zelo »', assistI: '« Dis Siri, signale un bouchon avec Zelo »', carS: 'Dis « annuler » pour retirer', carE: 'J\'écoute', q2T: 'Sans toucher le téléphone', q2A: 'Dis simplement : « Ok Google, signale un bouchon avec Zelo »', q2I: 'Dis simplement : « Dis Siri, signale un bouchon avec Zelo »', q2O: 'Compris', reste: 'Ou touche le micro, en voiture comme sur le téléphone', rate: 'Je n\'ai pas compris', rateS: 'Touche ce que tu vois, ou réessaie', reessayer: 'Réessayer à la voix', zeloDit: 'Dis « annuler » pour retirer', vu: 'confirmé il y a 3 min', accR: 'Accident signalé' },
   en: { titre: 'Report', lieu: 'Here · Rue Buirette', k: { accident: 'Crash', bouchon: 'Traffic jam', travaux: 'Roadworks', obstacle: 'Hazard', route_fermee: 'Road closed', place_liberee: 'Free space' },
     dis: 'Or say "Report a crash"', envoye: n => `${n} reported`, envoyeF: n => `${n} reported`, apres: 'Visible to drivers behind you', hors: 'Sent when you\'re back online', merci: 'Thanks', annuler: 'Undo',
-    ecoute: 'Listening…', dit: '"Report a traffic jam"', vu: 'confirmed 3 min ago', accR: 'Crash reported' },
+    ecoute: 'crash, traffic jam, roadworks, hazard, road closed', dit: 'Say what you see', entendu: '"Traffic jam"', redit: '"Traffic jam, here. Sending it."', ecran: 'Choose on screen', parler: 'Speak to report', prive: 'Recognised on the phone · nothing is recorded', rien: 'I didn\'t hear anything', qT: 'Would you rather report by speaking?', qS: 'One tap on the mic, then one word. You can change this in Settings.', qN: 'No, tap', qO: 'Yes, speak', assistA: '"Hey Google, report a traffic jam with Zelo"', assistI: '"Hey Siri, report a traffic jam with Zelo"', carS: 'Say "undo" to remove it', carE: 'Listening', q2T: 'Without touching the phone', q2A: 'Just say: "Hey Google, report a traffic jam with Zelo"', q2I: 'Just say: "Hey Siri, report a traffic jam with Zelo"', q2O: 'Got it', reste: 'Or tap the mic, in the car or on the phone', rate: 'I didn\'t catch that', rateS: 'Tap what you see, or try again', reessayer: 'Try again by voice', zeloDit: 'Say "undo" to remove it', vu: 'confirmed 3 min ago', accR: 'Crash reported' },
   de: { titre: 'Melden', lieu: 'Hier · Rue Buirette', k: { accident: 'Unfall', bouchon: 'Stau', travaux: 'Baustelle', obstacle: 'Hindernis', route_fermee: 'Straße gesperrt', place_liberee: 'Freier Platz' },
     dis: 'Oder sag „Melde einen Unfall“', envoye: n => `${n} gemeldet`, envoyeF: n => `${n} gemeldet`, apres: 'Sichtbar für Fahrer hinter dir', hors: 'Wird gesendet, sobald du wieder Netz hast', merci: 'Danke', annuler: 'Rückgängig',
-    ecoute: 'Ich höre zu…', dit: '„Melde einen Stau“', vu: 'vor 3 Min. bestätigt', accR: 'Unfall gemeldet' } })[S.langue];
+    ecoute: 'Unfall, Stau, Baustelle, Hindernis, Straße gesperrt', dit: 'Sag, was du siehst', entendu: '„Stau“', redit: '„Stau, hier. Ich sende es.“', ecran: 'Auf dem Bildschirm wählen', parler: 'Sprechen zum Melden', prive: 'Auf dem Handy erkannt · nichts wird gespeichert', rien: 'Ich habe nichts gehört', qT: 'Lieber per Sprache melden?', qS: 'Einmal aufs Mikro tippen, dann ein Wort. Änderbar in den Einstellungen.', qN: 'Nein, tippen', qO: 'Ja, sprechen', assistA: '„Hey Google, melde einen Stau mit Zelo“', assistI: '„Hey Siri, melde einen Stau mit Zelo“', carS: 'Sag „rückgängig“ zum Entfernen', carE: 'Ich höre zu', q2T: 'Ohne das Handy zu berühren', q2A: 'Sag einfach: „Hey Google, melde einen Stau mit Zelo“', q2I: 'Sag einfach: „Hey Siri, melde einen Stau mit Zelo“', q2O: 'Verstanden', reste: 'Oder tippe aufs Mikro, im Auto wie am Handy', rate: 'Ich habe dich nicht verstanden', rateS: 'Tippe, was du siehst, oder versuch es noch mal', reessayer: 'Noch mal sprechen', zeloDit: 'Sag „rückgängig“ zum Entfernen', vu: 'vor 3 Min. bestätigt', accR: 'Unfall gemeldet' } })[S.langue];
 let minuteurEnvoi = null;
 function majSignal() {
   const g = SG(), kinds = Object.keys(KIND).filter(k => k !== 'place_liberee');   // en roulant : cinq types ; la place libérée se propose quand tu repars
@@ -483,25 +498,53 @@ function majSignal() {
   document.getElementById('tuiles').innerHTML = kinds.map(k => tuile(k, 'tuile')).join('');
   document.getElementById('aaG').innerHTML = document.getElementById('cpG').innerHTML = `<button class="g-ret" aria-label="${{ fr: 'Retour', en: 'Back', de: 'Zurück' }[S.langue]}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>` + kinds.map(k => tuile(k, '')).join('');
   for (const id of ['aaG', 'cpG']) document.getElementById(id).dataset.titre = g.titre;
-  document.getElementById('vT').textContent = g.dit; document.getElementById('vS').textContent = g.ecoute;
+  document.getElementById('vT').textContent = g.dit; document.getElementById('vS').textContent = g.ecoute; document.getElementById('vE').textContent = '';
+  document.getElementById('vC').textContent = g.ecran; document.getElementById('vN').textContent = g.annuler === 'Undo' ? 'Cancel' : g.annuler === 'Rückgängig' ? 'Abbrechen' : g.annuler;
+  document.getElementById('vP').textContent = g.prive;
+  const q2 = S.etape2, qN = document.getElementById('qN');
+  document.getElementById('qT').textContent = q2 ? g.q2T : g.qT; document.getElementById('qS').textContent = q2 ? (S.os === 'ios' ? g.q2I : g.q2A) + '. ' + g.reste + '.' : g.qS;
+  qN.textContent = g.qN; qN.hidden = q2; document.getElementById('qO').textContent = q2 ? g.q2O : g.qO;
+  if (S.etat === 'avant') document.getElementById('vit').textContent = '0';
+  document.getElementById('aT').textContent = S.os === 'ios' ? g.assistI : g.assistA;
+  const ecouteCar = S.etat === 'voix' || S.etat === 'silence', cvI = document.getElementById('cvI');
+  cvI.style.setProperty('--c', ecouteCar ? '#3e6ae1' : KIND.bouchon.c);
+  cvI.innerHTML = ecouteCar ? MIC.replace(/20/g, '26') : KIND.bouchon.ic.replace(/width="30" height="30"/, 'width="26" height="26"');
+  document.getElementById('cvT').textContent = ecouteCar ? g.carE + ' · ' + g.dit : g.envoye(g.k[S.kind] || g.k.bouchon);
+  document.getElementById('cvS').textContent = ecouteCar ? g.ecoute : g.carS;
+  document.getElementById('pT').textContent = S.rien ? g.rien : g.rate; document.getElementById('pS').textContent = g.rateS;
+  document.getElementById('pR').innerHTML = MIC + g.reessayer;
+  document.getElementById('pL').innerHTML = kinds.map(k => `<button data-kind="${k}"><span class="r" style="--c:${KIND[k].c}">${KIND[k].ic}</span>${g.k[k]}</button>`).join('');
+  const mb = document.querySelector('.micro button'); mb.dataset.l = g.parler; mb.setAttribute('aria-label', g.parler);
+  tel.classList.toggle('parler', S.mode === 'parler');
+  const bs = document.querySelector('.btn-sig'); if (!bs.dataset.sig) bs.dataset.sig = bs.innerHTML;
+  bs.innerHTML = S.mode === 'parler' ? MIC.replace(/20/g, '28') : bs.dataset.sig;
+  document.querySelector('.btn-sig').setAttribute('aria-label', S.mode === 'parler' ? g.parler + ' · ' + g.titre : g.titre);
   clearTimeout(minuteurEnvoi); const env = document.getElementById('envoi'); env.classList.remove('fini');
   if (S.etat === 'grille' && S.support !== 'aa' && S.support !== 'carplay') minuteurEnvoi = setTimeout(() => setEtat('guidage'), 8000);
   if (S.etat === 'depart') { document.getElementById('dT').textContent = { fr: 'Tu libères ta place ?', en: 'Leaving your space?', de: 'Gibst du deinen Platz frei?' }[S.langue]; document.getElementById('dS').textContent = { fr: 'Rue Buirette · ceux qui cherchent la verront', en: 'Rue Buirette · drivers looking will see it', de: 'Rue Buirette · Suchende sehen ihn' }[S.langue]; document.getElementById('dN').textContent = { fr: 'Non', en: 'No', de: 'Nein' }[S.langue]; document.getElementById('dO').textContent = g.titre; minuteurEnvoi = setTimeout(() => setEtat('guidage'), 20000); }
-  if (S.etat === 'voix') minuteurEnvoi = setTimeout(() => { S.kind = 'bouchon'; setEtat('envoye'); }, 2500);
-  if (S.etat === 'envoye' || S.etat === 'horsReseau') {
+  if (S.etat === 'silence') minuteurEnvoi = setTimeout(() => { S.rien = true; setEtat('pasCompris'); }, 6000);
+  if (S.etat === 'mainsLibres') { S.kind = 'bouchon'; S.parVoix = true; }
+  if (S.etat === 'voix') minuteurEnvoi = setTimeout(() => { document.getElementById('vE').textContent = g.redit; if (S.support === 'aa' || S.support === 'carplay') document.getElementById('cvS').textContent = g.redit; minuteurEnvoi = setTimeout(() => { S.kind = 'bouchon'; S.parVoix = true; setEtat('envoye'); }, 1800); }, 2200);
+  if (S.etat === 'envoye' || S.etat === 'horsReseau' || S.etat === 'mainsLibres') {
     const k = S.kind, fem = k === 'route_fermee' || k === 'place_liberee';
     document.getElementById('eI').style.setProperty('--c', KIND[k].c); document.getElementById('eI').innerHTML = KIND[k].ic.replace(/width="30" height="30"/, 'width="24" height="24"');
     document.getElementById('eT').textContent = (fem ? g.envoyeF : g.envoye)(g.k[k]);
-    document.getElementById('eS').textContent = S.etat === 'horsReseau' ? g.hors : g.apres;
+    document.getElementById('eS').textContent = S.etat === 'horsReseau' ? g.hors : S.parVoix ? g.zeloDit : g.apres;
     const b = document.getElementById('eA'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
     minuteurEnvoi = setTimeout(() => { env.classList.add('fini'); if (S.etat === 'envoye') document.getElementById('eS').textContent = g.merci + ' · ' + g.apres; }, 5000);
   }
 }
-function premiere() { document.querySelector('.etiq-sig').textContent = SG().titre; }
-function setEtat(v) { S.etat = v; document.querySelectorAll('[data-k=etat] button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); sCar = POS[v]; majUI(); }
+function premiere() { document.querySelector('.etiq-sig').textContent = S.mode === 'parler' ? SG().parler : SG().titre; }
+const MIC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+function setEtat(v) { if (v !== 'envoye') S.parVoix = false; if (v !== 'pasCompris') S.rien = false; S.etat = v; document.querySelectorAll('[data-k=etat] button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); sCar = POS[v]; majUI(); }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-kind]'); if (t) { S.kind = t.dataset.kind; setEtat('envoye'); return; }
-  if (e.target.closest('.btn-sig')) setEtat('grille'); else if (e.target.closest('.micro button')) setEtat('voix');
+  if (e.target.closest('.btn-sig')) setEtat(S.mode === 'parler' ? 'voix' : 'grille'); else if (e.target.closest('.micro button') || e.target.closest('#pR')) setEtat('voix');
+  else if (e.target.closest('#qO') && S.etape2) { S.etape2 = false; setEtat('guidage'); }
+  else if (e.target.closest('#qO')) { S.mode = 'parler'; S.etape2 = true; majUI(); }
+  else if (e.target.closest('#qN')) { S.mode = 'toucher'; setEtat('guidage'); }
+  else if (e.target.closest('.mic-car')) setEtat('voix');
+  else if (e.target.closest('#vC')) setEtat('grille'); else if (e.target.closest('#vN')) setEtat('guidage');
   else if (e.target.closest('.fermer') || e.target.closest('#dN') || e.target.closest('.g-ret')) setEtat('guidage');
   else if (e.target.closest('#dO')) { S.kind = 'place_liberee'; setEtat('envoye'); }
   else if (e.target.closest('#eA')) { clearTimeout(minuteurEnvoi); document.getElementById('envoi').classList.add('fini'); document.getElementById('eT').textContent = { fr: 'Signalement annulé', en: 'Report cancelled', de: 'Meldung zurückgenommen' }[S.langue]; document.getElementById('eS').textContent = ''; }
@@ -576,6 +619,9 @@ function majBoutonRouler() {}
 document.querySelectorAll('.seg[data-k]').forEach(g => g.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const k = g.dataset.k, v = b.dataset.v; if (S[k] === v) return; S[k] = v;
+  if (k === 'texte' && v === 'grand' && S.mode === 'toucher') { S.etat = 'avant'; sCar = POS.avant; S.etape2 = false; }
+  if (k === 'etat' && v === 'avant') S.etape2 = false;
+  if (k === 'etat') { S.parVoix = false; S.rien = false; }
   if (k === 'moment') { palFrom = { ...palCur }; palT0 = performance.now(); }
     if (k === 'etat') { roule = false; sCar = POS[v]; yawLisse = null; if (v === 'verrou' && S.support !== 'tel') S.support = 'tel'; }
   if (k === 'support' && v !== 'tel' && S.etat === 'verrou') S.etat = 'parking', sCar = POS.parking;
