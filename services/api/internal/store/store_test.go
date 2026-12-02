@@ -422,6 +422,51 @@ func TestChargeTrust(t *testing.T) {
 	}
 }
 
+// Durées des états : un point libre 1 h puis occupé 30 min puis libre (en cours, non compté) ;
+// un autre hors service 6 h puis libre.
+func TestChargeStateDurations(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	if _, err := s.db.Exec(ctx, `DELETE FROM charge_status_history`); err != nil {
+		t.Fatal(err)
+	}
+	t0 := time.Now().Add(-48 * time.Hour).Truncate(time.Minute)
+	for _, r := range []struct {
+		id, state, occ string
+		at             time.Duration
+	}{
+		{"T-D-1", "en_service", "libre", 0},
+		{"T-D-1", "en_service", "occupe", time.Hour},
+		{"T-D-1", "en_service", "libre", 90 * time.Minute},
+		{"T-D-2", "hors_service", "inconnu", 0},
+		{"T-D-2", "en_service", "libre", 6 * time.Hour},
+		{"T-D-3", "en_service", "libre", -40 * 24 * time.Hour}, // hors de la fenêtre
+		{"T-D-3", "en_service", "occupe", -40*24*time.Hour + time.Minute},
+	} {
+		if _, err := s.db.Exec(ctx, `INSERT INTO charge_status_history (id, state, occupancy, observed_at) VALUES ($1, $2, $3, $4)`,
+			r.id, r.state, r.occ, t0.Add(r.at)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := s.ChargeStateDurations(ctx, 30*24*time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []StateDuration{
+		{"hors_service", 6 * time.Hour, 6 * time.Hour, 1},
+		{"libre", time.Hour, time.Hour, 1},
+		{"occupe", 30 * time.Minute, 30 * time.Minute, 1},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("%+v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("%+v, attendu %+v", got[i], want[i])
+		}
+	}
+}
+
 // Le flux dynamique est national : seuls les points connus gardent un état, le plus récent.
 func TestChargeStatusKeepsKnownPoints(t *testing.T) {
 	s := testStore(t)

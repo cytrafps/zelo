@@ -106,6 +106,15 @@ func run(log *slog.Logger, once bool) error {
 			metrics.ChargeHistoryRows.Add(float64(n))
 			return len(s), err
 		}},
+		{"durees_bornes", 24 * time.Hour, func(ctx context.Context) (int, error) {
+			durations, err := db.ChargeStateDurations(ctx, 30*24*time.Hour)
+			for _, d := range durations {
+				metrics.ChargeStateDuration.WithLabelValues(d.State, "0.5").Set(d.P50.Seconds())
+				metrics.ChargeStateDuration.WithLabelValues(d.State, "0.9").Set(d.P90.Seconds())
+				metrics.ChargeStateEpisodes.WithLabelValues(d.State).Set(float64(d.Episodes))
+			}
+			return len(durations), err
+		}},
 		{"fiabilite_operateurs", 15 * time.Minute, func(ctx context.Context) (int, error) {
 			return 0, db.RefreshReliability(ctx)
 		}},

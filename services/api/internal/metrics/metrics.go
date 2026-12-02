@@ -34,6 +34,17 @@ var (
 		Help: "Changements d'état de bornes ajoutés à l'historique.",
 	})
 
+	// Durée d'un état de borne avant qu'il change, sur 30 jours : de quoi recaler les demi-vies du
+	// moteur de confiance (ADR 0022).
+	ChargeStateDuration = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "zelo_charge_state_duration_seconds",
+		Help: "Durée médiane (quantile=0.5) et 9e décile (0.9) des épisodes terminés d'un état de borne, sur 30 jours.",
+	}, []string{"state", "quantile"})
+	ChargeStateEpisodes = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "zelo_charge_state_episodes",
+		Help: "Épisodes terminés d'un état de borne sur 30 jours, base de zelo_charge_state_duration_seconds.",
+	}, []string{"state"})
+
 	Reports = promauto.NewCounterVec(prometheus.CounterOpts{
 		Name: "zelo_reports_total",
 		Help: "Signalements reçus, par type.",
