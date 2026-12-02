@@ -1,4 +1,4 @@
-# Test des alertes : `promtool test rules deploy/monitoring/alerts_test.yml` (rules.yml est extrait
+# Test des alertes : `promtool test rules deploy/monitoring/alerts_test.yml deploy/monitoring/alerts_jours_test.yml` (rules.yml est extrait
 # de alerts.yaml par la CI). Le carburant (seuil 30 min) alerte à 40 min ; les parkings (72 h), non.
 rule_files: [../../rules.yml]
 evaluation_interval: 1m

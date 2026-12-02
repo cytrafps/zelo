@@ -133,6 +133,18 @@ func run(log *slog.Logger, once bool) error {
 		}},
 	}
 
+	// Âge du graphe de Valhalla, pour l'alerte ZeloCarteAncienne : le graphe est reconstruit chaque
+	// semaine, un graphe qui vieillit veut dire que son déploiement est bloqué.
+	if u := os.Getenv("VALHALLA_URL"); u != "" {
+		valhalla := route.New(strings.TrimRight(u, "/"))
+		jobs = append(jobs, job{"carte_valhalla", 15 * time.Minute, func(ctx context.Context) (int, error) {
+			t, err := valhalla.Tileset(ctx)
+			if err == nil {
+				metrics.ValhallaTileset.Set(float64(t.Unix()))
+			}
+			return 0, err
+		}})
+	}
 	// Overpass ne sert qu'une zone limitée : sans département ni IMPORT_BBOX, pas d'import de
 	// parkings ni de feux.
 	osmURL := envOr("OVERPASS_URL", overpass.URL)
