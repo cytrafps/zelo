@@ -43,4 +43,4 @@ images:
   - name: ghcr.io/cytrafps/zelo-web
     newTag: sha-cc18157
   - name: ghcr.io/cytrafps/zelo-valhalla
-    newTag: osm-20261102-b88f28f
+    newTag: osm-20261202-4a36c9e
