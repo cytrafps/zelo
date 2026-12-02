@@ -24,3 +24,10 @@ Notes sur 10, données le 30/11/2026. C'est un jugement, pas une mesure : il s'a
 - Si le MVP est livré, Zelo passe devant Roole Map grâce à deux colonnes : **la confiance** (8, alors que le meilleur concurrent est à 5) et **la vie privée** (9). Ce sont ses vrais différenciateurs.
 - Il ne faut pas se battre sur le guidage (Google 10, Waze 9) : Zelo renvoie vers Waze ou Maps. Ni sur la maturité : le jury jugera une preuve mesurée à Reims, pas une audience.
 - La caméra seule ne se démarque pas (Nexar fait mieux en dashcam). Ce qui est unique, c'est de la relier aux bornes et aux places : ça se voit dans la colonne « Confiance ».
+
+**Mise à jour du 2 décembre 2026 : ce que les concurrents ont sorti en 2026** (les notes ne changent pas ; détails et sources dans [pistes-decembre-2026.md](pistes-decembre-2026.md))
+
+- **Chargemap (juin 2026)** affiche « Dernière recharge il y a 12 heures » et les recharges récentes datées, réussies ou non. C'est notre « vue fonctionner il y a… », mais ces données ne viennent que des recharges faites avec son badge. Zelo croise le statut publié, les conducteurs et la caméra, et donne une probabilité et un nombre de preuves : la colonne « Confiance » reste notre avance. Chargemap s'est fait voler des données le 8 novembre 2026 (e-mails, téléphones, dates de naissance). Zelo ne demande pas de compte, ce qui renforce la colonne « Vie privée », à condition de publier la politique de confidentialité.
+- **Google Maps (mars 2026)**, avec Immersive Navigation : 3D, voies, passages piétons, feux, stops, parking conseillé, entrée du bâtiment et côté de la rue. La vue 3D ne distingue donc plus Zelo. Ce qui le distingue : ce qui est vu par la caméra (vu, mémorisé, estimé) et les statuts vérifiés.
+- **Waze (juillet 2026)** : itinéraires appris des trajets passés, recherche Gemini (« parking près de… », « carburant le moins cher »), mode « moins bavard », corrections de carte à la voix.
+
