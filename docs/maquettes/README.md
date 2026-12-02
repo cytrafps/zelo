@@ -10,6 +10,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 | [`guidage.html`](guidage.html) | Le guidage refait (V5) en 3D sur les rues de Reims (IGN + OpenStreetMap) : une consigne et ce qui suit, voies et flèches au sol, trajet dans la bonne voie, « au feu », marquages (passages piétons réels, lignes, stops), limitation quand elle est connue, heure à la porte et parking, alerte de travaux, trajet plus rapide ; téléphone, paysage, Android Auto et CarPlay ; jour et nuit |
 | [`arrivee.html`](arrivee.html) | L'arrivée refaite (V4) : entrée du parking choisi, garé en zéro geste (niveau proposé ou « Niveau ? », photo), à pied jusqu'à la porte, retour à la voiture, retour de nuit par les rues éclairées, garé dans la rue ; une action par écran |
 | [`reglages.html`](reglages.html) | Réglages vie privée et accessibilité (V3) : autorisations demandées au bon moment, ce qui reste sur le téléphone, profil d'accessibilité, tout effacer ; Android et iOS, très grand texte |
+| [`notifications.html`](notifications.html) | Notifications en route (V6) : parking complet ou borne prise avec bascule par défaut, hauteur du véhicule (coffre de toit compris), zone de danger, « Toujours là ? », écran verrouillé, autre app, Android Auto et CarPlay ; véhicule en 3D (voiture, SUV, utilitaire, camping-car, camion), français, anglais, allemand |
 | [`conduite.html`](conduite.html) | L'écran de conduite refait après la revue UX : accueil, mémoire de la route (vu / mémorisé / estimé), consigne de file, alerte qui ne cache plus la manœuvre, rond-point, désaccord caméra–mémoire, iOS en Liquid Glass, Android Auto ([ADR 0018](../adr/0018-memoire-de-la-route.md)) |
 | [`vision-test.html`](vision-test.html) | Test de vision : une vraie vidéo de conduite, et à côté la vue Zelo reconstruite à partir des détections ([prototype](../../prototypes/vision/README.md)) |
 | [`parcours-android.html`](parcours-android.html) | Le parcours Android de la version 1 : premier lancement (autorisations, réglage du support), conduite de jour et de nuit, les quatre alertes par priorité, signalement partagé puis confirmé, vie privée, Android Auto |
@@ -97,6 +98,17 @@ La fin du trajet cathédrale → Opéraims, sur le même moteur 3D que le guidag
 ## Accessibilité et vie privée
 
 Passe sur tout le trajet : contraste, zones d'appui de 44 px, très grand texte (accueil, guidage, arrivée), signal visuel avant manœuvre, bouton Réglages sur l'accueil, position refusée en une ligne. Les choix et ce qui reste à tester dans l'app sont dans [`../produit/accessibilite-vie-privee.md`](../produit/accessibilite-vie-privee.md).
+
+## Notifications en route
+
+Une information n'apparaît que si elle demande une action, une seule à la fois, et jamais à la place de la consigne (cadrage). Sur le moteur 3D du guidage, avec la scène de l'arrivée (`arrivee/scene.json`).
+
+- parking complet ou borne prise : Zelo bascule par défaut vers le parking le plus proche qui convient ; la voix le dit (« sauf si tu gardes Erlon »), le décompte remplit le bouton « OK » ; vue d'ensemble nord en haut ou dans un encart ;
+- hauteur : celle du véhicule plus le coffre de toit, 5 cm de marge ; hauteurs et parkings tirés d'OpenStreetMap (Erlon 1,90 m, Joffre 2,10 m, Boulingrin en plein air, aire de camping-cars) ; trajets de bascule calculés sur les rues IGN, sans les sens uniques (Valhalla le fera dans l'app) ;
+- zone de danger conforme (jamais « radar »), « Toujours là ? » après la manœuvre suivante, écran verrouillé (Activité en direct, Live Update), notification d'une autre app ;
+- véhicules 3D : `reims-3d/modeles/vehicles.py` (Blender, `pip install bpy`) ajoute le camping-car.
+
+Reconstruire : `cd notifications && python3 build.py`.
 
 ## Parcours Android
 

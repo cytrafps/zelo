@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo notifications en route V6</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* Guidage : la suite directe du « Partir » de l'aperçu. Mêmes jetons (un seul bleu #3E6AE1, carbone, étain, blanc, filets). */
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.stage{position:sticky;top:24px;grid-column:1;grid-row:1/3}.intro,.panel{grid-column:2}.intro{align-self:end}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:56ch}
+.ctl{display:grid;gap:14px;margin-bottom:28px}
+.ctl label{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.why{border-top:1px solid var(--line);padding-top:18px}
+.why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
+.why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
+.why p b{color:var(--ink);font-weight:600}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage,.intro,.panel{grid-column:1;grid-row:auto}.stage{position:static;order:2;justify-self:center}.intro{order:1}.panel{order:3}}
+@media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
+
+
+.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#3e6ae1;--park:#1d5fd1;--ev:#0b7a61;--warn:#b45309;--ciel:#eef1f4;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+  position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--ciel);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1)}
+.tel.nuit{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--park:#5b8def;--ev:#2bd46a;--warn:#f59e0b;--action:#3e6ae1}
+.tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
+/* très grand texte du téléphone : la consigne et l'heure d'arrivée grandissent, la fiche passe sur plusieurs lignes */
+.grand #manD{font-size:40px;line-height:44px}.grand #manR{font-size:22px;line-height:28px}
+.grand #puis{font-size:20px}.grand #voies span{height:40px}
+.grand .eta .h{font-size:36px;line-height:40px}.grand .eta .s{font-size:20px;line-height:26px}
+.grand .pchip{height:auto;min-height:44px;font-size:18px;flex-wrap:wrap;padding:6px 12px 6px 6px}
+.grand .act b{font-size:21px;line-height:26px}.grand .act small{font-size:18px;line-height:23px}
+.grand .vitesse .v{width:70px;height:70px;font-size:28px}.grand .vitesse .v small{font-size:14px}
+.grand .lab{font-size:17px}.grand .propo b{font-size:21px;line-height:26px}.grand .propo small{font-size:18px;line-height:24px}.grand .propo button{height:auto;min-height:52px;font-size:20px}
+/* signal visuel (réglage d'accessibilité) : avant chaque manœuvre, le bandeau s'allume une fois et la distance grossit */
+.nuit .bandeau.signal{box-shadow:0 0 0 4px #7f9df0,0 0 0 10px #3e6ae155}
+.bandeau.signal{box-shadow:0 0 0 4px #fff,0 0 0 10px color-mix(in srgb,var(--action) 45%,transparent)}
+.bandeau.signal #manD{font-size:48px;line-height:52px}
+@media (prefers-reduced-motion:no-preference){.bandeau.signal{animation:allume .6s cubic-bezier(.5,0,0,.75) 2}@keyframes allume{50%{background:#fff;color:var(--action)}}.nuit .bandeau.signal{animation-name:allumeNuit}@keyframes allumeNuit{50%{background:#7f9df0}}}
+/* notifications : une carte à la place de la fiche, une pastille sous le bandeau, l'écran verrouillé */
+.propo .ai.p{background:color-mix(in srgb,var(--park) 16%,transparent);color:var(--park)}
+.propo .ai.ev{background:color-mix(in srgb,var(--ev) 16%,transparent);color:var(--ev)}
+.btns.deux button{flex:1;height:60px;font-size:18px}
+.btns.deux button{background:var(--surface2);color:var(--t1)}
+[data-etat=parking] .propo .oui,.tel:is([data-etat=autre],[data-etat=verrouP]) .p{position:relative;overflow:hidden;isolation:isolate}
+[data-etat=parking] .propo .oui::before{content:"";position:absolute;inset:0;z-index:-1;background:#23439f;transform-origin:right;animation:delai 8s linear forwards}
+.propo .delai{display:none}
+[data-bascule=fait][data-etat=parking] .propo{display:none}
+[data-bascule=fait][data-etat=parking] .feuille{transform:none}
+.tel.large .lab{opacity:0!important}
+.mk{position:absolute;z-index:3;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:12px;background:var(--surface);color:var(--t1);font:500 14px var(--f);box-shadow:0 0 0 1px var(--line);white-space:nowrap;pointer-events:none;transition:opacity .33s cubic-bezier(.5,0,0,.75);opacity:0}
+.mk .g{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--park);color:#fff}
+.mk.off .g{background:var(--t2)}.mk.off{color:var(--t2)}.mk.off s{text-decoration-thickness:1.5px}
+.encart{display:none;position:absolute;z-index:2;right:12px;top:196px;width:188px;height:248px;border-radius:18px;box-shadow:0 0 0 3px var(--surface),0 0 0 4px var(--line);pointer-events:none}
+.tel[data-ov=encart][data-etat=parking]:not([data-bascule=fait]):is([data-support=tel],[data-support=paysage]) .encart{display:block}
+.tel[data-support=paysage] .encart{top:16px;right:84px}
+.mk.mini{padding:2px;gap:0;font-size:0;border-radius:8px}#mkB.mini{gap:5px;padding:2px 8px 2px 2px;font-size:12px}.mk.mini .g{width:18px;height:18px;border-radius:5px}.mk.mini .g svg{width:11px;height:11px}.mk.mini s{display:none}
+.mk.voit.mini{width:12px;height:12px;padding:0;box-shadow:0 0 0 3px #fff}
+.mk.voit{padding:0;width:20px;height:20px;border-radius:50%;background:var(--action);box-shadow:0 0 0 4px #fff;transform:translate(-50%,-50%)}
+.propo .voix{display:block;margin-top:10px;text-align:center;font:400 14px var(--f);color:var(--t2)}
+.danger .zp{display:block;height:4px;border-radius:2px;background:#f59e0b40;margin-top:5px;overflow:hidden}.danger .zp i{display:block;height:100%;background:#f59e0b;border-radius:2px}
+[data-etat=danger] .vitesse .v{box-shadow:0 0 0 4px #f59e0b}
+.verrou{display:none;position:absolute;inset:0;z-index:9;background:linear-gradient(160deg,#2b3446,#11141b 60%);color:#fff;padding:120px 14px 0;font-family:var(--f)}
+[data-etat=verrou] .verrou,[data-etat=verrouP] .verrou{display:block}
+:is([data-etat=verrou],[data-etat=verrouP]) .sb{z-index:10;color:#fff}.ios:is([data-etat=verrou],[data-etat=verrouP],[data-etat=autre]) .sb .cam{opacity:0}
+[data-etat=autre] .sb{z-index:10;color:#171a20}
+/* Android : notification Material, claire le jour ; pastille de distance dans la barre d'état */
+.tel:not(.ios) .v-act{background:#f3f4f9;color:#1b1c1f;border-radius:24px}
+.tel.nuit:not(.ios) .v-act{background:#2b2d33;color:#e3e3e6}
+.tel:not(.ios):not(.nuit) .v-act .m>span svg{filter:invert(.88)}
+.tel:not(.ios) .v-act .pr{background:#1b1c1f1f}.tel.nuit:not(.ios) .v-act .pr{background:#ffffff2e}
+.appi{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#3e6ae1;color:#fff;font:700 11px var(--f);margin-right:6px;flex:none}
+.ios .appi{border-radius:6px}
+.v-act .h{opacity:1}.v-act .h{color:inherit}.tel:not(.ios) .v-act .h{opacity:.75}
+.v-act .msg{margin-top:14px;padding-top:12px;border-top:1px solid #8882}
+.v-act .msg b{display:block;font:500 17px/22px var(--f)}.v-act .msg span{display:block;font:400 15px/20px var(--f);opacity:.8;margin-top:2px}
+.v-act .nb,#heads .nb{display:flex;gap:8px;margin-top:10px}
+.v-act .nb button,#heads .nb button{flex:1;min-height:44px;border:0;border-radius:22px;background:#8883;color:inherit;font:600 15px var(--f)}
+.v-act .nb button.p{background:#3e6ae1;color:#fff}
+.chipD{display:none;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:12px;background:#3e6ae1;color:#fff;font:600 13px var(--f);margin-left:8px}
+.tel:not(.ios):is([data-etat=verrou],[data-etat=verrouP],[data-etat=autre]) .chipD{display:inline-flex}
+.ios[data-etat=autre] .ilot{display:flex}
+/* autre app ouverte : la notification arrive en haut */
+.autre{display:none;position:absolute;inset:0;z-index:8;background:#f4f1ec;padding:110px 28px 0;font-family:var(--f);color:#171a20}
+[data-etat=autre] .autre{display:block}
+.autre i{display:block;aspect-ratio:1;border-radius:18px;background:linear-gradient(135deg,#d9cbb6,#b9a58a);margin-bottom:24px}
+.autre b{display:block;font:600 22px var(--f)}.autre span{display:block;font:400 16px var(--f);color:#5c5e62;margin-top:4px}
+.autre .pr{height:4px;border-radius:2px;background:#0002;margin-top:24px}.autre .pr::before{content:"";display:block;width:38%;height:100%;border-radius:2px;background:#171a20}
+#heads{position:absolute;left:10px;right:10px;top:52px;z-index:11;display:none;border-radius:24px;padding:14px 16px;background:#f3f4f9;color:#1b1c1f;font-family:var(--f);box-shadow:0 8px 24px #0003}
+[data-etat=autre] #heads{display:block;animation:monte .45s cubic-bezier(.5,0,0,.75)}
+#heads .hh{display:flex;align-items:center;font:500 13px var(--f);opacity:.75;margin-bottom:6px}
+#heads>b,#heads div>b{display:block;font:500 16px/21px var(--f)}#heads span{display:block;font:400 14px/19px var(--f);opacity:.85}
+.ios #heads{top:58px;display:none;border-radius:22px;background:#f5f5f7f2;backdrop-filter:blur(24px)}
+.ios[data-etat=autre] #heads{display:flex;gap:12px;align-items:flex-start}
+.ios #heads .appi{width:38px;height:38px;border-radius:9px;font-size:16px;margin:0}
+.ios #heads .hh{justify-content:space-between;margin:0;opacity:1}.ios #heads .hh small{color:#6e6e73;font-weight:400}
+.ios #heads>div{flex:1}
+.propo.fait .delai,.propo.fait .btns{display:none}
+@media (prefers-reduced-motion:reduce){[data-etat=autre] #heads{animation:none}}
+.v-heure{text-align:center;margin-bottom:28px}.v-heure small{display:block;font:500 18px var(--f);opacity:.85}.v-heure b{display:block;font:300 88px/1 var(--f);letter-spacing:-2px}
+.ios .v-heure b{font-weight:600;font-size:92px}
+.v-act{border-radius:26px;padding:16px;background:#1c1d21f2;color:#fff}
+.ios .v-act{background:#0000008c;backdrop-filter:blur(30px)}
+.v-act .h{display:flex;align-items:center;gap:8px;font:500 13px var(--f);opacity:.7;margin-bottom:10px}
+.v-act .m{display:flex;align-items:center;gap:12px}.v-act .m b{display:block;font:600 30px/34px var(--f)}.v-act .m span{display:block;font:400 17px/22px var(--f);opacity:.9}
+.v-act .eta{margin-left:auto;text-align:right;white-space:nowrap}.v-act .eta b{font-size:22px}.v-act .eta span{font-size:14px}
+.v-act .pr{position:relative;height:6px;border-radius:3px;background:#ffffff2e;margin-top:14px}.v-act .pr i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#3e6ae1}
+.v-act .pr em{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #3e6ae1}
+.ilot{position:absolute;left:50%;top:11px;z-index:10;transform:translateX(-50%);height:36px;min-width:124px;border-radius:20px;background:#000;color:#fff;display:none;align-items:center;justify-content:space-between;gap:46px;padding:0 14px;font:600 14px -apple-system,Inter,sans-serif}
+.ios[data-etat=verrou] .ilot{display:flex}
+.aa-alert,.cp-alert{display:none;position:absolute;z-index:3;color:#fff}
+.aa-alert{left:88px;bottom:96px;width:300px;border-radius:16px;background:#202124;padding:14px 16px;font-family:Roboto,sans-serif}
+.aa-alert b{display:block;font:500 20px/26px Roboto,sans-serif}.aa-alert span{display:block;font:400 16px/22px Roboto,sans-serif;color:#c8cacf;margin-top:2px}
+.aa-alert .nb{display:flex;gap:8px;margin-top:12px}.aa-alert .nb button{flex:1;height:52px;border-radius:26px;border:0;background:#3c4043;color:#fff;font:500 17px Roboto,sans-serif}.aa-alert .nb button.p{background:#8ab4f8;color:#202124}
+.cp-alert{left:90px;top:158px;width:290px;border-radius:18px;background:#f2f2f7;color:#111;padding:12px 14px;font-family:-apple-system,"SF Pro Text",Inter,sans-serif;box-shadow:0 0 0 1px #0002}
+.nuit .cp-alert{background:#1c1c1e;color:#fff}
+.cp-alert b{display:block;font-size:17px;font-weight:600}.cp-alert span{display:block;font-size:14px;color:#6e6e73;margin-top:2px}.nuit .cp-alert span{color:#8e8e93}
+.cp-alert .nb{display:flex;gap:8px;margin-top:10px}.cp-alert .nb button{flex:1;height:44px;border-radius:12px;border:0;background:#e5e5ea;color:#111;font:600 16px -apple-system,Inter,sans-serif}.cp-alert .nb button.p{background:#0060df;color:#fff}
+.nuit .cp-alert .nb button{background:#3a3a3c;color:#fff}.nuit .cp-alert .nb button.p{background:#0060df}
+.aa-alert .d,.cp-alert .d{display:block;height:3px;border-radius:2px;background:#ffffff26;margin-top:10px;overflow:hidden}.cp-alert .d{background:#0001}
+.aa-alert .d i,.cp-alert .d i{display:block;height:100%;background:currentColor;transform-origin:left;animation:delai 8s linear forwards;opacity:.6}
+[data-support=aa][data-etat=parking] .aa-alert,[data-support=aa][data-etat=confirme] .aa-alert,[data-support=aa][data-etat=danger] .aa-alert,[data-support=carplay][data-etat=parking] .cp-alert,[data-support=carplay][data-etat=confirme] .cp-alert,[data-support=carplay][data-etat=danger] .cp-alert{display:block}
+[hidden]{display:none!important}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sb{position:absolute;inset:0 0 auto;height:48px;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);color:var(--t1)}
+.sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
+.ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
+.sb svg{fill:currentColor}
+
+/* bandeau de manœuvre : bleu d'action, un seul message */
+.bandeau{position:absolute;left:12px;right:12px;top:54px;z-index:4;background:var(--action);color:#fff;border-radius:24px;padding:14px 18px 14px 14px}
+.ios .bandeau{top:60px;border-radius:30px}
+#man{display:flex;gap:12px;align-items:center}
+#man.change{animation:change .45s cubic-bezier(.5,0,0,.75)}
+@keyframes change{from{opacity:0;transform:translateY(-8px)}}
+#manD{display:block;font:700 30px/34px var(--f);letter-spacing:-.4px}
+#manR{display:block;font:400 17px/22px var(--f)}
+.ios #manD{letter-spacing:-.8px}
+#puis{display:flex;align-items:center;gap:8px;margin:10px -4px 0;padding:8px 10px;border-radius:14px;background:#0000002e;font:600 15px var(--f)}
+#voies{display:flex;gap:6px;margin-top:10px}
+#voies span{flex:1;height:34px;border-radius:10px;background:#ffffff26;display:grid;place-items:center}
+#voies span.cible{background:#fff}
+.repT{position:absolute;z-index:2;transform:translate(-50%,-100%);pointer-events:none;transition:opacity .3s}
+.feu{position:absolute;z-index:2;transform:translate(-50%,-115%);width:16px;padding:4px 0;border-radius:6px;background:#171a20;border:2px solid var(--surface);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;opacity:0;transition:opacity .3s}
+.feu i{width:7px;height:7px;border-radius:50%;background:#6b7079}
+.lab{position:absolute;z-index:2;transform:translate(-50%,-50%);padding:4px 10px;border-radius:12px;background:var(--surface);color:var(--t1);font:600 13px var(--f);box-shadow:0 0 0 1px var(--line);white-space:nowrap;pointer-events:none;transition:opacity .3s}
+
+/* vitesse */
+.vitesse{position:absolute;left:14px;bottom:200px;z-index:3;display:flex;flex-direction:column-reverse;gap:8px;align-items:center}
+.ios .vitesse{bottom:212px}
+.vitesse .v{width:58px;height:58px;border-radius:29px;background:var(--surface);display:grid;place-items:center;font:700 22px/1 var(--f);box-shadow:0 0 0 1px var(--line)}
+.vitesse .v{flex-direction:column;gap:0;align-content:center}.vitesse .v small{display:block;font:500 11px var(--f);color:var(--t2);margin-top:2px}
+.vitesse .lim{width:42px;height:42px;border-radius:21px;background:#fff;border:4px solid #d62d2d;display:grid;place-items:center;font:700 16px var(--f);color:#171a20}
+.recentrer{position:absolute;right:14px;bottom:206px;z-index:3;width:48px;height:48px;border-radius:24px;border:0;background:var(--surface);color:var(--t1);display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}
+.ios .recentrer{bottom:218px}
+
+/* feuille du bas */
+.feuille{position:absolute;inset:auto 0 0;z-index:4;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:0 -1px 0 var(--line);padding:0 18px 28px;transition:transform .45s cubic-bezier(.5,0,0,.75)}
+.ios .feuille{border-radius:38px 38px 0 0;padding-bottom:38px}
+#poignee{display:block;width:100%;height:44px;margin-bottom:-22px;border:0;background:none;padding:0;cursor:pointer}
+#poignee::before{content:"";display:block;width:32px;height:4px;border-radius:2px;background:var(--line);margin:10px auto 0}
+.eta{display:flex;align-items:center;gap:12px}
+.eta .h{font:700 28px/32px var(--f);letter-spacing:-.4px}
+.eta .s{font:400 15px var(--f);color:var(--t2)}
+.eta .s b{color:var(--t1);font-weight:600}
+.eta .txt{flex:1}
+.stop{width:52px;height:52px;border-radius:26px;border:0;background:var(--surface2);color:var(--t1);display:grid;place-items:center}
+.pchip{display:inline-flex;align-items:center;gap:6px;margin-top:10px;height:34px;padding:0 12px 0 6px;border-radius:17px;background:var(--surface2);font:500 14px var(--f);color:var(--t2)}
+.pchip b{color:var(--t1);font-weight:600}
+#actions{display:none;margin-top:12px;border-top:1px solid var(--line)}
+.act{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--t1);text-align:left;font:inherit;padding:0 2px}
+.act:last-child{border-bottom:0}
+.act .ai{width:40px;height:40px;border-radius:20px;background:var(--surface2);display:grid;place-items:center;flex:none}
+.act b{display:block;font:600 16px/21px var(--f)}.act small{display:block;font:400 13px/18px var(--f);color:var(--t2)}
+.act:active,.stop:active{background:color-mix(in srgb,var(--t1) 8%,transparent)}
+[data-etat=feuille] #actions{display:block}
+[data-etat=feuille] .vitesse,[data-etat=feuille] .recentrer{opacity:0}
+
+/* proposition d'un trajet plus rapide */
+.propo{position:absolute;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-radius:28px 28px 0 0;padding:18px 18px 30px;box-shadow:0 -1px 0 var(--line);display:none}
+.ios .propo{border-radius:38px 38px 0 0;padding-bottom:40px}
+[data-etat=parking] .propo,[data-etat=confirme] .propo{display:block;animation:monte .45s cubic-bezier(.5,0,0,.75)}
+[data-etat=parking] .feuille,[data-etat=confirme] .feuille{transform:translateY(100%)}
+@keyframes monte{from{opacity:0;transform:translateY(12px)}}
+.propo .l1{display:flex;gap:10px;align-items:flex-start}
+.propo .l1 .ai{width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn);display:grid;place-items:center;flex:none}
+.propo b{display:block;font:500 17px/22px var(--f)}.propo small{display:block;font:400 14px/19px var(--f);color:var(--t2)}
+.propo .gain{color:var(--ev);font-weight:700}
+.propo .btns{display:flex;gap:8px;margin-top:12px}
+.propo button{height:48px;border-radius:24px;border:0;font:600 16px var(--f)}
+.propo .oui{flex:1;background:var(--action);color:#fff}
+.propo .non{padding:0 18px;background:var(--surface2);color:var(--t1)}
+.delai{height:3px;border-radius:2px;background:var(--line);margin-top:12px;overflow:hidden}
+.delai i{display:block;height:100%;background:var(--t2);transform-origin:left;animation:delai 8s linear forwards}
+@keyframes delai{to{transform:scaleX(0)}}
+
+/* sous le bandeau : alerte de danger et sous-titre de la voix, jamais à la place de la consigne */
+.sous-bandeau{position:absolute;left:84px;right:84px;bottom:204px;z-index:3;display:flex;flex-direction:column;gap:8px;align-items:center}
+.ios .sous-bandeau{bottom:216px}
+.ios #sousT{bottom:218px}
+[data-support=paysage] #sousT{left:400px;right:150px;bottom:20px}
+[data-support=aa] #sousT,[data-support=carplay] #sousT{display:none!important}
+.danger{display:none;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:18px;background:var(--surface);box-shadow:0 0 0 1px var(--line)}
+.danger .ai{width:30px;height:30px;border-radius:9px;background:#f59e0b;color:#171a20;display:grid;place-items:center}
+.danger b{display:block;font:600 14px/18px var(--f)}.danger small{display:block;font:400 12px/16px var(--f);color:var(--t2)}
+.danger:not([hidden]){display:flex;animation:monte .45s cubic-bezier(.5,0,0,.75)}
+#sousT{position:absolute;left:84px;right:84px;bottom:206px;margin:0;text-align:center;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,var(--surface) 92%,transparent);font:500 13px/18px var(--f);color:var(--t2);box-shadow:0 0 0 1px var(--line)}
+.tel{transition:width .4s cubic-bezier(.5,0,0,.75),height .4s cubic-bezier(.5,0,0,.75)}
+
+/* paysage : la consigne et la fiche en colonne à gauche */
+[data-support=paysage] .bandeau{right:auto;width:330px;top:14px;left:56px}
+[data-support=paysage] .sous-bandeau{right:auto;width:330px;left:56px;top:auto;bottom:150px}
+[data-support=paysage] .feuille{left:56px;right:auto;width:330px;bottom:12px;border-radius:24px;padding-bottom:14px;box-shadow:0 0 0 1px var(--line)}
+[data-support=paysage] .pchip{display:none}
+[data-support=paysage] .vitesse{left:auto;right:84px;bottom:16px}
+[data-support=paysage] .recentrer{bottom:20px;right:20px}
+[data-support=paysage] .sb{display:none}
+[data-support=paysage] .propo{left:56px;right:auto;width:330px;bottom:12px;border-radius:24px;box-shadow:0 0 0 1px var(--line)}
+[data-support=paysage]{border-radius:46px}
+
+/* écrans de la voiture */
+.ov-aa,.ov-cp{display:none;position:absolute;inset:0;z-index:4;font-family:Roboto,"Roboto Flex",system-ui,sans-serif}
+[data-support=aa] .ov-aa,[data-support=carplay] .ov-cp{display:block}
+[data-support=aa] :is(.bandeau,.sous-bandeau,.vitesse,.recentrer,.feuille,.propo,.sb),[data-support=carplay] :is(.bandeau,.sous-bandeau,.vitesse,.recentrer,.feuille,.propo,.sb){display:none!important}
+[data-support=aa],[data-support=carplay]{border-radius:14px;box-shadow:0 0 0 14px #0d0e10,0 0 0 15px #2d3036,0 40px 80px -30px #0007}
+.aa-rail{position:absolute;left:0;top:0;bottom:0;width:72px;background:#101114;display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:16px;color:#fff}
+.aa-rail b{font:500 17px Roboto,sans-serif}.aa-rail span{width:40px;height:40px;border-radius:20px;background:#2a2c31}.aa-rail i{margin-top:auto;margin-bottom:18px;font-style:normal;font-size:22px;opacity:.8}
+.aa-route{position:absolute;left:88px;top:14px;width:300px;border-radius:16px;background:var(--action);color:#fff;padding:14px}
+.aa-m{display:flex;gap:12px;align-items:center}.aa-m b{display:block;font:500 32px/36px Roboto,sans-serif}.aa-m span{display:block;font:400 20px/26px Roboto,sans-serif}
+.aa-p{display:flex;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid #ffffff40;font:400 17px Roboto,sans-serif}
+.aa-eta{position:absolute;left:88px;bottom:14px;width:300px;border-radius:16px;background:#202124;color:#fff;padding:12px 16px;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:baseline}
+.aa-eta b{font:500 28px Roboto,sans-serif}.aa-eta span{font:400 18px Roboto,sans-serif;color:#c8cacf}
+.aa-eta small{grid-column:1/-1;display:flex;align-items:center;gap:6px;font:400 15px Roboto,sans-serif;color:#c8cacf;margin-top:4px}
+.pp{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;background:#1d5fd1;color:#fff;font:700 13px Roboto,sans-serif;font-style:normal}
+.aa-act{position:absolute;right:14px;top:14px;display:flex;gap:8px}
+.aa-act button,.aa-map button{height:52px;min-width:52px;padding:0 18px;border-radius:26px;border:0;background:#202124;color:#fff;font:500 17px Roboto,sans-serif;display:grid;place-items:center}
+.aa-act .pico{padding:0}
+.aa-map{position:absolute;right:14px;top:84px;display:flex;flex-direction:column;gap:8px}
+.aa-map button{padding:0;font-size:22px}
+.cp-dock{position:absolute;left:0;top:0;bottom:0;width:76px;background:#000;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:14px;color:#fff;font-family:-apple-system,"SF Pro Text",Inter,sans-serif}
+.cp-dock b{font-size:16px;font-weight:600}.cp-dock span{width:46px;height:46px;border-radius:12px;background:#2a2c31}
+.cp-guide{position:absolute;left:90px;top:12px;width:290px;border-radius:18px;overflow:hidden;font-family:-apple-system,"SF Pro Text",Inter,sans-serif;box-shadow:0 0 0 1px #0002}
+.cp-m{display:flex;gap:12px;align-items:center;background:var(--action);color:#fff;padding:14px}
+.cp-m b{display:block;font-size:30px;line-height:34px;font-weight:700;letter-spacing:-.6px}.cp-m span{display:block;font-size:19px;line-height:24px;font-weight:500}
+.cp-eta{display:flex;justify-content:space-between;background:#f2f2f7;color:#111;padding:10px 14px}
+.nuit .cp-eta{background:#1c1c1e;color:#fff}
+.cp-eta b{display:block;font-size:19px;font-weight:600}.cp-eta small{display:block;font-size:13px;color:#6e6e73}.nuit .cp-eta small{color:#8e8e93}
+.cp-bar{position:absolute;left:390px;right:12px;top:12px;display:flex;gap:8px}
+.cp-bar span{flex:1}
+.cp-bar button,.cp-map button{height:44px;padding:0 16px;border-radius:22px;border:0;background:color-mix(in srgb,#fff 88%,transparent);color:#111;font:600 16px -apple-system,"SF Pro Text",Inter,sans-serif;box-shadow:0 0 0 1px #0001}
+.nuit .cp-bar button,.nuit .cp-map button{background:#2c2c2ee6;color:#fff}
+.cp-map{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px}
+.cp-map button{width:44px;padding:0;font-size:22px}
+@media (prefers-reduced-motion:reduce){#man.change,.propo,.feuille{animation:none;transition:none}.delai i{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="intro">
+    <h1>Notifications en route</h1>
+    <p class="lead">Une information n'apparaît que si elle demande une action, une seule à la fois, et jamais à la place de la consigne. Change la situation, la voiture et l'écran.</p>
+  </div>
+  <div class="stage">
+    <div class="tel" id="tel" data-etat="guidage">
+      <canvas id="c" aria-label="Guidage en 3D dans les rues de Reims"></canvas>
+      <div class="ilot" aria-hidden="true"><span id="ilG"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20v-8a4 4 0 0 1 4-4h8M14 4l4 4-4 4"/></svg></span><span id="ilD">120 m</span></div>
+      <div class="sb"><span style="display:flex;align-items:center"><span id="horloge">20:00</span><span class="chipD" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20v-8a4 4 0 0 1 4-4h8M14 4l4 4-4 4"/></svg><span id="chipD">70 m</span></span></span><span class="cam"></span><span style="display:flex;gap:6px;align-items:center"><svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.5" width="3" height="6.5" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor"/><rect x="2" y="2" width="15" height="8" rx="1.6"/><rect x="22.5" y="4" width="2" height="4" rx="1"/></svg></span></div>
+      <div class="bandeau" role="status" aria-live="polite">
+        <div id="man"><span id="manI"></span><div><span id="manD">120 m</span><span id="manR">À droite · Rue Buirette</span></div></div>
+        <div id="puis" hidden></div>
+        <div id="voies" hidden><span></span><span class="cible"></span></div>
+      </div>
+      <div class="sous-bandeau">
+        <div class="danger" id="danger" hidden><span class="ai"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 20h16M6 20l3-12h6l3 12M9.5 12h5"/></svg></span><span><b>Travaux signalés · <span id="dangerD">180 m</span></b><small>il y a 12 min · confirmés 3 fois</small></span></div>
+      </div>
+      <p id="sousT" hidden></p>
+      <div id="lab" class="lab"></div>
+      <div class="feu" aria-hidden="true"><i></i><i></i><i></i></div><div class="feu" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div id="repT" class="repT" role="img" aria-label="Travaux signalés"><svg width="30" height="38" viewBox="-15 -34 30 38"><path d="M-5-7 0 2 5-7z" fill="#f59e0b" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="-33" width="28" height="28" rx="8" fill="#f59e0b" stroke="var(--surface)" stroke-width="2"/><path d="M-8-11h16M-6-11l3-13h6l3 13M-4.5-18h9" fill="none" stroke="#171a20" stroke-width="2" stroke-linejoin="round"/></svg></div>
+      <div class="vitesse"><div class="v"><span id="vit">27</span><small>km/h</small></div><div class="lim" id="lim" hidden>30</div></div>
+      <button class="recentrer" aria-label="Vue d'ensemble"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <div class="propo" id="carteN" role="alertdialog" aria-labelledby="nT" aria-describedby="nS">
+        <div class="l1"><span class="ai" id="nI"></span><div><b id="nT"></b><small id="nS"></small></div></div>
+        <div class="btns" id="nB"></div>
+        <div class="delai"><i></i></div>
+      </div>
+      <div class="mk off" id="mkE" aria-hidden="true"><span class="g"><svg width="14" height="14" viewBox="-12 -12 24 24"><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><s>Erlon</s> · complet</div><div class="mk" id="mkB" aria-hidden="true"><span class="g"><svg width="14" height="14" viewBox="-12 -12 24 24"><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span>Boulingrin · 120</div><div class="mk voit" id="mkV" aria-hidden="true"></div><div class="encart" id="encart" aria-hidden="true"></div>
+      <div class="autre" aria-hidden="true"><i></i><b>Lecture en cours</b><span>Une autre app est ouverte</span><div class="pr"></div></div>
+      <div id="heads" role="alert"></div>
+      <div class="verrou" aria-label="Écran verrouillé">
+        <div class="v-heure"><small id="vDate">mardi 1 décembre</small><b id="vH">20:02</b></div>
+        <div class="v-act" id="vAct"></div>
+      </div>
+      <div class="ov-aa">
+        <div class="aa-rail"><b class="aa-heure">20:01</b><span></span><span></span><span></span><i>⌂</i></div>
+        <div class="aa-route"><div class="aa-m"><span id="aaI"></span><div><b id="aaD">80 m</b><span id="aaR">Rue Buirette</span></div></div><div id="aaP" class="aa-p"></div></div>
+        <div class="aa-eta"><b id="aaH">20:06</b><span id="aaS">4 min · 650 m</span><small><i class="pp">P</i>à la porte · Erlon</small></div>
+        <div class="aa-alert" role="alertdialog" aria-label="Notification" id="aaN"></div>
+        <div class="aa-act"><button>Signaler</button><button class="pico"><i class="pp">P</i></button><button>Arrêter</button></div>
+        <div class="aa-map"><button>✥</button><button>+</button><button>−</button><button>⌖</button></div>
+      </div>
+      <div class="ov-cp">
+        <div class="cp-dock"><b>20:01</b><span></span><span></span><span></span></div>
+        <div class="cp-guide"><div class="cp-m"><span id="cpI"></span><div><b id="cpD">80 m</b><span id="cpR">Rue Buirette</span></div></div>
+          <div class="cp-eta"><div><b id="cpH">20:06</b><small>à la porte</small></div><div><b id="cpS">4 min · 650 m</b><small>Parking Erlon</small></div></div></div>
+        <div class="cp-alert" role="alertdialog" aria-label="Notification" id="cpN"></div>
+        <div class="cp-bar"><button>Signaler</button><button>Parking</button><span></span><button>Fin</button></div>
+        <div class="cp-map"><button>+</button><button>−</button></div>
+      </div>
+      <div class="feuille">
+        <button id="poignee" aria-label="Déplier les actions"></button>
+        <div class="eta">
+          <div class="txt"><div class="h" id="heureP">20:06</div><div class="s"><b>à la porte</b> · <span id="resteP">5 min · 700 m</span></div></div>
+          <button class="stop" aria-label="Arrêter le guidage (appui long)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div class="pchip"><svg width="22" height="22" viewBox="-12 -12 24 24"><rect x="-11" y="-11" width="22" height="22" rx="6" fill="var(--park)"/><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg><b>Parking Erlon</b> · 41 libres · il y a 4 min</div>
+        <div id="actions"></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ctl">
+      <div><label>Situation</label><div class="seg" data-k="etat"><button data-v="parking" aria-pressed="true">Parking complet</button><button data-v="danger">Zone de danger</button><button data-v="confirme">Toujours là ?</button><button data-v="autre">Autre app ouverte</button><button data-v="verrouP">Complet, écran verrouillé</button><button data-v="verrou">Écran verrouillé</button></div></div>
+      <div><label>Ton véhicule</label><div class="seg" data-k="vehicule"><button data-v="voiture" aria-pressed="true">Voiture</button><button data-v="suv">SUV haut</button><button data-v="utilitaire">Utilitaire</button><button data-v="campingcar">Camping-car</button><button data-v="camion">Camion</button></div></div>
+      <div><label>Sur le toit</label><div class="seg" data-k="toit"><button data-v="non" aria-pressed="true">Rien</button><button data-v="oui">Coffre ou vélos (+45 cm)</button></div></div>
+      <div><label>Profil</label><div class="seg" data-k="profil"><button data-v="standard" aria-pressed="true">Standard</button><button data-v="fauteuil">Fauteuil roulant</button></div></div>
+      <div><label>Vue d'ensemble</label><div class="seg" data-k="ov"><button data-v="animee" aria-pressed="true">La carte recule</button><button data-v="encart">Dans un encart</button></div></div>
+      <div><label>Langue</label><div class="seg" data-k="langue"><button data-v="fr" aria-pressed="true">Français</button><button data-v="en">English</button><button data-v="de">Deutsch</button></div></div>
+      <div><label>Énergie</label><div class="seg" data-k="energie"><button data-v="essence" aria-pressed="true">Essence</button><button data-v="electrique">Électrique</button></div></div>
+      <div><label>Écran</label><div class="seg" data-k="support"><button data-v="tel" aria-pressed="true">Téléphone</button><button data-v="paysage">Paysage</button><button data-v="aa">Android Auto</button><button data-v="carplay">CarPlay</button></div></div>
+      <div><label>Moment</label><div class="seg" data-k="moment"><button data-v="jour" aria-pressed="true">Jour</button><button data-v="nuit">Nuit</button></div></div>
+      <div><label>Accessibilité</label><div class="seg" data-k="texte"><button data-v="normal" aria-pressed="true">Texte normal</button><button data-v="grand">Très grand texte</button></div></div>
+      <div><label>Signal visuel avant manœuvre (sur le téléphone)</label><div class="seg" data-k="signal"><button data-v="non" aria-pressed="true">Non</button><button data-v="oui">Oui</button></div></div>
+      <div><label>Système</label><div class="seg" data-k="os"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iOS</button></div></div>
+      <div><label>Animation</label><div class="seg"><button id="rouler">Rejouer</button></div></div>
+    </div>
+    <div class="why" id="why"></div>
+    <p class="note">Bâtiments, rues et parcs : IGN BD TOPO (Licence Ouverte 2.0), téléchargés le 30/11/2026. Trajet et manœuvres calculés sur ce réseau. Voies, sens uniques, limitations, passages piétons, stops et cédez-le-passage : OpenStreetMap (ODbL), relevés le 01/12/2026 ; quand OSM ne dit rien, voies de l'IGN et aucune limitation affichée. Le type de ligne (continue, discontinue) est déduit des règles françaises de marquage. Vitesse, places, travaux et accident sont des exemples. Android Auto et CarPlay suivent leurs modèles de navigation (documentation Google et Apple consultée le 30/11/2026) ; barres système dessinées de façon neutre. Caméra limitée à 60° d'inclinaison et focale de 37°, comme MapLibre Native ; volumes extrudés, sans ombres portées. Dans l'app, la voiture sera le rendu 3D de l'accueil.</p>
+  </div>
+</main>
+<script id="scene" type="application/json">/*SCENE*/</script>
+<script>/*THREE*/</script>
+<script>/*GUIDAGE_JS*/</script>
+</body>
+</html>
