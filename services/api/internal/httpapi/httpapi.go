@@ -4,6 +4,7 @@ package httpapi
 import (
 	"cmp"
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -94,6 +95,8 @@ type Config struct {
 	Zones func() []zfe.Zone
 	// Zone : zone couverte (celle du graphe routier) ; la météo n'est servie que dedans. Vide : partout.
 	Zone store.BBox
+	// VoterKey : clé des empreintes d'appareil et de réseau (ADR 0023) ; vide : SHA-256 sans clé.
+	VoterKey []byte
 	// Weather : prévision au quart d'heure (Open-Meteo, en cache) ; nil : pas de météo.
 	Weather *weather.Cache
 	// Vigilance : dernière carte de Météo-France, et le département de la zone couverte (« 51 ») ;
@@ -524,18 +527,26 @@ func (a *API) addConfirmation(w http.ResponseWriter, r *http.Request) {
 }
 
 // voter identifie qui signale ou vote, sans compte : l'appareil (identifiant aléatoire envoyé par
-// l'app, X-Zelo-Device, à défaut l'IP) et son réseau. Seules des empreintes SHA-256 sont conservées.
-// Elles ne sont pas salées : une IP se retrouve par force brute, ce sont donc des données pseudonymes,
-// pas anonymes (à passer en HMAC avec une clé qui change).
+// l'app, X-Zelo-Device, à défaut l'IP) et son réseau. Seules des empreintes sont conservées : des
+// HMAC-SHA256 sous une clé gardée hors de la base (ADR 0023). Sans clé, de simples SHA-256 : une IP
+// se retrouve alors par force brute, et ce sont des données pseudonymes.
 func (a *API) voter(r *http.Request) store.Voter {
 	ip := a.clientIP(r)
 	id := r.Header.Get("X-Zelo-Device")
 	if len(id) < 16 || len(id) > 64 {
 		id = "ip:" + ip
 	}
-	device := sha256.Sum256([]byte("zelo-voter:" + id))
-	net := sha256.Sum256([]byte("zelo-net:" + netKey(ip)))
-	return store.Voter{Device: hex.EncodeToString(device[:16]), Net: hex.EncodeToString(net[:16])}
+	return store.Voter{Device: a.fingerprint("zelo-voter:" + id), Net: a.fingerprint("zelo-net:" + netKey(ip))}
+}
+
+func (a *API) fingerprint(s string) string {
+	if len(a.cfg.VoterKey) == 0 {
+		sum := sha256.Sum256([]byte(s))
+		return hex.EncodeToString(sum[:16])
+	}
+	m := hmac.New(sha256.New, a.cfg.VoterKey)
+	m.Write([]byte(s))
+	return hex.EncodeToString(m.Sum(nil)[:16])
 }
 
 // netKey : le réseau d'une adresse, ce qu'un abonné contrôle d'un coup : /24 en IPv4 (une box,

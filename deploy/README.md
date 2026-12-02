@@ -65,6 +65,9 @@ kubectl create namespace zelo
 kubectl -n zelo create secret generic zelo-db --from-literal=password="$(openssl rand -hex 24)"
 # Facultatif : vigilances Météo-France (clé « API Key » de DonneesPubliquesVigilance sur portail-api.meteofrance.fr)
 kubectl -n zelo create secret generic zelo-meteofrance --from-literal=api-key='…'
+# Clé des empreintes d'appareil et de réseau (ADR 0023). À ne jamais changer sans raison : une autre clé
+# fait de chaque appareil un inconnu (votes et preuves comptés une fois de plus).
+kubectl -n zelo create secret generic zelo-voter --from-literal=key="$(openssl rand -hex 32)"
 
 # 4. Supervision : mot de passe Grafana et webhook Discord des alertes (Discord : salon → Intégrations → Webhooks)
 kubectl create namespace monitoring

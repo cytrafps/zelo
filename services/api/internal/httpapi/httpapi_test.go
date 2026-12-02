@@ -578,6 +578,23 @@ func TestVoterNetwork(t *testing.T) {
 	}
 }
 
+// Avec une clé, les empreintes sont des HMAC : stables, distinctes de celles sans clé, et une autre
+// clé en donne d'autres. Une base copiée seule ne permet plus de retrouver les IP (ADR 0023).
+func TestVoterKey(t *testing.T) {
+	r := httptest.NewRequest("POST", "/v1/reports/1/votes", nil)
+	r.RemoteAddr = "203.0.113.7:1234"
+	plain := (&API{}).voter(r)
+	key := []byte("0123456789abcdef0123456789abcdef")
+	k1, k1bis := (&API{cfg: Config{VoterKey: key}}).voter(r), (&API{cfg: Config{VoterKey: key}}).voter(r)
+	other := (&API{cfg: Config{VoterKey: []byte("fedcba9876543210fedcba9876543210")}}).voter(r)
+	if k1 != k1bis {
+		t.Fatalf("même clé, empreintes différentes : %+v %+v", k1, k1bis)
+	}
+	if k1.Device == plain.Device || k1.Net == plain.Net || k1.Net == other.Net || len(k1.Net) != 32 {
+		t.Fatalf("sans clé %+v, clé 1 %+v, clé 2 %+v", plain, k1, other)
+	}
+}
+
 func TestLiveSocketsPerNetwork(t *testing.T) {
 	l := &connLimiter{max: 2, open: map[string]int{}}
 	if !l.acquire("n") || !l.acquire("n") || l.acquire("n") {
