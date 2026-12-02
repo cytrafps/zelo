@@ -115,6 +115,15 @@ func run(log *slog.Logger, once bool) error {
 			if err != nil {
 				return 0, err
 			}
+			var newest time.Time
+			for _, st := range s {
+				if st.ObservedAt.After(newest) {
+					newest = st.ObservedAt
+				}
+			}
+			if !newest.IsZero() {
+				metrics.ChargeNewestStatus.Set(float64(newest.Unix()))
+			}
 			n, err := db.SaveChargeStatus(ctx, s)
 			metrics.ChargeHistoryRows.Add(float64(n))
 			return len(s), err

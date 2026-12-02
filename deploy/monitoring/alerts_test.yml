@@ -105,3 +105,18 @@ tests:
           - exp_labels: { severity: warning, namespace: zelo, job_name: sauvegarde-db-29000000 }
             exp_annotations:
               summary: "La sauvegarde sauvegarde-db-29000000 a échoué (dump ou copie distante) : voir ses journaux."
+  # Flux IRVE dynamique figé au temps 0 : rien à 80 min, alerte à 100 min (seuil 1 h, puis 30 min).
+  - interval: 1m
+    input_series:
+      - series: 'zelo_irve_dynamic_newest_timestamp_seconds{namespace="zelo", pod="api-a"}'
+        values: '0x120'
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: ZeloBornesFigees
+        exp_alerts: []
+      - eval_time: 100m
+        alertname: ZeloBornesFigees
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: "Aucun état de borne plus récent que 1h 40m 0s : le flux IRVE dynamique est figé."
