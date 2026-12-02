@@ -86,13 +86,18 @@ CREATE INDEX IF NOT EXISTS charge_status_history_time ON charge_status_history U
 CREATE TABLE IF NOT EXISTS charge_check (
     id                  bigserial PRIMARY KEY,
     point_id            text NOT NULL,
-    kind                text NOT NULL CHECK (kind IN ('marche', 'en_panne', 'libre', 'occupee')),
+    kind                text NOT NULL,
     device              text NOT NULL,
     net                 text NOT NULL,
     created_at          timestamptz NOT NULL DEFAULT now(),
     official_state      text,
     official_occupancy  text
 );
+-- Contrainte posée à part : la table existe déjà en production, CREATE TABLE IF NOT EXISTS ne la
+-- changerait pas. Rejouée à chaque changement du schéma.
+ALTER TABLE charge_check DROP CONSTRAINT IF EXISTS charge_check_kind_check;
+ALTER TABLE charge_check ADD CONSTRAINT charge_check_kind_check
+    CHECK (kind IN ('marche', 'en_panne', 'paiement_refuse', 'libre', 'occupee'));
 CREATE INDEX IF NOT EXISTS charge_check_point ON charge_check (point_id, created_at);
 CREATE INDEX IF NOT EXISTS charge_check_time ON charge_check USING brin (created_at);
 

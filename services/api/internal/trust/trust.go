@@ -17,12 +17,20 @@ type Kind string
 
 const (
 	Works  Kind = "marche"   // elle charge
-	Broken Kind = "en_panne" // elle ne charge pas (panne, paiement refusé)
-	Free   Kind = "libre"    // vue libre
-	Taken  Kind = "occupee"  // vue prise : voiture branchée, ou garée devant sans câble
+	Broken Kind = "en_panne" // elle ne charge pas
+	// Refused : la borne n'a pas accepté le paiement. Elle n'a pas chargé, mais la cause peut venir
+	// du badge ou de la carte du conducteur : la preuve compte moitié (PaymentWeight).
+	Refused Kind = "paiement_refuse"
+	Free    Kind = "libre"   // vue libre
+	Taken   Kind = "occupee" // vue prise : voiture branchée, ou garée devant sans câble
 )
 
-func (k Kind) Valid() bool { return k == Works || k == Broken || k == Free || k == Taken }
+// PaymentWeight : deux paiements refusés valent une panne constatée.
+const PaymentWeight = 0.5
+
+func (k Kind) Valid() bool {
+	return k == Works || k == Broken || k == Refused || k == Free || k == Taken
+}
 
 // Ce que le conducteur lit. Incertain : pas de preuve, ou aucun état assez probable.
 type State string
@@ -137,7 +145,11 @@ func Assess(now time.Time, off *Official, reliability float64, checks []Check) A
 		if !c.Kind.Valid() || age > MaxHalfLives*half {
 			continue
 		}
-		target.add(c.Kind == Works || c.Kind == Free, math.Exp2(-age.Hours()/half.Hours()), 1)
+		w := math.Exp2(-age.Hours() / half.Hours())
+		if c.Kind == Refused {
+			w *= PaymentWeight
+		}
+		target.add(c.Kind == Works || c.Kind == Free, w, 1)
 		seen(now.Add(-age))
 	}
 	pw, pf := works.mean(), free.mean()

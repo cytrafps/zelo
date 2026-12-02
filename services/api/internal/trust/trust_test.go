@@ -130,3 +130,27 @@ func TestCombine(t *testing.T) {
 		t.Errorf("deux libres : p_libre %.2f, %d preuves, vu %v", a.PFree, a.Evidence, a.LastSeenAt)
 	}
 }
+
+// Un paiement refusé compte moitié d'une panne : deux pannes font basculer une borne, il faut trois
+// paiements refusés ; un paiement refusé pèse moins qu'une panne, deux autant.
+func TestPaymentRefused(t *testing.T) {
+	off := official("en_service", "libre", 5*time.Minute)
+	r := Reliability(0, 0)
+	refused := func(n int) Assessment {
+		var checks []Check
+		for range n {
+			checks = append(checks, check(Refused, 10*time.Minute))
+		}
+		return Assess(now, off, r, checks)
+	}
+	broken := Assess(now, off, r, []Check{check(Broken, 10*time.Minute)})
+	if a := refused(1); a.State != Incertain || a.PWorks <= broken.PWorks || a.Evidence != 2 {
+		t.Errorf("un paiement refusé : %s, p_marche %.2f (une panne : %.2f)", a.State, a.PWorks, broken.PWorks)
+	}
+	if a := refused(2); a.State != Incertain || a.PWorks != broken.PWorks {
+		t.Errorf("deux paiements refusés : %s, p_marche %.2f (une panne : %.2f)", a.State, a.PWorks, broken.PWorks)
+	}
+	if a := refused(3); a.State != EnPanne {
+		t.Errorf("trois paiements refusés : %s", a.State)
+	}
+}

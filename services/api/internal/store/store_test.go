@@ -420,6 +420,13 @@ func TestChargeTrust(t *testing.T) {
 	if st := st["T-TR-B"].Trust; st.State != trust.Libre {
 		t.Errorf("station B : %+v", st)
 	}
+	// Un paiement refusé est accepté par la base (contrainte posée par ALTER TABLE).
+	if _, created, err := s.AddCheck(ctx, "T-TR-3", trust.Refused, Voter{"d", "n3"}); err != nil || !created {
+		t.Fatalf("paiement refusé : %v", err)
+	}
+	if _, err := s.db.Exec(ctx, `INSERT INTO charge_check (point_id, kind, device, net) VALUES ('T-TR-3', 'peut-etre', 'x', 'y')`); err == nil {
+		t.Fatal("type de preuve inconnu accepté par la base")
+	}
 }
 
 // Durées des états : un point libre 1 h puis occupé 30 min puis libre (en cours, non compté) ;

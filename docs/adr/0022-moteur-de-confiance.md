@@ -25,7 +25,7 @@ Ce qui nourrit les deux lois :
 | Source | Poids | Ce qu'elle affirme |
 |---|---|---|
 | Statut officiel de moins de 24 h | 1 preuve, juste avec la probabilité *r* (fiabilité de l'opérateur) | `en_service` : elle marche ; `libre`, `occupe` ou `reserve` : son occupation ; `hors_service` : elle ne marche pas |
-| Preuve terrain (« elle marche ? » #160, caméra #164, relevé #159) | 1 preuve entière, divisée par deux à chaque demi-vie ; ignorée après 4 demi-vies | `marche`, `en_panne`, `libre` ou `occupee` |
+| Preuve terrain (« elle marche ? » #160, caméra #164, relevé #159) | 1 preuve entière, divisée par deux à chaque demi-vie ; ignorée après 4 demi-vies ; `paiement_refuse` compte moitié | `marche`, `en_panne`, `paiement_refuse`, `libre` ou `occupee` |
 
 Les règles :
 - **Fiabilité de l'opérateur *r*** : part des preuves terrain des 90 derniers jours qui ont donné raison à son statut officiel. Chaque preuve recopie le statut du moment (`charge_check.official_state`). La valeur part de **0,86** (le chiffre de P3, seule mesure publiée), qui vaut 20 preuves : il faut une vingtaine de relevés pour qu'un opérateur s'en écarte de moitié. Elle est recalculée tous les quarts d'heure dans la vue `operator_reliability`, car la calculer à chaque lecture coûtait 250 ms pour 200 000 preuves.
@@ -52,3 +52,11 @@ Les preuves sont stockées dans `charge_check` et gardées 400 jours, comme l'hi
 - L'indépendance des points surestime `pFree` d'une grande station quand le flux de l'opérateur ment pour tous ses points à la fois. À vérifier sur les relevés.
 - Une preuve compte à la fois comme preuve sur sa borne et dans la fiabilité de l'opérateur. L'effet est faible (l'a priori vaut 20 preuves), et le recalcul n'a lieu qu'au quart d'heure suivant.
 - Coût mesuré avec 30 000 points et 200 000 preuves sur PostgreSQL 16 : 17 ms de plus pour une liste de 500 stations, et moins de 1 ms pour les points d'une station.
+
+## Mise à jour du 2 décembre 2026 : paiement refusé
+
+« Elle marche ? » sépare désormais **la panne** (`en_panne`) du **paiement refusé** (`paiement_refuse`), comme le recommandait l'étude d'ABRP. Un paiement refusé dit que la borne n'a pas chargé, mais la cause peut venir du badge ou de la carte du conducteur, pas de la borne. Il compte donc **moitié** d'une panne sur la loi « elle marche » (`PaymentWeight = 0,5`) :
+- une panne ou un paiement refusé seul contre le statut officiel rend la borne incertaine ;
+- deux pannes la font passer en panne, alors qu'il faut trois paiements refusés.
+
+Il ne compte pas dans la fiabilité de l'opérateur : ce n'est pas une erreur de son flux de statut. Les paiements refusés restent comptés à part, ce qui permettra plus tard de signaler une borne « paiement souvent refusé » sans la dire en panne.
