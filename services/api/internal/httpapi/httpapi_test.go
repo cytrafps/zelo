@@ -306,6 +306,51 @@ func TestVoterFallsBackToIP(t *testing.T) {
 	}
 }
 
+type fakeRoads struct{ got []route.Point }
+
+func (f *fakeRoads) Road(_ context.Context, pts []route.Point) (route.Road, error) {
+	f.got = pts
+	if pts[len(pts)-1].Lat > 49.29 {
+		return route.Road{}, route.ErrOutOfArea
+	}
+	return route.Road{Lanes: 2, Class: "primary", Names: []string{"Avenue Jean Jaurès"}, Shape: [][2]float64{{4.03, 49.25}, {4.031, 49.251}}}, nil
+}
+
+// La route sous la voiture : positions relayées telles quelles, réponse de la carte renvoyée,
+// requêtes mal formées refusées, rien hors de la carte.
+func TestRoad(t *testing.T) {
+	roads := &fakeRoads{}
+	h := New(&fakeStore{}, live.NewHub(0), slog.New(slog.NewTextHandler(io.Discard, nil)), Config{Roads: roads})
+	send := func(body string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/road", strings.NewReader(body)))
+		return rec
+	}
+	rec := send(`{"points":[{"lat":49.2501,"lon":4.0301},{"lat":49.2506,"lon":4.0310}]}`)
+	var road route.Road
+	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &road) != nil || road.Lanes != 2 || len(roads.got) != 2 {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	many := `{"points":[` + strings.Repeat(`{"lat":49.25,"lon":4.03},`, route.MaxTracePoints) + `{"lat":49.25,"lon":4.03}]}`
+	for body, code := range map[string]int{
+		`{"points":[{"lat":49.2501,"lon":4.0301}]}`: 400,
+		many: 400,
+		`{"points":[{"lat":91,"lon":4.03},{"lat":49.25,"lon":4.03}]}`:          400,
+		`{"points":[{"lat":49.25,"lon":4.03},{"lat":49.295,"lon":4.03}]}`:      422,
+		`{"points":[{"lat":49.25,"lon":4.03},{"lat":49.25,"lon":4.03}],"x":1}`: 400,
+	} {
+		if rec := send(body); rec.Code != code {
+			t.Errorf("%.60s… : %d, attendu %d", body, rec.Code, code)
+		}
+	}
+	rec = httptest.NewRecorder()
+	New(&fakeStore{}, live.NewHub(0), slog.New(slog.NewTextHandler(io.Discard, nil)), Config{}).ServeHTTP(rec,
+		httptest.NewRequest(http.MethodPost, "/v1/road", strings.NewReader(`{"points":[]}`)))
+	if rec.Code != 503 {
+		t.Errorf("sans Valhalla : %d", rec.Code)
+	}
+}
+
 type fakeRouter struct {
 	tolled bool // le trajet emprunte une route à péage
 	err    error

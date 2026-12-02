@@ -85,6 +85,8 @@ type Config struct {
 	OriginPatterns []string
 	// Router calcule les itinéraires (Valhalla) ; nil : /v1/route répond 503.
 	Router Router
+	// Roads recale les dernières positions sur la carte (Valhalla) ; nil : /v1/road répond 503.
+	Roads Roads
 	// Transit : horaires du tram et des bus en vigueur (rechargés chaque jour) ; nil ou nil renvoyé : aucun parking relais proposé.
 	Transit func() *transit.Timetable
 	// Realtime : dernier flux temps réel lu ; nil : horaires théoriques.
@@ -118,6 +120,11 @@ func (a *API) now() time.Time {
 
 type Router interface {
 	Routes(ctx context.Context, from, to route.Point, mode route.Mode, opts route.Options) ([]route.Route, error)
+}
+
+// Roads : la route sous la voiture d'après la carte (ADR 0016).
+type Roads interface {
+	Road(ctx context.Context, pts []route.Point) (route.Road, error)
 }
 
 type API struct {
@@ -155,6 +162,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("POST /v1/reports/{id}/votes", a.vote)
 	mux.HandleFunc("GET /v1/live", a.liveFeed)
 	mux.HandleFunc("GET /v1/route", a.route)
+	mux.HandleFunc("POST /v1/road", a.road)
 	mux.HandleFunc("GET /v1/park-ride", a.parkRide)
 	mux.HandleFunc("GET /v1/zfe", a.zfe)
 	mux.HandleFunc("GET /v1/closures", a.closures)
@@ -664,6 +672,55 @@ var routeModes = map[string]route.Mode{"car": route.Car, "moto": route.Motorcycl
 
 // route : GET /v1/route?from=lat,lon&to=lat,lon&mode=car|moto|bike|walk
 // [&alternates=0..2][&heading=0..360][&depart=<secondes Unix>][&avoid=tolls,highways]
+// road : POST /v1/road {"points": [{"lat", "lon"}, …]} — les dernières positions (2 à 50, les plus
+// récentes en dernier). Renvoie le nombre de voies, la classe et le tracé du tronçon sous la voiture,
+// à dessiner « estimé » quand la caméra ne voit plus les lignes. Rien n'est gardé.
+func (a *API) road(w http.ResponseWriter, r *http.Request) {
+	if a.cfg.Roads == nil {
+		httpError(w, http.StatusServiceUnavailable, "carte indisponible")
+		return
+	}
+	if !a.routes.allow(netKey(a.clientIP(r))) {
+		httpError(w, http.StatusTooManyRequests, "trop de requêtes, réessaie dans un instant")
+		return
+	}
+	var in struct {
+		Points []struct {
+			Lat float64 `json:"lat"`
+			Lon float64 `json:"lon"`
+		} `json:"points"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&in); err != nil || len(in.Points) < 2 || len(in.Points) > route.MaxTracePoints {
+		httpError(w, http.StatusBadRequest, fmt.Sprintf(`JSON attendu : {"points": [{"lat", "lon"}, …]}, de 2 à %d positions`, route.MaxTracePoints))
+		return
+	}
+	pts := make([]route.Point, len(in.Points))
+	for i, p := range in.Points {
+		if !validLatLon(p.Lat, p.Lon) {
+			httpError(w, http.StatusBadRequest, "position invalide")
+			return
+		}
+		pts[i] = route.Point{Lat: p.Lat, Lon: p.Lon}
+	}
+	if !a.inZone(pts[len(pts)-1]) {
+		httpError(w, http.StatusUnprocessableEntity, route.ErrOutOfArea.Error())
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	road, err := a.cfg.Roads.Road(ctx, pts)
+	switch {
+	case errors.Is(err, route.ErrOutOfArea):
+		httpError(w, http.StatusUnprocessableEntity, "aucune route sous ces positions")
+	case err != nil:
+		a.serverError(w, r, err)
+	default:
+		writeJSON(w, http.StatusOK, road)
+	}
+}
+
 func (a *API) route(w http.ResponseWriter, r *http.Request) {
 	if a.cfg.Router == nil {
 		httpError(w, http.StatusServiceUnavailable, "itinéraires indisponibles")

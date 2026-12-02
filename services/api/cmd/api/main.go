@@ -319,7 +319,8 @@ func run(log *slog.Logger, once bool) error {
 		OriginPatterns: splitList(os.Getenv("WS_ORIGINS")),
 	}
 	if u := os.Getenv("VALHALLA_URL"); u != "" {
-		cfg.Router = route.New(strings.TrimRight(u, "/"))
+		valhalla := route.New(strings.TrimRight(u, "/"))
+		cfg.Router, cfg.Roads = valhalla, valhalla
 	} else {
 		log.Warn("VALHALLA_URL vide : itinéraires désactivés")
 	}
