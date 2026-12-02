@@ -37,7 +37,7 @@ La nuit ou dans le brouillard, Zelo réaffiche les lignes et les voies déjà vu
 - [`guidage-humain/`](guidage-humain/) : le guidage humain seul repassé devant les trois outils, et pourquoi la mémoire de la route l'emporte.
 - [`revue-ux.md`](revue-ux.md) : revue des maquettes, problèmes classés et priorités.
 - [`comparatif.md`](comparatif.md) : Zelo face au marché, noté sur 10 aspect par aspect.
-- [`zelo-v2/`](zelo-v2/) : l'avant et l'après (dont l'[étude d'ABRP](zelo-v2/abrp.md)), c'est-à-dire carburant, bornes, stationnement et « Ma voiture » avec des statuts vérifiés et datés (moteur de confiance, architecture, lots, indicateurs).
+- [`zelo-v2/`](zelo-v2/) : l'avant et l'après (dont l'[étude d'ABRP](zelo-v2/abrp.md) et les [sources du stationnement payant à Reims](zelo-v2/stationnement-reims.md)), c'est-à-dire carburant, bornes, stationnement et « Ma voiture » avec des statuts vérifiés et datés (moteur de confiance, architecture, lots, indicateurs).
 - [`vision/`](vision/) : le pendant, avec l'idée, la [feuille de route de la « Tesla maison » complète](vision/feuille-de-route.md) (caméras, créneau, place, état de la voiture), le comité des trois lentilles, les concurrents (Navmii, Nexar, comma.ai, Mobileye…), l'offre, le pitch et le [plan de test sur Pixel 9a](vision/test-pixel9a.md).
 - [`lieux-et-horaires.md`](lieux-et-horaires.md) : toutes les sources de lieux et d'horaires pour la France (bases ouvertes, API payantes, open data, avis), avec licences, coûts et un plan en 4 étapes.
 
