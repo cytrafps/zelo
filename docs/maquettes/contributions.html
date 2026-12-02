@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo · Mes contributions</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* « Mes contributions » : ce que tes signalements ont changé pour les autres, sans compte ni classement.
+   L'historique vit sur le téléphone ; le serveur ne publie que des totaux anonymes par signalement.
+   Mêmes jetons que reglages.html : un seul bleu d'action #3E6AE1, gris carbone, filets, pas d'ombre. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.stage{position:sticky;top:24px;grid-column:1;grid-row:1/3}.intro,.panel{grid-column:2}.intro{align-self:end}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:56ch}
+.ctl{display:grid;gap:14px;margin-bottom:28px}
+.ctl .t{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.why{border-top:1px solid var(--line);padding-top:18px}
+.why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
+.why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
+.why p b{color:var(--ink);font-weight:600}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage,.intro,.panel{grid-column:1;grid-row:auto}.stage{position:static;order:2;justify-self:center}.intro{order:1}.panel{order:3}}
+@media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* ——— téléphone ——— */
+.tel{--surface:#fff;--surface2:#f4f4f4;--groupe:#f2f2f7;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--lien:#3461d8;--ok:#1e7a46;--rouge:#c62828;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;--k:1;
+  position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
+.tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
+.tel.sombre{--surface:#171a20;--surface2:#24272e;--groupe:#000;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--lien:#6d8ff0;--ok:#5cc98a;--rouge:#ff7b72}
+.tel.ios.sombre{--surface:#1c1c1e;--groupe:#000}
+.tel.grand{--k:1.45}
+.sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative}
+.sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
+.ios .sb{height:54px;padding:16px 36px 0;background:var(--groupe)}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
+.sb svg{fill:currentColor}
+.ecran{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+.ios .ecran{background:var(--groupe)}
+.tete{flex:none;display:flex;align-items:center;gap:4px;padding:4px 8px 8px 4px;min-height:64px}
+.tete h2{margin:0;font:400 calc(22px*var(--k))/1.2 var(--f)}
+.ios .tete{flex-direction:column;align-items:stretch;padding:0 16px 6px;min-height:0}
+.ios .tete h2{font:700 calc(34px*var(--k))/1.2 var(--f);letter-spacing:.37px}
+.retour{width:48px;height:48px;border:0;background:none;color:var(--t1);display:grid;place-items:center;border-radius:24px;flex:none;cursor:pointer}
+.ios .retour{width:auto;height:44px;justify-content:start;color:var(--lien);font:400 calc(17px*var(--k)) var(--f);display:flex;align-items:center;gap:2px;padding:0;margin-left:-8px;align-self:start}
+.ios .retour svg{width:28px;height:28px}
+.defile{flex:1;overflow:auto;padding:0 0 28px;scrollbar-width:none}
+.defile::-webkit-scrollbar{display:none}
+
+/* le moment : un seul chiffre, et le trajet qui l'explique */
+.heros{margin:4px 16px 20px;padding:20px 20px 18px;border-radius:24px;background:var(--surface2)}
+.ios .heros{background:var(--surface);border-radius:16px}
+.heros .per{font:500 calc(14px*var(--k))/1.3 var(--f);color:var(--t2);margin:0}
+.heros .n{font:500 calc(56px*var(--k))/1 var(--f);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:10px 0 4px}
+.heros .q{font:400 calc(17px*var(--k))/1.35 var(--f);margin:0;max-width:30ch}
+.heros .q b{font-weight:600}
+.heros svg.trace{display:block;width:100%;height:auto;margin:16px 0 4px}
+.heros .leg{display:flex;gap:16px;flex-wrap:wrap;font:400 calc(13px*var(--k))/1.3 var(--f);color:var(--t2)}
+.heros .leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--c)}
+
+.sect{margin:0 0 8px}
+.sect h3{margin:0;padding:12px 16px 8px;font:500 calc(14px*var(--k))/1.3 var(--f);color:var(--t2)}
+.ios .sect{margin:0 16px 22px}
+.ios .sect h3{padding:6px 16px 7px;font:400 calc(13px*var(--k))/1.3 var(--f);text-transform:uppercase;letter-spacing:-.08px}
+.grp{list-style:none;margin:0;padding:0}
+.ios .grp{background:var(--surface);border-radius:12px;overflow:hidden}
+.li{display:flex;align-items:center;gap:16px;min-height:calc(64px*var(--k));padding:10px 16px;width:100%;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.li:active{background:color-mix(in srgb,var(--t1) 8%,transparent)}
+.ios .li{gap:12px;min-height:calc(56px*var(--k));padding:9px 16px;position:relative}
+.ios .grp>li+li .li::before{content:"";position:absolute;top:0;left:56px;right:0;height:1px;background:var(--line)}
+.ic{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:20px;background:var(--surface2);color:var(--t1)}
+.ios .ic{width:32px;height:32px;border-radius:8px;background:var(--groupe)}
+.ic svg{width:20px;height:20px}
+.txt{flex:1;display:flex;flex-direction:column}
+.txt b{font:400 calc(16px*var(--k))/1.35 var(--f)}
+.ios .txt b{font-size:calc(17px*var(--k));letter-spacing:-.41px}
+.txt small{font:400 calc(14px*var(--k))/1.35 var(--f);color:var(--t2)}
+.val{white-space:nowrap;font:400 calc(14px*var(--k)) var(--f);color:var(--t2);text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.sect h3.cols{display:flex;justify-content:space-between}
+.ios .sect h3.cols{padding-right:16px}
+.tel:not(.ios) .sect h3.cols{padding-right:16px}
+.chev{color:var(--t2);flex:none}
+
+.pied{margin:8px 16px 0;padding:0 0 0 4px;font:400 calc(13px*var(--k))/1.45 var(--f);color:var(--t2)}
+.ios .pied{margin:0 32px}
+.lien{font:500 calc(14px*var(--k)) var(--f);color:var(--lien);background:none;border:0;padding:0;min-height:44px;cursor:pointer}
+.ios .lien{font-weight:400;font-size:calc(17px*var(--k))}
+
+/* détail d'un signalement */
+.fil{list-style:none;margin:0 16px;padding:0}
+.ios .fil{margin:0 16px 22px;background:var(--surface);border-radius:12px;padding:6px 0}
+.fil li{display:grid;grid-template-columns:20px 1fr auto;gap:12px;align-items:start;padding:10px 16px 10px 0;position:relative}
+.ios .fil li{padding:10px 16px}
+.fil li::before{content:"";grid-row:1;width:10px;height:10px;border-radius:50%;margin:5px 0 0 5px;background:var(--t2)}
+.fil li.on::before{background:var(--action)}
+.fil li:not(:last-child)::after{content:"";position:absolute;left:9px;top:25px;bottom:-5px;width:2px;background:var(--line)}
+.ios .fil li:not(:last-child)::after{left:25px}
+.fil b{font:400 calc(16px*var(--k))/1.35 var(--f)}
+.fil time{white-space:nowrap;font:400 calc(14px*var(--k)) var(--f);color:var(--t2);font-variant-numeric:tabular-nums}
+.mini{margin:4px 16px 20px;border-radius:20px;overflow:hidden;background:var(--surface2);aspect-ratio:16/9}
+.ios .mini{border-radius:16px}
+.mini svg{display:block;width:100%;height:100%}
+
+/* prix observé */
+.carb{list-style:none;margin:0 16px;padding:0;display:grid;gap:10px}
+.ios .carb{gap:0;background:var(--surface);border-radius:12px;overflow:hidden}
+.carb li{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:16px;background:var(--surface2);min-height:calc(64px*var(--k))}
+.ios .carb li{border-radius:0;background:none;position:relative}
+.ios .carb li+li::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+.carb .nom{flex:1;display:flex;flex-direction:column}
+.carb .nom b{font:500 calc(16px*var(--k))/1.3 var(--f)}
+.carb .nom small{font:400 calc(13px*var(--k))/1.3 var(--f);color:var(--t2)}
+.pas{display:flex;align-items:center;gap:2px}
+.pas button{width:44px;height:44px;border-radius:22px;border:0;background:none;color:var(--t1);font:400 24px var(--f);cursor:pointer;display:grid;place-items:center}
+.pas input{width:6.2ch;border:0;border-radius:10px;background:none;color:var(--t1);padding:8px 0;min-height:44px;font:500 calc(20px*var(--k)) var(--f);font-variant-numeric:tabular-nums;min-width:5ch;text-align:center}
+.pas input:focus{background:var(--surface);outline:2px solid var(--action)}
+.ios .pas input:focus{background:var(--groupe)}
+.carb li.err small{color:var(--rouge)}
+.carb li.err input{outline:2px solid var(--rouge)}
+.sug{min-height:44px;text-align:left;margin-top:-4px;font-size:calc(16px*var(--k))!important;font-weight:600!important}
+.carb li.err small{font-size:calc(14px*var(--k));font-weight:500}
+.meme{margin:0 0 8px;font:400 calc(14px*var(--k))/1.4 var(--f);color:var(--t2);text-align:center}
+.pas input.mod{color:var(--lien)}
+.bas{flex:none;padding:12px 16px 28px;display:grid;gap:8px;background:var(--surface)}
+.ios .bas{background:var(--groupe);padding-bottom:34px}
+.btn{min-height:calc(52px*var(--k));border-radius:26px;border:0;font:500 calc(16px*var(--k)) var(--f);cursor:pointer;background:var(--action);color:#fff}
+.ios .btn{border-radius:14px;font-weight:600;font-size:calc(17px*var(--k))}
+.btn.sec{background:none;color:var(--lien)}
+.btn[disabled]{background:var(--surface2);color:var(--t2);cursor:default}
+.autre{display:flex;gap:8px;flex-wrap:wrap;margin:16px 16px 0}
+.ios .autre{margin:0 16px}
+.autre button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--t1);font:400 calc(14px*var(--k)) var(--f);cursor:pointer}
+.ios .autre button{background:var(--surface);border:0;border-radius:10px}
+.autre button[aria-pressed=true]{border-color:var(--t1);font-weight:500}
+
+/* vide */
+.vide{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 32px 80px;text-align:left}
+.vide svg{width:72px;height:72px;color:var(--t2);margin-bottom:20px}
+.vide h4{margin:0 0 8px;font:500 calc(22px*var(--k))/1.25 var(--f)}
+.ios .vide h4{font-weight:600}
+.vide p{margin:0 0 6px;font:400 calc(16px*var(--k))/1.45 var(--f);color:var(--t2)}
+
+/* toast d'envoi */
+.voile{position:absolute;inset:0;background:#0007;display:flex;align-items:flex-end;padding:16px 16px 28px}
+.ios .voile{align-items:center;padding:40px}
+.dlg{width:100%;background:var(--surface);border-radius:28px;padding:24px}
+.ios .dlg{border-radius:16px;padding:20px 16px 8px;text-align:center}
+.dlg h4{margin:0 0 8px;font:400 calc(24px*var(--k))/1.25 var(--f)}
+.ios .dlg h4{font:600 calc(17px*var(--k))/1.3 var(--f)}
+.dlg p{margin:0 0 20px;font:400 calc(15px*var(--k))/1.45 var(--f);color:var(--t2)}
+.ios .dlg p{font-size:calc(13px*var(--k));margin-bottom:12px}
+.dlg-b{display:flex;justify-content:flex-end;gap:8px}
+.dlg-b .btn{padding:0 16px;min-width:88px}
+.btn.rouge{background:none;color:var(--rouge)}
+.ios .dlg-b{border-top:1px solid var(--line);margin:0 -16px;gap:0}
+.ios .dlg-b .btn{flex:1;border-radius:0;font-weight:400}
+.ios .dlg-b .btn.rouge{font-weight:600}
+.ecran.arr{background:var(--surface)}
+.carte{position:absolute;inset:0;width:100%;height:100%}
+.feuille{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;padding:24px 16px 28px;display:grid;gap:4px}
+.ios .feuille{padding-bottom:34px}
+.feuille .sur{margin:0;font:500 calc(14px*var(--k)) var(--f);color:var(--t2)}
+.feuille h4{margin:0;font:500 calc(24px*var(--k))/1.25 var(--f)}
+.feuille .mut{margin:0 0 12px;font:400 calc(15px*var(--k)) var(--f);color:var(--t2)}
+.effet{display:flex;align-items:center;gap:12px;min-height:calc(56px*var(--k));padding:8px 12px 8px 16px;margin:0 0 12px;border:0;border-radius:16px;background:var(--surface2);color:var(--t1);text-align:left;font:400 calc(15px*var(--k))/1.35 var(--f);cursor:pointer}
+.effet span{flex:1}.effet b{font-weight:600}
+.tarifs{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tarifs li{display:flex;flex-direction:column;padding:10px 12px;border-radius:14px;background:var(--surface2)}
+.tarifs span{font:400 calc(13px*var(--k)) var(--f);color:var(--t2)}
+.tarifs b{font:500 calc(18px*var(--k)) var(--f);font-variant-numeric:tabular-nums}
+.toast{position:absolute;left:16px;right:16px;bottom:24px;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:#2b2e35;color:#f4f4f4;font:400 calc(15px*var(--k))/1.35 var(--f)}
+.toast .lien{color:#a9bdf7;margin-left:auto;flex:none}
+</style>
+</head>
+<body>
+<main>
+<section class="intro">
+  <h1>Mes contributions</h1>
+  <p class="lead">Ce que tes signalements ont changé pour les autres conducteurs. Sans compte, sans pseudo, sans classement : l'historique reste sur ton téléphone.</p>
+</section>
+
+<div class="stage"><div class="tel" id="tel" role="region" aria-label="Aperçu du téléphone"></div></div>
+
+<section class="panel">
+  <div class="ctl">
+    <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="ecran">
+      <button data-v="liste">Ce mois-ci</button><button data-v="detail">Un signalement</button><button data-v="station">Station</button><button data-v="prix">Prix observé</button><button data-v="arrivee">À l'arrivée</button><button data-v="vide">Premier jour</button>
+    </div></div>
+    <div><span class="t" id="l-o">Système</span><div class="seg" role="group" aria-labelledby="l-o" data-k="os"><button data-v="android">Android</button><button data-v="ios">iOS</button></div></div>
+    <div><span class="t" id="l-t">Thème</span><div class="seg" role="group" aria-labelledby="l-t" data-k="theme"><button data-v="clair">Clair</button><button data-v="sombre">Sombre</button></div></div>
+    <div><span class="t" id="l-x">Texte</span><div class="seg" role="group" aria-labelledby="l-x" data-k="texte"><button data-v="normal">Normal</button><button data-v="grand">Très grand</button></div></div>
+    <div><span class="t" id="l-l">Langue</span><div class="seg" role="group" aria-labelledby="l-l" data-k="lang"><button data-v="fr">Français</button><button data-v="en">English</button><button data-v="de">Deutsch</button></div></div>
+  </div>
+  <div class="why" id="why"></div>
+  <p class="note">Données de démonstration. Prix relevés à la station Total de la route de Witry, à Reims. Le nombre de conducteurs aidés est un total calculé par le serveur pour chaque signalement, jamais lié à ton téléphone.</p>
+</section>
+</main>
+
+<script>
+const S = { ecran: 'liste', os: 'android', theme: 'clair', texte: 'normal', lang: 'fr' };
+const $ = s => document.querySelector(s);
+const ico = {
+  retAnd: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" fill="currentColor"/></svg>',
+  retIos: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  chev: '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  travaux: '<path d="M3 20h18M6 20l4-14h4l4 14M8.2 13h7.6"/>',
+  accident: '<path d="M12 4l9 16H3z M12 10v4 M12 17h.01"/>',
+  place: '<path d="M7 20V4h6a4 4 0 010 8H7"/>',
+  prix: '<path d="M4 20V5a1 1 0 011-1h8a1 1 0 011 1v15M3 20h12M14 9h2a2 2 0 012 2v5a1.5 1.5 0 003 0V8l-3-3M7 8h4"/>',
+  borne: '<path d="M6 20V5a1 1 0 011-1h6a1 1 0 011 1v15M4 20h12M11 8l-2 3h3l-2 3M14 10h2a2 2 0 012 2v3a1.5 1.5 0 003 0V9"/>',
+  bouchon: '<path d="M5 17h14M7 17v-3l2-4h6l2 4v3M7 21v-2M17 21v-2"/>'
+};
+const svg = (p, w = 20) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+
+/* Historique local : ce que le téléphone garde. « aide » vient du total public du serveur pour cet identifiant. */
+const H = [
+  { k: 'travaux', t: 'Travaux', o: 'Boulevard Jules-César', q: 'hier', alerte: 1, aide: 214, etat: '214 prévenus' },
+  { k: 'place', t: 'Place libérée', o: 'Rue de Vesle', q: 'hier', aide: 1, etat: 'Reprise en 4 min' },
+  { k: 'prix', t: 'Prix observé', o: 'Total, route de Witry', q: 'lundi', aide: 63, etat: 'Vu 63 fois' },
+  { k: 'accident', t: 'Accident', o: 'A4, sortie 23', q: '24 nov.', alerte: 1, aide: 1180, etat: '1\u00a0180 prévenus' },
+  { k: 'borne', t: 'Borne hors service', o: 'Parking Buirette, niveau -1', q: '19 nov.', alerte: 1, aide: 12, etat: 'Réparée le 21 nov.' }
+];
+
+function sb() {
+  return `<div class="sb"><span>9:41</span><span class="cam"></span><span><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg></span></div>`;
+}
+const tete = (titre, retour) => `<div class="tete"><button class="retour" data-go="${retour.go}" aria-label="Retour">${S.os === 'ios' ? ico.retIos + retour.lib : ico.retAnd}</button><h2>${titre}</h2></div>`;
+
+/* Le trajet : 7 barres = 7 jours, la hauteur = conducteurs aidés. Une seule couleur d'accent, le reste en gris. */
+function trace() {
+  const j = [40, 120, 1180, 30, 90, 214, 60], m = Math.max(...j), w = 340, h = 64, b = w / j.length;
+  const sombre = S.theme === 'sombre';
+  const bars = j.map((v, i) => {
+    const bh = Math.max(4, Math.sqrt(v / m) * h);
+    return `<rect x="${i * b + 6}" y="${h - bh}" width="${b - 12}" height="${bh}" rx="4" fill="${i === 2 ? '#3e6ae1' : (sombre ? '#3a3d45' : '#d5d7dc')}"/>`;
+  }).join('');
+  const jours = ['ven', 'sam', 'dim', 'lun', 'mar', 'mer', 'jeu'].map((d, i) => `<text x="${i * b + b / 2}" y="${h + 16}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${d}</text>`).join('');
+  return `<svg class="trace" viewBox="0 0 ${w} ${h + 20}" role="img" aria-label="Conducteurs aidés sur 7 jours, pic dimanche avec 1 180 grâce à l'accident signalé sur l'A4">${bars}${jours}</svg>`;
+}
+
+function ecranListe() {
+  const total = H.reduce((a, x) => a + (x.alerte ? x.aide : 0), 0);
+  const lignes = H.map((x, i) => `<li><button class="li" data-go="detail" data-i="${i}"><span class="ic">${svg(ico[x.k])}</span><span class="txt"><b>${x.t}</b><small>${x.o} · ${x.q}</small></span><span class="val">${x.etat}</span>${S.os === 'ios' ? ico.chev : ''}</button></li>`).join('');
+  return `<div class="ecran">${tete('Mes contributions', { go: 'reglages', lib: 'Réglages' })}<div class="defile">
+    <section class="heros" aria-labelledby="h-n">
+      <p class="per">30 derniers jours</p>
+      <p class="n" id="h-n">${total.toLocaleString('fr-FR')}</p>
+      <p class="q">alertes reçues à temps grâce à toi. <b>Ton accident sur l'A4</b> en compte 1&nbsp;180.</p>
+    </section>
+    <section class="sect"><h3>Derniers signalements</h3><ul class="grp">${lignes}</ul></section>
+    <p class="pied">Cet historique est rangé sur ce téléphone. Zelo ne sait pas qui tu es : sans compte, le serveur ne garde qu'un identifiant d'appareil, pour t'empêcher de confirmer ton propre signalement. Il publie seulement, pour chaque signalement, combien de conducteurs l'ont reçu.</p>
+    <p class="pied">Le chiffre du haut compte les accidents, les travaux et les bornes. Les prix et les places ont chacun leur propre mesure.</p>
+    <p class="pied"><button class="lien" data-act="effacer">Effacer l'historique</button></p>
+  </div>${S.conf ? `<div class="voile"><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="d-t" aria-describedby="d-p"><h4 id="d-t">Effacer l'historique ?</h4><p id="d-p">Tes signalements encore actifs restent visibles pour les autres jusqu'à leur expiration. Ce téléphone ne pourra plus te montrer leur effet.</p><div class="dlg-b"><button class="btn sec" data-act="nonconf">Annuler</button><button class="btn rouge" data-act="oui">Effacer</button></div></div></div>` : ''}</div>`;
+}
+
+function ecranDetail() {
+  const sombre = S.theme === 'sombre';
+  const route = sombre ? '#3a3d45' : '#d9dbe0', fond = sombre ? '#24272e' : '#eef0f3';
+  return `<div class="ecran">${tete('Travaux', { go: 'liste', lib: 'Contributions' })}<div class="defile">
+    <div class="mini"><svg viewBox="0 0 320 180" role="img" aria-label="Carte du boulevard Jules-César avec le repère des travaux">
+      <rect width="320" height="180" fill="${fond}"/>
+      <path d="M-10 120 C80 110 140 70 330 60" stroke="${route}" stroke-width="16" fill="none" stroke-linecap="round"/>
+      <path d="M90 -10 L120 190" stroke="${route}" stroke-width="10" fill="none"/>
+      <path d="M200 -10 L230 190" stroke="${route}" stroke-width="10" fill="none"/>
+      <circle cx="168" cy="82" r="18" fill="#3e6ae1"/>
+      <g transform="translate(156 70)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M3 20h18M6 20l4-14h4l4 14M8.2 13h7.6" transform="scale(1)"/></g>
+    </svg></div>
+    <section class="heros" style="margin-top:0">
+      <p class="n">214</p>
+      <p class="q">conducteurs ont reçu ce signalement avant d'arriver sur les travaux. <b>131 ont évité les travaux.</b></p>
+    </section>
+    <section class="sect"><h3>Ce qui s'est passé</h3>
+    <ol class="fil">
+      <li class="on"><b>Tu l'as signalé à la voix</b><time>8&nbsp;h&nbsp;12</time></li>
+      <li class="on"><b>Confirmé par 9 conducteurs</b><time>jusqu'à 17&nbsp;h&nbsp;30</time></li>
+      <li><b>Toujours en place ce matin</b><time>7&nbsp;h&nbsp;50</time></li>
+    </ol></section>
+    <p class="pied">Le signalement reste visible tant que des conducteurs le confirment. Sans confirmation pendant 4 h, il disparaît tout seul.</p>
+    <p class="pied"><button class="lien" data-act="retirer">Retirer ce signalement</button></p>
+  </div></div>`;
+}
+
+const CARB = [
+  { n: 'Gazole', s: 'Affiché : 1,689 €', v: 1.689 },
+  { n: 'E10', s: 'Affiché : 1,749 €', v: 1.749 },
+  { n: 'SP98', s: 'Affiché : 1,829 €', v: 1.829 }
+];
+let prix = CARB.map(c => c.v), saisi = CARB.map(() => null), choix = null;
+const faux = i => saisi[i] !== null;
+const fmtP = v => S.lang === 'en' ? v.toFixed(3) : v.toFixed(3).replace('.', ',');
+/* 17,49 au lieu de 1,749 : on cherche une virgule mal placée qui retombe près du prix affiché. */
+function sugg(i) {
+  const v = parseFloat(String(saisi[i]).replace(',', '.'));
+  for (const d of [10, 100, 1000, 0.1]) { const w = Math.round(v / d * 1000) / 1000; if (Math.abs(w - CARB[i].v) <= 0.5) return w; }
+  return null;
+}
+const M = {
+  fr: { err: i => sugg(i) ? 'Tu voulais dire :' : 'Vérifie le prix', oui: v => `${v} €` },
+  en: { err: i => sugg(i) ? 'Did you mean:' : 'Check the price', oui: v => `€${v}` },
+  de: { err: i => sugg(i) ? 'Meintest du:' : 'Preis prüfen', oui: v => `${v} €` }
+};
+const msgErr = i => M[S.lang].err(i);
+function ecranPrix() {
+  const mod = prix.some((p, i) => p !== CARB[i].v), err = saisi.some(x => x !== null);
+  const lignes = CARB.map((c, i) => `<li class="${faux(i) ? 'err' : ''}"><span class="nom"><b>${c.n}</b><small id="m${i}">${faux(i) ? msgErr(i) : c.s}</small>${faux(i) && sugg(i) ? `<button class="lien sug" data-sug="${i}">${M[S.lang].oui(fmtP(sugg(i)))}</button>` : ''}</span>
+    <span class="pas"><button data-pas="${i}" data-d="-1" aria-label="${c.n}, baisser d'un millième">−</button><input class="${prix[i] !== c.v ? 'mod' : ''}" inputmode="decimal" data-prix="${i}" aria-label="Prix du ${c.n} à la pompe, en euros" value="${faux(i) ? saisi[i] : fmtP(prix[i])}" aria-describedby="m${i}" ${faux(i) ? 'aria-invalid="true"' : ''}><button data-pas="${i}" data-d="1" aria-label="${c.n}, monter d'un millième">+</button></span></li>`).join('');
+  const autres = ['Rupture de carburant', 'Station fermée'].map(a => `<button data-autre="${a}" aria-pressed="${choix === a}">${a}</button>`).join('');
+  return `<div class="ecran">${tete('Prix à la pompe', { go: 'station', lib: 'Station' })}<div class="defile">
+    <section class="sect"><h3>Le prix à la pompe est différent ?</h3><ul class="carb">${lignes}</ul></section>
+    <section class="sect"><h3>Autre problème</h3><div class="autre">${autres}</div></section>
+    <p class="pied">Touche un prix pour le taper. Les prix officiels datent de ce matin. Ton relevé est montré aux autres comme « vu à la pompe il y a 2 min » jusqu'à la prochaine mise à jour officielle.</p>
+  </div>
+  <div class="bas">${!mod && !choix && !err && S.corrige ? `<p class="meme" role="status">Même prix que l'officiel, rien à envoyer</p>` : ''}<button class="btn" data-act="envoyer" ${(mod || choix) && !err ? '' : 'disabled'}>Envoyer</button></div>
+  ${S.envoye ? `<div class="toast" role="status">Merci, c'est en ligne<button class="lien" data-act="annuler">Annuler</button></div>` : ''}
+  </div>`;
+}
+
+function ecranStation() {
+  const my = S.texte === 'grand' ? 150 : 270;
+  const sombre = S.theme === 'sombre', fond = sombre ? '#24272e' : '#e9ebee', route = sombre ? '#343842' : '#fafbfc';
+  const l = CARB.map(c => `<li><span>${c.n}</span><b>${c.s.slice(10)}</b></li>`).join('');
+  return `<div class="ecran arr"><svg class="carte" viewBox="0 0 412 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Carte route de Witry avec la station Total">
+      <rect width="412" height="600" fill="${fond}"/><path d="M-20 260 L430 330 M250 -20 L190 620" stroke="${route}" stroke-width="22"/>
+      <circle cx="214" cy="${my}" r="22" fill="#1e7a46"/><g transform="translate(202 ${my - 12})" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ico.prix}</g></svg>
+    <div class="feuille">
+      <p class="sur">Dans la station · à l'arrêt</p>
+      <h4>Total, route de Witry</h4>
+      <p class="mut">Ouvert 24 h/24 · prix officiels de ce matin</p>
+      <ul class="tarifs">${l}</ul>
+      <button class="btn sec" data-go="prix">Le prix est différent ?</button>
+      <button class="btn">Reprendre l'itinéraire</button>
+    </div></div>`;
+}
+
+function ecranArrivee() {
+  const my = S.texte === 'grand' ? 150 : 300;
+  const sombre = S.theme === 'sombre', fond = sombre ? '#24272e' : '#e9ebee', route = sombre ? '#343842' : '#fafbfc';
+  return `<div class="ecran arr"><svg class="carte" viewBox="0 0 412 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Carte du centre de Reims autour du parking Erlon">
+      <rect width="412" height="600" fill="${fond}"/><path d="M-20 380 L430 300 M140 -20 L210 620 M-20 140 L430 220" stroke="${route}" stroke-width="22"/>
+      <circle cx="190" cy="${my}" r="22" fill="#1d5fd1"/><text x="190" y="${my + 8}" text-anchor="middle" fill="#fff" font-size="22" font-weight="600" font-family="Roboto Flex,sans-serif">P</text></svg>
+    <div class="feuille">
+      <p class="sur">Garé · 8 h 31</p>
+      <h4>Parking Erlon, niveau -2</h4>
+      <p class="mut">Place D14 · 1re heure gratuite</p>
+      <button class="effet" data-go="detail">${svg(ico.travaux, 18)}<span>Tes travaux d'hier ont prévenu <b>214 conducteurs</b></span>${ico.chev}</button>
+      <button class="btn">Retour à pied</button>
+    </div></div>`;
+}
+
+function ecranVide() {
+  return `<div class="ecran">${tete('Mes contributions', { go: 'reglages', lib: 'Réglages' })}
+    <div class="vide">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3"/></svg>
+      ${S.efface ? `<h4>Historique effacé</h4>
+      <p>Tes prochains signalements apparaîtront ici.</p>
+      <p>En conduisant` : `<h4>Rien de signalé pour l'instant</h4>
+      <p>En conduisant`}, dis « Signale des travaux » ou touche le bouton Signaler.</p>
+      ${S.efface ? '' : '<p>Tu verras ici combien de conducteurs ton signalement a prévenus.</p>'}
+    </div></div>`;
+}
+
+const WHY = {
+  liste: `<h2>Un seul chiffre, et pourquoi</h2>
+    <p><b>Alertes reçues à temps</b>, pas « conducteurs » : un même conducteur peut en recevoir plusieurs. Chaque ligne garde la mesure qui lui va : prévenus, reprise, réparée, pas des points ni un rang. Waze récompense avec des points et un classement ; Roole Map ne dit rien après l'envoi. Zelo montre l'effet réel, puis le signalement qui l'explique.</p>
+    <p><b>Sans compte.</b> Le téléphone garde la liste de ses signalements. Le serveur ne connaît qu'un identifiant d'appareil (déjà dans l'API, pour bloquer l'auto-confirmation) et publie un total par signalement ; c'est le téléphone qui affiche l'historique.</p>`,
+  detail: `<h2>Ce que ton signalement a fait</h2>
+    <p><b>Reçu, contourné, confirmé.</b> Le fil raconte la vie du signalement, sans nommer qui a confirmé. Retirer reste à un geste si tu t'es trompé.</p>`,
+  prix: `<h2>Prix observé, repris de Roole</h2>
+    <p>Roole Map le fait bien : on corrige le prix carburant par carburant. Zelo le garde, avec <b>des pas d'un millième</b> à partir du prix affiché, et on peut toucher le prix pour le taper. Le relevé n'est proposé qu'à l'arrêt. Un prix trop loin du prix affiché (plus de 50 centimes) est signalé sous le champ, et l'envoi attend.</p>`,
+  station: `<h2>Le vrai chemin vers le prix</h2>
+    <p>Sur la fiche de la station, <b>seulement dans la station (30 m au plus), voiture arrêtée</b> : de plus loin, on ne lit pas la pompe. Un lien discret « Le prix est différent ? » sous les prix officiels, jamais pendant la conduite.</p>`,
+  arrivee: `<h2>Le moment où ça compte</h2>
+    <p>Une seule ligne sur l'écran d'arrivée, <b>seulement quand un signalement a vraiment servi</b>, et jamais pendant la conduite. Elle ouvre le détail. Pas de notification à part.</p>
+    <p><b>Une fois par signalement, au plus une fois par jour.</b> Si plusieurs ont servi, seul celui qui a prévenu le plus de conducteurs est montré.</p>`,
+  vide: `<h2>Premier jour</h2>
+    <p>Pas de chiffre à zéro qui culpabilise. L'écran dit comment signaler, à la voix d'abord.</p>`
+};
+
+function maj() {
+  const tel = $('#tel');
+  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('sombre', S.theme === 'sombre'); tel.classList.toggle('grand', S.texte === 'grand');
+  const f = { liste: ecranListe, detail: ecranDetail, station: ecranStation, prix: ecranPrix, arrivee: ecranArrivee, vide: ecranVide }[S.ecran] || ecranListe;
+  tel.innerHTML = sb() + f();
+  tel.lang = S.lang; traduire(tel);
+  $('#why').innerHTML = WHY[S.ecran] || '';
+  document.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', S[g.dataset.k] === b.dataset.v)));
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const g = b.closest('.seg');
+  if (g) { if (g.dataset.k === 'ecran') { S.efface = false; S.corrige = false; } S[g.dataset.k] = b.dataset.v; S.envoye = false; S.conf = false; return maj(); }
+  if (b.dataset.go) { if (b.dataset.go !== 'reglages') S.ecran = b.dataset.go; S.envoye = false; return maj(); }
+  if (b.dataset.pas) { const i = +b.dataset.pas; saisi[i] = null; prix[i] = Math.round((prix[i] + b.dataset.d * .001) * 1000) / 1000; return maj(); }
+  if (b.dataset.sug) { const i = +b.dataset.sug; prix[i] = sugg(i); saisi[i] = null; S.corrige = true; return maj(); }
+  if (b.dataset.autre) { choix = choix === b.dataset.autre ? null : b.dataset.autre; return maj(); }
+  if (b.dataset.act === 'envoyer') { S.envoye = true; maj(); clearTimeout(S.t); S.t = setTimeout(() => { S.envoye = false; prix = CARB.map(c => c.v); choix = null; maj(); }, 5000); return; }
+  if (b.dataset.act === 'effacer') { S.conf = true; maj(); return $('.dlg .btn').focus(); }
+  if (b.dataset.act === 'nonconf') { S.conf = false; return maj(); }
+  if (b.dataset.act === 'oui') { S.conf = false; S.efface = true; S.ecran = 'vide'; return maj(); }
+  if (b.dataset.act === 'annuler') { clearTimeout(S.t); S.envoye = false; return maj(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.conf) { S.conf = false; maj(); } });
+document.addEventListener('change', e => {
+  const i = e.target.dataset.prix; if (i === undefined) return;
+  const v = parseFloat(e.target.value.replace(',', '.'));
+  if (Math.abs(v - CARB[+i].v) <= 0.5) { prix[+i] = Math.round(v * 1000) / 1000; saisi[+i] = null; }
+  else saisi[+i] = e.target.value.trim() || '—';
+  maj();
+});
+/* Traduction de la maquette : les phrases françaises du téléphone, puis les formats (1 406 → 1,406 ; 8 h 12 → 8:12). */
+const TR = [
+  ["Cet historique est rangé sur ce téléphone. Zelo ne sait pas qui tu es : sans compte, le serveur ne garde qu'un identifiant d'appareil, pour t'empêcher de confirmer ton propre signalement. Il publie seulement, pour chaque signalement, combien de conducteurs l'ont reçu.", "This history is kept on this phone. Zelo doesn't know who you are: with no account, the server only keeps a device ID, so you can't confirm your own report. For each report, it only publishes how many drivers received it.", "Dieser Verlauf bleibt auf diesem Handy. Zelo weiß nicht, wer du bist: Ohne Konto speichert der Server nur eine Gerätekennung, damit du deine eigene Meldung nicht bestätigen kannst. Pro Meldung veröffentlicht er nur, wie viele Fahrer sie erhalten haben."],
+  ["Le chiffre du haut compte les accidents, les travaux et les bornes. Les prix et les places ont chacun leur propre mesure.", "The number at the top counts crashes, roadworks and chargers. Prices and parking spots have their own measure.", "Die Zahl oben zählt Unfälle, Baustellen und Ladesäulen. Preise und Parkplätze haben ihr eigenes Maß."],
+  ["Le signalement reste visible tant que des conducteurs le confirment. Sans confirmation pendant 4 h, il disparaît tout seul.", "The report stays visible as long as drivers confirm it. With no confirmation for 4 h, it disappears by itself.", "Die Meldung bleibt sichtbar, solange Fahrer sie bestätigen. Ohne Bestätigung für 4 Std. verschwindet sie von selbst."],
+  ["Touche un prix pour le taper. Les prix officiels datent de ce matin. Ton relevé est montré aux autres comme « vu à la pompe il y a 2 min » jusqu'à la prochaine mise à jour officielle.", "Tap a price to type it. Official prices are from this morning. Your reading is shown to others as “seen at the pump 2 min ago” until the next official update.", "Tippe auf einen Preis, um ihn einzugeben. Die offiziellen Preise sind von heute Morgen. Dein Wert wird anderen als „vor 2 Min. an der Säule gesehen“ gezeigt, bis zum nächsten offiziellen Update."],
+  ["Tes signalements encore actifs restent visibles pour les autres jusqu'à leur expiration. Ce téléphone ne pourra plus te montrer leur effet.", "Your reports that are still active stay visible to others until they expire. This phone will no longer be able to show you their effect.", "Deine noch aktiven Meldungen bleiben für andere bis zu ihrem Ablauf sichtbar. Dieses Handy kann dir ihre Wirkung dann nicht mehr zeigen."],
+  ["conducteurs ont reçu ce signalement avant d'arriver sur les travaux.", "drivers got this report before reaching the roadworks.", "Fahrer haben diese Meldung vor der Baustelle erhalten."],
+  ["En conduisant, dis « Signale des travaux » ou touche le bouton Signaler.", "While driving, say “Report roadworks” or tap the Report button.", "Sag beim Fahren „Melde eine Baustelle“ oder tippe auf Melden."],
+  ["Tu verras ici combien de conducteurs ton signalement a prévenus.", "You'll see here how many drivers your report warned.", "Hier siehst du, wie viele Fahrer deine Meldung gewarnt hat."],
+  ["Tes prochains signalements apparaîtront ici.", "Your next reports will show up here.", "Deine nächsten Meldungen erscheinen hier."],
+  ["Ouvert 24 h/24 · prix officiels de ce matin", "Open 24/7 · official prices from this morning", "24 Std. geöffnet · offizielle Preise von heute Morgen"],
+  ["alertes reçues à temps grâce à toi.", "alerts received in time thanks to you.", "rechtzeitig erhaltene Warnungen dank dir."],
+  ["Rien de signalé pour l'instant", "Nothing reported yet", "Noch nichts gemeldet"],
+  ["Le prix à la pompe est différent ?", "Is the pump price different?", "Ist der Preis an der Säule anders?"],
+  ["Le prix est différent ?", "Price different?", "Preis anders?"],
+  ["Tes travaux d'hier ont prévenu ", "Your roadworks report from yesterday warned ", "Deine Baustellenmeldung von gestern hat "],
+  ["Carte du boulevard Jules-César avec le repère des travaux", "Map of boulevard Jules-César with the roadworks marker", "Karte des Boulevard Jules-César mit der Baustellenmarkierung"],
+  ["Carte route de Witry avec la station Total", "Map of route de Witry with the Total station", "Karte der Route de Witry mit der Total-Tankstelle"],
+  ["Carte du centre de Reims autour du parking Erlon", "Map of central Reims around Erlon car park", "Karte der Innenstadt von Reims um das Parkhaus Erlon"],
+  ["Dans la station · à l'arrêt", "At the station · stopped", "An der Tankstelle · im Stand"],
+  ["Reprendre l'itinéraire", "Resume route", "Route fortsetzen"],
+  ["Tu l'as signalé à la voix", "You reported it by voice", "Du hast es per Sprache gemeldet"],
+  ["Confirmé par 9 conducteurs", "Confirmed by 9 drivers", "Von 9 Fahrern bestätigt"],
+  ["Toujours en place ce matin", "Still there this morning", "Heute Morgen noch da"],
+  ["131 ont évité les travaux.", "131 avoided the roadworks.", "131 haben die Baustelle umfahren."],
+  ["Ton accident sur l'A4", "Your crash report on the A4", "Deine Unfallmeldung auf der A4"],
+  [" en compte 1\u00a0180.", " accounts for 1\u00a0180.", " macht 1\u00a0180 davon aus."],
+  ["Retirer ce signalement", "Remove this report", "Diese Meldung entfernen"],
+  ["Effacer l'historique ?", "Clear history?", "Verlauf löschen?"],
+  ["Effacer l'historique", "Clear history", "Verlauf löschen"],
+  ["Historique effacé", "History cleared", "Verlauf gelöscht"],
+  ["Derniers signalements", "Recent reports", "Letzte Meldungen"],
+  ["Ce qui s'est passé", "What happened", "Was passiert ist"],
+  ["30 derniers jours", "Last 30 days", "Letzte 30 Tage"],
+  ["Mes contributions", "My contributions", "Meine Beiträge"],
+  ["Contributions", "Contributions", "Beiträge"],
+  ["Réglages", "Settings", "Einstellungen"],
+  ["Prix à la pompe", "Pump prices", "Preise an der Säule"],
+  ["Autre problème", "Other problem", "Anderes Problem"],
+  ["Rupture de carburant", "Out of fuel", "Kein Kraftstoff"],
+  ["Station fermée", "Station closed", "Tankstelle geschlossen"],
+  ["Même prix que l'officiel, rien à envoyer", "Same as the official price, nothing to send", "Gleicher Preis wie offiziell, nichts zu senden"],
+  ["Merci, c'est en ligne", "Thanks, it's live", "Danke, ist online"],
+  ["Borne hors service", "Charger out of order", "Ladesäule defekt"],
+  ["Place libérée", "Spot freed up", "Parkplatz frei geworden"],
+  ["Prix observé", "Price reported", "Gemeldeter Preis"],
+  ["Reprise en 4 min", "Taken in 4 min", "Nach 4 Min. belegt"],
+  ["Réparée le 21 nov.", "Fixed on Nov 21", "Am 21. Nov. repariert"],
+  ["Vu 63 fois", "Seen 63 times", "63-mal gesehen"],
+  [" prévenus", " warned", " gewarnt"],
+  [" conducteurs", " drivers", " Fahrer gewarnt"],
+  ["Place D14", "Spot D14", "Platz D14"],
+  ["1re heure gratuite", "1st hour free", "1. Stunde gratis"],
+  ["Retour à pied", "Walk back", "Zu Fuß zurück"],
+  ["Garé · ", "Parked · ", "Geparkt · "],
+  ["Affiché : ", "Shown: ", "Angezeigt: "],
+  ["Gazole", "Diesel", "Diesel"],
+  ["SP98", "Super 98", "Super Plus"],
+  [", baisser d'un millième", ", lower by 0.001", ", um 0,001 senken"],
+  [", monter d'un millième", ", raise by 0.001", ", um 0,001 erhöhen"],
+  ["Prix du ", "Price of ", "Preis für "],
+  [" à la pompe, en euros", " at the pump, in euros", " an der Säule, in Euro"],
+  ["jusqu'à ", "until ", "bis "],
+  ["Accident", "Crash", "Unfall"],
+  ["Travaux", "Roadworks", "Baustelle"],
+  ["Envoyer", "Send", "Senden"],
+  ["Annuler", "Cancel", "Abbrechen"],
+  ["Effacer", "Clear", "Löschen"],
+  ["Station", "Station", "Tankstelle"],
+  ["Retour", "Back", "Zurück"],
+  [" · hier", " · yesterday", " · gestern"],
+  [" · lundi", " · Monday", " · Montag"],
+  [" · 24 nov.", " · Nov 24", " · 24. Nov."],
+  [" · 19 nov.", " · Nov 19", " · 19. Nov."],
+  [", niveau ", ", level ", ", Ebene "],
+  ["Total, route de Witry", "Total, route de Witry", "Total, Route de Witry"],
+  ["A4, sortie 23", "A4, exit 23", "A4, Ausfahrt 23"]
+].map(r => r.map(x => x.replace(/\\u00a0/g, '\u00a0')));
+function fmt(t) {
+  if (S.lang === 'fr') return t;
+  t = t.replace(/(\d+) h (\d{2})/g, '$1:$2').replace(/(\d+)\u00a0h\u00a0(\d{2})/g, '$1:$2');
+  if (S.lang === 'en') t = t.replace(/(\d),(\d{3}) €/g, '€$1.$2').replace(/(\d)[\u00a0\u202f](\d{3})/g, '$1,$2');
+  else t = t.replace(/(\d)[\u00a0\u202f](\d{3})/g, '$1.$2');
+  return t;
+}
+function traduire(root) {
+  if (S.lang === 'fr') return;
+  const k = S.lang === 'en' ? 1 : 2;
+  const tr = t => fmt(TR.reduce((a, r) => a.split(r[0]).join(r[k]), t));
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) n.nodeValue = tr(n.nodeValue);
+  root.querySelectorAll('[aria-label]').forEach(e => e.setAttribute('aria-label', tr(e.getAttribute('aria-label'))));
+}
+maj();
+</script>
+</body>
+</html>
