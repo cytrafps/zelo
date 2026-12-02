@@ -3,6 +3,7 @@ package fuel
 import (
 	"os"
 	"testing"
+	"time"
 )
 
 func TestParse(t *testing.T) {
@@ -31,6 +32,14 @@ func TestParse(t *testing.T) {
 	}
 	if p := s.Prices[0]; p.Fuel != "Gazole" || p.Value != 1.789 {
 		t.Errorf("prix = %+v", p)
+	}
+	// Ruptures : le nom vient de l'attribut, sinon de l'identifiant ; une date illisible est ignorée.
+	if len(s.Outages) != 2 || s.Outages[0].Fuel != "Gazole" || !s.Outages[0].Until.IsZero() || s.Outages[1].Fuel != "SP95" {
+		t.Fatalf("ruptures = %+v", s.Outages)
+	}
+	now := time.Date(2026, 12, 2, 12, 0, 0, 0, paris)
+	if !s.Outages[0].Active(now) || s.Outages[1].Active(now) {
+		t.Errorf("rupture en cours : %v, rupture terminée le 02/11 : %v", s.Outages[0].Active(now), s.Outages[1].Active(now))
 	}
 	if got[1].City != "Épernay" {
 		t.Errorf("accents ISO-8859-1 mal décodés : %q", got[1].City)

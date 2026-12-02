@@ -85,7 +85,7 @@ export function FuelLayer({
             label: headlinePrice(s.prices, fuel),
             pin: fuelPin(pinLabel),
             pinLabel,
-            // Ne vend pas le carburant de la voiture : grisée, sans prix.
+            // Ne vend pas le carburant de la voiture, ou en rupture : grisée, sans prix.
             muted: !pinLabel,
             // La moins chère au-dessus quand les pastilles se chevauchent.
             sort: pinLabel ? -Number(pinLabel.replace(',', '.')) : -99,

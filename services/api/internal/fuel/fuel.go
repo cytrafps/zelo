@@ -5,6 +5,7 @@ package fuel
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/xml"
 	"fmt"
@@ -18,8 +19,9 @@ import (
 	"golang.org/x/net/html/charset"
 )
 
-// FeedURL est le flux officiel, régénéré environ toutes les 10 minutes.
-const FeedURL = "https://donnees.roulez-eco.fr/opendata/instantane"
+// FeedURL est le flux officiel, régénéré environ toutes les 10 minutes. La variante
+// « _ruptures » est le même flux, avec en plus les carburants en rupture de stock.
+const FeedURL = "https://donnees.roulez-eco.fr/opendata/instantane_ruptures"
 
 type Station struct {
 	ID       string
@@ -28,7 +30,21 @@ type Station struct {
 	Address  string
 	City     string
 	Prices   []Price
+	Outages  []Outage
 }
+
+// Outage : un carburant en rupture de stock (ou plus distribué) dans la station.
+type Outage struct {
+	Fuel  string
+	Since time.Time
+	Until time.Time // zéro : pas de fin annoncée
+}
+
+// Active : la rupture est en cours à l'heure now.
+func (o Outage) Active(now time.Time) bool { return o.Until.IsZero() || o.Until.After(now) }
+
+// fuelByID : noms des carburants par identifiant, quand la rupture ne porte pas le nom.
+var fuelByID = map[string]string{"1": "Gazole", "2": "SP95", "3": "E85", "4": "GPLc", "5": "E10", "6": "SP98"}
 
 type Price struct {
 	Fuel      string // Gazole, SP95, SP98, E10, E85, GPLc
@@ -91,6 +107,14 @@ type xmlPDV struct {
 		Valeur string `xml:"valeur,attr"`
 		Maj    string `xml:"maj,attr"`
 	} `xml:"prix"`
+	// La documentation du flux nomme le carburant « fuel », les fichiers publiés « nom ».
+	Ruptures []struct {
+		ID    string `xml:"id,attr"`
+		Nom   string `xml:"nom,attr"`
+		Fuel  string `xml:"fuel,attr"`
+		Debut string `xml:"debut,attr"`
+		Fin   string `xml:"fin,attr"`
+	} `xml:"rupture"`
 }
 
 // Parse lit le XML (ISO-8859-1) en flux, sans tout charger en mémoire.
@@ -136,6 +160,20 @@ func Parse(r io.Reader) ([]Station, error) {
 				continue
 			}
 			s.Prices = append(s.Prices, Price{Fuel: x.Nom, Value: v, UpdatedAt: t})
+		}
+		for _, r := range p.Ruptures {
+			name := cmp.Or(r.Nom, r.Fuel, fuelByID[r.ID])
+			since, err := parseMaj(r.Debut)
+			if name == "" || err != nil {
+				continue
+			}
+			o := Outage{Fuel: name, Since: since}
+			if strings.TrimSpace(r.Fin) != "" {
+				if o.Until, err = parseMaj(r.Fin); err != nil {
+					continue
+				}
+			}
+			s.Outages = append(s.Outages, o)
 		}
 		stations = append(stations, s)
 	}
