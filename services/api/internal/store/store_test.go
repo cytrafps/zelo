@@ -665,6 +665,55 @@ func TestAreasAlong(t *testing.T) {
 	if far, _ := s.AreasAlong(ctx, [][2]float64{{4.40, 49.29}, {4.40, 49.32}}, 400); len(far) != 0 {
 		t.Fatalf("aire à 6 km retenue : %+v", far)
 	}
+	// La station la moins chère tombe en rupture de gazole : l'aire affiche le prix de l'autre.
+	if err := s.SaveFuel(ctx, []fuel.Station{
+		{ID: "T-AIRE-1", Lat: 49.305, Lon: 4.305, Prices: []fuel.Price{{Fuel: "Gazole", Value: 1.789, UpdatedAt: now}, {Fuel: "SP98", Value: 1.999, UpdatedAt: now}}},
+		{ID: "T-AIRE-2", Lat: 49.306, Lon: 4.306, Prices: []fuel.Price{{Fuel: "Gazole", Value: 1.759, UpdatedAt: now}},
+			Outages: []fuel.Outage{{Fuel: "Gazole", Since: now.Add(-time.Hour)}}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err = s.AreasAlong(ctx, line, 400); err != nil || len(got) != 1 || got[0].Fuel["Gazole"] != 1.789 {
+		t.Fatalf("gazole en rupture compté : %+v %v", got, err)
+	}
+}
+
+// Ruptures : le carburant en rupture sort des prix et passe dans outOfStock, même sans prix
+// publié ; une rupture terminée n'est pas gardée ; l'import suivant sans rupture les efface.
+func TestFuelOutages(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	now := time.Now()
+	since := now.Add(-2 * time.Hour).Truncate(time.Second)
+	st := fuel.Station{ID: "T-RUPT", Lat: 49.50, Lon: 4.50,
+		Prices: []fuel.Price{{Fuel: "Gazole", Value: 1.789, UpdatedAt: now}, {Fuel: "E10", Value: 1.849, UpdatedAt: now}},
+		Outages: []fuel.Outage{
+			{Fuel: "Gazole", Since: since},
+			{Fuel: "E85", Since: since},
+			{Fuel: "SP95", Since: now.Add(-48 * time.Hour), Until: now.Add(-24 * time.Hour)},
+		}}
+	if err := s.SaveFuel(ctx, []fuel.Station{st}); err != nil {
+		t.Fatal(err)
+	}
+	box := BBox{4.49, 49.49, 4.51, 49.51}
+	got, err := s.FuelStations(ctx, box, 10)
+	if err != nil || len(got) != 1 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	f := got[0]
+	if len(f.Prices) != 1 || f.Prices["E10"] != 1.849 {
+		t.Errorf("prix : %v, attendu E10 seul", f.Prices)
+	}
+	if len(f.OutOfStock) != 2 || !f.OutOfStock["Gazole"].Equal(since) || f.OutOfStock["E85"].IsZero() {
+		t.Errorf("ruptures : %v", f.OutOfStock)
+	}
+	st.Outages = nil
+	if err := s.SaveFuel(ctx, []fuel.Station{st}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = s.FuelStations(ctx, box, 10); len(got) != 1 || len(got[0].OutOfStock) != 0 || len(got[0].Prices) != 2 {
+		t.Errorf("après la fin des ruptures : %+v", got)
+	}
 }
 
 // Les contours réels de la Marne s'enregistrent tous (aucun perdu à la validation).

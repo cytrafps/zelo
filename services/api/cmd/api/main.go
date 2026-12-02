@@ -89,7 +89,19 @@ func run(log *slog.Logger, once bool) error {
 			if err != nil {
 				return 0, err
 			}
-			return len(s), db.SaveFuel(ctx, s)
+			if err := db.SaveFuel(ctx, s); err != nil {
+				return len(s), err
+			}
+			now, n := time.Now(), 0
+			for _, st := range s {
+				for _, o := range st.Outages {
+					if o.Active(now) {
+						n++
+					}
+				}
+			}
+			metrics.FuelOutages.Set(float64(n))
+			return len(s), nil
 		}},
 		{"bornes_statique", 24 * time.Hour, func(ctx context.Context) (int, error) {
 			p, err := irve.FetchStatic(ctx, client, irve.StaticURL, irve.Zone{Box: bbox, Departements: depCodes})

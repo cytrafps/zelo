@@ -46,7 +46,8 @@ function Header({ title, subtitle, c, onGo }: { title: string; subtitle: string;
 }
 
 function FuelDetails({ s, c, onGo }: { s: FuelStation; c: Couleurs; onGo: () => void }) {
-  const fuels = Object.keys(s.prices).sort((a, b) => rank(a) - rank(b));
+  const out = s.outOfStock ?? {};
+  const fuels = [...Object.keys(s.prices), ...Object.keys(out)].sort((a, b) => rank(a) - rank(b));
   return (
     <>
       <Header title={s.address || 'Station-service'} subtitle={`${s.city} · prix mis à jour ${formatAgo(s.updatedAt)}`} c={c} onGo={onGo} />
@@ -60,7 +61,11 @@ function FuelDetails({ s, c, onGo }: { s: FuelStation; c: Couleurs; onGo: () => 
             <ListItem
               key={fuel}
               trailing={
-                <Text textStyle={{ ...texte.corpsFort, color: c.carburant.texte }}>{formatPrice(s.prices[fuel])}</Text>
+                fuel in out ? (
+                  <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>En rupture</Text>
+                ) : (
+                  <Text textStyle={{ ...texte.corpsFort, color: c.carburant.texte }}>{formatPrice(s.prices[fuel])}</Text>
+                )
               }
             >
               <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{fuel}</Text>

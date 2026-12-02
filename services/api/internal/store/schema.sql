@@ -19,6 +19,15 @@ CREATE TABLE IF NOT EXISTS fuel_price (
     PRIMARY KEY (station_id, fuel)
 );
 
+-- Ruptures de stock en cours, remplacées à chaque import : un carburant en rupture n'est plus
+-- proposé (prix masqué, aires sur le trajet), même si son dernier prix reste publié.
+CREATE TABLE IF NOT EXISTS fuel_outage (
+    station_id  text NOT NULL REFERENCES fuel_station (id) ON DELETE CASCADE,
+    fuel        text NOT NULL,
+    since       timestamptz NOT NULL,
+    PRIMARY KEY (station_id, fuel)
+);
+
 -- Historique des prix : une ligne par station, carburant et jour de changement (dernier prix
 -- du jour ; NULL : le carburant n'est plus vendu). Le prix d'un jour est le dernier changement à
 -- cette date ou avant, s'il a moins de 30 jours. Gardé 35 jours, plus le changement qui précède

@@ -17,7 +17,10 @@ export type FuelStation = {
   lon: number;
   address: string;
   city: string;
+  /** Carburants disponibles : un carburant en rupture n'y figure pas. */
   prices: Record<string, number>;
+  /** Carburants en rupture de stock, avec le début de la rupture (absent sur une ancienne API). */
+  outOfStock?: Record<string, string>;
   updatedAt: string;
 };
 

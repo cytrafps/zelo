@@ -177,10 +177,12 @@ func (s *Store) SaveFuel(ctx context.Context, stations []fuel.Station) error {
 		}
 		if _, err := tx.Exec(ctx, `
 			CREATE TEMP TABLE tmp_station (id text, lon float8, lat float8, address text, city text, postcode text) ON COMMIT DROP;
-			CREATE TEMP TABLE tmp_price (station_id text, fuel text, price numeric(6,3), updated_at timestamptz) ON COMMIT DROP;`); err != nil {
+			CREATE TEMP TABLE tmp_price (station_id text, fuel text, price numeric(6,3), updated_at timestamptz) ON COMMIT DROP;
+			CREATE TEMP TABLE tmp_outage (station_id text, fuel text, since timestamptz) ON COMMIT DROP;`); err != nil {
 			return err
 		}
-		var prices [][]any
+		now := time.Now()
+		var prices, outages [][]any
 		if _, err := tx.CopyFrom(ctx, pgx.Identifier{"tmp_station"},
 			[]string{"id", "lon", "lat", "address", "city", "postcode"},
 			pgx.CopyFromSlice(len(stations), func(i int) ([]any, error) {
@@ -188,12 +190,21 @@ func (s *Store) SaveFuel(ctx context.Context, stations []fuel.Station) error {
 				for _, p := range st.Prices {
 					prices = append(prices, []any{st.ID, p.Fuel, p.Value, p.UpdatedAt})
 				}
+				for _, o := range st.Outages {
+					if o.Active(now) {
+						outages = append(outages, []any{st.ID, o.Fuel, o.Since})
+					}
+				}
 				return []any{st.ID, st.Lon, st.Lat, st.Address, st.City, st.Postcode}, nil
 			})); err != nil {
 			return err
 		}
 		if _, err := tx.CopyFrom(ctx, pgx.Identifier{"tmp_price"},
 			[]string{"station_id", "fuel", "price", "updated_at"}, pgx.CopyFromRows(prices)); err != nil {
+			return err
+		}
+		if _, err := tx.CopyFrom(ctx, pgx.Identifier{"tmp_outage"},
+			[]string{"station_id", "fuel", "since"}, pgx.CopyFromRows(outages)); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `
@@ -237,6 +248,13 @@ func (s *Store) SaveFuel(ctx context.Context, stations []fuel.Station) error {
 					ELSE (c.updated_at AT TIME ZONE 'Europe/Paris')::date END, c.price FROM changed c
 			ON CONFLICT (station_id, fuel, day) DO UPDATE SET price = EXCLUDED.price
 			WHERE fuel_price_day.price IS DISTINCT FROM EXCLUDED.price;
+
+			-- Quelques centaines de ruptures au plus : remplacées en bloc, après les stations (clé étrangère).
+			DELETE FROM fuel_outage;
+			INSERT INTO fuel_outage (station_id, fuel, since)
+			SELECT DISTINCT ON (t.station_id, t.fuel) t.station_id, t.fuel, t.since
+			FROM tmp_outage t JOIN fuel_station f ON f.id = t.station_id
+			ORDER BY t.station_id, t.fuel, t.since;
 
 			DELETE FROM fuel_station WHERE seen_at < now() - interval '7 days';`)
 		return err
@@ -668,6 +686,7 @@ func (s *Store) AreasAlong(ctx context.Context, line [][2]float64, within float6
 					SELECT p.fuel, min(p.price)::float8 AS price
 					FROM fuel_station f JOIN fuel_price p ON p.station_id = f.id
 					WHERE ST_DWithin(f.geom, a.geom, 50) AND p.updated_at > now() - interval '7 days'
+						AND NOT EXISTS (SELECT 1 FROM fuel_outage o WHERE o.station_id = p.station_id AND o.fuel = p.fuel)
 					GROUP BY p.fuel) x), '{}'),
 			c.total, c.free, c.broken, c.known
 		FROM service_area a, line
@@ -714,12 +733,15 @@ func (s *Store) ControlsAlong(ctx context.Context, line [][2]float64, within flo
 }
 
 type FuelStation struct {
-	ID      string             `json:"id"`
-	Lat     float64            `json:"lat"`
-	Lon     float64            `json:"lon"`
-	Address string             `json:"address"`
-	City    string             `json:"city"`
-	Prices  map[string]float64 `json:"prices"`
+	ID      string  `json:"id"`
+	Lat     float64 `json:"lat"`
+	Lon     float64 `json:"lon"`
+	Address string  `json:"address"`
+	City    string  `json:"city"`
+	// Prices : les carburants disponibles ; un carburant en rupture n'y figure pas.
+	Prices map[string]float64 `json:"prices"`
+	// OutOfStock : carburants en rupture de stock, avec le début de la rupture.
+	OutOfStock map[string]time.Time `json:"outOfStock"`
 	// UpdatedAt est la mise à jour de prix la plus récente de la station.
 	UpdatedAt time.Time `json:"updatedAt"`
 }
@@ -727,11 +749,12 @@ type FuelStation struct {
 func (s *Store) FuelStations(ctx context.Context, b BBox, limit int) ([]FuelStation, error) {
 	rows, err := s.db.Query(ctx, `
 		SELECT s.id, ST_Y(s.geom::geometry), ST_X(s.geom::geometry), s.address, s.city,
-			coalesce(jsonb_object_agg(p.fuel, p.price) FILTER (WHERE p.fuel IS NOT NULL), '{}'),
-			coalesce(max(p.updated_at), s.seen_at)
-		FROM fuel_station s LEFT JOIN fuel_price p ON p.station_id = s.id
+			coalesce((SELECT jsonb_object_agg(p.fuel, p.price) FROM fuel_price p WHERE p.station_id = s.id
+				AND NOT EXISTS (SELECT 1 FROM fuel_outage o WHERE o.station_id = s.id AND o.fuel = p.fuel)), '{}'),
+			coalesce((SELECT jsonb_object_agg(o.fuel, o.since) FROM fuel_outage o WHERE o.station_id = s.id), '{}'),
+			coalesce((SELECT max(p.updated_at) FROM fuel_price p WHERE p.station_id = s.id), s.seen_at)
+		FROM fuel_station s
 		WHERE ST_Intersects(s.geom, `+envelope+`)
-		GROUP BY s.id
 		ORDER BY s.geom <-> `+center+`
 		LIMIT $5`, b.MinLon, b.MinLat, b.MaxLon, b.MaxLat, limit)
 	if err != nil {
@@ -739,7 +762,7 @@ func (s *Store) FuelStations(ctx context.Context, b BBox, limit int) ([]FuelStat
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (FuelStation, error) {
 		var f FuelStation
-		err := r.Scan(&f.ID, &f.Lat, &f.Lon, &f.Address, &f.City, &f.Prices, &f.UpdatedAt)
+		err := r.Scan(&f.ID, &f.Lat, &f.Lon, &f.Address, &f.City, &f.Prices, &f.OutOfStock, &f.UpdatedAt)
 		return f, err
 	})
 }
