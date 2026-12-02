@@ -15,11 +15,14 @@ class Objet(val classe: String, val conf: Float, val x1: Float, val y1: Float, v
     var id = -1
 }
 
-/** Où tourne le réseau. Le GPU prend le modèle en float32 (il calcule en float16) ; processeur et NPU prennent l'INT8. */
+/**
+ * Où tourne le réseau. Le GPU prend le modèle en float32 (il calcule en float16) ; le processeur prend l'INT8.
+ * Pas de puce d'IA : sur les Pixel, le service EdgeTPU refuse les apps hors de sa liste, et LiteRT retombe sans
+ * le dire sur le processeur (LiteRT #11251). Zelo Mesure garde ce mode pour le mesurer.
+ */
 enum class Acceleration(val nom: String, val modele: String, val accel: Accelerator) {
     CPU("Processeur", "yolo11n_int8.tflite", Accelerator.CPU),
     GPU("GPU", "yolo11n.tflite", Accelerator.GPU),
-    NPU("Puce d'IA", "yolo11n_int8.tflite", Accelerator.NPU),
 }
 
 /**

@@ -22,7 +22,7 @@ L'app tourne en paysage. En bas, choisis un mode, une accélération et, en mode
 |---|---|
 | Processeur | INT8, 3 Mo |
 | GPU | float32, 10 Mo (calcul en float16 sur le GPU) |
-| Puce d'IA | INT8. Si l'app la dit indisponible, c'est que LiteRT demande un modèle compilé à l'avance pour la puce Tensor G4 : ce sera l'étape suivante |
+| Puce d'IA | INT8. Sur les Pixel, le service EdgeTPU de Google refuse les apps hors de sa liste ([LiteRT #11251](https://github.com/google-ai-edge/litert/issues/11251)) : avant, le modèle tournait alors en silence sur le processeur, et la mesure « npu » était fausse. Désormais l'app le dit (« Puce d'IA refusée par ce téléphone ») et bascule sur le GPU ; le journal est nommé d'après l'accélérateur réellement utilisé |
 
 Le panneau en haut se met à jour chaque seconde :
 
