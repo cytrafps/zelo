@@ -1,7 +1,7 @@
 # Véhicules « vue Tesla » : volumes nets aux arêtes arrondies, passages de roue découpés, matières unies.
 # Un profil latéral par volume (carrosserie, vitrage), extrudé sur la largeur puis biseauté.
 # Repère Blender : x = longueur (avant en +x), y = largeur, z = hauteur ; à l'export, l'avant est tourné vers +Z (three.js).
-#   python vehicles.py   (Blender 5.3 en module : pip install bpy) → out/berline.glb, out/suv.glb, out/utilitaire.glb, out/camion.glb, out/camping-car.glb
+#   python vehicles.py   (Blender 5.3 en module : pip install bpy) → out/berline.glb, out/suv.glb, out/utilitaire.glb, out/camion.glb, out/camping-car.glb, out/moto.glb, out/sans-permis.glb   (ou : python vehicles.py moto)
 import bpy, bmesh, math, os
 from mathutils import Vector
 
@@ -180,7 +180,47 @@ def camping_car():
     finish("camping-car", parts)
 
 
+# ——— Moto routière (≈ 2,1 m, 1,15 m au rétroviseur) : roues fines, fourche, réservoir, selle, bloc moteur sombre
+def moto():
+    m = reset()
+    W = .72
+    parts = []
+    for x in (.72, -.68):
+        parts += wheel(x, 0, .31, .16, m)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=.31 * .62, depth=.02, location=(x, -.09, .31), rotation=(math.pi / 2, 0, 0))
+        o = bpy.context.object; o.data.materials.append(m["Rim"]); parts.append(o)
+    parts.append(prism("bloc", [(-.15, .3), (.35, .3), (.42, .62), (-.05, .7), (-.25, .55)], .34, m["Tyre"], .04))
+    parts.append(prism("reservoir", [(-.1, .72), (.42, .7), (.5, .9), (.32, 1.0), (-.02, .95)], .4, m["Body"], .08, segs=4))
+    parts.append(prism("selle", [(-.62, .82), (-.08, .8), (-.02, .9), (-.55, .92)], .3, m["Tyre"], .05))
+    parts.append(prism("arriere", [(-.95, .82), (-.6, .78), (-.55, .9), (-.9, .9)], .22, m["Body"], .04))
+    parts.append(prism("cadre", [(-.68, .3), (-.6, .3), (-.1, .74), (-.18, .78)], .1, m["Rim"], .02))
+    parts.append(prism("fourche", [(.68, .31), (.76, .31), (.56, 1.0), (.48, 1.0)], .22, m["Rim"], .02))
+    parts.append(prism("phare", [(.56, .9), (.7, .9), (.72, 1.04), (.58, 1.06)], .2, m["Light"], .03))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=.018, depth=.7, location=(.5, 0, 1.06), rotation=(math.pi / 2, 0, 0))
+    o = bpy.context.object; o.data.materials.append(m["Tyre"]); parts.append(o)
+    for s in (-1, 1):
+        parts.append(prism("retro", [(.47, 1.06), (.5, 1.06), (.46, 1.15), (.42, 1.15)], .06, m["Glass"], .01, y0=s * .3))
+    finish("moto", parts)
 
-utilitaire()
-camion()
-camping_car()
+
+# ——— Voiture sans permis (≈ 2,95 m, 1,55 m de haut) : nez très court, habitacle haut, petites roues
+def sans_permis():
+    car("sans-permis", 2.95, 1.5,
+        body=[(-1.44, .28), (1.44, .28), (1.47, .52), (1.38, .72), (.78, .82), (-1.32, .86), (-1.46, .70)],
+        glass=[(.84, .80), (.28, 1.50), (-1.08, 1.55), (-1.36, .88), (-1.28, .82)], gw=1.3,
+        wheels=[(.98, 0), (-.98, 0)], r=.27, tw=.18,
+        head=(1.45, .62, 0, .03, 1.0), tail=(-1.45, .78, 0, .03, 1.1))
+
+
+# ——— Citadine bicorps (≈ 4,05 m, 1,44 m de haut, cotes RDW d'une Polo VI) : hayon presque vertical, porte-à-faux courts
+def citadine():
+    car("citadine", 4.05, 1.75,
+        body=[(-1.98, .30), (1.98, .30), (2.02, .52), (1.94, .70), (.92, .84), (-1.84, .92), (-2.01, .86), (-2.03, .55)],
+        glass=[(.98, .82), (.22, 1.38), (-1.40, 1.44), (-1.84, 1.02), (-1.78, .90)], gw=1.48,
+        wheels=[(1.28, 0), (-1.30, 0)], r=.31, tw=.22,
+        head=(2.00, .64, 0, .03, 1.2), tail=(-2.02, .80, 0, .035, 1.3))
+
+
+import sys
+for f in (sys.argv[1:] or ["utilitaire", "camion", "camping_car", "moto", "sans_permis", "citadine"]):
+    globals()[f]()

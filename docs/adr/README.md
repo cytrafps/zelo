@@ -28,5 +28,6 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0021](0021-licence.md) | Publier le code de Zelo sous licence AGPL-3.0 | Proposée |
 | [0022](0022-moteur-de-confiance.md) | Moteur de confiance : deux lois bêta par point de charge, pondérées par la fiabilité de l'opérateur | Proposée |
 | [0023](0023-empreintes-hmac.md) | Empreintes des appareils et des réseaux en HMAC sous une clé hors de la base | Proposée |
+| [0024](0024-dimensions-vehicules-et-sources-parkings.md) | Dimensions des véhicules depuis le registre RDW, parkings assemblés source par source | Acceptée |
 
 Nouvelle décision : copier [le modèle](modele.md), prendre le numéro suivant, l'ajouter à ce tableau dans la même PR.

@@ -110,7 +110,7 @@ Passe sur tout le trajet : contraste, zones d'appui de 44 px, très grand texte 
 Une information n'apparaît que si elle demande une action, une seule à la fois, et jamais à la place de la consigne (cadrage). Sur le moteur 3D du guidage, avec la scène de l'arrivée (`arrivee/scene.json`).
 
 - parking complet ou borne prise : Zelo bascule par défaut vers le parking le plus proche qui convient ; la voix le dit (« sauf si tu gardes Erlon »), le décompte remplit le bouton « OK » ; vue d'ensemble nord en haut ou dans un encart ;
-- hauteur : celle du véhicule plus le coffre de toit, 5 cm de marge ; hauteurs et parkings tirés d'OpenStreetMap (Erlon 1,90 m, Joffre 2,10 m, Boulingrin en plein air, aire de camping-cars) ; trajets de bascule calculés sur les rues IGN, sans les sens uniques (Valhalla le fera dans l'app) ;
+- hauteur : celle du véhicule plus le coffre de toit, 5 cm de marge ; hauteurs et parkings tirés d'OpenStreetMap (Erlon 1,90 m, Joffre 2,10 m, aire de camping-cars) ; Boulingrin est à 2,00 m (portique, d'après Parkito et ParkMe : OpenStreetMap ne donne pas de hauteur), donc un véhicule trop haut pour Joffre part vers les places en voirie (longueur des places à vérifier) ; trajets de bascule calculés sur les rues IGN, sans les sens uniques (Valhalla le fera dans l'app) ;
 - zone de danger conforme (jamais « radar »), « Toujours là ? » après la manœuvre suivante, écran verrouillé (Activité en direct, Live Update), notification d'une autre app ;
 - véhicules 3D : `reims-3d/modeles/vehicles.py` (Blender, `pip install bpy`) ajoute le camping-car.
 
@@ -148,6 +148,18 @@ Ce que tes signalements ont changé pour les autres, sans compte, sans pseudo ni
 - effacer l'historique demande confirmation ; les signalements encore actifs restent en ligne jusqu'à leur expiration.
 
 Fichier autonome, sans étape de construction. Le total par signalement (alertes reçues, contournements) n'existe pas encore dans `services/api` : il faudra une route qui le publie, sans lier ces chiffres à l'appareil.
+
+## Mon véhicule
+
+Le véhicule choisit le parking : Zelo connaît sa hauteur et sa longueur, et ne propose jamais un parking trop bas. Décision : [ADR 0024](../adr/0024-dimensions-vehicules-et-sources-parkings.md) ; jury : [`docs/produit/jury/mon-vehicule.md`](../produit/jury/mon-vehicule.md).
+
+- « Ton modèle » : on cherche son modèle, on répond à la version et à l'année (« Je ne sais pas » toujours possible), la fiche remplit hauteur, longueur, énergie, consommation et Crit'Air ; dimensions réelles du registre néerlandais RDW pour les modèles de démonstration, consommations estimées ;
+- carte grise : cases K (réception) et D.2 (variante), lues sur le téléphone ou recopiées, pour la version exacte au centimètre ; ni plaque ni VIN ;
+- sécurité : une hauteur inconnue n'est jamais remplacée par une plus basse (toit du Trafic à choisir, hauteur du camping-car à saisir) ;
+- profil sous les barres à damier, placées autour du seuil exact du véhicule ; coffre de toit, caravane (longueur totale, permis), sans permis (45 km/h), moto ; plusieurs véhicules, chacun avec ses réglages ;
+- « Près de toi » seulement où Zelo connaît les parkings (Reims : Erlon 1,90 m, Boulingrin 2,00 m, Joffre 2,10 m) ; Crit'Air selon la ZFE du lieu, pneus hiver en montagne, rien de tout ça en outre-mer.
+
+Fichier autonome. Les silhouettes sont des rendus de `reims-3d/modeles/vehicles.py` (Blender, `pip install bpy`), qui ajoute la moto, la voiture sans permis et la citadine.
 
 ## Parcours Android
 

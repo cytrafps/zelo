@@ -37,6 +37,9 @@ La nuit ou dans le brouillard, Zelo réaffiche les lignes et les voies déjà vu
 - [`guidage-humain/`](guidage-humain/) : le guidage humain seul repassé devant les trois outils, et pourquoi la mémoire de la route l'emporte.
 - [`revue-ux.md`](revue-ux.md) : revue des maquettes, problèmes classés et priorités.
 - [`comparatif.md`](comparatif.md) : Zelo face au marché, noté sur 10 aspect par aspect.
+- [`sources-parkings-vehicules.md`](sources-parkings-vehicules.md) : quelles données pour les parkings (hauteur, tarifs, places libres) et pour les dimensions des véhicules ; notes de recherche dans [`recherches/`](recherches/), décision dans l'[ADR 0024](../adr/0024-dimensions-vehicules-et-sources-parkings.md).
+- [`jury/`](jury/) : jurys simulés de 1 000 profils par maquette (composition, notes, défauts).
+- [`benchmark-roole-map.md`](benchmark-roole-map.md) : Roole Map passé au crible (captures du 1er décembre 2026), tarif réel d'Erlon.
 - [`pistes-decembre-2026.md`](pistes-decembre-2026.md) : pistes de la recherche du 2 décembre 2026 (ruptures de carburant, base IRVE v3, stationnement de Reims, panneaux de vitesse, alertes de secours), avec leurs PR et tickets.
 - [`zelo-v2/`](zelo-v2/) : l'avant et l'après (dont l'[étude d'ABRP](zelo-v2/abrp.md) et les [sources du stationnement payant à Reims](zelo-v2/stationnement-reims.md)), c'est-à-dire carburant, bornes, stationnement et « Ma voiture » avec des statuts vérifiés et datés (moteur de confiance, architecture, lots, indicateurs).
 - [`vision/`](vision/) : le pendant, avec l'idée, la [feuille de route de la « Tesla maison » complète](vision/feuille-de-route.md) (caméras, créneau, place, état de la voiture), le comité des trois lentilles, les concurrents (Navmii, Nexar, comma.ai, Mobileye…), l'offre, le pitch et le [plan de test sur Pixel 9a](vision/test-pixel9a.md).
