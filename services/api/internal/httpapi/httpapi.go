@@ -530,11 +530,11 @@ func (a *API) addConfirmation(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&in); err != nil || in.PointID == "" || len(in.PointID) > 64 {
-		httpError(w, http.StatusBadRequest, `JSON attendu : {"pointId": "…", "kind": "marche|en_panne|libre|occupee"}`)
+		httpError(w, http.StatusBadRequest, `JSON attendu : {"pointId": "…", "kind": "marche|en_panne|paiement_refuse|libre|occupee"}`)
 		return
 	}
 	if !in.Kind.Valid() {
-		httpError(w, http.StatusBadRequest, "kind : marche, en_panne, libre ou occupee")
+		httpError(w, http.StatusBadRequest, "kind : marche, en_panne, paiement_refuse, libre ou occupee")
 		return
 	}
 	station, created, err := a.store.AddCheck(r.Context(), in.PointID, in.Kind, a.voter(r))
