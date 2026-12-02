@@ -105,6 +105,18 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 [data-etat=feuille] #actions{display:block}
 [data-etat=feuille] .vitesse,[data-etat=feuille] .recentrer{opacity:0}
 
+/* la rue où l'on roule, sous la voiture ; l'itinéraire bis nommé sur la carte */
+.rue-act{position:absolute;z-index:3;transform:translate(-50%,0);padding:4px 10px;border-radius:12px;background:var(--surface);color:var(--t1);font:500 13px/18px var(--f);box-shadow:0 0 0 1px var(--line);white-space:nowrap;pointer-events:none;transition:opacity .2s}
+.grand .rue-act{font-size:17px;line-height:22px}
+.bis-lab{position:absolute;z-index:3;transform:translate(-50%,-100%);padding:6px 10px;border-radius:12px;background:var(--surface);color:var(--t1);box-shadow:0 0 0 1px var(--line);font:400 13px/17px var(--f);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.bis-lab b{display:block;font:600 14px/18px var(--f);color:var(--ev)}.bis-lab.ral b{color:var(--warn)}
+.bis-lab::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;margin-left:-5px;background:inherit;transform:rotate(45deg);box-shadow:1px 1px 0 var(--line)}
+.acc-m{position:absolute;z-index:3;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:#d93025;display:grid;place-items:center;box-shadow:0 0 0 2px #fff;opacity:0;transition:opacity .2s;pointer-events:none}
+.puck{position:absolute;z-index:3;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--action);box-shadow:0 0 0 3px #fff,0 0 0 4px var(--line);opacity:0;transition:opacity .2s;pointer-events:none}
+.grand .bis-lab b{font-size:18px;line-height:22px}.grand .bis-lab{font-size:16px;line-height:20px}
+/* trafic : la durée dit son état en mot et en couleur, jamais en couleur seule */
+.trafic{font-weight:500;margin-left:10px;white-space:nowrap}.trafic::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:currentColor;vertical-align:.1em}
+.trafic.fluide{color:var(--ev)}.trafic.lent{color:var(--warn)}
 /* proposition d'un trajet plus rapide */
 .propo{position:absolute;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-radius:28px 28px 0 0;padding:18px 18px 30px;box-shadow:0 -1px 0 var(--line);display:none}
 .ios .propo{border-radius:38px 38px 0 0;padding-bottom:40px}
@@ -175,7 +187,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .nuit .cp-eta{background:#1c1c1e;color:#fff}
 .cp-eta b{display:block;font-size:19px;font-weight:600}.cp-eta small{display:block;font-size:13px;color:#6e6e73}.nuit .cp-eta small{color:#8e8e93}
 .cp-bar{position:absolute;left:390px;right:12px;top:12px;display:flex;gap:8px}
-.cp-bar span{flex:1}
+.cp-bar span{flex:1}.cp-bar .mic-car{padding:0;width:44px;display:grid;place-items:center}
 .cp-bar button,.cp-map button{height:44px;padding:0 16px;border-radius:22px;border:0;background:color-mix(in srgb,#fff 88%,transparent);color:#111;font:600 16px -apple-system,"SF Pro Text",Inter,sans-serif;box-shadow:0 0 0 1px #0001}
 .nuit .cp-bar button,.nuit .cp-map button{background:#2c2c2ee6;color:#fff}
 .cp-map{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px}
@@ -202,14 +214,14 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
         <div class="danger" id="danger" hidden><span class="ai"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 20h16M6 20l3-12h6l3 12M9.5 12h5"/></svg></span><span><b>Travaux signalés · <span id="dangerD">180 m</span></b><small>il y a 12 min · confirmés 3 fois</small></span></div>
       </div>
       <p id="sousT" hidden></p>
-      <div id="lab" class="lab"></div>
+      <div id="lab" class="lab"></div><div id="rueAct" class="rue-act" aria-hidden="true"></div><div id="bisLab" class="bis-lab" aria-hidden="true"><b>20:06 · 2 min de moins</b><span>bd du Général-Leclerc</span></div><div id="ralLab" class="bis-lab ral" aria-hidden="true"><b>20:08 · ralenti</b><span>ton trajet</span></div><div id="puck" class="puck" aria-hidden="true"></div><div id="accM" class="acc-m" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><path d="M12 4 3 20h18z"/><path d="M12 10v4M12 17v.5" stroke-linecap="round"/></svg></div>
       <div class="feu" aria-hidden="true"><i></i><i></i><i></i></div><div class="feu" aria-hidden="true"><i></i><i></i><i></i></div>
       <div id="repT" class="repT" role="img" aria-label="Travaux signalés"><svg width="30" height="38" viewBox="-15 -34 30 38"><path d="M-5-7 0 2 5-7z" fill="#f59e0b" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="-33" width="28" height="28" rx="8" fill="#f59e0b" stroke="var(--surface)" stroke-width="2"/><path d="M-8-11h16M-6-11l3-13h6l3 13M-4.5-18h9" fill="none" stroke="#171a20" stroke-width="2" stroke-linejoin="round"/></svg></div>
       <div class="vitesse"><div class="v"><span id="vit">27</span><small>km/h</small></div><div class="lim" id="lim" hidden>30</div></div>
       <button class="recentrer" aria-label="Vue d'ensemble"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <div class="propo" role="alertdialog" aria-label="Trajet plus rapide">
         <div class="l1"><span class="ai"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5" stroke-linecap="round"/></svg></span>
-          <div><b>Accident rue des Poissonniers</b><small>Par le bd du Général-Leclerc : <span class="gain">2 min de moins</span>, à la porte à 20:06</small></div></div>
+          <div><b>Accident rue des Poissonniers</b><small>Par le bd du Général-Leclerc, à la porte à 20:06</small></div></div>
         <div class="btns"><button class="non">Garder</button><button class="oui">Prendre ce trajet</button></div>
         <div class="delai"><i></i></div>
       </div>
@@ -217,20 +229,20 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
         <div class="aa-rail"><b class="aa-heure">20:01</b><span></span><span></span><span></span><i>⌂</i></div>
         <div class="aa-route"><div class="aa-m"><span id="aaI"></span><div><b id="aaD">80 m</b><span id="aaR">Rue Buirette</span></div></div><div id="aaP" class="aa-p"></div></div>
         <div class="aa-eta"><b id="aaH">20:06</b><span id="aaS">4 min · 650 m</span><small><i class="pp">P</i>à la porte · Erlon</small></div>
-        <div class="aa-act"><button>Signaler</button><button class="pico"><i class="pp">P</i></button><button>Arrêter</button></div>
+        <div class="aa-act"><button class="pico" aria-label="Parler pour signaler"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button>Signaler</button><button class="pico"><i class="pp">P</i></button><button>Arrêter</button></div>
         <div class="aa-map"><button>✥</button><button>+</button><button>−</button><button>⌖</button></div>
       </div>
       <div class="ov-cp">
         <div class="cp-dock"><b>20:01</b><span></span><span></span><span></span></div>
         <div class="cp-guide"><div class="cp-m"><span id="cpI"></span><div><b id="cpD">80 m</b><span id="cpR">Rue Buirette</span></div></div>
           <div class="cp-eta"><div><b id="cpH">20:06</b><small>à la porte</small></div><div><b id="cpS">4 min · 650 m</b><small>Parking Erlon</small></div></div></div>
-        <div class="cp-bar"><button>Signaler</button><button>Parking</button><span></span><button>Fin</button></div>
+        <div class="cp-bar"><button class="mic-car" aria-label="Parler pour signaler"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button>Signaler</button><button>Parking</button><span></span><button>Fin</button></div>
         <div class="cp-map"><button>+</button><button>−</button></div>
       </div>
       <div class="feuille">
         <button id="poignee" aria-label="Déplier les actions"></button>
         <div class="eta">
-          <div class="txt"><div class="h" id="heureP">20:06</div><div class="s"><b>à la porte</b> · <span id="resteP">5 min · 700 m</span></div></div>
+          <div class="txt"><div class="h" id="heureP">20:06</div><div class="s"><b>à la porte</b> · <span id="resteP">5 min · 700 m</span><span class="trafic fluide" id="trafic">fluide</span></div></div>
           <button class="stop" aria-label="Arrêter le guidage (appui long)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
         <div class="pchip"><svg width="22" height="22" viewBox="-12 -12 24 24"><rect x="-11" y="-11" width="22" height="22" rx="6" fill="var(--park)"/><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg><b>Parking Erlon</b> · 41 libres · il y a 4 min</div>
@@ -240,7 +252,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
   </div>
   <div class="panel">
     <div class="ctl">
-      <div><label>État</label><div class="seg" data-k="etat"><button data-v="guidage" aria-pressed="true">Guidage</button><button data-v="feuille">Fiche dépliée</button><button data-v="rapide">Trajet plus rapide</button><button data-v="alerte">Alerte de danger</button></div></div>
+      <div><label>État</label><div class="seg" data-k="etat"><button data-v="repere">Repère : le feu</button><button data-v="guidage" aria-pressed="true">Guidage</button><button data-v="feuille">Fiche dépliée</button><button data-v="rapide">Trajet plus rapide</button><button data-v="alerte">Alerte de danger</button></div></div>
       <div><label>Écran</label><div class="seg" data-k="support"><button data-v="tel" aria-pressed="true">Téléphone</button><button data-v="paysage">Paysage</button><button data-v="aa">Android Auto</button><button data-v="carplay">CarPlay</button></div></div>
       <div><label>Moment</label><div class="seg" data-k="moment"><button data-v="jour" aria-pressed="true">Jour</button><button data-v="nuit">Nuit</button></div></div>
       <div><label>Accessibilité</label><div class="seg" data-k="texte"><button data-v="normal" aria-pressed="true">Texte normal</button><button data-v="grand">Très grand texte</button></div></div>
@@ -4097,8 +4109,8 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tel = document.getElementById('tel'), canvas = document.getElementById('c');
 
 const PAL = {
-  jour: { marq: '#ffffff', ciel: '#eef1f4', sol: '#e8ebee', rue: '#bcc3cb', pieton: '#e2e6ea', toit: '#f5f6f8', mur: '#cdd3db', parc: '#d7ebd9', trajet: '#3e6ae1', alt: '#a9b0ba', hemiH: '#ffffff', hemiB: '#cfd2d6', hemi: 1.05, sI: 1.3, env: .45, caisse: '#f4f4f2', phares: 0, ombre: .35 },
-  nuit: { marq: '#c9ccd2', ciel: '#151a24', sol: '#1a1d22', rue: '#383d46', pieton: '#262a31', toit: '#323844', mur: '#252a32', parc: '#1f2924', trajet: '#5b8def', alt: '#59606b', hemiH: '#8597bb', hemiB: '#0b0c0f', hemi: .75, sI: .3, env: .16, caisse: '#d9dbe0', phares: 1, ombre: .5 },
+  jour: { marq: '#ffffff', ciel: '#eef1f4', sol: '#e8ebee', rue: '#bcc3cb', pieton: '#e2e6ea', toit: '#f5f6f8', mur: '#cdd3db', parc: '#d7ebd9', trajet: '#3e6ae1', alt: '#7f8896', hemiH: '#ffffff', hemiB: '#cfd2d6', hemi: 1.05, sI: 1.3, env: .45, caisse: '#f4f4f2', phares: 0, ombre: .35 },
+  nuit: { marq: '#c9ccd2', ciel: '#151a24', sol: '#1a1d22', rue: '#383d46', pieton: '#262a31', toit: '#323844', mur: '#252a32', parc: '#1f2924', trajet: '#5b8def', alt: '#7a8290', hemiH: '#8597bb', hemiB: '#0b0c0f', hemi: .75, sI: .3, env: .16, caisse: '#d9dbe0', phares: 1, ombre: .5 },
 };
 
 const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -4262,10 +4274,22 @@ let trajetMesh = null;
 function majTrajet(s) {
   if (trajetMesh) { scene.remove(trajetMesh); trajetMesh.geometry.dispose(); }
   const pts = [], ws = []; for (let u = s; u <= LONG; u += 2) { pts.push(aV(u)); ws.push(largA(u)); } pts.push(aV(LONG)); ws.push(largA(LONG));
-  trajetMesh = ruban(pts, ws, M.trajet, .09); M.trajet.opacity = .82; scene.add(trajetMesh);
+  trajetMesh = ruban(pts, ws, M.trajet, .09); M.trajet.opacity = .82; scene.add(trajetMesh); trajetMesh.visible = S.etat !== 'rapide';
 }
 const ALT = []; for (let i = 0; i < D.alt.length; i += 2) ALT.push(new V3(D.alt[i], 0, D.alt[i + 1]));
-const altMesh = ruban(ALT, 3.4, M.alt, .07); altMesh.visible = false; scene.add(altMesh);
+let altMesh = null, BIS_PTS = [], larges = [];
+// l'itinéraire bis n'est dessiné qu'à partir de l'embranchement : avant, il se confond avec le trajet et le cacherait
+{ const R2 = []; for (let i = 0; i < D.route.length; i += 2) R2.push([D.route[i], D.route[i + 1]]);
+  const k0 = Math.max(0, ALT.findIndex(p => Math.min(...R2.map(([x, z]) => Math.hypot(p.x - x, p.z - z))) > 15) - 1);
+  altMesh = ruban(ALT.slice(k0), 3.4, M.alt, .07); altMesh.visible = false; scene.add(altMesh);
+  BIS_PTS = ALT.slice(k0, k0 + 22); }
+// en vue d'ensemble, les deux trajets en traits larges (sinon ils disparaissent à cette distance)
+function majLarges() {
+  for (const m of larges) { scene.remove(m); m.geometry.dispose(); } larges = [];
+  if (S.etat !== 'rapide') { if (trajetMesh) trajetMesh.visible = true; return; }
+  const pts = []; for (let u = sCar; u <= LONG; u += 4) pts.push(aV(u));
+  larges = [ruban(BIS_PTS, 14, M.alt, .12), ruban(pts, 14, M.trajet, .14)]; larges.forEach(m => scene.add(m)); if (trajetMesh) trajetMesh.visible = false;
+}
 const travMesh = (() => { const pts = []; for (let u = TRAVAUX - 18; u <= TRAVAUX + 18; u += 2) pts.push(a(u)); return ruban(pts, 3.6, M.travaux, .1); })(); scene.add(travMesh);
 
 // ——— ta voiture (dans l'app : rendu 3D Blender puis Filament, ADR 0015)
@@ -4286,13 +4310,17 @@ const halo = new THREE.Mesh(new THREE.PlaneGeometry(7, 18).rotateX(-Math.PI / 2)
 halo.position.set(0, .12, 11); ego.add(halo);
 
 // ——— états
-const MAN = D.man.filter(m => m.sens !== 'tout droit');
+// rues du trajet (OpenStreetMap, ODbL) : abscisse où la rue commence → nom. Sert à la pastille sous la voiture
+// et au nom des manœuvres (le virage à 121 m mène rue Chabaud, pas rue Hincmar).
+const RUES_T = [[0, 'Rue Hincmar'], [127, 'Rue Chabaud'], [373, 'Rue des Poissonniers'], [584, 'Rue Buirette'], [728, 'Rue Jeanne d\'Arc'], [924, 'Bd du Général Leclerc'], [1108, 'Place Drouet d\'Erlon']];
+const rueA = s => { let n = RUES_T[0][1]; for (const [u, x] of RUES_T) if (u <= s) n = x; return n; };
+const MAN = D.man.filter(m => m.sens !== 'tout droit').map(m => m.sens === 'arrivee' ? m : { ...m, rue: rueA(m.s + 15) });
 const S = { texte: 'normal', signal: 'non', etat: 'guidage', moment: 'jour', os: 'android', support: 'tel' };
-const POS = { guidage: 515, feuille: 515, rapide: 330, alerte: 640 };
-let recul = 0, tangLisse = 30, sCar = POS.guidage, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.jour }, palFrom = null, palT0 = 0;
+const POS = { repere: 855, guidage: 515, feuille: 515, rapide: 160, alerte: 640 };   // trajet plus rapide : proposé avant l'embranchement (s ≈ 284), pas après
+let zoomBis = 0, recul = 0, tangLisse = 30, sCar = POS.guidage, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.jour }, palFrom = null, palT0 = 0;
 const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;   // départ 19:57, 8 min de route, 1 min à pied (aperçu)
 const hm = m => { const t = Math.round(m); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-const distTxt = d => d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : (d < 100 ? Math.max(10, Math.round(d / 10) * 10) : Math.round(d / 50) * 50) + ' m';
+const distTxt = d => { const m = d < 100 ? Math.max(10, Math.round(d / 10) * 10) : Math.round(d / 50) * 50; return m >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : m + ' m'; };
 const ICO = {
   droite: '<path d="M8 40V22c0-6 4-10 10-10h14m0 0-8-8m8 8-8 8"/>',
   gauche: '<path d="M40 40V22c0-6-4-10-10-10H16m0 0 8-8m-8 8 8 8"/>',
@@ -4308,15 +4336,33 @@ const approche = m => { const p = a(m.s - 20), c = cap(m.s - 20); let best = nul
       const da = Math.abs(((Math.atan2(dx, dz) - c) * 180 / Math.PI + 450) % 180 - 90); if (d < bd && da > 60) { bd = d; best = r; } } }
   return best; };
 const voiesIGN = m => { const r = approche(m); return r && r[2] >= 2 ? r : null; };
+// repères : les feux du trajet (OSM), regroupés par carrefour (moins de 40 m), comptés entre la voiture et la manœuvre.
+// « Au feu », « Au 2e feu », « Après le feu » : on dit ce que le conducteur voit, plutôt qu'une distance.
+const CARREFOURS = D.feux.reduce((c, u) => { if (!c.length || u - c[c.length - 1] > 40) c.push(u); return c; }, []);
+// Un feu absent d'OSM fausserait le rang : on ne compte que des carrefours confirmés par la mémoire de la route
+// (déjà vus par la caméra d'un conducteur Zelo). Démo : tous confirmés. Sinon, la distance seule.
+const ACCIDENT = 480;   // accident de la démo, rue des Poissonniers (sur le trajet, s 373 à 584 d'après OSM)
+const CONFIRMES = new Set(CARREFOURS);
+function repere(m) {
+  if (!m || m.sens === 'arrivee') return '';
+  const entre = CARREFOURS.filter(u => u > sCar + 5 && u < m.s - 30), avant = entre.length;
+  if (entre.some(u => !CONFIRMES.has(u)) || (m.feu && !CARREFOURS.some(u => Math.abs(u - m.s) < 30 && CONFIRMES.has(u)))) return '';
+  if (m.feu) return avant === 0 ? 'au feu' : `au ${avant + 1}e feu`;
+  // « après le feu » n'aide que si le virage suit le feu de près : plus loin, d'autres rues s'intercalent
+  const dernier = entre[entre.length - 1];
+  if (!avant || m.s - dernier > 120) return '';
+  return avant === 1 ? 'après le feu' : `après ${avant} feux`;
+}
+const maj1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 // phrase dite par la voix, affichée en sous-titre (annonces à 300 m et 80 m)
-const dire = (m, d) => m.sens === 'arrivee' ? `Dans ${Math.round(d / 10) * 10} mètres, le parking Erlon est à droite.` : `Dans ${Math.round(d / 10) * 10} mètres, ${m.feu ? 'au feu, ' : ''}tourne à ${m.sens}, ${m.rue}.`;
+const dire = (m, d) => m.sens === 'arrivee' ? `Dans ${Math.round(d / 10) * 10} mètres, le parking Erlon est à droite.` : `Dans ${Math.round(d / 10) * 10} mètres, ${repere(m) ? repere(m) + ', ' : ''}tourne à ${m.sens}, ${m.rue}.`;
 let sousT = 0;
 function bandeau() {
   const i = MAN.findIndex(m => m.s > sCar + 2), m = MAN[i], n = MAN[i + 1];
   const el = document.getElementById('man');
   if (!m) return;
   const d = m.s - sCar, rue = m.sens === 'arrivee' ? 'Parking Erlon · entrée à droite' : m.rue;
-  const txt = m.sens === 'arrivee' ? 'Arrivée' : m.feu ? `Au feu, à ${m.sens}` : `À ${m.sens}`;
+  const rp = repere(m), txt = m.sens === 'arrivee' ? 'Arrivée' : rp ? `${maj1(rp)}, à ${m.sens}` : `À ${m.sens}`;
   const cle = m.s + m.sens;
   if (el.dataset.cle !== cle) { el.dataset.cle = cle; el.classList.remove('change'); void el.offsetWidth; el.classList.add('change'); }
   const st = document.getElementById('sousT');
@@ -4325,13 +4371,13 @@ function bandeau() {
   // copies du bandeau pour l'écran de la voiture
   for (const id of ['aaI', 'cpI']) document.getElementById(id).innerHTML = fleche(m.sens, 52);
   for (const id of ['aaD', 'cpD']) document.getElementById(id).textContent = distTxt(d);
-  for (const id of ['aaR', 'cpR']) document.getElementById(id).textContent = m.feu ? 'Au feu · ' + rue : rue;
-  const pv = n && n.s - m.s < 260 ? (n.sens === 'arrivee' ? 'puis arrivée' : `puis ${n.rue}`) : '';
+  for (const id of ['aaR', 'cpR']) document.getElementById(id).textContent = rp ? maj1(rp) + ' · ' + rue : rue;
+  const pv = n && n.s - m.s < 260 && d < 300 ? (n.sens === 'arrivee' ? 'puis arrivée' : `puis ${n.rue}`) : '';
   document.getElementById('aaP').innerHTML = pv ? fleche(n.sens, 20) + `<span>${pv}</span>` : ''; document.getElementById('aaP').hidden = !pv;
   document.getElementById('manI').innerHTML = fleche(m.sens);
   document.getElementById('manD').textContent = distTxt(d); document.querySelector('.bandeau').classList.toggle('signal', S.signal === 'oui' && d < 120 && d > 15);
   document.getElementById('manR').textContent = `${txt} · ${rue}`;
-  const puis = n && n.s - m.s < 260 ? (n.sens === 'arrivee' ? 'puis arrivée au parking' : `puis à ${n.sens}, ${n.rue}`) : '';
+  const puis = n && n.s - m.s < 260 && d < 300 ? (n.sens === 'arrivee' ? 'puis arrivée au parking' : `puis à ${n.sens}, ${n.rue}`) : '';
   const p = document.getElementById('puis'); p.hidden = !puis || S.etat === 'rapide' || (d < 150 && !!voiesIGN(m));
   if (puis) p.innerHTML = fleche(n.sens, 20) + `<span>${puis}</span>`;
   // l'IGN donne le nombre de voies : la bande de voies n'apparaît que s'il y en a au moins deux
@@ -4345,6 +4391,7 @@ function feuilleBas() {
   for (const id of ['heureP', 'aaH', 'cpH']) document.getElementById(id).textContent = hm(T0 + DUREE + PIED);
   for (const id of ['aaS', 'cpS']) document.getElementById(id).textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
   document.getElementById('resteP').textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
+  { const tf = document.getElementById('trafic'), lent = S.etat === 'rapide'; tf.className = 'trafic ' + (lent ? 'lent' : 'fluide'); tf.textContent = lent ? '+2 min de ralentissement' : 'fluide'; }
   document.getElementById('horloge').textContent = hm(T0 + DUREE * sCar / LONG);
   { let v = null; for (const [u, x] of D.vmax) if (u <= sCar) v = x; const l = document.getElementById('lim'); l.hidden = !v; if (v) l.textContent = v; }
   document.getElementById('vit').textContent = roule || S.etat !== 'feuille' ? (sCar > LONG - 30 ? 12 : 31) : 31;
@@ -4360,10 +4407,24 @@ function poser() {
   // caméra qui se relève à l'approche d'un virage, pour le garder visible (inclinaison toujours ≤ 60°)
   const prox = MAN.find(x => x.s > sCar + 2), dm = prox ? prox.s - sCar : 999, kv = Math.max(0, Math.min(1, (160 - dm) / 110));
   tangLisse += (30 + 2 * kv - tangLisse) * .08; recul += (kv - recul) * .08;
+  // trajet plus rapide : vue d'ensemble qui cadre les deux trajets depuis la voiture (comme le nouveau Google Maps)
+  zoomBis += ((S.etat === 'rapide' ? 1 : 0) - zoomBis) * (reduce ? 1 : .06);
   const F = CADRE[S.support], ph = THREE.MathUtils.degToRad(tangLisse), dist = F.dist * (1 + .5 * recul), lac = yawLisse + Math.PI;
-  cam.position.set(cible.x + Math.sin(lac) * Math.cos(ph) * dist, Math.sin(ph) * dist, cible.z + Math.cos(lac) * Math.cos(ph) * dist);
-  cam.lookAt(cible);
-  const W = r.domElement.width, H = r.domElement.height; cam.setViewOffset(W, H, -F.x * W, (.5 - F.y) * H, W, H);
+  const pos = new V3(cible.x + Math.sin(lac) * Math.cos(ph) * dist, Math.sin(ph) * dist, cible.z + Math.cos(lac) * Math.cos(ph) * dist);
+  let ox = F.x, oy = F.y, loin = 0;
+  if (zoomBis > .001) { const pts = [p, ...BIS_PTS]; for (let u = sCar; u < Math.min(LONG, sCar + 500); u += 25) pts.push(aV(u));
+    const c = pts.reduce((s, q) => s.add(q), new V3()).multiplyScalar(1 / pts.length);
+    // la voiture en bas, les deux trajets au-dessus : l'axe de vue va de la voiture vers le centre des deux trajets
+    const ax = Math.atan2(c.x - p.x, c.z - p.z), ux = Math.sin(ax), uz = Math.cos(ax);
+    let lon = 0, lar = 0; for (const q of pts) { const dx = q.x - c.x, dz = q.z - c.z; lon = Math.max(lon, Math.abs(dx * ux + dz * uz)); lar = Math.max(lar, Math.abs(dx * uz - dz * ux)); }
+    const php = THREE.MathUtils.degToRad(70), demiV = THREE.MathUtils.degToRad(cam.fov / 2), demiH = Math.atan(Math.tan(demiV) * cam.aspect);
+    const dd = Math.max(lon * 1.25 / Math.tan(demiV), lar * 1.15 / Math.tan(demiH)), la = ax + Math.PI;
+    const posO = new V3(c.x + Math.sin(la) * Math.cos(php) * dd, Math.sin(php) * dd, c.z + Math.cos(la) * Math.cos(php) * dd);
+    pos.lerp(posO, zoomBis); cible.lerp(c, zoomBis); loin = dd; ox = F.x * (1 - zoomBis); oy = F.y + (.47 - F.y) * zoomBis; }
+  scene.fog.near = 180 + loin * zoomBis; scene.fog.far = 520 + 1.8 * loin * zoomBis;   // la brume recule avec la vue d'ensemble
+  const far = Math.max(2000, 2.5 * loin); if (cam.far !== far) { cam.far = far; cam.updateProjectionMatrix(); }
+  cam.position.copy(pos); cam.lookAt(cible);
+  const W = r.domElement.width, H = r.domElement.height; cam.setViewOffset(W, H, -ox * W, (.5 - oy) * H, W, H);
 }
 function appliquerPal(p) {
   scene.fog.color.set(p.ciel); tel.style.setProperty('--ciel', p.ciel);
@@ -4383,13 +4444,30 @@ function rendre(now) {
     rt.style.left = X + 'px'; rt.style.top = Y + 'px'; rt.style.opacity = dT > 0 && q.z < 1 && X > 0 && X < W && Y > 0 && Y < H - 160 ? 1 : 0;
     const pill = document.getElementById('danger'); pill.hidden = !(dT > 0 && dT <= 220) || S.etat === 'rapide' || S.etat === 'feuille';
     if (!pill.hidden) document.getElementById('dangerD').textContent = distTxt(dT); }
-  { const W = tel.offsetWidth, H = tel.offsetHeight, prochains = D.feux.filter(u => u > sCar + 5 && u - sCar < 250).slice(0, 2);
-    document.querySelectorAll('.feu').forEach((el, i) => { const u = prochains[i]; if (u === undefined) { el.style.opacity = 0; return; }
+  { const W = tel.offsetWidth, H = tel.offsetHeight, prochains = CARREFOURS.filter(u => u > sCar + 5 && u - sCar < 250).slice(0, 2);
+    document.querySelectorAll('.feu').forEach((el, i) => { const u = prochains[i]; if (u === undefined || S.etat === 'rapide') { el.style.opacity = 0; return; }
       const q = aV(u).add(new V3(0, 0, 0)).project(cam), X = (q.x + 1) / 2 * W, Y = (1 - q.y) / 2 * H;
       el.style.left = X + 'px'; el.style.top = Y + 'px'; el.style.opacity = q.z < 1 && Y > 200 && Y < H - 200 && X > 0 && X < W ? 1 : 0; }); }
+  // la rue où l'on roule, sous la voiture (comme le nouveau Google Maps) ; l'itinéraire bis nommé sur la carte
+  { const ra = document.getElementById('rueAct'), W = tel.offsetWidth, H = tel.offsetHeight, q = aV(sCar).project(cam), X = (q.x + 1) / 2 * W, Y = (1 - q.y) / 2 * H + 26;
+    ra.textContent = rueA(sCar); ra.style.left = X + 'px'; ra.style.top = Y + 'px';
+    const cache = !document.getElementById('danger').hidden || !document.getElementById('sousT').hidden;
+    ra.style.opacity = S.support === 'tel' && !cache && (S.etat === 'guidage' || S.etat === 'repere' || S.etat === 'alerte') && Y < H - 150 ? 1 : 0; }
+  { const bl = document.getElementById('bisLab'), W = tel.offsetWidth, H = tel.offsetHeight; let vu = false;
+    if (S.etat === 'rapide' && zoomBis > .9) { let best = null;
+      for (let k = 2; k < BIS_PTS.length - 1; k++) { const v = BIS_PTS[k].clone().lerp(BIS_PTS[k + 1], .5), q = v.project(cam), X = (q.x + 1) / 2 * W, Y = (1 - q.y) / 2 * H;
+        if (q.z < 1 && X > 95 && X < W - 95 && Y > 200 && Y < H - 270 && (!best || Math.abs(X - W / 2) > Math.abs(best[0] - W / 2))) best = [X, Y]; }
+      if (best) { bl.style.left = best[0] + 'px'; bl.style.top = (best[1] - 10) + 'px'; vu = true; } }
+    bl.style.opacity = vu ? 1 : 0;
+    // en vue d'ensemble : la voiture en point bleu, et l'heure de son trajet actuel pour comparer
+    const pk = document.getElementById('puck'), rl = document.getElementById('ralLab'), en = S.etat === 'rapide' && zoomBis > .9;
+    const pr = (v, el, dy) => { const q = v.clone().project(cam), X = (q.x + 1) / 2 * W, Y = (1 - q.y) / 2 * H; el.style.left = X + 'px'; el.style.top = (Y + dy) + 'px'; return q.z < 1 && Y > 190 && Y < H - 200 && X > 70 && X < W - 70; };
+    pk.style.opacity = en && pr(aV(sCar), pk, 0) ? 1 : 0;
+    rl.style.opacity = en && pr(aV(Math.min(LONG, sCar + 200)), rl, -10) ? 1 : 0;
+    const am = document.getElementById('accM'); am.style.opacity = en && pr(aV(ACCIDENT), am, 0) ? 1 : 0; }
   // nom de la rue de la prochaine manœuvre, posé au sol (calque de symboles dans l'app)
   const m = MAN.find(x => x.s > sCar + 2), lab = document.getElementById('lab');
-  if (m && m.sens !== 'arrivee') { const q = a(m.s + 6).project(cam), W = tel.offsetWidth, H = tel.offsetHeight, X = Math.min(W - 80, Math.max(S.support === 'tel' ? 70 : W * .45, (q.x + 1) / 2 * W)), Y = (1 - q.y) / 2 * H - 18;
+  if (m && m.sens !== 'arrivee' && S.etat !== 'rapide') { const q = a(m.s + 6).project(cam), W = tel.offsetWidth, H = tel.offsetHeight, X = Math.min(W - 80, Math.max(S.support === 'tel' ? 70 : W * .45, (q.x + 1) / 2 * W)), Y = (1 - q.y) / 2 * H - 18;
     lab.textContent = m.rue; lab.style.left = X + 'px'; lab.style.top = Y + 'px'; lab.style.opacity = q.z < 1 && (S.support === "tel" ? Y > 200 && Y < H - 230 : X > W * .42 && Y > 60 && Y < H - 60) ? 1 : 0; } else lab.style.opacity = 0;
   requestAnimationFrame(rendre);
 }
@@ -4422,8 +4500,14 @@ const WHY = {
     ['Tout en un geste, rien de plus', 'La fiche se déplie vers le haut : ajouter un arrêt (carburant, recharge), partager l\'heure à la porte, signaler, changer de parking, couper la voix. La carte reste visible au-dessus.'],
     ['Pensé pour la conduite', 'Boutons de 56 px, cinq actions au maximum, aucune saisie de texte. Le reste se fait à la voix.'],
   ],
+  repere: [
+    ['Ce que l\'on voit, pas une distance', 'Les feux du trajet viennent d\'OpenStreetMap, regroupés par carrefour, un seul dessiné par carrefour. Zelo compte ceux qui restent avant le virage : « Après le feu, à droite », « Au 2e feu, à gauche ». Il ne donne le rang que si chaque carrefour a été confirmé par la mémoire de la route ; sinon, la distance seule. « Après le feu » seulement si le virage vient moins de 120 m après : plus loin, d\'autres rues s\'intercalent et le repère tromperait. « Puis » n\'apparaît qu\'à moins de 300 m.'],
+    ['La rue où l\'on est', 'Sous la voiture, le nom de la rue où l\'on roule ; au virage, celui de la rue suivante. Repris du nouveau Google Maps.'],
+  ],
   rapide: [
+    ['Le trafic reste à brancher', '« Fluide » et « ralenti » supposent des vitesses en direct : aucune source n\'est encore choisie (données ouvertes, API payante ou vitesses partagées par les conducteurs Zelo). La maquette montre l\'affichage, pas la donnée.'],
     ['Un accord en un appui', 'Un accident rue des Poissonniers : le trajet par le boulevard du Général-Leclerc devient plus rapide. Zelo le montre en gris sur la carte et propose, sans changer tout seul.'],
+    ['L\'autre trajet est nommé sur la carte', 'Sur le trajet gris, une étiquette dit ce qu\'on gagne et par où : « 2 min de moins · bd du Général-Leclerc ». En bas, la durée dit le trafic en mot, pas seulement en couleur : « +2 min de ralentissement ».'],
     ['Le délai est visible', 'La barre se vide en 8 s ; sans réponse, on garde son trajet. Le bouton le plus gros est le plus sûr pour la situation : prendre le trajet libre.'],
   ],
 };
@@ -4440,11 +4524,11 @@ function majUI() {
   document.getElementById('actions').innerHTML = [
     ['pompe', 'Ajouter un arrêt', 'Carburant ou recharge sur le trajet'],
     ['partage', 'Partager l\'heure à la porte', 'Lien qui se met à jour en route'],
-    ['signal', 'Signaler', 'Travaux, accident, contrôle'],
+    ['signal', 'Signaler', 'Accident, bouchon, travaux'],
     ['p', 'Changer de parking', 'Erlon · 41 libres · il y a 4 min'],
     ['voix', 'Couper la voix', 'Les alertes restent'],
   ].map(([i, t, s]) => `<button class="act"><span class="ai">${ICOS[i]}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('');
-  altMesh.visible = S.etat === 'rapide';
+  altMesh.visible = false; majLarges();
   document.getElementById('why').innerHTML = (S.support !== 'tel' ? [WHY_SUPPORT[S.support]] : []).concat(WHY[S.etat]).map(([t, p]) => `<h2>${t}</h2><p>${p}</p>`).join('');
   document.querySelectorAll('.seg[data-k]').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[g.dataset.k])));
   if (S.etat === 'rapide') { const b = document.querySelector('.delai i'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
