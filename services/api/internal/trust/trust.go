@@ -157,7 +157,9 @@ func Assess(now time.Time, off *Official, reliability float64, checks []Check) A
 	a.State = Incertain
 	switch {
 	case a.Evidence == 0 || (pw > 1-Decide && pw < Decide): // on ne sait pas si elle marche
-	case pw <= 1-Decide:
+	// Une panne demande plus d'une demi-preuve : un paiement refusé seul (le badge du conducteur
+	// peut être en cause) ne suffit pas, même sans statut officiel.
+	case pw <= 1-Decide && works.yes+works.no > PaymentWeight:
 		a.State = EnPanne
 	case pf >= Decide:
 		a.State = Libre

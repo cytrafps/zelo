@@ -427,6 +427,18 @@ func TestChargeTrust(t *testing.T) {
 	if _, err := s.db.Exec(ctx, `INSERT INTO charge_check (point_id, kind, device, net) VALUES ('T-TR-3', 'peut-etre', 'x', 'y')`); err == nil {
 		t.Fatal("type de preuve inconnu accepté par la base")
 	}
+	// Le réseau n2 répond ensuite « paiement refusé » sur T-TR-1 : sa panne compte toujours contre
+	// l'opérateur, le refus n'entre pas dans la fiabilité.
+	if _, _, err := s.AddCheck(ctx, "T-TR-1", trust.Refused, Voter{"c", "n2"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RefreshReliability(ctx); err != nil {
+		t.Fatal(err)
+	}
+	points, err = s.ChargePoints(ctx, "T-TR-B")
+	if want := math.Round(trust.Reliability(0, 2)*100) / 100; err != nil || len(points) != 1 || points[0].OperatorReliability != want {
+		t.Errorf("fiabilité après un paiement refusé : %+v, attendu %.2f, %v", points, want, err)
+	}
 }
 
 // Durées des états : un point libre 1 h puis occupé 30 min puis libre (en cours, non compté) ;

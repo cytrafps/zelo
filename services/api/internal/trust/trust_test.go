@@ -153,4 +153,13 @@ func TestPaymentRefused(t *testing.T) {
 	if a := refused(3); a.State != EnPanne {
 		t.Errorf("trois paiements refusés : %s", a.State)
 	}
+	// Sans statut officiel (ou trop vieux), un refus seul laisse la borne incertaine ; deux suffisent.
+	for _, off := range []*Official{nil, official("en_service", "libre", 25*time.Hour)} {
+		if a := Assess(now, off, r, []Check{check(Refused, 10*time.Minute)}); a.State != Incertain {
+			t.Errorf("un paiement refusé, statut %v : %s", off, a.State)
+		}
+		if a := Assess(now, off, r, []Check{check(Refused, 10*time.Minute), check(Refused, 20*time.Minute)}); a.State != EnPanne {
+			t.Errorf("deux paiements refusés, statut %v : %s", off, a.State)
+		}
+	}
 }

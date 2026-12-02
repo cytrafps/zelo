@@ -104,12 +104,16 @@ CREATE INDEX IF NOT EXISTS charge_check_time ON charge_check USING brin (created
 -- Fiabilité de chaque opérateur sur 90 jours : part des preuves terrain qui donnent raison à son
 -- statut officiel. Une preuve par point et par réseau, sinon un seul appareil qui insiste ferait
 -- baisser un opérateur entier. Recalculée tous les quarts d'heure (fiabilite_operateurs) : la
--- calculer à chaque lecture de la carte coûterait 250 ms pour 200 000 preuves.
-CREATE MATERIALIZED VIEW IF NOT EXISTS operator_reliability AS
+-- calculer à chaque lecture de la carte coûterait 250 ms pour 200 000 preuves. Un paiement refusé
+-- n'en fait pas partie : la cause peut venir du badge, pas du flux de statut, et il ne doit pas
+-- masquer la dernière réponse « marche » ou « en panne » du même réseau.
+-- Recréée à chaque changement du schéma : CREATE … IF NOT EXISTS ne changerait pas sa définition.
+DROP MATERIALIZED VIEW IF EXISTS operator_reliability;
+CREATE MATERIALIZED VIEW operator_reliability AS
 SELECT cp.operator, count(*) FILTER (WHERE x.agree) AS agree, count(x.agree) AS total
 FROM (
     SELECT DISTINCT ON (point_id, net, kind IN ('libre', 'occupee')) *
-    FROM charge_check WHERE created_at > now() - interval '90 days'
+    FROM charge_check WHERE created_at > now() - interval '90 days' AND kind <> 'paiement_refuse'
     ORDER BY point_id, net, kind IN ('libre', 'occupee'), created_at DESC
 ) k
 JOIN charge_point cp ON cp.id = k.point_id
