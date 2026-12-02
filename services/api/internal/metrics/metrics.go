@@ -107,4 +107,12 @@ var (
 		Name: "zelo_live_listen_reconnects_total",
 		Help: "Reconnexions de l'écoute PostgreSQL (LISTEN) du flux temps réel.",
 	})
+
+	// Une collecte peut réussir sur un fichier figé : transport.data.gouv.fr tourne en équipe
+	// réduite depuis le printemps 2026. Seule l'heure de l'état le plus récent dit si les bornes
+	// bougent encore.
+	ChargeNewestStatus = promauto.NewGauge(prometheus.GaugeOpts{
+		Name: "zelo_irve_dynamic_newest_timestamp_seconds",
+		Help: "Heure de l'état de borne le plus récent du flux IRVE dynamique, à la dernière collecte.",
+	})
 )

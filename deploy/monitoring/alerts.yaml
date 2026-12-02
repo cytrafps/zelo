@@ -92,6 +92,15 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "Le graphe routier de Valhalla a {{ $value | humanizeDuration }} : sa reconstruction hebdomadaire n'est plus déployée."
+        # La collecte peut réussir sur un fichier qui ne bouge plus (ZeloDonneesPerimees ne le voit
+        # pas). Plus de 100 000 points publient leur état : une heure sans un seul changement, c'est
+        # le flux national qui est figé.
+        - alert: ZeloBornesFigees
+          expr: time() - max(zelo_irve_dynamic_newest_timestamp_seconds) > 3600
+          for: 30m
+          labels: { severity: warning }
+          annotations:
+            summary: "Aucun état de borne plus récent que {{ $value | humanizeDuration }} : le flux IRVE dynamique est figé."
         - alert: ZeloErreursServeur
           expr: |
             sum(rate(zelo_http_requests_total{code=~"5.."}[10m])) / sum(rate(zelo_http_requests_total[10m])) > 0.05
