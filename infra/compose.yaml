@@ -41,6 +41,9 @@ services:
       VALHALLA_URL: http://valhalla:8002
       # Vigilances Météo-France (facultatif) : METEOFRANCE_API_KEY=… dans infra/.env, jamais commité.
       METEOFRANCE_API_KEY: ${METEOFRANCE_API_KEY:-}
+      # Clé des empreintes d'appareil et de réseau (ADR 0023) : VOTER_KEY=… (openssl rand -hex 32) dans
+      # infra/.env. Sans elle, SHA-256 sans clé. Ne plus la changer ensuite.
+      VOTER_KEY: ${VOTER_KEY:-}
     ports: ["8080:8080"]
     networks: [default, proxys]
     restart: unless-stopped
@@ -61,7 +64,9 @@ services:
   # Itinéraires. Au premier démarrage, télécharge l'extrait OpenStreetMap de la Marne et construit
   # le graphe routier (~1 min, 600 Mo de mémoire au plus) ; ensuite il redémarre en moins d'une seconde.
   valhalla:
-    image: ghcr.io/valhalla/valhalla-scripted@sha256:d5382587f4ca9171caade2d1ab1212f26377dc5f121b9c6783deda8f4428472f
+    # Même version que services/valhalla/Dockerfile (à changer ensemble). Après un changement de
+    # version, supprimer le volume « valhalla » pour reconstruire le graphe avec la nouvelle.
+    image: ghcr.io/valhalla/valhalla-scripted:3.9.3@sha256:d438516425e785442562852d2f38d048478b6895bb15850491b81332f85bc4be
     environment:
       tile_urls: https://download.openstreetmap.fr/extracts/europe/france/champagne_ardenne/marne.osm.pbf
       build_elevation: "False"
