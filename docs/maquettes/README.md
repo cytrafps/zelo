@@ -24,6 +24,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 - les « places libres » des parkings (accueil) : aucune source d'occupation n'existe encore ([ADR 0002](../adr/0002-parkings-openstreetmap.md)) ;
 - le mode « hors ligne · carte enregistrée » (accueil) : les fonds de carte sont chargés en ligne ;
 - le prix « avec ton badge » et les frais d'occupation (écrans clés) : seul le prix public publié par l'opérateur est connu ;
+- le trafic « fluide » / « ralenti » et le trajet plus rapide (guidage) : aucune source de vitesses en direct n'est encore choisie (données ouvertes, API payante ou vitesses partagées par les conducteurs Zelo) ;
 - la vue 3D de Zelo sur l'écran de la voiture (conduite, parcours Android) : l'[ADR 0011](../adr/0011-android-auto-parking-recharge.md) retient les catégories parking et recharge d'Android Auto, qui ne permettent pas de dessiner sa propre carte ; il faudrait la catégorie navigation et sa revue par Google.
 
 ## Reims en 3D : d'où viennent les données
@@ -78,7 +79,10 @@ Reconstruire : `cd apercu && ./fetch.sh && python3 prep_carte.py ign && python3 
 La suite du « Partir » de l'aperçu, sur le même trajet (cathédrale → Opéraims). Bâtiments, rues et parcs : IGN BD TOPO ; voies, sens uniques, limitations, passages piétons, stops, cédez-le-passage et feux : OpenStreetMap (ODbL, © les contributeurs OpenStreetMap). Rendu tenable par MapLibre Native : volumes extrudés, lignes et symboles, inclinaison ≤ 60°, focale de 37°.
 
 Règles :
-- une consigne à la fois (distance, sens, rue), « puis… » si la suivante est à moins de 260 m, remplacée par la bande de voies à moins de 150 m ; « Au feu, à droite » quand un feu est au carrefour ;
+- une consigne à la fois (distance, sens, rue), « puis… » si la suivante suit de moins de 260 m et seulement à moins de 300 m du virage, remplacée par la bande de voies à moins de 150 m ;
+- repères (feux OSM regroupés par carrefour, un seul dessiné par carrefour) : « Au feu, à droite », « Au 2e feu… » ; « Après le feu » seulement si le virage suit à moins de 120 m ; rang donné seulement pour des carrefours confirmés par la mémoire de la route, sinon distance seule ;
+- la rue où l'on roule en pastille sous la voiture (noms des rues du trajet : OSM) ; masquée quand une alerte ou le sous-titre de la voix sont affichés ;
+- trajet plus rapide : proposé avant l'embranchement, vue d'ensemble avec la voiture en point bleu, l'accident sur le trajet actuel, « 20:06 · 2 min de moins » sur l'autre ; le trafic est écrit en mots (« fluide », « +2 min de ralentissement »), jamais en couleur seule ;
 - les manœuvres sont les vrais virages du tracé (plus de 30°) : une rue qui change seulement de nom n'est pas annoncée ;
 - bande de voies et flèches au sol seulement si la rue d'approche a au moins deux voies ; le trajet et la voiture rejoignent la voie de la flèche dans les 80 m avant la manœuvre ;
 - marquages : axe discontinu (3 m / 10 m), continu à 15 m des carrefours, séparateurs de voies discontinus, rives sur les grands axes ; le type de ligne est déduit des règles françaises (OSM ne le donne pas) ;
