@@ -57,6 +57,7 @@ Les preuves sont stockées dans `charge_check` et gardées 400 jours, comme l'hi
 
 « Elle marche ? » sépare désormais **la panne** (`en_panne`) du **paiement refusé** (`paiement_refuse`), comme le recommandait l'étude d'ABRP. Un paiement refusé dit que la borne n'a pas chargé, mais la cause peut venir du badge ou de la carte du conducteur, pas de la borne. Il compte donc **moitié** d'une panne sur la loi « elle marche » (`PaymentWeight = 0,5`) :
 - une panne ou un paiement refusé seul contre le statut officiel rend la borne incertaine ;
-- deux pannes la font passer en panne, alors qu'il faut trois paiements refusés.
+- deux pannes la font passer en panne, alors qu'il faut trois paiements refusés ;
+- sans statut officiel récent, un paiement refusé seul laisse la borne incertaine, deux la font passer en panne. L'état « en panne » demande plus d'une demi-preuve sur cette loi : sans cette règle, le badge d'un seul conducteur retirait une borne sans statut publié pendant trois jours.
 
-Il ne compte pas dans la fiabilité de l'opérateur : ce n'est pas une erreur de son flux de statut. Les paiements refusés restent comptés à part, ce qui permettra plus tard de signaler une borne « paiement souvent refusé » sans la dire en panne.
+Il ne compte pas dans la fiabilité de l'opérateur : ce n'est pas une erreur de son flux de statut. La vue `operator_reliability` l'écarte avant de garder la dernière réponse de chaque réseau, sinon il masquerait une panne ou un « elle marche » donné juste avant. Les paiements refusés restent comptés à part, ce qui permettra plus tard de signaler une borne « paiement souvent refusé » sans la dire en panne.
