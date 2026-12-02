@@ -2,7 +2,7 @@
 
 Maquette : `docs/maquettes/apercu.html` (source : `docs/maquettes/apercu/`). Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md).
 
-## V11
+## V11 (validée)
 
 Corrige le point 1 du jury V10 : quand le tram a du retard, l'heure réelle (20:03) s'affiche en couleur et l'heure prévue (20:02) est barrée à côté. Un lecteur d'écran lit « 20:03 au lieu de 20:02 ».
 
