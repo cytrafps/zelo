@@ -68,7 +68,7 @@ jobs:
     concurrency:
       group: api-image-${{ github.ref }}
     permissions:
-      contents: write # commit du nouveau tag
+      contents: read # le tag est poussé avec la clé de déploiement
       packages: write # publication sur ghcr.io
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/zelo-api
@@ -98,5 +98,5 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Déployer le nouveau tag (Argo CD)
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
         run: .github/scripts/deploy-tag.sh "$IMAGE" ${{ steps.tag.outputs.sha }} api
