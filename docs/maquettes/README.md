@@ -128,12 +128,12 @@ Reconstruire : `cd signaler && python3 build.py`.
 Ce que tes signalements ont changé pour les autres, sans compte, sans pseudo ni classement.
 
 - le chiffre compte les alertes reçues à temps (accidents, travaux, bornes) ; les prix et les places ont leur propre mesure (« vu 63 fois », « reprise en 4 min ») ;
-- l'historique reste sur le téléphone : le serveur publie seulement, pour chaque signalement, un total anonyme, et le téléphone retrouve les siens ;
+- l'historique reste sur le téléphone ; le serveur ne connaît qu'un identifiant d'appareil, sans compte (`Voter.Device` dans `services/api/internal/store/reports.go`, pour bloquer l'auto-confirmation), et publie un total par signalement ;
 - à l'arrivée, une ligne quand un signalement a vraiment servi : une fois par signalement, au plus une fois par jour, jamais en conduisant ;
 - prix observé (vu chez Roole Map) : seulement dans la station, voiture arrêtée ; un prix à plus de 50 centimes du prix affiché est signalé, avec la correction proposée (« 17,49 » → « 1,749 ») ;
 - effacer l'historique demande confirmation ; les signalements encore actifs restent en ligne jusqu'à leur expiration.
 
-Fichier autonome, sans étape de construction. Il ne montre pas encore la route du serveur qui publie ces totaux : elle n'existe pas dans `services/api`.
+Fichier autonome, sans étape de construction. Le total par signalement (alertes reçues, contournements) n'existe pas encore dans `services/api` : il faudra une route qui le publie, sans lier ces chiffres à l'appareil.
 
 ## Parcours Android
 

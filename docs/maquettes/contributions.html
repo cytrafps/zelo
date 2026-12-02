@@ -256,7 +256,7 @@ function ecranListe() {
       <p class="q">alertes reçues à temps grâce à toi. <b>Ton accident sur l'A4</b> en compte 1&nbsp;180.</p>
     </section>
     <section class="sect"><h3>Derniers signalements</h3><ul class="grp">${lignes}</ul></section>
-    <p class="pied">Cet historique est rangé sur ce téléphone. Zelo ne sait pas qui a signalé : le serveur publie seulement, pour chaque signalement, combien de conducteurs l'ont reçu.</p>
+    <p class="pied">Cet historique est rangé sur ce téléphone. Zelo ne sait pas qui tu es : sans compte, le serveur ne garde qu'un identifiant d'appareil, pour t'empêcher de confirmer ton propre signalement. Il publie seulement, pour chaque signalement, combien de conducteurs l'ont reçu.</p>
     <p class="pied">Le chiffre du haut compte les accidents, les travaux et les bornes. Les prix et les places ont chacun leur propre mesure.</p>
     <p class="pied"><button class="lien" data-act="effacer">Effacer l'historique</button></p>
   </div>${S.conf ? `<div class="voile"><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="d-t" aria-describedby="d-p"><h4 id="d-t">Effacer l'historique ?</h4><p id="d-p">Tes signalements encore actifs restent visibles pour les autres jusqu'à leur expiration. Ce téléphone ne pourra plus te montrer leur effet.</p><div class="dlg-b"><button class="btn sec" data-act="nonconf">Annuler</button><button class="btn rouge" data-act="oui">Effacer</button></div></div></div>` : ''}</div>`;
@@ -371,7 +371,7 @@ function ecranVide() {
 const WHY = {
   liste: `<h2>Un seul chiffre, et pourquoi</h2>
     <p><b>Alertes reçues à temps</b>, pas « conducteurs » : un même conducteur peut en recevoir plusieurs. Chaque ligne garde la mesure qui lui va : prévenus, reprise, réparée, pas des points ni un rang. Waze récompense avec des points et un classement ; Roole Map ne dit rien après l'envoi. Zelo montre l'effet réel, puis le signalement qui l'explique.</p>
-    <p><b>Sans compte.</b> Le téléphone garde les identifiants de ses signalements. Le serveur publie un total anonyme par identifiant, le téléphone fait la correspondance lui-même.</p>`,
+    <p><b>Sans compte.</b> Le téléphone garde la liste de ses signalements. Le serveur ne connaît qu'un identifiant d'appareil (déjà dans l'API, pour bloquer l'auto-confirmation) et publie un total par signalement ; c'est le téléphone qui affiche l'historique.</p>`,
   detail: `<h2>Ce que ton signalement a fait</h2>
     <p><b>Reçu, contourné, confirmé.</b> Le fil raconte la vie du signalement, sans nommer qui a confirmé. Retirer reste à un geste si tu t'es trompé.</p>`,
   prix: `<h2>Prix observé, repris de Roole</h2>
@@ -418,7 +418,7 @@ document.addEventListener('change', e => {
 });
 /* Traduction de la maquette : les phrases françaises du téléphone, puis les formats (1 406 → 1,406 ; 8 h 12 → 8:12). */
 const TR = [
-  ["Cet historique est rangé sur ce téléphone. Zelo ne sait pas qui a signalé : le serveur publie seulement, pour chaque signalement, combien de conducteurs l'ont reçu.", "This history is kept on this phone. Zelo doesn't know who reported: for each report, the server only publishes how many drivers received it.", "Dieser Verlauf bleibt auf diesem Handy. Zelo weiß nicht, wer gemeldet hat: Der Server veröffentlicht pro Meldung nur, wie viele Fahrer sie erhalten haben."],
+  ["Cet historique est rangé sur ce téléphone. Zelo ne sait pas qui tu es : sans compte, le serveur ne garde qu'un identifiant d'appareil, pour t'empêcher de confirmer ton propre signalement. Il publie seulement, pour chaque signalement, combien de conducteurs l'ont reçu.", "This history is kept on this phone. Zelo doesn't know who you are: with no account, the server only keeps a device ID, so you can't confirm your own report. For each report, it only publishes how many drivers received it.", "Dieser Verlauf bleibt auf diesem Handy. Zelo weiß nicht, wer du bist: Ohne Konto speichert der Server nur eine Gerätekennung, damit du deine eigene Meldung nicht bestätigen kannst. Pro Meldung veröffentlicht er nur, wie viele Fahrer sie erhalten haben."],
   ["Le chiffre du haut compte les accidents, les travaux et les bornes. Les prix et les places ont chacun leur propre mesure.", "The number at the top counts crashes, roadworks and chargers. Prices and parking spots have their own measure.", "Die Zahl oben zählt Unfälle, Baustellen und Ladesäulen. Preise und Parkplätze haben ihr eigenes Maß."],
   ["Le signalement reste visible tant que des conducteurs le confirment. Sans confirmation pendant 4 h, il disparaît tout seul.", "The report stays visible as long as drivers confirm it. With no confirmation for 4 h, it disappears by itself.", "Die Meldung bleibt sichtbar, solange Fahrer sie bestätigen. Ohne Bestätigung für 4 Std. verschwindet sie von selbst."],
   ["Touche un prix pour le taper. Les prix officiels datent de ce matin. Ton relevé est montré aux autres comme « vu à la pompe il y a 2 min » jusqu'à la prochaine mise à jour officielle.", "Tap a price to type it. Official prices are from this morning. Your reading is shown to others as “seen at the pump 2 min ago” until the next official update.", "Tippe auf einen Preis, um ihn einzugeben. Die offiziellen Preise sind von heute Morgen. Dein Wert wird anderen als „vor 2 Min. an der Säule gesehen“ gezeigt, bis zum nächsten offiziellen Update."],
