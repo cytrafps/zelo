@@ -12,7 +12,10 @@
 # DOCKER_ARGS : options en plus pour `docker run` (proxy d'entreprise, par exemple).
 set -euo pipefail
 
-IMAGE=ghcr.io/valhalla/valhalla-scripted@sha256:d5382587f4ca9171caade2d1ab1212f26377dc5f121b9c6783deda8f4428472f
+# Même image que le service (ligne FROM du Dockerfile) : avant, Dependabot ne mettait à jour que le Dockerfile, et le
+# graphe était construit par une autre version de Valhalla que celle qui le sert.
+IMAGE=$(sed -n 's/^FROM //p' "$(dirname "$0")/Dockerfile")
+[ -n "$IMAGE" ] || { echo "build.sh : ligne FROM introuvable dans le Dockerfile" >&2; exit 1; }
 BASE=https://download.geofabrik.de/europe/france
 EXTRACTS=${EXTRACTS:-alsace champagne-ardenne lorraine nord-pas-de-calais picardie}
 OUT=$(realpath -m "${1:-data}")
