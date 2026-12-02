@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 
 import type { ChargeStation, FuelStation, Parking, Report } from '@/api/zelo';
 import { REPORT_META, type Couleurs } from '@/theme';
-import { allOutOfOrder } from '@/utils/charge';
+import { allOutOfOrder, fitsCar } from '@/utils/charge';
 import { pickFuel } from '@/utils/format';
 
 import { chargePin, fuelPin, PIN_MIN_ZOOM, TEXT_OFFSET } from './pins';
@@ -123,7 +123,20 @@ export function FuelLayer({
 /** Au-delà, l'état publié par l'opérateur n'est plus affiché comme sûr (« ≈ », en gris). */
 const STALE_STATUS_MS = 60 * 60_000;
 
-export function ChargeLayer({ stations, now, c, onPress }: { stations: ChargeStation[]; now: number; c: Couleurs; onPress: Press }) {
+export function ChargeLayer({
+  stations,
+  ports,
+  now,
+  c,
+  onPress,
+}: {
+  stations: ChargeStation[];
+  /** Prises de la voiture choisie : les bornes sans prise pour elle sont grisées. */
+  ports?: readonly string[] | null;
+  now: number;
+  c: Couleurs;
+  onPress: Press;
+}) {
   const data = useMemo(
     () =>
       collection(
@@ -132,21 +145,23 @@ export function ChargeLayer({ stations, now, c, onPress }: { stations: ChargeSta
           const stale = s.available !== null && (!s.observedAt || now - Date.parse(s.observedAt) > STALE_STATUS_MS);
           // Tous les points hors service : « HS », pas « 0/2 » qui se lirait comme une station pleine.
           const broken = allOutOfOrder(s);
+          // Réservée aux clients, ou sans prise pour la voiture : grisée comme une borne sans état,
+          // le conducteur ne peut pas y recharger.
+          const off = s.reserved || !fitsCar(s.sockets, ports);
           const label = s.available === null ? '' : `${stale ? '≈' : ''}${broken ? 'HS' : `${s.available}/${s.total}`}`;
           return point(s.lon, s.lat, {
             id: s.id,
-            // Réservée aux clients : grisée comme une borne sans état, le public ne peut pas s'y fier.
-            state: s.reserved || s.available === null || stale ? 'unknown' : s.available > 0 ? 'free' : 'busy',
+            state: off || s.available === null || stale ? 'unknown' : s.available > 0 ? 'free' : 'busy',
             label,
-            pin: chargePin(label, !s.reserved && !stale && (s.available ?? 0) > 0),
+            pin: chargePin(label, !off && !stale && (s.available ?? 0) > 0),
             pinLabel: label,
-            muted: s.reserved || s.available === 0 || stale,
-            // Au-dessus : la plus libre, puis sans état publié, les pleines en dessous.
-            sort: s.available === null ? 0 : s.available > 0 ? s.available : broken ? -200 : -100,
+            muted: off || s.available === 0 || stale,
+            // Au-dessus : la plus libre, puis sans état publié, les pleines en dessous, les incompatibles tout en bas.
+            sort: off ? -300 : s.available === null ? 0 : s.available > 0 ? s.available : broken ? -200 : -100,
           });
         }),
       ),
-    [stations, now],
+    [stations, ports, now],
   );
   return (
     <GeoJSONSource id="charge" data={data} onPress={onPress}>

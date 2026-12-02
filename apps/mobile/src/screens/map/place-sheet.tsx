@@ -3,7 +3,9 @@ import { useState } from 'react';
 
 import type { ChargeStation, FuelStation, Parking } from '@/api/zelo';
 import { texte, useTheme, type Couleurs } from '@/theme';
-import { allOutOfOrder, outOfOrderSuffix } from '@/utils/charge';
+import { allOutOfOrder, fitsCar, outOfOrderSuffix } from '@/utils/charge';
+import type { EvModel } from '@/utils/ev';
+import { useStored } from '@/hooks/use-stored';
 import { formatAgo, formatCents, formatChargePrice, formatPrice, formatStay, FUEL_ORDER, SOCKET_LABEL } from '@/utils/format';
 
 export type Selection =
@@ -71,6 +73,7 @@ function FuelDetails({ s, c, onGo }: { s: FuelStation; c: Couleurs; onGo: () => 
 }
 
 function ChargeDetails({ s, c, onGo }: { s: ChargeStation; c: Couleurs; onGo: () => void }) {
+  const [ev] = useStored<EvModel | null>('zelo.ve', null);
   const broken = allOutOfOrder(s);
   const availability =
     s.available === null
@@ -83,7 +86,13 @@ function ChargeDetails({ s, c, onGo }: { s: ChargeStation; c: Couleurs; onGo: ()
     <>
       <Header
         title={s.name || 'Borne de recharge'}
-        subtitle={[s.operator || 'Opérateur inconnu', s.reserved ? 'Accès réservé' : null].filter(Boolean).join(' · ')}
+        subtitle={[
+          s.operator || 'Opérateur inconnu',
+          s.reserved ? 'Accès réservé' : null,
+          fitsCar(s.sockets, ev?.ports) ? null : 'Pas de prise pour ta voiture',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
         c={c}
         onGo={onGo}
       />
