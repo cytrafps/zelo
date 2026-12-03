@@ -9,7 +9,7 @@ Corrige les deux défauts de la V1 :
 2. **L'année du véhicule** : « 2017 à 2021 » ou « 2022 et après », car la génération change les cotes. Une Polo fait 1,43 m sur 4,05 m d'un côté, 1,44 m sur 4,07 m de l'autre (base RDW).
 
 Restent, cités par 2 % du jury ou moins :
-- les hauteurs de la Clio et de la 208 dans la liste « Les plus courants » sont à vérifier dans la base RDW ;
+- ~~hauteurs de la Clio et de la 208 à vérifier~~ : vérifié dans RDW le 3 décembre, la 208 fait 1,44 m (corrigé), voir [`points-en-attente-3-decembre.md`](../recherches/points-en-attente-3-decembre.md) ;
 - choisir « Utilitaire, camping-car » doit ouvrir la recherche de modèle (simulé ici par la Polo).
 
 ## V1 : 9,3
