@@ -1,11 +1,22 @@
 import type { ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec';
-import type { LayerSpecification, StyleSpecification } from '@maplibre/maplibre-react-native';
+import { TransformRequestManager, type LayerSpecification, type StyleSpecification } from '@maplibre/maplibre-react-native';
+import Constants from 'expo-constants';
 
 // Fond de carte des maquettes (01 · Accueil) : sol chaud, bâtiments en volume, parcs verts,
 // routes blanches, peu de libellés. Tuiles OpenMapTiles d'OpenFreeMap, sans clé ;
 // à remplacer par nos PMTiles auto-hébergées sans toucher aux couches.
 
 const SOURCE = 'omt';
+const TUILES = 'https://tiles.openfreemap.org';
+
+// OpenFreeMap demande que chaque app s'identifie par un User-Agent à elle : c'est une condition de ses téléchargements
+// hors ligne (conditions du 24/11/2026 : 3 000 tuiles et 50 Mo au plus par zone, 4 requêtes en parallèle).
+TransformRequestManager.addHeader({
+  id: 'zelo-user-agent',
+  name: 'User-Agent',
+  value: `Zelo/${Constants.expoConfig?.version ?? '0'} (+https://github.com/cytrafps/zelo)`,
+  match: /^https:\/\/tiles\.openfreemap\.org\//,
+});
 const FONT = ['Noto Sans Regular'];
 const FONT_BOLD = ['Noto Sans Bold'];
 
@@ -85,8 +96,8 @@ export function mapStyle(dark: boolean): StyleSpecification {
   return {
     version: 8,
     name: dark ? 'Zelo sombre' : 'Zelo clair',
-    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-    sources: { [SOURCE]: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+    glyphs: `${TUILES}/fonts/{fontstack}/{range}.pbf`,
+    sources: { [SOURCE]: { type: 'vector', url: `${TUILES}/planet` } },
     light: { anchor: 'viewport', color: '#FFFFFF', intensity: dark ? 0.3 : 0.55, position: [1.4, 210, 35] },
     layers: [
       { id: 'sol', type: 'background', paint: { 'background-color': p.sol } },
