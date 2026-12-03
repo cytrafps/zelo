@@ -2,7 +2,7 @@
 
 Maquette : `docs/maquettes/premier.html`. Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md). Comparaison avec Roole Map : [`../benchmark-roole-map.md`](../benchmark-roole-map.md).
 
-## V2 : 9,6 / 10 (analyse senior 9,5)
+## V2 (validée) : 9,6 / 10 (analyse senior 9,5)
 
 Corrige les deux défauts de la V1 :
 1. **La fin du parcours montre le vrai Accueil**, pas une carte vide : rue Libergier, cathédrale, prix. La carte suit l'heure, de jour à 12:40 et de nuit à 18:42.
