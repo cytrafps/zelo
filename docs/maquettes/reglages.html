@@ -251,8 +251,10 @@ const ECRANS = {
       inter('parking', 'Avant la fin du temps payé', '15 min avant, avec le chemin jusqu\'à ta voiture', 'nFin')
       + inter('cloche', 'Quand la rue redevient payante', 'Le matin, si ta voiture y est restée la nuit', 'nMatin'))}
     ${sect('Trajet',
-      inter('alerte', 'Zone à faibles émissions', 'Avant de partir, si ton véhicule n\'y a pas droit', 'nZfe'),
-      'Rien d\'autre : pas de publicité, pas de relance.')}
+      inter('alerte', 'Zone à faibles émissions', 'Avant de partir, si ton véhicule n\'y a pas droit', 'nZfe'))}
+    ${sect('Pendant le guidage',
+      `<li><div class="li">${ic('route')}<span class="txt"><b>Quand ta route change</b><small>Parking complet, borne prise, trop bas pour ton véhicule. Aussi sur l\'écran verrouillé.</small></span></div></li>`,
+      'Toujours actif pendant un guidage, jamais en dehors. Rien d\'autre : pas de publicité, pas de relance.')}
   </div>`,
   stat: () => tete('Stationnement', 'Réglages') + `<div class="defile">
     ${sect('Payer dans la rue',
@@ -309,7 +311,7 @@ const WHY = {
   accueil: [['Cinq lignes, pas plus', 'Les véhicules en premier, parce qu\'ils changent les parkings et la ZFE. Puis le stationnement, les notifications, l\'accessibilité et la vie privée. Chaque ligne montre son réglage actuel.'],
     ['Pas de compte', 'Il n\'y a ni profil ni connexion : tout ce qui est réglé ici reste sur le téléphone.']],
   vehicules: [['Le véhicule choisit les parkings', 'Celui coché sert au prochain trajet : sa hauteur écarte les parkings trop bas, son Crit\'Air décide de la ZFE. Le détail se règle dans sa fiche (maquette « Mon véhicule »).']],
-  notif: [['Trois notifications, toutes utiles', 'Deux sur le stationnement, que l\'Arrivée programme toute seule ; une sur la ZFE, avant de partir. Chacune peut se couper. Avec la carte mobilité inclusion, pas de rappel de fin : la rue est gratuite sans limite de durée.']],
+  notif: [['Trois notifications, plus le guidage', 'Deux sur le stationnement, que l\'Arrivée programme toute seule ; une sur la ZFE, avant de partir. Chacune peut se couper. Pendant un guidage, ce qui change la route (parking complet, borne prise, hauteur) arrive aussi sur l\'écran verrouillé : ce n\'est pas une relance, c\'est la consigne, donc pas d\'interrupteur. Avec la carte mobilité inclusion, pas de rappel de fin : la rue est gratuite sans limite de durée.']],
   stat: [['Une appli, choisie une fois', 'C\'est celle que propose le rappel du matin dans l\'Arrivée. À Reims, la Ville accepte EasyPark et PayByPhone (FAQ reims.fr). « Horodateur » montre le plus proche d\'après OpenStreetMap, car la Ville ne publie pas leur position.'],
     ['Voiture électrique', 'À Reims, une voiture 100 % électrique a 2 h gratuites dans la rue après inscription sur reims.easypark.net, avec un ticket à prendre. Zelo ne peut pas le vérifier : tu le dis ici, une fois. Le lien n\'apparaît que tant que la voiture n\'est pas inscrite.']],
   position: [['Au premier trajet, pas au premier lancement', 'La position est demandée quand tu appuies sur « Partir » : la raison est évidente, et Zelo reste utilisable sans (recherche, prix, parkings).'],

@@ -14,7 +14,7 @@ const tel = document.getElementById('tel'), canvas = document.getElementById('c'
 
 const PAL = {
   jour: { marq: '#ffffff', ciel: '#eef1f4', sol: '#e8ebee', rue: '#bcc3cb', pieton: '#e2e6ea', toit: '#f5f6f8', mur: '#cdd3db', parc: '#d7ebd9', trajet: '#3e6ae1', alt: '#a9b0ba', hemiH: '#ffffff', hemiB: '#cfd2d6', hemi: 1.05, sI: 1.3, env: .45, caisse: '#f4f4f2', phares: 0, ombre: .35 },
-  nuit: { marq: '#c9ccd2', ciel: '#151a24', sol: '#1a1d22', rue: '#383d46', pieton: '#262a31', toit: '#323844', mur: '#252a32', parc: '#1f2924', trajet: '#5b8def', alt: '#59606b', hemiH: '#8597bb', hemiB: '#0b0c0f', hemi: .75, sI: .3, env: .16, caisse: '#d9dbe0', phares: 1, ombre: .5 },
+  nuit: { marq: '#c9ccd2', ciel: '#151a24', sol: '#1a1d22', rue: '#383d46', pieton: '#262a31', toit: '#3a4150', mur: '#2d333d', parc: '#1f2924', trajet: '#5b8def', alt: '#59606b', hemiH: '#8597bb', hemiB: '#0b0c0f', hemi: .75, sI: .3, env: .16, caisse: '#d9dbe0', phares: 1, ombre: .5 },
 };
 
 const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -217,11 +217,14 @@ halo.position.set(0, .12, 11); ego.add(halo);
 
 // ——— états
 const MAN = D.man.filter(m => m.sens !== 'tout droit');
-const S = { texte: 'normal', signal: 'non', etat: 'parking', energie: 'essence', vehicule: 'voiture', toit: 'non', profil: 'standard', ov: 'animee', langue: 'fr', moment: 'jour', os: 'android', support: 'tel' };
+const S = { texte: 'normal', signal: 'non', etat: 'parking', energie: 'essence', vehicule: 'voiture', toit: 'non', profil: 'standard', ov: 'animee', langue: 'fr', moment: 'nuit', os: 'android', support: 'tel' };
 const POS = { parking: 400, autre: 400, verrouP: 400, danger: 470, confirme: 945, verrou: 515 };
 const ZONE = [440, 740];   // zone de danger d'exemple (environ 300 m), jamais un point précis
-let recul = 0, tangLisse = 30, sCar = POS.parking, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.jour }, palFrom = null, palT0 = 0;
+let recul = 0, tangLisse = 30, sCar = POS.parking, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.nuit }, palFrom = null, palT0 = 0;
 const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;   // départ 19:57, 8 min de route, 1 min à pied (aperçu)
+// scénario : mercredi 2 décembre ; il fait nuit dès 16:49 à Reims. « L'après-midi » rejoue le même trajet cinq heures plus tôt.
+const DEC = () => S.moment === 'jour' ? -300 : 0;
+const decale = t => DEC() ? t.replace(/\b(\d{1,2}):(\d\d)\b/g, (_, a, b) => hm(+a * 60 + +b + DEC())) : t;
 const hm = m => { const t = Math.round(m); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const distTxt = d => d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : (d < 100 ? Math.max(10, Math.round(d / 10) * 10) : Math.round(d / 50) * 50) + ' m';
 const ICO = {
@@ -273,10 +276,10 @@ function bandeau() {
 }
 function feuilleBas() {
   const reste = Math.max(0, DUREE * (1 - sCar / LONG)), mtr = Math.max(0, LONG - sCar);
-  for (const id of ['heureP', 'aaH', 'cpH']) document.getElementById(id).textContent = hm(T0 + DUREE + PIED);
+  for (const id of ['heureP', 'aaH', 'cpH']) document.getElementById(id).textContent = hm(T0 + DEC() + DUREE + PIED);
   for (const id of ['aaS', 'cpS']) document.getElementById(id).textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
   document.getElementById('resteP').textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
-  document.getElementById('horloge').textContent = hm(T0 + DUREE * sCar / LONG);
+  document.getElementById('horloge').textContent = hm(T0 + DEC() + DUREE * sCar / LONG);
   { let v = null; for (const [u, x] of D.vmax) if (u <= sCar) v = x; const l = document.getElementById('lim'); l.hidden = !v; if (v) l.textContent = v; }
   document.getElementById('vit').textContent = roule || S.etat !== 'feuille' ? (sCar > LONG - 30 ? 12 : 31) : 31;
 }
@@ -366,7 +369,7 @@ const WHY = {
   parking: [
     ['Zelo décide, tu peux annuler', 'Le parking choisi vient d\'être complet, ou ta borne prise : par défaut, Zelo passe au parking le plus proche de la porte qui te convient. La voix le dit, « sauf si tu gardes Erlon », et le décompte remplit le bouton « OK » : sans rien faire, la bascule a lieu en 8 s.'],
     ['Ton véhicule, ta hauteur', 'La voiture en 3D est la tienne : berline, SUV haut, utilitaire, camping-car ou camion. Sa hauteur choisit le parking de repli : Erlon est limité à 1,90 m (OpenStreetMap), Joffre à 2,10 m ; un camping-car va à l\'aire du Centre international de séjour. Un coffre de toit ou des vélos ajoutent 45 cm : un SUV chargé ne passe plus à Joffre, ni à Boulingrin (portique à 2,00 m) : Zelo l\'envoie vers les places en voirie, sans limite de hauteur. Zelo garde 5 cm de marge sous la barre et ne propose jamais un parking trop bas ; un camion, lui, est guidé vers les places poids lourds à 5 km, bandeau compris ; si tu en as choisi un toi-même, il te le dit avant l\'entrée, sans bouton « Garder » puisque tu ne passerais pas.'],
-    ['Ce qui compte pour toi', 'Avec le profil fauteuil, la carte annonce des places adaptées (Buirette en a, OpenStreetMap). Le soir, Zelo préfère un parking couvert ou éclairé, et le dit : « Buirette · couvert » (parking à étages, OpenStreetMap).'],
+    ['Ce qui compte pour toi', 'Avec le profil fauteuil, la carte annonce des places adaptées (Buirette en a, OpenStreetMap). Après le coucher du soleil (16:49 le 2 décembre), Zelo préfère un parking couvert ou éclairé, et le dit : « Buirette · couvert » (parking à étages, OpenStreetMap). Buirette a la même grille qu\'Erlon (Champagne Parc Auto, `tarifs.json`) : « même tarif » le dit en deux mots, pour qu\'on ne craigne pas de payer plus.'],
     ['Voir avant de changer, sans surprise', 'Par défaut la carte recule doucement, nord en haut : ta voiture, Erlon barré, le parking de repli et le trajet en gris. Si ce mouvement te gêne, la vue d\'ensemble tient dans un encart, assez grand pour lire le nom du parking de repli, et la caméra reste derrière ta voiture (réglage).'],
     ['Dans ta langue', 'La carte, la voix, le bandeau et la fiche suivent la langue du téléphone : français, anglais ou allemand pour commencer, les visiteurs les plus nombreux à Reims.'],
   ],
@@ -421,7 +424,8 @@ const REPLI = {
   bouling: { nom: 'Voirie, Boulingrin', heure: '20:15', reste: '8 min · 1,4 km', mrk: { fr: 'Voirie · sans limite', en: 'Street · no height limit', de: 'Straße · ohne Höhenlimit' }, man: ['320 m', 'droite', 'Bd du Général Leclerc'] },
   cis: { nom: 'Aire camping-cars', heure: '20:15', reste: '2 min · 390 m', mrk: { fr: 'Aire · 7 places', en: 'Motorhome area · 7', de: 'Stellplatz · 7' }, man: ['40 m', 'droite', 'Rue de Vesle'] } };
 // le scénario dépend du véhicule (hauteur), de l'énergie et du profil
-const SCN = () => {
+const SCN = () => { const c = SCN0(); c.s = decale(c.s); c.fin = { ...c.fin, heure: decale(c.fin.heure) }; return c; };
+const SCN0 = () => {
   const v = S.vehicule, ev = S.energie === 'electrique', f = S.profil === 'fauteuil', lg = S.langue;
   if (v === 'camion') return { ic: ICON_P, cls: 'p', alt: null, un: true,
     t: { fr: 'Pas de parking pour ton camion ici', en: 'No car park for your truck here', de: 'Kein Parkplatz für deinen Lkw hier' }[lg],
@@ -440,7 +444,7 @@ const SCN = () => {
       s: `${lg === 'en' ? 'Erlon 1.90 m' : 'Erlon 1,90 m'} · ${vers} · ${R.heure}`,
       v: { fr: `« Le parking Erlon est trop bas ${qui}. On va ${nomP}. »`, en: `"Erlon car park is too low ${qui}. Heading to ${nomP}."`, de: `„Das Parkhaus Erlon ist zu niedrig ${qui}. Wir fahren ${nomP}.“` }[lg],
       eM: lg === 'en' ? ' · 1.90 m' : ' · 1,90 m', fin: { heure: R.heure, reste: R.reste, chip: [{ cis: 'Aire camping-cars', joffre: 'Parking Joffre', bouling: 'Voirie, Boulingrin' }[a], { cis: ' · 7 places', joffre: ' · 2,10 m max', bouling: ' · sans limite de hauteur' }[a]] } }; }
-  const soir = S.moment === 'nuit' && !ev && !f, info = soir ? { fr: 'couvert', en: 'covered', de: 'überdacht' }[lg] : ev ? { fr: '2 bornes libres', en: '2 chargers free', de: '2 Ladesäulen frei' }[lg] : f ? { fr: 'places adaptées', en: 'accessible spaces', de: 'Behindertenplätze' }[lg] : { fr: '87 places', en: '87 spaces', de: '87 Plätze' }[lg];
+  const soir = S.moment === 'nuit' && !ev && !f, info = soir ? { fr: 'couvert, même tarif', en: 'covered, same price', de: 'überdacht, gleicher Preis' }[lg] : ev ? { fr: '2 bornes libres', en: '2 chargers free', de: '2 Ladesäulen frei' }[lg] : f ? { fr: 'places adaptées', en: 'accessible spaces', de: 'Behindertenplätze' }[lg] : { fr: '87 places, même tarif', en: '87 spaces, same price', de: '87 Plätze, gleicher Preis' }[lg];
   return { ic: ev ? ICON_EV : ICON_P, cls: ev ? 'ev' : 'p', alt: 'buirette',
     t: ev ? { fr: 'Ta borne vient d\'être prise', en: 'Your charger was just taken', de: 'Deine Ladesäule ist gerade belegt' }[lg] : { fr: 'Parking Erlon complet', en: 'Erlon car park is full', de: 'Parkhaus Erlon ist voll' }[lg],
     s: { fr: `On va à Buirette · ${info} · 20:06`, en: `Going to Buirette · ${info} · 20:06`, de: `Nach Buirette · ${info} · 20:06` }[lg],
@@ -501,7 +505,7 @@ function majVerrou() {
   const html = `<div class="h">${S.os === 'ios' ? 'Zelo' : `<span class="appi">Z</span>Zelo · ${L().guid}`}</div><div class="m"><span>${ic}</span><div><b>${d}</b><span>${r}</span></div><div class="eta"><b>${h}</b><span>${L().porte}</span></div></div><div class="pr"><i style="width:${(100 * k).toFixed(0)}%"></i><em style="left:${(100 * k).toFixed(0)}%"></em></div>${msg}`;
   document.getElementById('chipD').textContent = d;
   const v = document.getElementById('vAct'); if (v.dataset.h !== html) { v.innerHTML = html; v.dataset.h = html; }
-  document.getElementById('ilD').textContent = d; document.getElementById('vH').textContent = document.getElementById('horloge').textContent;
+  document.getElementById('ilD').textContent = d; document.getElementById('vDate').textContent = { fr: 'mercredi 2 décembre', en: 'Wednesday 2 December', de: 'Mittwoch, 2. Dezember' }[S.langue]; document.getElementById('vH').textContent = document.getElementById('horloge').textContent;
 }
 function majUI() {
   tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('nuit', S.moment === 'nuit'); tel.classList.toggle('grand', S.texte === 'grand');
