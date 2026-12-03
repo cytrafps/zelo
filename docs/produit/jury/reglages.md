@@ -2,7 +2,7 @@
 
 Maquette : `docs/maquettes/reglages.html`. Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md).
 
-## V5 : 9,7 / 10 (analyse senior 9,6)
+## V5 (validée) : 9,7 / 10 (analyse senior 9,6)
 
 « Tes véhicules » et « Notifications » deviennent de vrais écrans.
 - Véhicules : celui qui sert au prochain trajet (hauteur, Crit'Air), et « Ajouter un véhicule ».
