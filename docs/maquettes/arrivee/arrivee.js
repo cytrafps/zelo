@@ -9,7 +9,7 @@ const tel = document.getElementById('tel'), canvas = document.getElementById('c'
 
 const PAL = {
   jour: { marq: '#ffffff', ciel: '#eef1f4', sol: '#e8ebee', rue: '#bcc3cb', pieton: '#e2e6ea', toit: '#f5f6f8', mur: '#cdd3db', parc: '#d7ebd9', trajet: '#3e6ae1', alt: '#a9b0ba', hemiH: '#ffffff', hemiB: '#cfd2d6', hemi: 1.05, sI: 1.3, env: .45, caisse: '#f4f4f2', phares: 0, ombre: .35 },
-  nuit: { marq: '#c9ccd2', ciel: '#151a24', sol: '#1a1d22', rue: '#383d46', pieton: '#262a31', toit: '#323844', mur: '#252a32', parc: '#1f2924', trajet: '#5b8def', alt: '#59606b', hemiH: '#8597bb', hemiB: '#0b0c0f', hemi: .75, sI: .3, env: .16, caisse: '#d9dbe0', phares: 1, ombre: .5 },
+  nuit: { marq: '#c9ccd2', ciel: '#151a24', sol: '#1a1d22', rue: '#383d46', pieton: '#262a31', toit: '#3a4150', mur: '#2d333d', parc: '#1f2924', trajet: '#5b8def', alt: '#59606b', hemiH: '#8597bb', hemiB: '#0b0c0f', hemi: .75, sI: .3, env: .16, caisse: '#d9dbe0', phares: 1, ombre: .5 },
 };
 
 const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -199,13 +199,13 @@ halo.position.set(0, .12, 11); ego.add(halo);
 
 // ——— états
 const MAN = D.man.filter(m => m.sens !== 'tout droit');
-const S = { texte: 'normal', signal: 'non', connu: true, expl: false, editNiv: false, etat: 'entree', moment: 'jour', os: 'android', support: 'tel', energie: 'essence', fiche: false, niveau: -2, photo: false, profil: 'standard', abonne: false, choixNuit: 'nuit' };
+const S = { texte: 'normal', signal: 'non', connu: true, expl: false, editNiv: false, etat: 'entree', moment: 'nuit', quand: 'soir', os: 'android', support: 'tel', energie: 'essence', fiche: false, niveau: -2, photo: false, profil: 'standard', abonne: false, choixNuit: 'nuit', matin: false, appli: 'aucune', inscrite: 'oui', horo: false };
 const POS = { entree: LONG - 28, gare: LONG, pied: LONG, retour: LONG, nuit: LONG, rue: LONG };
 const NIV = n => n === 0 ? '0' : (n < 0 ? '−' : '+') + Math.abs(n);
 // retour de nuit depuis le cinéma jusqu'au parking Boulingrin (chemins piétons OpenStreetMap)
 const NUITP = k => { const v = D.nuit[k].pts, o = []; for (let i = 0; i < v.length; i += 2) o.push(new V3(v[i], 0, v[i + 1])); return o; };
 const NC = NUITP('court'), NN = NUITP('nuit');
-const RUE = a(640);   // voiture garée dans la rue Buirette (exemple)
+const RUE = a(640), HORO = a(740);   // voiture garée rue Buirette (exemple) ; horodateur OSM le plus proche, ~100 m
 // arrivée : place de la voiture (Parking Erlon) et porte d'Opéraims (géocodeur IGN) ; chemin à pied par la place
 const EP = new V3(D.erlon[0], 0, D.erlon[1]), CI = new V3(D.cine[0], 0, D.cine[1]);
 const CHEMIN = []; for (let i = 0; i < D.pied.length; i += 2) CHEMIN.push(new V3(D.pied[i], 0, D.pied[i + 1]));   // réseau piéton IGN (trottoirs, place)
@@ -222,7 +222,7 @@ const nuitN = points(NN, M.trajet, 2.2), nuitC = points(NC, M_gris, 1.5), nuitN2
 const cheminMesh = (() => { const pos = []; for (let k = 0; k <= 1.0001; k += 2.2 / LCH) { const p = surChemin(k);
   for (let j = 0; j < 10; j++) { const a1 = j / 10 * Math.PI * 2, a2 = (j + 1) / 10 * Math.PI * 2; pos.push(p.x, .12, p.z, p.x + Math.cos(a2) * .55, .12, p.z + Math.sin(a2) * .55, p.x + Math.cos(a1) * .55, .12, p.z + Math.sin(a1) * .55); } }
   const m = new THREE.Mesh(geo(pos), M.trajet); m.renderOrder = 6; m.visible = false; scene.add(m); return m; })();
-let recul = 0, tangLisse = 30, sCar = POS.entree, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.jour }, palFrom = null, palT0 = 0;
+let recul = 0, tangLisse = 30, sCar = POS.entree, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.nuit }, palFrom = null, palT0 = 0;
 const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;
 // Tarif horaire d'Erlon (Champagne Parc Auto, grille publiée, indicative) : 30 min offertes, puis par quart d'heure
 // commencé 0,60 € jusqu'à 2 h, 0,50 € de 2 h à 8 h, 0,20 € de 8 h à 9 h 15, 0,10 € de 9 h 15 à 12 h ; 17 € au plus par 24 h.
@@ -230,6 +230,13 @@ const PRIX_ERLON = min => { const q = Math.ceil(Math.max(0, min) / 15); let e = 
   for (let i = 0; i < q; i++) { const t = i * 15; e += t < 30 ? 0 : t < 120 ? .6 : t < 480 ? .5 : t < 555 ? .2 : t < 720 ? .1 : 0; }
   return Math.min(17, e).toFixed(2).replace('.', ',') + ' €'; };
 const DUREE_GAREE = (22 * 60 + 38) - (20 * 60 + 5), DUREE_TXT = `garée depuis ${Math.floor(DUREE_GAREE / 60)} h ${String(DUREE_GAREE % 60).padStart(2, '0')}`;   // garée 20:05, retour 22:38   // départ 19:57, 8 min de route, 1 min à pied (aperçu)
+// scénario : mercredi 2 décembre ; coucher du soleil à Reims 16:49 (calcul NOAA, 49,26° N 4,03° E)
+const COUCHER = 16 * 60 + 49, DEC = () => S.quand === 'aprem' ? -300 : 0;
+const mn = h => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
+const H = h => hm(mn(h) + (S.matin && S.etat === 'rue' ? 0 : DEC()));
+const HEURE = () => S.etat === 'rue' && S.matin ? '8:45' : ({ entree: '20:05', nuit: '22:41', retour: '22:38', rue: '20:04' })[S.etat] || '20:06';
+// lever du soleil le 3 décembre : 8:20
+const nuitIci = () => S.etat === 'nuit' || (S.matin && S.etat === 'rue' ? mn('8:45') < 8 * 60 + 20 : mn(HEURE()) + DEC() >= COUCHER);
 const hm = m => { const t = Math.round(m); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const distTxt = d => d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : (d < 100 ? Math.max(10, Math.round(d / 10) * 10) : Math.round(d / 50) * 50) + ' m';
 const ICO = {
@@ -312,23 +319,30 @@ function majFeuille() {
   const pastilles = S.editNiv
     ? `<div class="pastilles">${stepper()}<button class="pil" data-ok>OK</button></div>`
     : `<div class="pastilles"><button class="pil${S.connu ? '' : ' aqui'}" data-niv-edit aria-label="${S.connu ? `Niveau ${NIV(S.niveau)}, modifier` : 'Niveau inconnu, à indiquer'}">${S.connu ? `Niveau ${NIV(S.niveau)}` : 'Niveau ?'}</button><button class="pil${S.photo ? ' fait' : ''}" data-photo aria-label="${S.photo ? 'Photo prise' : 'Prendre une photo de la place'}">${IC2.photo}${S.photo ? 'Photo prise' : 'Photo'}</button></div>`;
-  if (S.etat === 'entree') { f.innerHTML = `<div class="eta"><div class="txt"><div class="h">20:06</div><div class="s"><b>à la porte</b> · 1 min</div></div><button class="stop" aria-label="Arrêter le guidage">✕</button></div>`; return; }
-  if (S.etat === 'pied') { f.innerHTML = kPied >= 1 ? `<div class="arrive"><b>Tu es arrivé · 20:06</b><span>Ta voiture : Parking Erlon, niveau ${NIV(S.niveau)}</span></div>`
-      : `<div class="eta"><div class="txt"><div class="h">20:06</div><div class="s"><b>à la porte</b> · 1 min</div></div></div>`; return; }
-  if (S.etat === 'retour') { f.innerHTML = `<div class="eta"><div class="txt"><div class="h">Niveau ${NIV(S.niveau)}</div><div class="s">${ev ? 'Chargée à 81 % · pense à débrancher' : S.abonne ? 'Parking Erlon' : `${PRIX_ERLON(DUREE_GAREE)} à payer en sortant · ${DUREE_TXT}`}</div></div></div>`; return; }
-  if (S.etat === 'nuit') { f.innerHTML = `<h2 class="titre">Retour à ta voiture</h2><p class="sous">10 min · par les rues éclairées</p><button class="go">${PIETON(20)}Y aller</button>`; return; }
-  if (S.etat === 'rue') { f.innerHTML = `<h2 class="titre">Garé · rue Buirette</h2><p class="sous">${acc() ? 'Gratuit avec ta carte mobilité inclusion' : 'Payant · 2 h au plus'}</p><button class="go">${PIETON(20)}À pied · 4 min</button>`; return; }
+  if (S.etat === 'entree') { f.innerHTML = `<div class="eta"><div class="txt"><div class="h">${H('20:06')}</div><div class="s"><b>à la porte</b> · 1 min</div></div><button class="stop" aria-label="Arrêter le guidage">✕</button></div>`; return; }
+  if (S.etat === 'pied') { f.innerHTML = kPied >= 1 ? `<div class="arrive"><b>Tu es arrivé · ${H('20:06')}</b><span>Ta voiture : Parking Erlon, niveau ${NIV(S.niveau)}</span></div>`
+      : `<div class="eta"><div class="txt"><div class="h">${H('20:06')}</div><div class="s"><b>à la porte</b> · 1 min${nuitIci() ? ' · place d\'Erlon éclairée' : ''}</div>${acc() ? '<div class="s">Ascenseur dans le parking</div>' : ''}</div></div>`; return; }
+  if (S.etat === 'retour') { f.innerHTML = `<div class="eta"><div class="txt"><div class="h">Niveau ${NIV(S.niveau)}</div><div class="s">${ev ? 'Chargée à 81 % · pense à débrancher' : S.abonne ? 'Parking Erlon' : `${PRIX_ERLON(DUREE_GAREE)} à payer en sortant · ${DUREE_TXT}`}</div>${nuitIci() || acc() ? `<div class="s">${[nuitIci() ? 'Place d\'Erlon éclairée' : '', acc() ? 'ascenseur' : ''].filter(Boolean).join(' · ').replace(/^a/, 'A')}</div>` : ''}</div></div>`; return; }
+  if (S.etat === 'nuit') { f.innerHTML = `<h2 class="titre">Retour à ta voiture</h2><p class="sous">Parking Boulingrin · 10 min par les rues éclairées</p><button class="go">${PIETON(20)}Y aller</button>`; return; }
+  if (S.etat === 'rue' && S.matin && S.horo) { f.innerHTML = `<h2 class="titre">Horodateur à 100 m de ta voiture</h2><p class="sous">Carte, sans contact ou pièces · saisis ta plaque</p><button class="go">${PIETON(20)}À pied · 5 min</button><button class="lien" data-horo-retour>Retour</button>`; return; }
+  if (S.etat === 'rue' && S.matin && !acc()) {
+    const APP = { easypark: 'EasyPark', paybyphone: 'PayByPhone' }, gratis = ev && S.inscrite === 'oui', ve = gratis ? 'Électrique : 2 h gratuites, jusqu\'à 11:00' : 'Ta voiture y est depuis hier 20:04', verbe = gratis ? 'Prendre le ticket gratuit' : 'Payer';
+    const payer = S.appli === 'aucune'
+      ? `<p class="choix-t">${verbe} avec</p><div class="apps"><button class="app" data-appli="easypark">EasyPark<span aria-hidden="true">›</span></button><button class="app" data-appli="paybyphone">PayByPhone<span aria-hidden="true">›</span></button><button class="app" data-horo>Horodateur<small>à 100 m de ta voiture</small><span aria-hidden="true">›</span></button></div>`
+      : `<button class="go">${verbe} avec ${APP[S.appli]}</button>`;
+    f.innerHTML = `<h2 class="titre">Rue Buirette payante à 9 h</h2><p class="sous">${ve}</p>${payer}<button class="lien" data-y-aller>Aller à ta voiture · 4 min</button>`; return; }
+  if (S.etat === 'rue') { f.innerHTML = `<h2 class="titre">Garé · rue Buirette</h2><p class="sous">${acc() ? 'Gratuit avec ta carte mobilité inclusion' : S.quand === 'aprem' ? (ev && S.inscrite === 'oui' ? `Électrique : 2 h gratuites, jusqu'à ${H('22:04')}` : `Payant · 2 h au plus, jusqu'à ${H('22:04')}`) : 'Gratuit jusqu\'à 9 h demain'}</p><button class="go">${PIETON(20)}À pied · 4 min</button>`; return; }
   // la première fois seulement : comment Zelo sait qu'on est garé (une ligne, qui se déplie si on la touche)
-  const expl = S.connu ? '' : S.expl ? `<p class="expl">Ta voiture s'est déconnectée du Bluetooth : la place est gardée sur ton téléphone, même sans réseau. Réglages › Confidentialité pour l'arrêter.</p>` : `<button class="lien" data-expl>Enregistré automatiquement · comment ?</button>`;
-  f.innerHTML = `<h2 class="titre">Garé · Parking Erlon</h2>${expl}${pastilles}<button class="go">${PIETON(20)}À pied · 1 min</button>`;
+  const expl = S.connu ? '' : S.expl ? `<p class="expl">Ta voiture s'est déconnectée du Bluetooth : la place est gardée sur ton téléphone, même sans réseau. Réglages › Confidentialité pour l'arrêter.</p>` : `<button class="lien" data-expl>Enregistré tout seul · comment ?</button>`;
+  f.innerHTML = `<h2 class="titre">Garé · Parking Erlon</h2>${acc() ? '<p class="sous">Ascenseur · 11 places PMR · payant même avec la carte</p>' : ''}${expl}${pastilles}<button class="go">${PIETON(20)}À pied · 1 min</button>`;
 }
 function feuilleBas() {
-  if (!document.getElementById('heureP')) { document.getElementById('horloge').textContent = S.etat === 'entree' ? '20:05' : S.etat === 'nuit' ? '22:41' : S.etat === 'retour' ? '22:38' : S.etat === 'rue' ? '20:04' : '20:06'; return; }
+  if (!document.getElementById('heureP')) { document.getElementById('horloge').textContent = H(HEURE()); return; }
   const reste = Math.max(0, DUREE * (1 - sCar / LONG)), mtr = Math.max(0, LONG - sCar);
-  for (const id of ['heureP', 'aaH', 'cpH']) { const el = document.getElementById(id); if (el) el.textContent = hm(T0 + DUREE + PIED); }
+  for (const id of ['heureP', 'aaH', 'cpH']) { const el = document.getElementById(id); if (el) el.textContent = hm(T0 + DEC() + DUREE + PIED); }
   for (const id of ['aaS', 'cpS']) document.getElementById(id).textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
   document.getElementById('resteP').textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
-  document.getElementById('horloge').textContent = hm(T0 + DUREE * sCar / LONG);
+  document.getElementById('horloge').textContent = hm(T0 + DEC() + DUREE * sCar / LONG);
   { let v = null; for (const [u, x] of D.vmax) if (u <= sCar) v = x; const l = document.getElementById('lim'); l.hidden = !v; if (v) l.textContent = v; }
   document.getElementById('vit').textContent = roule || S.etat !== 'feuille' ? (sCar > LONG - 30 ? 12 : 31) : 31;
 }
@@ -338,7 +352,7 @@ const CADRE = { tel: { dist: 100, x: 0, y: .53 }, paysage: { dist: 42, x: .2, y:
 function poser() {
   ego.visible = S.etat === 'entree';
   if (S.etat !== 'entree') {
-    const LL = S.etat === 'nuit' ? NC.concat(NN) : S.etat === 'rue' ? [RUE.clone().add(new V3(-25, 0, -25)), RUE.clone().add(new V3(25, 0, 25))] : CHEMIN;
+    const LL = S.etat === 'nuit' ? NC.concat(NN) : S.etat === 'rue' ? (S.matin && S.horo ? [RUE.clone().add(new V3(-20, 0, -20)), HORO.clone().add(new V3(20, 0, 20))] : [RUE.clone().add(new V3(-25, 0, -25)), RUE.clone().add(new V3(25, 0, 25))]) : CHEMIN;
     const bx = LL.map(p => p.x), bz = LL.map(p => p.z), cible = S.etat === 'nuit' ? LL.reduce((o, p) => o.add(p), new V3()).multiplyScalar(1 / LL.length) : new V3((Math.min(...bx) + Math.max(...bx)) / 2, 0, (Math.min(...bz) + Math.max(...bz)) / 2);
     const ext = Math.max(Math.max(...bx) - Math.min(...bx), Math.max(...bz) - Math.min(...bz)), y = S.etat === 'nuit' ? Math.atan2(NN[NN.length - 1].x - NN[0].x, NN[NN.length - 1].z - NN[0].z) : S.etat === 'rue' ? cap(640) : Math.atan2(CI.x - EP.x, CI.z - EP.z), ph = THREE.MathUtils.degToRad(S.etat === 'nuit' ? 76 : 60), dist = 60 + ext * (S.etat === 'nuit' ? 4.0 : 1.6), lac = y + Math.PI;
     if (yawLisse === null) yawLisse = y; else yawLisse += (((y - yawLisse + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * .08;
@@ -387,7 +401,7 @@ function rendre(now) {
   { const W = tel.offsetWidth, H = tel.offsetHeight, pose = (id, v, ok = true) => { const el = document.getElementById(id), q = v.clone().project(cam);
       el.style.left = (q.x + 1) / 2 * W + 'px'; el.style.top = (1 - q.y) / 2 * H + 'px'; el.style.opacity = ok && q.z < 1 ? 1 : 0; };
     const voit = S.etat === 'nuit' ? NN[NN.length - 1] : S.etat === 'rue' ? RUE : EP;
-    pose('repCine', CI); pose('repVoit', voit, S.etat !== 'entree'); pose('repP', a(LONG), S.etat === 'entree');
+    pose('repCine', CI, !(S.etat === 'rue' && S.matin && S.horo)); pose('repHoro', HORO, S.etat === 'rue' && S.matin && S.horo); pose('repVoit', voit, S.etat !== 'entree'); pose('repP', a(LONG), S.etat === 'entree');
     pose('moiPied', S.etat === 'nuit' ? NN[0] : surChemin(S.etat === 'retour' ? 1 - kPied : kPied), ['pied', 'retour', 'nuit'].includes(S.etat));
     document.getElementById('repVoit').classList.toggle('avec-toi', S.etat === 'gare' || S.etat === 'rue'); }
   // nom de la rue de la prochaine manœuvre, posé au sol (calque de symboles dans l'app)
@@ -413,10 +427,10 @@ const WHY = {
   entree: [['La dernière consigne, c\'est l\'entrée du parking', '« Entrée du parking Erlon · à droite », puis « à pied · 1 min ». Rien d\'autre en bas que l\'heure à la porte.']],
   gare: [['Garé, sans rien à faire', 'La place est enregistrée toute seule. Dans un parking connu, le niveau est celui de la dernière fois ; la première fois, la pastille dit « Niveau ? » et une ligne explique, une seule fois, comment Zelo le sait. Le rappel s\'annonce le temps d\'un message, puis disparaît.']],
   gare_old: [['', 'La place est enregistrée toute seule. Le niveau est déjà proposé (le dernier utilisé ici) : on ne le touche que s\'il est faux. Photo en un appui. Rappel, paiement, abonnement et accessibilité s\'appliquent d\'après les réglages, sans encombrer l\'écran.']],
-  pied: [['Juste la porte', 'Le chemin, la distance, l\'heure à la porte. À l\'arrivée, une ligne rappelle où est la voiture.']],
+  pied: [['Juste la porte', 'Le chemin, la distance, l\'heure à la porte. Parking Erlon : ascenseur, 11 places PMR, 5 niveaux, 1,90 m (site de Champagne Parc Auto, mis à jour le 12/11/2026). Il est sous la place, son centre à 54 m d\'Opéraims (OpenStreetMap) : « 1 min » tient ; la sortie piétonne exacte reste à relever sur place. Zelo ne dit pas si les places PMR sont libres : aucune donnée en temps réel ne le donne ; la carte mobilité inclusion ne rend pas gratuits les parkings à barrière. Après le coucher du soleil, une ligne dit si le chemin est éclairé (OpenStreetMap : place Drouet-d\'Erlon « lit=yes »). À l\'arrivée, une ligne rappelle où est la voiture.']],
   retour: [['Ce qu\'il faut savoir en revenant', 'Le niveau en grand, et la seule autre chose utile : ce qu\'il reste à payer, ou débrancher la voiture.']],
-  nuit: [['Le soir, le bon chemin par défaut', 'Après 21 h, Zelo choisit seul les rues éclairées et fréquentées (OpenStreetMap), si le détour est faible. Pas de chiffres ni de comparaison à lire : une phrase suffit. On dit « éclairées », jamais « sûr ».']],
-  rue: [['Dans la rue aussi', 'Le lieu, la règle qui compte (payant, durée), et partir. Le rappel avant la fin part tout seul.']],
+  nuit: [['Le soir, le bon chemin par défaut', 'Ici, la voiture est au parking Boulingrin, à 10 min du cinéma. Après le coucher du soleil (16:49 à Reims le 2 décembre), Zelo choisit seul les rues éclairées et fréquentées (OpenStreetMap), si le détour est faible. Pas de chiffres ni de comparaison à lire : une phrase suffit. On dit « éclairées », jamais « sûr ».']],
+  rue: [['Dans la rue aussi', 'Le lieu, la règle qui compte maintenant, et partir. Le rappel du matin propose de payer dans l\'appli que tu utilises, parmi celles que la Ville accepte : EasyPark et PayByPhone (FAQ de reims.fr). La première fois, tu choisis, Zelo s\'en souvient. Sans appli : l\'horodateur le plus proche de la voiture (OpenStreetMap, 144 horodateurs relevés au centre de Reims ; la Ville ne publie pas leur position en données ouvertes). Il prend la carte bancaire, le sans contact et les pièces, sans rendre la monnaie, et demande la plaque (reims.fr, 7/01/2026). Voiture 100 % électrique : 2 h gratuites dans toute zone payante, après inscription sur reims.easypark.net ; Zelo le sait par un réglage (« Inscrite à la Ville »), sinon il affiche le tarif normal. Les jours de marché ne s\'affichent que si la rue en a un (liste de reims.fr, mise à jour le 2/11/2026 ; rien rue Buirette) ; la Ville ne publie ni le nettoyage ni les interdictions ponctuelles en données ouvertes, donc Zelo n\'en parle pas. Avec la carte mobilité inclusion « stationnement », la rue est gratuite et sans limite de durée (service-public.fr), pas de rappel. À Reims, la rue est payante du lundi au samedi de 9 h à 12 h et de 14 h à 19 h, gratuite le reste du temps, le dimanche et les jours fériés (reims.fr, 24/11/2026). Garé à 20:04, c\'est gratuit jusqu\'à 9 h demain : le rappel part à 8:45. L\'après-midi, c\'est 2 h au plus et le rappel part 15 min avant la fin.']],
 };
 const ICOS = {
   pompe: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>',
@@ -426,9 +440,9 @@ const ICOS = {
   voix: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
 };
 let toastT = 0;
-function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('vu'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('vu'), 3200); }
+function toast(t) { const el = document.getElementById('toast'), f = document.querySelector('.feuille'); el.textContent = t; el.style.bottom = (f.offsetHeight + 12) + 'px'; el.classList.add('vu'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('vu'), 3200); }
 function majUI() {
-  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('nuit', S.moment === 'nuit'); tel.classList.toggle('grand', S.texte === 'grand');
+  tel.classList.toggle('ios', S.os === 'ios'); const m = nuitIci() ? 'nuit' : 'jour'; if (m !== S.moment) { S.moment = m; palFrom = { ...palCur }; palT0 = performance.now(); } tel.classList.toggle('nuit', S.moment === 'nuit'); tel.classList.toggle('grand', S.texte === 'grand');
   tel.dataset.etat = S.etat; tel.dataset.support = S.support;
   document.getElementById('actions').innerHTML = [
     ['pompe', 'Ajouter un arrêt', 'Carburant ou recharge sur le trajet'],
@@ -438,10 +452,11 @@ function majUI() {
     ['voix', 'Couper la voix', 'Les alertes restent'],
   ].map(([i, t, s]) => `<button class="act"><span class="ai">${ICOS[i]}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('');
   altMesh.visible = false; majFeuille();
-  if (S.etat === 'gare') toast(S.energie === 'electrique' ? 'Je te préviens à 80 % pour débrancher' : 'Rappel à 22:20, avant 2 h 30 de stationnement');
-  if (S.etat === 'rue') toast('Rappel à 21:49, avant la fin des 2 h');
+  if (S.etat === 'gare') toast(S.energie === 'electrique' ? 'Je te préviens à 80 % pour débrancher' : `Rappel à ${H('22:20')}, avant 2 h 30 de stationnement`);
+  if (S.matin && S.etat === 'rue') { clearTimeout(toastT); document.getElementById('toast').classList.remove('vu'); }
+  if (S.etat === 'rue' && !acc() && !S.matin) toast(S.quand === 'aprem' ? `Rappel à ${H('21:49')}, avant la fin des 2 h` : 'Rappel demain à 8:45');
   document.getElementById('why').innerHTML = WHY[S.etat].map(([t, p]) => `<h2>${t}</h2><p>${p}</p>`).join('');
-  document.querySelectorAll('.seg[data-k]').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', g.dataset.k === 'connu' ? (b.dataset.v === 'oui') === S.connu : b.dataset.v === S[g.dataset.k])));
+  document.querySelectorAll('.seg[data-k]').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', g.dataset.k === 'connu' ? (b.dataset.v === 'oui') === S.connu : b.dataset.v === S[g.dataset.k] && (g.dataset.k !== 'etat' || (b.dataset.matin === '1') === S.matin))));
   if (S.etat === 'rapide') { const b = document.querySelector('.delai i'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
   dimension(); dernierTrajet = -99;
 }
@@ -455,14 +470,15 @@ document.getElementById('fcorps').addEventListener('click', e => {
   if (e.target.closest('[data-photo]')) { S.photo = !S.photo; majFeuille(); }
   if (e.target.closest('[data-abonne]')) { S.abonne = !S.abonne; majFeuille(); }
   const ch = e.target.closest('[data-nuit]'); if (ch) { S.choixNuit = ch.dataset.nuit; majFeuille(); bandeau(); }
+  if (e.target.closest('[data-horo]')) { S.horo = true; majUI(); return; }
+  if (e.target.closest('[data-horo-retour]')) { S.horo = false; majUI(); return; }
+  const ap = e.target.closest('[data-appli]'); if (ap) { S.appli = ap.dataset.appli; majFeuille(); toast(`${ap.firstChild.textContent} retenu · Réglages pour changer`); return; }
   if (e.target.closest('.go') && S.etat === 'gare') { S.etat = 'pied'; kPied = 0; majUI(); marche = true; tPied0 = performance.now(); } });
 document.querySelectorAll('.seg[data-k]').forEach(g => g.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const k = g.dataset.k, v = b.dataset.v; if (S[k] === v) return; S[k] = v;
-  if (k === 'moment') { palFrom = { ...palCur }; palT0 = performance.now(); }
+  const k = g.dataset.k, v = b.dataset.v, mat = b.dataset.matin === '1'; if (S[k] === v && (k !== 'etat' || S.matin === mat)) return; S[k] = v; if (k === 'etat') { S.matin = mat; S.horo = false; }
   if (k === 'support' && S.support !== 'tel' && S.etat === 'feuille') S.etat = 'guidage';
   if (k === 'connu') S.connu = v === 'oui', S.expl = false;
-  if (k === 'etat' && v === 'nuit' && S.moment !== 'nuit') { S.moment = 'nuit'; palFrom = { ...palCur }; palT0 = performance.now(); }
   if (k === 'etat') { roule = false; marche = false; sCar = POS[v]; yawLisse = null; S.fiche = v === 'gare' && b.dataset.fiche === '1'; if (v === 'pied' || v === 'retour') kPied = .45; }
   majUI();
 }));
