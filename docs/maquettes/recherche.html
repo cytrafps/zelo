@@ -61,7 +61,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .curseur{display:inline-block;width:2px;height:22px;background:var(--action);vertical-align:-4px;margin-left:1px}
 @media(prefers-reduced-motion:no-preference){.curseur{animation:cl 1s steps(1) infinite}@keyframes cl{50%{opacity:0}}}
 .jeton{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:16px;background:var(--t1);color:var(--surface);font:600 14px var(--f)}
-.annuler{display:none;border:0;background:none;color:var(--action);font:400 17px var(--f);padding:0 2px}
+.annuler{display:none;min-height:44px;border:0;background:none;color:var(--action);font:400 17px var(--f);padding:0 2px}.tel.sombre .annuler{color:#7aa7ff}
 .ios .annuler{display:block}
 
 .liste{flex:1;overflow:hidden;padding:0 16px}
@@ -102,6 +102,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .ios .k{height:42px;border-radius:5px;font-size:22px}
 .k.g{max-width:52px;background:color-mix(in srgb,var(--key) 60%,var(--kb));font-size:15px}
 .k.esp{max-width:none;flex:5;font-size:15px;color:var(--t2)}
+.tel.ios.sombre .k.esp{color:#d1d1d6}
 .k.ok{max-width:64px;background:var(--action);color:#fff}
 .ios .k.ok{max-width:none;flex:2.2;font-size:15px}
 .l2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -157,12 +158,13 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
   <div class="panel">
     <div class="ctl">
       <div><label>État</label><div class="seg" data-k="etat"><button data-v="vide" aria-pressed="true">Recherche vide</button><button data-v="saisie">« ciné »</button><button data-v="plein">Plein le moins cher</button><button data-v="faute">Faute de frappe</button><button data-v="voix">Voix</button></div></div>
+      <div><label>Véhicule</label><div class="seg" data-k="veh"><button data-v="polo" aria-pressed="true">Polo · 1,44 m</button><button data-v="utilitaire">Utilitaire · 2,48 m</button><button data-v="vieille">Crit'Air 4</button></div></div>
       <div><label>Ta voiture</label><div class="seg" data-k="energie"><button data-v="essence" aria-pressed="true">Essence</button><button data-v="electrique">Électrique</button></div></div>
       <div><label>Système</label><div class="seg" data-k="os"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iOS</button></div></div>
       <div><label>Thème</label><div class="seg" data-k="theme"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
     </div>
     <div class="why" id="why"></div>
-    <p class="note">Lieux réels de Reims (Opéraims, gare, CHU, rue Gambetta) ; durées, prix, places et stations sont des exemples.</p>
+    <p class="note">Lieux réels de Reims (Opéraims, 72 place Drouet-d'Erlon ; gare, CHU, rue Gambetta) ; durées, prix, places et stations sont des exemples.</p>
   </div>
 </main>
 <script>
@@ -181,7 +183,7 @@ const I = {
   rue: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3 5 21M16 3l3 18M12 4v3M12 11v3M12 18v2"/></svg>',
   chevron: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>'
 };
-const S = { etat: 'vide', energie: 'essence', os: 'android', theme: 'clair' };
+const S = { etat: 'vide', energie: 'essence', os: 'android', theme: 'clair', veh: 'polo' };
 const VAR = { fuel: 'var(--fuel)', ev: 'var(--ev)', park: 'var(--park)' };
 
 // Pastilles : le calque d'énergie suit la voiture, comme sur l'accueil
@@ -191,7 +193,7 @@ const chips = () => (S.energie === 'essence'
   + `<span class="chip">${I.p(VAR.park)}Parking</span><span class="chip">${I.maison}Maison <em>12 min</em></span>`;
 
 // Deuxième ligne d'un résultat : l'horaire seulement s'il gêne, puis l'arrivée (parking ou bornes), puis l'adresse, coupée en premier
-const ligne2 = (horaire, lieu, p, bornes) => `<small class="l2">${horaire ? `<span class="ferme">${horaire}</span> · ` : ''}${S.energie === 'electrique' && bornes
+const ligne2 = (horaire, lieu, p, bornes, zfe) => zfe && S.veh === 'vieille' ? `<small class="l2"><span class="ferme">ZFE · interdite à ta voiture</span> · ${lieu}</small>` : `<small class="l2">${horaire ? `<span class="ferme">${horaire}</span> · ` : ''}${S.energie === 'electrique' && bornes
   ? `<span class="e">${I.eclair(VAR.ev).replace(/18/g, '13')} ${bornes}</span>` : `<span class="p">P</span> ${p}`} · ${lieu}</small>`;
 
 const ETATS = {
@@ -202,7 +204,7 @@ const ETATS = {
       <div class="l habit"><span class="ic">${I.travail}</span><span><b>ADM Bazancourt</b><small>Pars à 7:46 · arrivée 8:13</small></span><button class="partir">Partir</button></div>
       <div class="carte"><span class="ic">${I.voiture}</span><span><b>Ta voiture</b><small>Parking Erlon · niveau −2 · place 214</small></span><span class="droite"><b>6 min</b><small>à pied</small></span></div>
       <div class="h">Récents</div>
-      <div class="l"><span class="ic">${I.horloge}</span><span><b>Cinéma Opéraims</b><small>3 rue de Thillois</small></span><span class="droite"><b>6 min</b><small>1,2 km</small></span></div>
+      <div class="l"><span class="ic">${I.horloge}</span><span><b>Cinéma Opéraims</b><small>72 place Drouet-d'Erlon</small></span><span class="droite"><b>6 min</b><small>1,2 km</small></span></div>
       <div class="l"><span class="ic">${I.horloge}</span><span><b>Gare de Reims</b><small>Boulevard Joffre</small></span><span class="droite"><b>5 min</b><small>900 m</small></span></div>
       <div class="l"><span class="ic">${I.horloge}</span><span><b>Hôpital Robert-Debré</b><small>Avenue du Général Koenig</small></span><span class="droite"><b>11 min</b><small>4,1 km</small></span></div>`,
     why: [['Partir sans détour', 'Le trajet habituel du moment est en tête, avec son bouton « Partir » : pas besoin de passer par l\'aperçu du trajet. Quand ta voiture est garée loin, l\'heure tient compte des 6 minutes à pied.'],
@@ -213,12 +215,13 @@ const ETATS = {
   saisie: {
     champ: `<span class="txt">ciné<span class="curseur"></span></span>${I.micro}`,
     clavier: true,
-    liste: () => `<div class="l"><span class="ic">${I.film}</span><span><b><mark>Ciné</mark>ma Opéraims</b>${ligne2('Fermé · ouvre à 13:30', '3 rue de Thillois', '3 min à pied', '4 libres')}</span><span class="droite"><b>6 min</b><small>1,2 km</small></span></div>
-      <div class="l"><span class="ic">${I.film}</span><span><b><mark>Ciné</mark>ma Gaumont Parc Millésime</b>${ligne2('Fermé · ouvre à 10:45', 'Thillois', 'gratuit', '5 libres')}</span><span class="droite"><b>14 min</b><small>9,8 km</small></span></div>
+    liste: () => `<div class="l"><span class="ic">${I.film}</span><span><b><mark>Ciné</mark>ma Opéraims</b>${ligne2('Ouvre à 13:30', '72 place Drouet-d\'Erlon', S.veh === 'utilitaire' ? 'rue, 11 min à pied' : '3 min à pied', '4 libres', true)}</span><span class="droite"><b>6 min</b><small>1,2 km</small></span></div>
+      <div class="l"><span class="ic">${I.film}</span><span><b><mark>Ciné</mark>ma Gaumont Parc Millésime</b>${ligne2('Ouvre à 10:45', 'Thillois', 'gratuit', '5 libres')}</span><span class="droite"><b>14 min</b><small>9,8 km</small></span></div>
       <div class="l"><span class="ic">${I.loupe}</span><span><b class="lien">Chercher « ciné » autour de moi</b></span><span></span></div>`,
     why: [['Deux lignes, pas trois', 'Le nom, puis sur une seule ligne : l\'horaire s\'il gêne, le parking à l\'arrivée, puis l\'adresse, qui est coupée en premier si la place manque. Le nombre de places passe dans l\'aperçu du trajet.'],
-          ['L\'horaire seulement quand il compte', 'À 7 h 41, les cinémas sont fermés : Zelo le dit (« Fermé · ouvre à 13:30 »). Un lieu ouvert normalement n\'affiche rien. Horaires tirés d\'OpenStreetMap.'],
+          ['L\'horaire seulement quand il compte', 'À 7 h 41, les cinémas sont fermés : Zelo le dit en orange (« Ouvre à 13:30 » : le mot « fermé » est de trop). Un lieu ouvert normalement n\'affiche rien. Horaires tirés d\'OpenStreetMap.'],
           ['Où te garer, avant même d\'y aller', 'Sous chaque résultat : le parking le plus proche et le temps à pied jusqu\'à l\'entrée. Avec une voiture électrique, ce sont les bornes libres. C\'est la question qu\'on se pose en voiture, et Google Maps n\'y répond pas ici.'],
+          ['Ton véhicule compte déjà ici', 'Le parking proposé passe sous la hauteur de ton véhicule : avec un utilitaire de 2,48 m, Erlon (1,90 m) et Joffre (2,10 m) sont trop bas, Zelo propose la rue près du Boulingrin. Avec une Crit\'Air 4, Opéraims est dans la ZFE du Grand Reims : la ligne le dit en premier, avant l\'horaire, et le Gaumont de Thillois, hors ZFE, reste normal.'],
           ['Ce qui correspond est souligné', 'Les lettres tapées sont soulignées dans le nom, pour lire le résultat d\'un coup d\'œil.'],
           ['Des icônes neutres', 'Une seule couleur d\'action sur l\'écran ; les catégories se reconnaissent à leur pictogramme, pas à leur couleur.']]
   },
