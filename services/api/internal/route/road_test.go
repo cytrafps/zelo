@@ -75,8 +75,16 @@ func TestRoad(t *testing.T) {
 }
 
 func TestRoadUnmatched(t *testing.T) {
-	if _, err := parseTrace(strings.NewReader(`{"error_code":442,"error":"No suitable edges near location"}`), 400); !errors.Is(err, ErrOutOfArea) {
-		t.Errorf("400 : %v", err)
+	if _, err := parseTrace(strings.NewReader(`{"error_code":171,"error":"No suitable edges near location"}`), 400); !errors.Is(err, ErrOutOfArea) {
+		t.Errorf("171 : %v", err)
+	}
+	// Réponse réelle de Valhalla 3.9.3 (VM 101, 03/12/2026) pour deux points de Reims qu'il ne sait pas relier.
+	nomatch := `{"error_code":444,"error":"Map Match algorithm failed to find path: map_snap algorithm failed to snap the shape points to the correct shape.","status_code":400,"status":"Bad Request"}`
+	if _, err := parseTrace(strings.NewReader(nomatch), 400); !errors.Is(err, ErrNoMatch) {
+		t.Errorf("444 : %v", err)
+	}
+	if _, err := parseTrace(strings.NewReader(`{"error_code":100,"error":"Failed to parse json request"}`), 400); err == nil || errors.Is(err, ErrOutOfArea) || errors.Is(err, ErrNoMatch) {
+		t.Errorf("requête mal formée : %v", err)
 	}
 	if _, err := parseTrace(strings.NewReader(`{"edges":[],"shape":"","matched_points":[{"type":"unmatched"}]}`), 200); !errors.Is(err, ErrOutOfArea) {
 		t.Errorf("rien de recalé : %v", err)

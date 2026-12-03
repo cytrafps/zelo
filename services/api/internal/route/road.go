@@ -95,9 +95,16 @@ func parseTrace(r io.Reader, status int) (Road, error) {
 	if err := json.NewDecoder(r).Decode(&out); err != nil {
 		return Road{}, fmt.Errorf("valhalla: réponse illisible (HTTP %d): %w", status, err)
 	}
-	// Valhalla répond 400 quand aucune route n'est assez proche des positions.
+	// Valhalla répond 400 pour tout ; seul son code dit pourquoi (docs/api/route/api-reference.md) :
+	// 170-171, aucune route assez proche ou région isolée ; 442-444, positions sur la carte mais sans trajet qui
+	// les relie. Le reste (requête mal formée…) est notre faute : erreur serveur, pas « hors de la carte ».
 	if status == http.StatusBadRequest {
-		return Road{}, ErrOutOfArea
+		switch out.ErrorCode {
+		case 170, 171:
+			return Road{}, ErrOutOfArea
+		case 442, 443, 444:
+			return Road{}, ErrNoMatch
+		}
 	}
 	if status != http.StatusOK {
 		return Road{}, fmt.Errorf("valhalla: HTTP %d, %d: %s", status, out.ErrorCode, out.Error)

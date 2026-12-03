@@ -36,6 +36,31 @@ Le panneau en haut se met à jour chaque seconde :
 
 Pour le test des seuils : 30 min en mode caméra, téléphone en charge, une fois par accélération.
 
+### Chauffe : la cadence « Auto »
+
+Sur le Pixel 9a, la marge thermique monte de 0,67 à 0,81 en 4 min à 15 images/s ([résultats](resultats/README.md)). La cadence **Auto** part de 15/s et descend par paliers avant qu'Android ne bride le téléphone :
+
+| Marge thermique d'Android | Plafond |
+|---|---|
+| moins de 0,60 | 15/s |
+| 0,60 à 0,75 | 10/s |
+| 0,75 à 0,90 | 6/s |
+| 0,90 et plus | 4/s |
+
+- La cadence remonte seulement quand la marge est passée 0,05 sous le seuil : elle ne fait pas le yoyo autour d'une limite.
+- En Auto seulement, l'app passe aussi à Android la durée réelle de chaque image (indice de performance ADPF, Android 12+). Android peut alors tenir des fréquences stables plutôt que monter en pic et chauffer. Les cadences fixes restent ainsi comparables aux mesures déjà faites.
+- Le plafond s'affiche dans le panneau, et le CSV l'écrit dans la colonne `plafond_images_s`.
+- À comparer : 45 min en 15/s, puis 45 min en Auto, avec le même trajet ou la même vidéo, et le téléphone en charge.
+
+### Nuit : « Basse lumière »
+
+**Basse lumière** demande le mode Low Light Boost d'Android 15 : l'exposition éclaircit le flux en continu dans le noir, et la cadence peut tomber vers 10 images/s.
+- L'app ne l'active que si la caméra arrière le propose.
+- Elle relit son état sur chaque image : `actif`, `inactif` (assez de lumière), `refuse` (configuration de caméra incompatible) ou `non_supporte`.
+- L'état est écrit dans la colonne `basse_lumiere`, et le nom du fichier se termine par `-bl`.
+- Quand l'image est éclaircie, le panneau l'écrit : Zelo ne cache jamais ce qu'il fait à l'image.
+- À comparer de nuit, sur le même trajet, avec et sans : `lignes_pct`, `visibilite` et images/s.
+
 ## Mémoire de la route
 
 En mode caméra, l'app demande la position. Elle garde alors les lignes de la voie vues par bonne visibilité, sur le téléphone seulement ([ADR 0018](../../docs/adr/0018-memoire-de-la-route.md)), et les relit aux passages suivants. Ces lignes ne s'affichent pas encore (#150) : pour l'instant, on mesure.

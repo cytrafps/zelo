@@ -1,0 +1,42 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { chercher, critair, formatMetres, MODELES, passeSous, periode } from './vehicules.ts';
+
+test('chercher ignore accents, casse et ordre des mots', () => {
+  assert.deepEqual(chercher('polo').map((m) => m.id), ['volkswagen-polo']);
+  assert.deepEqual(chercher('TRAFIC h2').map((m) => m.id), ['renault-trafic-l2h2']);
+  assert.equal(chercher('peugeot 208')[0]?.id, 'peugeot-208');
+  assert.equal(chercher('zoe').length, 0);
+});
+
+test('la Polo change de cotes selon la génération (RDW)', () => {
+  const polo = MODELES.find((m) => m.id === 'volkswagen-polo')!;
+  assert.deepEqual(polo.generations.map(periode), ['2017 à 2021', '2022 et après']);
+  assert.deepEqual(polo.generations.map((g) => g.hauteur), [1.43, 1.44]);
+});
+
+test("Crit'Air selon carburant et année", () => {
+  assert.equal(critair('electrique', 2020), 0);
+  assert.equal(critair('essence', 2016), 1);
+  assert.equal(critair('hybride', 2022), 1);
+  assert.equal(critair('essence', 2008), 2);
+  assert.equal(critair('diesel', 2015), 2);
+  assert.equal(critair('diesel', 2004), 4);
+  assert.equal(critair('diesel', 1998), 5);
+  assert.equal(critair('essence', 1990), null);
+});
+
+test('hauteur : marge de 5 cm, et jamais de supposition sans véhicule', () => {
+  assert.equal(passeSous({ hauteur: 1.44 }, 1.9), true);
+  assert.equal(passeSous({ hauteur: 1.85 }, 1.9), true);
+  assert.equal(passeSous({ hauteur: 1.86 }, 1.9), false);
+  assert.equal(passeSous({ hauteur: 2.48 }, 2.1), false);
+  assert.equal(passeSous(null, 1.9), null);
+});
+
+test('format des hauteurs à la française', () => {
+  assert.equal(formatMetres(1.4), '1,40 m');
+  assert.equal(formatMetres(2.48), '2,48 m');
+});

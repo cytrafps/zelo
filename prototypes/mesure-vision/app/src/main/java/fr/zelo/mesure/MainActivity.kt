@@ -12,12 +12,20 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraMetadata
+import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureResult
+import android.hardware.camera2.TotalCaptureResult
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PerformanceHintManager
+import android.os.Process
 import android.os.SystemClock
 import android.app.AlertDialog
 import android.location.LocationManager
@@ -35,6 +43,7 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
@@ -59,8 +68,9 @@ class MainActivity : ComponentActivity() {
 
     private enum class Mode(val nom: String) { CAMERA("Caméra"), FICHIER("Fichier") }
 
-    /** Cadence plafonnée : l'app n'a besoin que de 10 à 15 images/s, le reste n'est que de la chaleur. */
-    private enum class Cadence(val nom: String, val max: Int) { MAX("Max", 0), C15("15/s", 15), C10("10/s", 10) }
+    /** Cadence plafonnée : l'app n'a besoin que de 10 à 15 images/s, le reste n'est que de la chaleur. « Auto » part
+     *  de 15/s et descend avec la marge thermique (Regulateur), avant qu'Android ne bride le téléphone. */
+    private enum class Cadence(val nom: String, val max: Int) { MAX("Max", 0), C15("15/s", 15), C10("10/s", 10), AUTO("Auto", 15) }
 
     private val travail = Executors.newSingleThreadExecutor()   // le modèle est créé et utilisé sur ce seul fil
     private val principal = Handler(Looper.getMainLooper())
@@ -69,6 +79,14 @@ class MainActivity : ComponentActivity() {
     private var acceleration = Acceleration.GPU
     private var cadence = Cadence.C15
     @Volatile private var derniere = 0L
+    @Volatile private var plafond = 0                              // images/s analysées au plus (0 : sans limite)
+    @Volatile private var regulateur: Regulateur? = null
+    // Indice de performance (ADPF, Android 12+) : le système vise des fréquences stables pour tenir la durée par image,
+    // plutôt que des pics qui chauffent. Créé sur le fil d'analyse, dont il suit le travail.
+    @Volatile private var indice: PerformanceHintManager.Session? = null
+    // Low Light Boost (Android 15+) : l'exposition éclaircit le flux en continu dans le noir, au prix de la cadence.
+    // À comparer de nuit, avec et sans ; l'état réel (actif ou non) part dans le journal et à l'écran.
+    private var basseLumiere = false
     private var video: Uri? = null
     private var detecteur: Detecteur? = null
     private var journal: Journal? = null
@@ -129,6 +147,7 @@ class MainActivity : ComponentActivity() {
     private val boutonsMode = HashMap<Mode, TextView>()
     private val boutonsAccel = HashMap<Acceleration, TextView>()
     private val boutonsCadence = HashMap<Cadence, TextView>()
+    private lateinit var boutonNuit: TextView
 
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (!ok) afficher("Sans la caméra, seul le mode Fichier fonctionne.") else if (enReglage) ouvrirReglage() else demarrer()
@@ -147,6 +166,12 @@ class MainActivity : ComponentActivity() {
         override fun run() {
             val j = journal ?: return
             j.seconde()
+            regulateur?.let { r ->
+                plafond = r.maj(j.marge)
+                j.plafond = plafond
+                val s = indice
+                if (s != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) s.updateTargetWorkDuration(1_000_000_000L / plafond)
+            }
             stats.text = texteStats(j.resume)
             principal.postDelayed(this, 1000)
         }
@@ -217,8 +242,12 @@ class MainActivity : ComponentActivity() {
                     if (circuit != "GPU") principal.post { afficher("Lignes de la voie sur le processeur : le GPU a refusé le modèle.") }
                 } catch (e: Exception) { principal.post { afficher("Modèle de voie indisponible : ${e.message}") } }
             }
-            val j = Journal(this, effective, mode.name.lowercase() + if (mode == Mode.CAMERA) "-" + cadence.nom.removeSuffix("/s").lowercase() else "")
+            val j = Journal(this, effective, mode.name.lowercase() +
+                if (mode == Mode.CAMERA) "-" + cadence.nom.removeSuffix("/s").lowercase() + (if (basseLumiere) "-bl" else "") else "")
             derniere = 0L
+            plafond = cadence.max
+            regulateur = if (cadence == Cadence.AUTO) Regulateur(cadence.max) else null
+            j.plafond = plafond
             principal.post {
                 journal = j
                 principal.postDelayed(chaqueSeconde, 1000)
@@ -234,6 +263,8 @@ class MainActivity : ComponentActivity() {
     private fun arreter() {
         enCours = false
         cameras?.unbindAll()
+        regulateur = null
+        travail.execute { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) indice?.close(); indice = null }
         if (gpsActif) { position.arreter(); gpsActif = false }
         if (mode == Mode.CAMERA && prefs.contains("f")) enregistrer(voieCamera.camera)   // garde l'auto-réglage
         principal.removeCallbacks(chaqueSeconde)
@@ -274,14 +305,16 @@ class MainActivity : ComponentActivity() {
                 .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
                 .setResolutionStrategy(ResolutionStrategy(Size(640, 360), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
                 .build()
-            val analyse = ImageAnalysis.Builder()
+            val constructeur = ImageAnalysis.Builder()
                 .setResolutionSelector(petite)
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
-                .build()
+            if (analyser) eclaircir(constructeur, p)
+            val analyse = constructeur.build()
             analyse.setAnalyzer(travail) { img ->
                 val maintenant = System.nanoTime()
-                if (cadence.max > 0 && maintenant - derniere < 1_000_000_000L / cadence.max) { img.close(); return@setAnalyzer }
+                val max = plafond
+                if (max > 0 && maintenant - derniere < 1_000_000_000L / max) { img.close(); return@setAnalyzer }
                 derniere = maintenant
                 val j = journal
                 val d = detecteur
@@ -318,6 +351,7 @@ class MainActivity : ComponentActivity() {
                     publier3D(objets, lignes, c, bi, vis.niveau)
                     val lim = signalisation.limite; val rec = signalisation.recents
                     principal.post { calque.panneaux(lim, rec); calque.montrer(objets, l, h, lignes, c, vi, bi, vis.niveau) }
+                    if (regulateur != null) signalerTravail(System.nanoTime() - maintenant)   // Auto seulement : 15/s reste la référence
                 }
                 img.close()
             }
@@ -603,10 +637,46 @@ class MainActivity : ComponentActivity() {
 
     // ——— Interface
 
+    /** Sur le fil d'analyse : durée réelle de l'image, pour l'indice de performance d'Android. */
+    private fun signalerTravail(ns: Long) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val s = indice ?: getSystemService(PerformanceHintManager::class.java)
+            ?.createHintSession(intArrayOf(Process.myTid()), 1_000_000_000L / (plafond.takeIf { it > 0 } ?: 30))
+            ?.also { indice = it } ?: return
+        s.reportActualWorkDuration(ns)
+    }
+
+    /** Demande Low Light Boost si le réglage est choisi et que la caméra arrière le propose ; l'état réel est relu
+     *  sur chaque image (le mode peut être refusé par une configuration de la caméra). */
+    @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
+    private fun eclaircir(b: ImageAnalysis.Builder, p: ProcessCameraProvider) {
+        val j = journal
+        if (!basseLumiere) { j?.basseLumiere = ""; return }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) { j?.basseLumiere = "non_supporte"; return }
+        val modes = runCatching { Camera2CameraInfo.from(p.getCameraInfo(CameraSelector.DEFAULT_BACK_CAMERA))
+            .getCameraCharacteristic(CameraCharacteristics.CONTROL_AE_AVAILABLE_MODES) }.getOrNull()
+        val llb = CameraMetadata.CONTROL_AE_MODE_ON_LOW_LIGHT_BOOST_BRIGHTNESS_PRIORITY
+        if (modes == null || llb !in modes) { j?.basseLumiere = "non_supporte"; return }
+        Camera2Interop.Extender(b)
+            .setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, llb)
+            .setSessionCaptureCallback(object : CameraCaptureSession.CaptureCallback() {
+                override fun onCaptureCompleted(s: CameraCaptureSession, r: CaptureRequest, res: TotalCaptureResult) {
+                    journal?.basseLumiere = when {
+                        res.get(CaptureResult.CONTROL_AE_MODE) != llb -> "refuse"
+                        res.get(CaptureResult.CONTROL_LOW_LIGHT_BOOST_STATE) == CameraMetadata.CONTROL_LOW_LIGHT_BOOST_STATE_ACTIVE -> "actif"
+                        else -> "inactif"
+                    }
+                }
+            })
+    }
+
     private fun texteStats(r: Journal.Resume): String = String.format(Locale.FRANCE,
         "%d images/s   inférence %.0f ms (p95 %.0f)   prép. %.0f ms   post %.0f ms   voie %.0f ms\nthermique : %s   batterie %d %% · %.0f °C%s   %d:%02d",
         r.images, r.p50, r.p95, r.prep, r.post, r.voie, Journal.THERMIQUE.getOrElse(r.thermique) { "?" },
         r.batterie, r.tempBatterie, if (r.enCharge) " · en charge" else "", r.t.toInt() / 60, r.t.toInt() % 60) +
+        (if (r.plafond > 0) "\nplafond : ${r.plafond} images/s" else "") +
+        (when (r.basseLumiere) { "actif" -> "   image éclaircie (basse lumière)"; "refuse" -> "   basse lumière refusée par la caméra"
+            "non_supporte" -> "   basse lumière non proposée par ce téléphone"; else -> "" }) +
         (r.visibilite?.let { v -> "\nvisibilité : ${v.niveau.nom}" + if (v.raisons.isEmpty()) "" else " (${v.raisons.joinToString(", ")})" } ?: "") +
         (if (r.memoirePoints >= 0) String.format(Locale.FRANCE, "\nmémoire : %d points · relue %.0f %%%s", r.memoirePoints, r.memoireRelue * 100,
             if (r.memoireEcart >= 0) String.format(Locale.FRANCE, " · écart %.0f cm", r.memoireEcart * 100) else "") else "")
@@ -640,6 +710,7 @@ class MainActivity : ComponentActivity() {
         for (a in Acceleration.entries) barre.addView(pastille(a.nom) { if (!enCours) { acceleration = a; majBoutons() } }.also { boutonsAccel[a] = it })
         barre.addView(ecart())
         for (c in Cadence.entries) barre.addView(pastille(c.nom) { if (!enCours) { cadence = c; majBoutons() } }.also { boutonsCadence[c] = it })
+        boutonNuit = pastille("Basse lumière") { if (!enCours) { basseLumiere = !basseLumiere; majBoutons() } }.also { barre.addView(it) }
         barre.addView(ecart())
         boutonIA = pastille(source.nom) {
             if (!enCours) { source = SourceVoies.entries[(source.ordinal + 1) % SourceVoies.entries.size]; boutonIA.text = source.nom; majBoutons() }
@@ -698,6 +769,7 @@ class MainActivity : ComponentActivity() {
         boutonsMode.forEach { (m, v) -> style(v, m == mode, !enCours) }
         boutonsAccel.forEach { (a, v) -> style(v, a == acceleration, !enCours) }
         boutonsCadence.forEach { (c, v) -> style(v, c == cadence, !enCours && mode == Mode.CAMERA) }
+        style(boutonNuit, basseLumiere, !enCours && mode == Mode.CAMERA)
         style(boutonIA, source != SourceVoies.CONTRASTE, !enCours)
         style(bouton3D, vue3D, !enCours)
         lancer.text = if (enCours) "Arrêter" else "Démarrer"
