@@ -45,6 +45,9 @@ const SearchCutoff = 500
 var (
 	ErrOutOfArea = errors.New("point hors de la zone couverte")
 	ErrNoRoute   = errors.New("aucun itinéraire entre ces deux points")
+	// ErrNoMatch : positions bien sur la carte, mais que Valhalla ne sait pas relier en un trajet (trop éloignées,
+	// contradictoires, GPS qui saute). Ce n'est pas « hors de la carte » : la position suivante réussira peut-être.
+	ErrNoMatch = errors.New("positions impossibles à recaler sur une route")
 )
 
 type Point struct{ Lat, Lon float64 }

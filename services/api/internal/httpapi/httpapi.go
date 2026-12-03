@@ -714,6 +714,8 @@ func (a *API) road(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, route.ErrOutOfArea):
 		httpError(w, http.StatusUnprocessableEntity, "aucune route sous ces positions")
+	case errors.Is(err, route.ErrNoMatch):
+		httpError(w, http.StatusUnprocessableEntity, route.ErrNoMatch.Error())
 	case err != nil:
 		a.serverError(w, r, err)
 	default:
