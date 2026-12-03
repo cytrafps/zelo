@@ -2,7 +2,7 @@
 
 Maquette : `docs/maquettes/recherche.html`. Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md).
 
-## V3 : 9,6 / 10 (analyse senior 9,5)
+## V3 (validée) : 9,6 / 10 (analyse senior 9,5)
 
 Corrige les cinq défauts de la V2.2 :
 1. **Adresse d'Opéraims** : « 72 place Drouet-d'Erlon » (site de Reims Tourisme, Europa Cinemas, OpenStreetMap), et non « 3 rue de Thillois ».
