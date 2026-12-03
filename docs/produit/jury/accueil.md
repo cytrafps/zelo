@@ -2,7 +2,7 @@
 
 Maquette : `docs/maquettes/accueil.html` (source : `docs/maquettes/accueil/`). Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md).
 
-## V7 : 9,6 / 10 (analyse senior 9,5)
+## V7 (validée) : 9,6 / 10 (analyse senior 9,5)
 
 Corrige les quatre défauts de la V6, plus l'icône du midi :
 1. **La lumière suit l'heure.** Le jeudi 3 décembre à Reims, le soleil se lève à 8:20 et se couche à 16:49 (calcul NOAA). Le réglage « Moment » devient une heure :
