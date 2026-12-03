@@ -23,3 +23,9 @@ test('retryable : réseau absent, serveur en panne ou saturé ; pas un refus dé
   for (const s of [null, 500, 502, 503, 429, 408]) assert.equal(retryable(s), true, String(s));
   for (const s of [400, 403, 404, 413, 422]) assert.equal(retryable(s), false, String(s));
 });
+
+test('file des réponses « elle marche ? » : même file, autre contenu', () => {
+  const q = enqueue([], { pointId: 'FR*ABC*E1', kind: 'marche' }, 1000);
+  assert.deepEqual(q, [{ pointId: 'FR*ABC*E1', kind: 'marche', at: 1000, tries: 0, nextAt: 1000 }]);
+  assert.equal(split(q, 1000).due[0].pointId, 'FR*ABC*E1');
+});

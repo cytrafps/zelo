@@ -5,13 +5,14 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Place } from '@/api/geocode';
-import { getChargeStations, getParkings, getParkRides, getZones, type BBox, type ReportKind } from '@/api/zelo';
+import { getChargeStations, getParkings, getParkRides, getZones, type BBox, type ChargeStation, type ReportKind } from '@/api/zelo';
 import { Glass } from '@/components/glass';
 import { useLive } from '@/hooks/use-live';
 import { useMapData, type DataStatus, type Place as DataPlace } from '@/hooks/use-map-data';
 import { useCarEvents } from '@/hooks/use-car-events';
 import { useNow } from '@/hooks/use-now';
-import { useOutbox } from '@/hooks/use-outbox';
+import { useChargePoints } from '@/hooks/use-charge-points';
+import { useConfirmations, useOutbox } from '@/hooks/use-outbox';
 import { useParkedCar } from '@/hooks/use-parked-car';
 import { useStored } from '@/hooks/use-stored';
 import { useTrip, type TripTarget } from '@/hooks/use-trip';
@@ -19,6 +20,7 @@ import { useUserLocation } from '@/hooks/use-user-location';
 import { espace, rayon, texte, useTheme, type Couleurs } from '@/theme';
 import { FREED_FOR_MS } from '@/utils/car-events';
 import { fitsCar } from '@/utils/charge';
+import { pointToConfirm } from '@/utils/trust';
 import type { Combustion } from '@/utils/cost';
 import type { EvModel } from '@/utils/ev';
 import type { Zone } from '@/utils/zfe';
@@ -35,6 +37,7 @@ import { ChargeLayer, FuelLayer, ParkingLayer, ReportLayer } from './layers';
 import { mapStyle } from './map-style';
 import { CarMarker, DestinationMarker, StopMarker } from './markers';
 import { PinImages, type Category } from './pins';
+import { ConfirmSheet } from './confirm-sheet';
 import { PlaceSheet, type Selection } from './place-sheet';
 import { ReportDetailSheet } from './report-detail-sheet';
 import { ReportSheet } from './report-sheet';
@@ -158,6 +161,10 @@ export function MapScreen() {
   });
 
   const outbox = useOutbox(data.upsertReport);
+  const confirmations = useConfirmations();
+  // « Elle marche ? » (#160) : posée une fois, garé à la borne visée. Les points sont chargés dès le
+  // départ, pour pouvoir répondre sans réseau (parking souterrain).
+  const [ask, setAsk] = useState<ChargeStation | null>(null);
   /** Signalement envoyé, ou gardé jusqu'au retour du réseau. */
   const sendReport = async (kind: ReportKind, lat: number, lon: number) => {
     const r = await outbox.send(kind, lat, lon);
@@ -249,6 +256,7 @@ export function MapScreen() {
 
   const arrive = (at: LatLon) => {
     if (!trip) return;
+    if (trip.phase === 'drive' && trip.target.kind === 'charge') setAsk(trip.target.item);
     if (trip.phase === 'drive' && trip.target.kind !== 'dropoff') {
       // Seule la voiture est retenue : un vélo ou une moto garés ne la remplacent pas.
       const car = trips.vehicle === 'car';
@@ -260,6 +268,9 @@ export function MapScreen() {
     trips.end();
     flash('Tu es arrivé');
   };
+
+  const askPoints = useChargePoints(trip?.target.kind === 'charge' ? trip.target.item.id : (ask?.id ?? null));
+  const askPoint = ask ? pointToConfirm(askPoints ?? []) : null;
 
   const top = insets.top + espace[2];
   const route = trip?.routes[trip.selected];
@@ -422,6 +433,7 @@ export function MapScreen() {
           camera.current?.flyTo({ center: [car.lon, car.lat], zoom: 17, duration: 800 });
         }}
       />
+      <ConfirmSheet key={ask?.id ?? ''} station={ask} point={askPoint} send={confirmations.send} onClose={() => setAsk(null)} />
       <ReportSheet
         isPresented={reporting}
         onDismiss={() => setReporting(false)}

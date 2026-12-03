@@ -189,6 +189,13 @@ export const getZones = (b: BBox, s?: AbortSignal) => list<Zone>('/v1/zfe', b, s
 export const postReport = (kind: ReportKind, lat: number, lon: number) =>
   request<Report>('/v1/reports', { method: 'POST', body: JSON.stringify({ kind, lat, lon }) });
 
+/** Réponse à « elle marche ? » (#160) : ce qu'un conducteur constate sur un point de charge. */
+export type ConfirmationKind = 'marche' | 'en_panne' | 'paiement_refuse' | 'libre' | 'occupee';
+
+/** Le point réévalué par le moteur. Un renvoi (file hors ligne, double appui) n'est pas compté deux fois. */
+export const postConfirmation = (pointId: string, kind: ConfirmationKind) =>
+  request<ChargePoint | null>('/v1/confirmations', { method: 'POST', body: JSON.stringify({ pointId, kind }) });
+
 /** « Toujours là » (up) ou « Plus là ». 409 : c'est ton propre signalement. */
 export const voteReport = (id: number, up: boolean) =>
   request<{ report: Report; removed: boolean }>(`/v1/reports/${id}/votes`, { method: 'POST', body: JSON.stringify({ up }) });

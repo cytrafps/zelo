@@ -1,10 +1,11 @@
 import { BottomSheet, Button, Column, Host, List, ListItem, Row, Text } from '@expo/ui';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-import { getChargePoints, type ChargePoint, type ChargeStation, type FuelStation, type Parking } from '@/api/zelo';
+import { type ChargePoint, type ChargeStation, type FuelStation, type Parking } from '@/api/zelo';
 import { texte, useTheme, type Couleurs } from '@/theme';
 import { fitsCar } from '@/utils/charge';
 import type { EvModel } from '@/utils/ev';
+import { useChargePoints } from '@/hooks/use-charge-points';
 import { useNow } from '@/hooks/use-now';
 import { useStored } from '@/hooks/use-stored';
 import { distance, formatDistance } from '@/utils/geo';
@@ -206,19 +207,6 @@ const GLYPH: Record<Badge, string> = { ok: '✓', doute: '!', inc: '?' };
 
 const pointColor = (p: ChargePoint, c: Couleurs) =>
   p.trust.state === 'libre' ? c.recharge.texte : p.trust.state === 'en_panne' ? c.alerte.base : p.trust.state === 'occupee' ? c.texte.principal : c.texte.secondaire;
-
-/** Points de la station avec leur état selon le moteur ; null le temps du chargement ou sans réseau. */
-function useChargePoints(station: string) {
-  const [points, setPoints] = useState<{ station: string; items: ChargePoint[] } | null>(null);
-  useEffect(() => {
-    const ctl = new AbortController();
-    getChargePoints(station, ctl.signal)
-      .then((items) => setPoints({ station, items }))
-      .catch(() => {});
-    return () => ctl.abort();
-  }, [station]);
-  return points?.station === station ? points.items : null;
-}
 
 const PLACEMENT = {
   voirie: 'Sur la voie',
