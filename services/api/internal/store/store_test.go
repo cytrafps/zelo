@@ -19,6 +19,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/overpass"
 	"github.com/cytrafps/zelo/services/api/internal/servicearea"
 	"github.com/cytrafps/zelo/services/api/internal/trust"
+	"github.com/cytrafps/zelo/services/api/internal/vma"
 )
 
 // Tests d'intégration : ils demandent une vraie base PostGIS (ZELO_TEST_DATABASE_URL),
@@ -633,6 +634,46 @@ func TestControlsAlong(t *testing.T) {
 	}
 	if got, _ := s.ControlsAlong(ctx, [][2]float64{{4.0490, 49.2800}, {4.0510, 49.2800}}, 10); len(got) != 0 {
 		t.Fatalf("feu supprimé d'OSM encore là : %+v", got)
+	}
+}
+
+// Panneaux de vitesse : remplacés en entier, retrouvés le long d'un tracé, import tronqué refusé.
+func TestSpeedSigns(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	if _, err := s.db.Exec(ctx, `DELETE FROM speed_sign`); err != nil { // la garde dépend de ce qui est déjà là
+		t.Fatal(err)
+	}
+	near := vma.Sign{Lat: 49.2800, Lon: 4.0500, Kind: vma.Limit, Speed: 70, Reminder: true, Vehicles: []string{"m4f"}}
+	far := vma.Sign{Lat: 49.2810, Lon: 4.0500, Kind: vma.TownIn}
+	if err := s.SaveSpeedSigns(ctx, []vma.Sign{near, far}); err != nil {
+		t.Fatal(err)
+	}
+	line := [][2]float64{{4.0490, 49.2800}, {4.0510, 49.2800}}
+	got, err := s.SpeedSignsAlong(ctx, line, 20)
+	if err != nil || len(got) != 1 || got[0].Speed != 70 || !got[0].Reminder || len(got[0].Vehicles) != 1 || got[0].Kind != vma.Limit {
+		t.Fatalf("%+v %v", got, err)
+	}
+	// Nouvel import : l'ancien panneau disparaît (pas d'identifiant stable, la table est remplacée).
+	if err := s.SaveSpeedSigns(ctx, []vma.Sign{far, {Lat: 49.2800, Lon: 4.0501, Kind: vma.TownOut}}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.SpeedSignsAlong(ctx, line, 20); len(got) != 1 || got[0].Kind != vma.TownOut || got[0].Vehicles != nil {
+		t.Fatalf("après remplacement : %+v", got)
+	}
+	// Un fichier tronqué (moins de la moitié des panneaux connus) ne vide pas la table.
+	if err := s.SaveSpeedSigns(ctx, make([]vma.Sign, 0)); err == nil {
+		t.Error("import vide accepté")
+	}
+	many := make([]vma.Sign, 10)
+	for i := range many {
+		many[i] = vma.Sign{Lat: 48 + float64(i)/100, Lon: 4, Kind: vma.TownIn}
+	}
+	if err := s.SaveSpeedSigns(ctx, many); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveSpeedSigns(ctx, many[:4]); err == nil {
+		t.Error("import tronqué accepté")
 	}
 }
 

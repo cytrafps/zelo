@@ -21,6 +21,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/parking"
 	"github.com/cytrafps/zelo/services/api/internal/servicearea"
 	"github.com/cytrafps/zelo/services/api/internal/trust"
+	"github.com/cytrafps/zelo/services/api/internal/vma"
 )
 
 //go:embed schema.sql
@@ -527,6 +528,75 @@ func (s *Store) SaveControls(ctx context.Context, controls []junction.Control) e
 			ON CONFLICT (id) DO UPDATE SET kind = EXCLUDED.kind, geom = EXCLUDED.geom
 			WHERE (junction_control.kind, ST_AsBinary(junction_control.geom)) IS DISTINCT FROM (EXCLUDED.kind, ST_AsBinary(EXCLUDED.geom));`)
 		return err
+	})
+}
+
+// SaveSpeedSigns remplace tous les panneaux de vitesse. Un import qui en perd plus de la moitié est
+// refusé : un fichier tronqué ne vide pas la table.
+func (s *Store) SaveSpeedSigns(ctx context.Context, signs []vma.Sign) error {
+	if len(signs) == 0 {
+		return errors.New("aucun panneau de vitesse reçu : import ignoré pour ne pas vider la table")
+	}
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		var known int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM speed_sign`).Scan(&known); err != nil {
+			return err
+		}
+		if known > 0 && len(signs)*2 < known {
+			return fmt.Errorf("%d panneaux de vitesse reçus pour %d connus : import refusé", len(signs), known)
+		}
+		if _, err := tx.Exec(ctx, `CREATE TEMP TABLE tmp_vma (kind text, speed int2, reminder bool, ahead_m int4, vehicles text[], lon float8, lat float8) ON COMMIT DROP`); err != nil {
+			return err
+		}
+		if _, err := tx.CopyFrom(ctx, pgx.Identifier{"tmp_vma"}, []string{"kind", "speed", "reminder", "ahead_m", "vehicles", "lon", "lat"},
+			pgx.CopyFromSlice(len(signs), func(i int) ([]any, error) {
+				x := signs[i]
+				v := x.Vehicles
+				if v == nil {
+					v = []string{}
+				}
+				return []any{x.Kind, int16(x.Speed), x.Reminder, int32(x.AheadM), v, x.Lon, x.Lat}, nil
+			})); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `
+			DELETE FROM speed_sign;
+			INSERT INTO speed_sign (kind, speed, reminder, ahead_m, vehicles, geom)
+			SELECT kind, speed, reminder, ahead_m, vehicles, ST_SetSRID(ST_MakePoint(lon, lat), 4326)::geography FROM tmp_vma;`)
+		return err
+	})
+}
+
+// SpeedSignsAlong : les panneaux de vitesse à moins de within mètres d'un tracé [lon, lat].
+func (s *Store) SpeedSignsAlong(ctx context.Context, line [][2]float64, within float64) ([]vma.Sign, error) {
+	if len(line) < 2 {
+		return nil, nil
+	}
+	lons, lats := make([]float64, len(line)), make([]float64, len(line))
+	for i, p := range line {
+		lons[i], lats[i] = p[0], p[1]
+	}
+	rows, err := s.db.Query(ctx, `
+		WITH line AS (
+			SELECT ST_MakeLine(ST_SetSRID(ST_MakePoint(lon, lat), 4326) ORDER BY ord)::geography AS g
+			FROM unnest($1::float8[], $2::float8[]) WITH ORDINALITY AS p(lon, lat, ord)
+		)
+		SELECT ST_Y(v.geom::geometry), ST_X(v.geom::geometry), v.kind, v.speed, v.reminder, v.ahead_m, v.vehicles
+		FROM speed_sign v, line
+		WHERE ST_DWithin(v.geom, line.g, $3)`,
+		lons, lats, within)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (vma.Sign, error) {
+		var x vma.Sign
+		var speed int16
+		err := r.Scan(&x.Lat, &x.Lon, &x.Kind, &speed, &x.Reminder, &x.AheadM, &x.Vehicles)
+		x.Speed = int(speed)
+		if len(x.Vehicles) == 0 {
+			x.Vehicles = nil
+		}
+		return x, err
 	})
 }
 

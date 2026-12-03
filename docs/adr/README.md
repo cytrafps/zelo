@@ -29,5 +29,6 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0022](0022-moteur-de-confiance.md) | Moteur de confiance : deux lois bêta par point de charge, pondérées par la fiabilité de l'opérateur | Proposée |
 | [0023](0023-empreintes-hmac.md) | Empreintes des appareils et des réseaux en HMAC sous une clé hors de la base | Proposée |
 | [0024](0024-dimensions-vehicules-et-sources-parkings.md) | Dimensions des véhicules depuis le registre RDW, parkings assemblés source par source | Acceptée |
+| [0025](0025-panneaux-de-vitesse.md) | Panneaux de vitesse de la Sécurité routière comme a priori de la caméra, côté de la route déduit du tracé | Proposée |
 
 Nouvelle décision : copier [le modèle](modele.md), prendre le numéro suivant, l'ajouter à ce tableau dans la même PR.

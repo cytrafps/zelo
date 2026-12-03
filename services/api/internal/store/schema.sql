@@ -200,6 +200,19 @@ CREATE TABLE IF NOT EXISTS junction_control (
 );
 CREATE INDEX IF NOT EXISTS junction_control_geom ON junction_control USING gist (geom);
 
+-- Panneaux qui fixent la vitesse maximale (Délégation à la sécurité routière, data.gouv.fr), remplacés
+-- en entier à chaque import : le jeu n'a pas d'identifiant stable (ADR 0025).
+CREATE TABLE IF NOT EXISTS speed_sign (
+    id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    kind      text NOT NULL,
+    speed     smallint NOT NULL DEFAULT 0,
+    reminder  boolean NOT NULL DEFAULT false,
+    ahead_m   integer NOT NULL DEFAULT 0,
+    vehicles  text[] NOT NULL DEFAULT '{}',
+    geom      geography(Point, 4326) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS speed_sign_geom ON speed_sign USING gist (geom);
+
 -- Aires d'autoroute et de repos (OSM) : contour, centre et services (restauration, douches…).
 CREATE TABLE IF NOT EXISTS service_area (
     id        text PRIMARY KEY,

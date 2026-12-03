@@ -38,6 +38,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/toll"
 	"github.com/cytrafps/zelo/services/api/internal/transit"
 	"github.com/cytrafps/zelo/services/api/internal/vigilance"
+	"github.com/cytrafps/zelo/services/api/internal/vma"
 	"github.com/cytrafps/zelo/services/api/internal/weather"
 	"github.com/cytrafps/zelo/services/api/internal/zfe"
 )
@@ -109,6 +110,14 @@ func run(log *slog.Logger, once bool) error {
 				return 0, err
 			}
 			return len(p), db.SaveChargePoints(ctx, p)
+		}},
+		// Panneaux de vitesse de la Sécurité routière (ADR 0025) : un millésime par an, relu chaque semaine.
+		{"panneaux_vitesse", 7 * 24 * time.Hour, func(ctx context.Context) (int, error) {
+			s, err := vma.Fetch(ctx, client, vma.FeedURL, vma.BBox(bbox))
+			if err != nil {
+				return 0, err
+			}
+			return len(s), db.SaveSpeedSigns(ctx, s)
 		}},
 		{"bornes_dynamique", 5 * time.Minute, func(ctx context.Context) (int, error) {
 			s, err := irve.FetchDynamic(ctx, client, irve.DynamicURL)
