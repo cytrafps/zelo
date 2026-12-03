@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.PowerManager
+import android.os.SystemClock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -29,7 +30,7 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
     private val sortie = csv.bufferedWriter().apply {
         write("t_s,images_par_s,inference_p50_ms,inference_p95_ms,prep_ms,post_ms,etat_thermique,marge_thermique,batterie_pct,batterie_c,en_charge,voie_ms," +
             "luminosite,contraste,nettete,lignes_pct,visibilite,gps_precision_m,memoire_points,memoire_relue_pct,memoire_ecart_p95_cm," +
-            "plafond_images_s,basse_lumiere\n")
+            "plafond_images_s,basse_lumiere,meteo_code,meteo_visibilite_m,meteo_libelles,route_voies,route_classe,route_age_s\n")
     }
 
     // Fenêtre de la seconde en cours, puis toute la session
@@ -60,6 +61,8 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
     /** Plafond de cadence en vigueur (0 : aucun), et état de Low Light Boost : "", non_supporte, refuse, inactif, actif. */
     @Volatile var plafond = 0
     @Volatile var basseLumiere = ""
+    /** Météo et route d'après le serveur, si une adresse est réglée. */
+    @Volatile var serveur: Serveur? = null
 
     /** Dernière seconde, pour l'affichage. */
     @Volatile var resume = Resume(); private set
@@ -96,10 +99,11 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
         val v = visibilite
         val ecart = if (memEcarts.isEmpty()) -1.0 else centile(memEcarts.sorted(), .95)
         val relue = if (memImages > 0) memRelues.toDouble() / memImages else 0.0
-        sortie.write(String.format(Locale.ROOT, "%.0f,%d,%.1f,%.1f,%.1f,%.1f,%d,%.2f,%d,%.1f,%d,%.1f,%.1f,%.1f,%.1f,%.0f,%s,%.1f,%d,%.0f,%s,%d,%s\n",
+        sortie.write(String.format(Locale.ROOT, "%.0f,%d,%.1f,%.1f,%.1f,%.1f,%d,%.2f,%d,%.1f,%d,%.1f,%.1f,%.1f,%.1f,%.0f,%s,%.1f,%d,%.0f,%s,%d,%s,",
             t, n, p50, p95, if (n > 0) prep / n else 0.0, if (n > 0) post / n else 0.0, thermique, marge, niveau, temp, if (charge) 1 else 0, if (n > 0) voie / n else 0.0,
             v?.luminosite ?: 0.0, v?.contraste ?: 0.0, v?.nettete ?: 0.0, (v?.lignes ?: 0.0) * 100, v?.niveau?.name?.lowercase() ?: "",
             gpsPrecision, memPoints, relue * 100, if (ecart < 0) "" else String.format(Locale.ROOT, "%.0f", ecart * 100), plafond, basseLumiere))
+        sortie.write(colonnesServeur(serveur?.meteo, serveur?.route, SystemClock.elapsedRealtime()) + "\n")
         if (n > 0) cadences += n
         inferences += fenetre
         pireThermique = maxOf(pireThermique, thermique)
@@ -149,6 +153,11 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
     companion object {
         val THERMIQUE = listOf("aucun", "léger", "modéré", "sévère", "critique", "urgence", "arrêt")
         fun centile(tri: List<Double>, p: Double) = if (tri.isEmpty()) 0.0 else tri[((tri.size - 1) * p).toInt()]
+        /** Les six colonnes du serveur, vides quand il n'a rien dit. Libellés séparés par « | ». */
+        fun colonnesServeur(m: Serveur.Meteo?, r: Serveur.Route?, maintenant: Long): String = listOf(
+            m?.code?.toString() ?: "", m?.visibiliteM?.toString() ?: "", m?.libelles?.joinToString("|") ?: "",
+            r?.voies?.toString() ?: "", r?.classe ?: "", r?.let { ((maintenant - it.t) / 1000).toString() } ?: "",
+        ).joinToString(",")
         fun arrondi(v: Double, d: Int): Double { val m = Math.pow(10.0, d.toDouble()); return Math.round(v * m) / m }
     }
 }

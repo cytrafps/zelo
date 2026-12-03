@@ -2,7 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Mémoire de la route : la position ne quitte pas le téléphone -->
+    <!-- Mémoire de la route : la position reste sur le téléphone. Elle n'en sort que si une adresse de serveur
+         est réglée (bouton « Serveur »), pour la météo et la route d'après la carte ; le serveur ne la garde pas. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
@@ -12,7 +14,9 @@
         android:label="Zelo mesure"
         android:icon="@drawable/ic_mesure"
         android:theme="@style/Theme.Mesure"
-        android:supportsRtl="false">
+        android:supportsRtl="false"
+        android:usesCleartextTraffic="true">
+        <!-- HTTP autorisé : outil de mesure, et l'API du homelab n'a pas encore de certificat (#237) -->
 
         <!-- Bibliothèques OpenCL du fabricant, utilisées par l'accélération GPU de LiteRT -->
         <uses-native-library android:name="libOpenCL.so" android:required="false" />

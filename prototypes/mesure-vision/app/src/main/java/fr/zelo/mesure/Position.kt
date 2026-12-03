@@ -21,9 +21,26 @@ class Position(private val gps: LocationManager) : LocationListener {
     @SuppressLint("MissingPermission")   // vérifiée par l'appelant
     fun demarrer() = gps.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
 
-    fun arreter() { gps.removeUpdates(this); derniere = null }
+    fun arreter() { gps.removeUpdates(this); derniere = null; synchronized(points) { points.clear() } }
 
-    override fun onLocationChanged(l: Location) { derniere = l; t0 = l.elapsedRealtimeNanos }
+    // Derniers points sûrs, pour recaler la voiture sur la carte (Serveur) ; écrits sur le fil principal
+    private val points = ArrayDeque<Location>()
+
+    override fun onLocationChanged(l: Location) {
+        derniere = l; t0 = l.elapsedRealtimeNanos
+        if (l.accuracy <= PRECISION_MAX && l.speed >= VITESSE_MIN) synchronized(points) {
+            points.addLast(l)
+            if (points.size > TRACE_MAX) points.removeFirst()
+        }
+    }
+
+    /** Points sûrs des [TRACE_S] dernières secondes avant [t] (elapsedRealtimeNanos), le plus récent en dernier : (lat, lon). */
+    fun trace(t: Long): List<Pair<Double, Double>> = synchronized(points) {
+        points.filter { (t - it.elapsedRealtimeNanos) / 1e9 <= TRACE_S }.map { it.latitude to it.longitude }
+    }
+
+    /** Dernier point connu, même à l'arrêt : (lat, lon). */
+    fun dernier(): Pair<Double, Double>? = derniere?.let { it.latitude to it.longitude }
 
     /** Pose à l'instant [t] (horloge elapsedRealtimeNanos), ou null si le GPS est absent, imprécis ou à l'arrêt. */
     fun pose(t: Long): MemoireRoute.Pose? {
@@ -42,5 +59,7 @@ class Position(private val gps: LocationManager) : LocationListener {
     companion object {
         const val VITESSE_MIN = 4f       // m/s, environ 15 km/h
         const val PRECISION_MAX = 15f    // m
+        const val TRACE_MAX = 10         // points, un par seconde
+        const val TRACE_S = 15.0         // au-delà, la voiture s'est arrêtée ou a perdu le GPS
     }
 }
