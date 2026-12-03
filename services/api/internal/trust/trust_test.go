@@ -42,6 +42,22 @@ func TestOfficialOnly(t *testing.T) {
 	}
 }
 
+// Les preuves terrain se comptent à part du statut officiel : « vérifiée » dans l'app en dépend.
+func TestChecksExcludeOfficial(t *testing.T) {
+	r := DefaultReliability
+	off := official("en_service", "libre", 2*time.Minute)
+	if a := Assess(now, off, r, nil); a.Checks != 0 || a.LastCheckAt != nil {
+		t.Errorf("statut officiel seul : %d preuves terrain, vu %v", a.Checks, a.LastCheckAt)
+	}
+	a := Assess(now, off, r, []Check{check(Free, 6*time.Minute), check(Works, 20*time.Minute)})
+	if a.Checks != 2 || a.Evidence != 3 || !a.LastCheckAt.Equal(now.Add(-6*time.Minute)) || !a.LastSeenAt.Equal(now.Add(-2*time.Minute)) {
+		t.Errorf("deux preuves terrain : %d (%d en tout), terrain %v, vu %v", a.Checks, a.Evidence, a.LastCheckAt, a.LastSeenAt)
+	}
+	if c := Combine([]Assessment{a, Assess(now, off, r, nil)}); c.Checks != 2 || !c.LastCheckAt.Equal(*a.LastCheckAt) {
+		t.Errorf("station : %d preuves terrain, vu %v", c.Checks, c.LastCheckAt)
+	}
+}
+
 // Une preuve terrain contraire rend l'état incertain ; deux le renversent.
 func TestContraryChecks(t *testing.T) {
 	off := official("en_service", "libre", 5*time.Minute)

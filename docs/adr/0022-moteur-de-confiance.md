@@ -40,7 +40,7 @@ Les règles :
 Ce que l'API renvoie :
 - `GET /v1/charge-stations` porte `trust` pour chaque station ;
 - `GET /v1/charge-stations/{id}/points` le porte pour chaque point, avec la fiabilité de l'opérateur ;
-- `trust` = `{pFree, pWorks, state, evidence, lastSeenAt}`. Ce sont les champs `p_libre`, `preuves` et `vu_il_y_a` du ticket, écrits comme le reste de l'API ; `lastSeenAt` est une date, l'app calcule « il y a ».
+- `trust` = `{pFree, pWorks, state, evidence, lastSeenAt}`. Ce sont les champs `p_libre`, `preuves` et `vu_il_y_a` du ticket, écrits comme le reste de l'API ; `lastSeenAt` est une date, l'app calcule « il y a ». `checks` et `lastCheckAt` comptent les seules preuves terrain, sans le statut officiel : le badge « vérifiée » de l'app en dépend (#161).
 
 Les preuves sont stockées dans `charge_check` et gardées 400 jours, comme l'historique (ADR 0020). La route qui les écrit vient avec #160.
 
