@@ -19,6 +19,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 | [`parcours-android.html`](parcours-android.html) | Le parcours Android de la version 1 : premier lancement (autorisations, réglage du support), conduite de jour et de nuit, les quatre alertes par priorité, signalement partagé puis confirmé, vie privée, Android Auto |
 | [`reims-3d.html`](reims-3d.html) | La vue « Tesla » à Reims : rue Libergier jusqu'à la cathédrale, vraies données IGN, véhicules détectés, place libre, arrivée à pied |
 | [`mode-camera.html`](mode-camera.html) | Le mode caméra : route en direct, borne bloquée détectée, fiche borne chez un autre conducteur |
+| [`borne.html`](borne.html) | Borne de recharge (V2) : badges de confiance sur la carte (vérifiée, douteuse, inconnue, seuils écrits), fiche vérifiée, douteuse avec borne de secours, inconnue ; « Elle marche ? » à l'arrêt, panne ou paiement refusé, merci annulable, réponse gardée sans réseau ; tout vient des champs de l'API ; Android et iOS, clair et sombre, très grand texte |
 | [`ecrans-cles.html`](ecrans-cles.html) | Zelo V2 : carte avec badges de confiance, fiche borne, arrivée |
 
 **Ce que les maquettes montrent mais que l'app n'a pas encore** (inventaire du 30/11/2026) :
