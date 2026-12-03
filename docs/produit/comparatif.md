@@ -34,3 +34,5 @@ Notes sur 10, données le 30/11/2026. C'est un jugement, pas une mesure : il s'a
 - **Apple Plans (iOS 27, en France)** : guidage par voie, ZFE, et sur CarPlay, partage d'itinéraire et arrêts de recharge ([Apple](https://www.apple.com/ios/feature-availability/)). Plans n'est pas dans le tableau, car Zelo sort d'abord sur Android. C'est la barre du jour où il sortira sur iOS.
 
 Détails et sources de ces deux points : [pistes-decembre-2026-2.md](pistes-decembre-2026-2.md).
+
+**3 décembre 2026** : **Coyote** reste payant, 149,99 € par an et 89 € pendant le Black Friday 2026 ([L'Automobile Magazine](https://www.automobile-magazine.fr/toute-l-actualite/article/53901-black-friday-2026-coyote-baisse-le-prix-de-son-application-de-40)). Zelo est gratuit et sans compte. Les notes ne changent pas. Voir [pistes-decembre-2026-3.md](pistes-decembre-2026-3.md).
