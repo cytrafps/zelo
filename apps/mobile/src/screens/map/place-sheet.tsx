@@ -1,11 +1,14 @@
-import { BottomSheet, Button, Column, Host, List, ListItem, Text } from '@expo/ui';
-import { useState } from 'react';
+import { BottomSheet, Button, Column, Host, List, ListItem, Row, Text } from '@expo/ui';
+import { useEffect, useState } from 'react';
 
-import type { ChargeStation, FuelStation, Parking } from '@/api/zelo';
+import { getChargePoints, type ChargePoint, type ChargeStation, type FuelStation, type Parking } from '@/api/zelo';
 import { texte, useTheme, type Couleurs } from '@/theme';
-import { allOutOfOrder, fitsCar, outOfOrderSuffix } from '@/utils/charge';
+import { fitsCar } from '@/utils/charge';
 import type { EvModel } from '@/utils/ev';
+import { useNow } from '@/hooks/use-now';
 import { useStored } from '@/hooks/use-stored';
+import { distance, formatDistance } from '@/utils/geo';
+import { badge, BADGE_LABEL, headline, POINT_STATE, proofLine, reliabilityLine, type Badge } from '@/utils/trust';
 import { formatAgo, formatCents, formatChargePrice, formatPrice, formatStay, FUEL_ORDER, SOCKET_LABEL } from '@/utils/format';
 
 export type Selection =
@@ -13,9 +16,15 @@ export type Selection =
   | { kind: 'charge'; item: ChargeStation }
   | { kind: 'parking'; item: Parking };
 
-type Props = { selection: Selection | null; onDismiss: () => void; onGo: (s: Selection) => void };
+type Props = {
+  selection: Selection | null;
+  /** Bornes chargées autour : la plus proche vérifiée est proposée quand celle-ci est douteuse. */
+  nearby?: readonly ChargeStation[];
+  onDismiss: () => void;
+  onGo: (s: Selection) => void;
+};
 
-export function PlaceSheet({ selection, onDismiss, onGo }: Props) {
+export function PlaceSheet({ selection, nearby = [], onDismiss, onGo }: Props) {
   const { c, dark } = useTheme();
   // On garde le dernier contenu affiché pendant l'animation de fermeture.
   const [shown, setShown] = useState(selection);
@@ -24,7 +33,15 @@ export function PlaceSheet({ selection, onDismiss, onGo }: Props) {
     <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.action}>
       <BottomSheet isPresented={selection !== null} onDismiss={onDismiss} snapPoints={['half', 'full']}>
         {shown?.kind === 'fuel' && <FuelDetails s={shown.item} c={c} onGo={() => onGo(shown)} />}
-        {shown?.kind === 'charge' && <ChargeDetails s={shown.item} c={c} onGo={() => onGo(shown)} />}
+        {shown?.kind === 'charge' && (
+          <ChargeDetails
+            s={shown.item}
+            nearby={nearby}
+            c={c}
+            onGo={() => onGo(shown)}
+            onPick={(item) => onGo({ kind: 'charge', item })}
+          />
+        )}
         {shown?.kind === 'parking' && <ParkingDetails p={shown.item} c={c} onGo={() => onGo(shown)} />}
       </BottomSheet>
     </Host>
@@ -77,22 +94,40 @@ function FuelDetails({ s, c, onGo }: { s: FuelStation; c: Couleurs; onGo: () => 
   );
 }
 
-function ChargeDetails({ s, c, onGo }: { s: ChargeStation; c: Couleurs; onGo: () => void }) {
+function ChargeDetails({
+  s,
+  nearby,
+  c,
+  onGo,
+  onPick,
+}: {
+  s: ChargeStation;
+  nearby: readonly ChargeStation[];
+  c: Couleurs;
+  onGo: () => void;
+  onPick: (s: ChargeStation) => void;
+}) {
   const [ev] = useStored<EvModel | null>('zelo.ve', null);
-  const broken = allOutOfOrder(s);
-  const availability =
-    s.available === null
-      ? 'Disponibilité non publiée'
-      : broken
-        ? `En panne (${s.total > 1 ? `les ${s.total} points` : 'le point'})`
-        : `${s.available} sur ${s.total} point${s.total > 1 ? 's' : ''} libre${s.available > 1 ? 's' : ''}${outOfOrderSuffix(s)}`;
-  const color = s.available === null ? c.texte.secondaire : s.available > 0 ? c.recharge.texte : c.alerte.base;
+  const points = useChargePoints(s.id);
+  const now = useNow();
+  const b = badge(s.trust, now);
+  // Douteuse ou inconnue : toujours une solution, la borne vérifiée libre la plus proche.
+  const backup =
+    b === 'doute' || b === 'inc'
+      ? nearby
+          .filter((o) => o.id !== s.id && !o.reserved && fitsCar(o.sockets, ev?.ports) && o.trust?.state === 'libre' && badge(o.trust, now) === 'ok')
+          .map((o) => ({ o, d: distance(s, o) }))
+          .filter(({ d }) => d <= 1500)
+          .sort((x, y) => x.d - y.d)[0]
+      : undefined;
+  const reliability = points?.[0]?.operatorReliability;
   return (
     <>
       <Header
         title={s.name || 'Borne de recharge'}
         subtitle={[
           s.operator || 'Opérateur inconnu',
+          `${Math.round(s.maxPowerKw)} kW`,
           s.reserved ? 'Accès réservé' : null,
           fitsCar(s.sockets, ev?.ports) ? null : 'Pas de prise pour ta voiture',
         ]
@@ -101,16 +136,35 @@ function ChargeDetails({ s, c, onGo }: { s: ChargeStation; c: Couleurs; onGo: ()
         c={c}
         onGo={onGo}
       />
+      <Column spacing={6} style={{ paddingHorizontal: 20, paddingBottom: 8 }}>
+        <Row spacing={10} alignment="center">
+          <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>{headline(s.trust, b)}</Text>
+          {b && <TrustBadge b={b} c={c} />}
+        </Row>
+        <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{proofLine(s.trust, now)}</Text>
+        {s.operator && reliability !== undefined && (s.trust?.evidence ?? 0) > 0 && (
+          <Text textStyle={{ ...texte.petit, color: c.texte.tertiaire }}>{`${s.operator} : ${reliabilityLine(reliability).toLowerCase()}`}</Text>
+        )}
+        {backup && (
+          // Contour : « Y aller » reste le seul bouton plein de la fiche.
+          <Button
+            variant="outlined"
+            label={`Plutôt ${backup.o.name || 'la borne'} : libre, vérifiée · à ${formatDistance(backup.d)}`}
+            onPress={() => onPick(backup.o)}
+          />
+        )}
+      </Column>
       <List>
-        <ListItem
-          supportingText={s.observedAt ? `État relevé ${formatAgo(s.observedAt)}` : undefined}
-          trailing={<Text textStyle={{ ...texte.corpsFort, color }}>{availability}</Text>}
-        >
-          <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Disponibilité</Text>
-        </ListItem>
-        <ListItem trailing={<Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>{`${Math.round(s.maxPowerKw)} kW`}</Text>}>
-          <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Puissance max.</Text>
-        </ListItem>
+        {points?.map((p, i) => (
+          <ListItem
+            key={p.id}
+            trailing={
+              <Text textStyle={{ ...texte.corpsFort, color: pointColor(p, c) }}>{POINT_STATE[p.trust.state]}</Text>
+            }
+          >
+            <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{`Point ${i + 1} · ${Math.round(p.powerKw)} kW`}</Text>
+          </ListItem>
+        ))}
         {s.price && (
           <ListItem
             supportingText="Annoncé par l'opérateur, hors abonnement"
@@ -136,6 +190,34 @@ function ChargeDetails({ s, c, onGo }: { s: ChargeStation; c: Couleurs; onGo: ()
       </List>
     </>
   );
+}
+
+/** « ✓ Vérifiée » : un glyphe par badge, la couleur ne porte jamais seule l'information. */
+function TrustBadge({ b, c }: { b: Badge; c: Couleurs }) {
+  const [fg, bg] = b === 'ok' ? [c.recharge.texte, c.recharge.doux] : b === 'doute' ? [c.doute.base, c.doute.doux] : [c.texte.secondaire, c.fond.attenue];
+  return (
+    <Row style={{ backgroundColor: bg, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 }}>
+      <Text textStyle={{ ...texte.secondaire, fontWeight: '600', color: fg }}>{`${GLYPH[b]} ${BADGE_LABEL[b]}`}</Text>
+    </Row>
+  );
+}
+
+const GLYPH: Record<Badge, string> = { ok: '✓', doute: '!', inc: '?' };
+
+const pointColor = (p: ChargePoint, c: Couleurs) =>
+  p.trust.state === 'libre' ? c.recharge.texte : p.trust.state === 'en_panne' ? c.alerte.base : p.trust.state === 'occupee' ? c.texte.principal : c.texte.secondaire;
+
+/** Points de la station avec leur état selon le moteur ; null le temps du chargement ou sans réseau. */
+function useChargePoints(station: string) {
+  const [points, setPoints] = useState<{ station: string; items: ChargePoint[] } | null>(null);
+  useEffect(() => {
+    const ctl = new AbortController();
+    getChargePoints(station, ctl.signal)
+      .then((items) => setPoints({ station, items }))
+      .catch(() => {});
+    return () => ctl.abort();
+  }, [station]);
+  return points?.station === station ? points.items : null;
 }
 
 const PLACEMENT = {

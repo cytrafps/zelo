@@ -4,6 +4,7 @@ import { fetchWithin } from '@/utils/net';
 import type { LatLon } from '@/utils/geo';
 import type { Route } from '@/utils/route';
 import type { EvModel } from '@/utils/ev';
+import type { Trust } from '@/utils/trust';
 import type { Zone } from '@/utils/zfe';
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080').replace(/\/$/, '');
@@ -50,6 +51,18 @@ export type ChargeStation = {
   twoWheels: boolean;
   placement: '' | 'voirie' | 'parking' | 'parking-clients' | 'recharge-rapide';
   bookable: boolean;
+  /** Moteur de confiance résumé par station (ADR 0022) ; absent d'une ancienne API. */
+  trust?: Trust;
+};
+
+/** Un point de charge et ce qu'en dit le moteur de confiance. */
+export type ChargePoint = {
+  id: string;
+  powerKw: number;
+  sockets: string[];
+  /** Part des annonces de l'opérateur confirmées sur le terrain. */
+  operatorReliability: number;
+  trust: Trust;
 };
 
 export type Parking = {
@@ -143,6 +156,8 @@ const list = <T>(path: string, bbox: BBox, signal?: AbortSignal) =>
 
 export const getFuelStations = (b: BBox, s?: AbortSignal) => list<FuelStation>('/v1/fuel-stations', b, s);
 export const getChargeStations = (b: BBox, s?: AbortSignal) => list<ChargeStation>('/v1/charge-stations', b, s);
+export const getChargePoints = (station: string, signal?: AbortSignal) =>
+  request<{ items: ChargePoint[] }>(`/v1/charge-stations/${encodeURIComponent(station)}/points`, { signal }).then((r) => r.items);
 /** Parkings voiture par défaut ; `vehicle` : places motos (moto) ou arceaux vélo (bike). */
 export const getParkings = (b: BBox, s?: AbortSignal, vehicle: Vehicle = 'car') =>
   list<Parking>(vehicle === 'car' ? '/v1/parkings' : `/v1/parkings?vehicle=${vehicle}`, b, s);

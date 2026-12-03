@@ -15,6 +15,8 @@ const clair = {
   recharge: { base: '#0B7A61', doux: '#DDF2EA', texte: '#0A6650' },
   stationnement: { base: '#1D5FD1', doux: '#E1EAFB', texte: '#1A4FAF' },
   alerte: { base: '#C8361F', doux: '#FBE4DF' },
+  // Borne douteuse (#161) : ambre, distinct de l'alerte.
+  doute: { base: '#8F5300', doux: '#FBEEDB' },
   indisponible: '#8A857C',
 };
 
@@ -26,6 +28,7 @@ const sombre: typeof clair = {
   recharge: { base: '#2BD46A', doux: '#0F2E25', texte: '#7DDBB6' },
   stationnement: { base: '#5B8DEF', doux: '#16233D', texte: '#A8C2F7' },
   alerte: { base: '#FF6B57', doux: '#3D1A15' },
+  doute: { base: '#F5B041', doux: '#3A2B12' },
   indisponible: '#8A857D',
 };
 

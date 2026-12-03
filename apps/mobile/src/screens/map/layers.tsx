@@ -4,9 +4,10 @@ import { useMemo } from 'react';
 import type { ChargeStation, FuelStation, Parking, Report } from '@/api/zelo';
 import { REPORT_META, type Couleurs } from '@/theme';
 import { allOutOfOrder, fitsCar } from '@/utils/charge';
+import { badge, freeShown } from '@/utils/trust';
 import { pickFuel } from '@/utils/format';
 
-import { chargePin, fuelPin, PIN_MIN_ZOOM, TEXT_OFFSET } from './pins';
+import { BADGE_OFFSET, chargePin, fuelPin, PIN_MIN_ZOOM, TEXT_OFFSET } from './pins';
 
 type Press = NonNullable<GeoJSONSourceProps['onPress']>;
 
@@ -148,16 +149,20 @@ export function ChargeLayer({
           // Réservée aux clients, ou sans prise pour la voiture : grisée comme une borne sans état,
           // le conducteur ne peut pas y recharger.
           const off = s.reserved || !fitsCar(s.sockets, ports);
-          const label = s.available === null ? '' : `${stale ? '≈' : ''}${broken ? 'HS' : `${s.available}/${s.total}`}`;
+          // Moteur de confiance (#161) : badge, et points libres selon Zelo quand le terrain contredit l'opérateur.
+          const trust = badge(s.trust, now);
+          const available = freeShown(s.available, s.trust, trust);
+          const label = available === null ? '' : `${stale ? '≈' : ''}${broken ? 'HS' : `${available}/${s.total}`}`;
           return point(s.lon, s.lat, {
             id: s.id,
-            state: off || s.available === null || stale ? 'unknown' : s.available > 0 ? 'free' : 'busy',
+            state: off || available === null || stale ? 'unknown' : available > 0 ? 'free' : 'busy',
             label,
-            pin: chargePin(label, !off && !stale && (s.available ?? 0) > 0),
+            pin: chargePin(label, !off && !stale && (available ?? 0) > 0),
             pinLabel: label,
-            muted: off || s.available === 0 || stale,
+            badge: off || !trust ? '' : `badge-${trust}`,
+            muted: off || available === 0 || stale,
             // Au-dessus : la plus libre, puis sans état publié, les pleines en dessous, les incompatibles tout en bas.
-            sort: off ? -300 : s.available === null ? 0 : s.available > 0 ? s.available : broken ? -200 : -100,
+            sort: off ? -300 : available === null ? 0 : available > 0 ? available : broken ? -200 : -100,
           });
         }),
       ),
@@ -185,6 +190,18 @@ export function ChargeLayer({
         paint={{ 'text-color': c.recharge.texte, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 }}
       />
       <PinLayer id="charge" c={c} />
+      <Layer
+        id="charge-badge"
+        type="symbol"
+        minzoom={PIN_MIN_ZOOM}
+        filter={['!=', ['get', 'badge'], ''] as never}
+        layout={{
+          'icon-image': ['get', 'badge'] as never,
+          'icon-offset': BADGE_OFFSET as never,
+          'icon-allow-overlap': true,
+          'symbol-sort-key': ['get', 'sort'] as never,
+        }}
+      />
     </GeoJSONSource>
   );
 }

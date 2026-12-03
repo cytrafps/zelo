@@ -88,6 +88,10 @@ type Assessment struct {
 	State      State      `json:"state"`
 	Evidence   int        `json:"evidence"`
 	LastSeenAt *time.Time `json:"lastSeenAt"`
+	// Checks, LastCheckAt : les seules preuves terrain (conducteurs, caméra), sans le statut
+	// officiel. Le badge « vérifiée » de l'app en dépend (#161).
+	Checks      int        `json:"checks"`
+	LastCheckAt *time.Time `json:"lastCheckAt"`
 }
 
 // Reliability : part des preuves terrain d'un opérateur qui ont donné raison à son statut
@@ -150,7 +154,12 @@ func Assess(now time.Time, off *Official, reliability float64, checks []Check) A
 			w *= PaymentWeight
 		}
 		target.add(c.Kind == Works || c.Kind == Free, w, 1)
-		seen(now.Add(-age))
+		at := now.Add(-age)
+		seen(at)
+		a.Checks++
+		if a.LastCheckAt == nil || at.After(*a.LastCheckAt) {
+			a.LastCheckAt = &at
+		}
 	}
 	pw, pf := works.mean(), free.mean()
 	a.PWorks, a.PFree = pw, pw*pf
@@ -182,6 +191,10 @@ func Combine(points []Assessment) Assessment {
 		a.Evidence += p.Evidence
 		if p.LastSeenAt != nil && (a.LastSeenAt == nil || p.LastSeenAt.After(*a.LastSeenAt)) {
 			a.LastSeenAt = p.LastSeenAt
+		}
+		a.Checks += p.Checks
+		if p.LastCheckAt != nil && (a.LastCheckAt == nil || p.LastCheckAt.After(*a.LastCheckAt)) {
+			a.LastCheckAt = p.LastCheckAt
 		}
 		switch p.State {
 		case Libre:

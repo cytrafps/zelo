@@ -27,6 +27,9 @@ const LIGHT = {
   'pin-ev-l': require('../../../assets/map/pin-ev-l-light.png'),
   'pin-ev-s-off': require('../../../assets/map/pin-ev-s-off-light.png'),
   'pin-ev-l-off': require('../../../assets/map/pin-ev-l-off-light.png'),
+  'badge-ok': require('../../../assets/map/badge-ok-light.png'),
+  'badge-doute': require('../../../assets/map/badge-doute-light.png'),
+  'badge-inc': require('../../../assets/map/badge-inc-light.png'),
 };
 
 const DARK: typeof LIGHT = {
@@ -38,6 +41,9 @@ const DARK: typeof LIGHT = {
   'pin-ev-l': require('../../../assets/map/pin-ev-l-dark.png'),
   'pin-ev-s-off': require('../../../assets/map/pin-ev-s-off-dark.png'),
   'pin-ev-l-off': require('../../../assets/map/pin-ev-l-off-dark.png'),
+  'badge-ok': require('../../../assets/map/badge-ok-dark.png'),
+  'badge-doute': require('../../../assets/map/badge-doute-dark.png'),
+  'badge-inc': require('../../../assets/map/badge-inc-dark.png'),
 };
 
 /** Panneaux sur le tracé et flèche du guidage : les mêmes en clair et en sombre (bordés de blanc). */
@@ -74,6 +80,20 @@ export const TEXT_OFFSET = [
   ['pin-ev-l', 'pin-ev-l-off'],
   ['literal', offset(84)],
   ['literal', [0, 0]],
+];
+
+/**
+ * Badge de confiance d'une borne (#161), posé au coin haut droit de la pastille : décalage en
+ * points depuis le centre de la pastille, selon sa largeur visible (32, 68 ou 84 pt sur 32 pt de haut).
+ */
+export const BADGE_OFFSET = [
+  'match',
+  ['get', 'pin'],
+  'pin-ev',
+  ['literal', [12, -14]],
+  ['pin-ev-l', 'pin-ev-l-off'],
+  ['literal', [38, -14]],
+  ['literal', [30, -14]],
 ];
 
 /** Pastille d'une station : avec le prix, ou l'icône seule s'il n'est pas publié. */

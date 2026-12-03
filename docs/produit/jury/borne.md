@@ -8,8 +8,8 @@ Chaque valeur affichée existe dans l'API : `trust.state`, `pFree`, `pWorks`, `e
 
 | Badge | Règle |
 |---|---|
-| Vérifiée (✓) | Le moteur décide (`state` ≠ incertain) avec au moins 80 % (`pFree` pour libre, `1 − pWorks` pour en panne), et une preuve terrain a moins de 30 min (`lastSeenAt`). |
-| Douteuse (!) | `state` = incertain alors qu'il existe des preuves : elles se contredisent. |
+| Vérifiée (✓) | Le moteur décide (`state` ≠ incertain) avec au moins 80 % (`pFree` pour libre, `1 − pWorks` pour en panne), et une preuve terrain a moins de 30 min (`checks` > 0, `lastCheckAt`). |
+| Douteuse (!) | `state` = incertain alors qu'il existe des preuves terrain (`checks` > 0) : elles contredisent l'opérateur ou se contredisent. L'occupation inconnue de l'opérateur seul n'est pas une contradiction : pas de badge. |
 | Inconnue (?) | Aucune preuve qui compte encore : ni statut officiel de moins de 24 h, ni preuve terrain récente (`evidence` = 0). |
 | Sans glyphe | Le reste, surtout le statut de l'opérateur seul. Le cas le plus fréquent reste sobre. |
 
