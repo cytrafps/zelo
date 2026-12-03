@@ -148,6 +148,10 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .feuille .go{height:auto;min-height:52px;font-size:calc(17px*var(--k))}
 .feuille .go.rouge{background:#c62828}
 .sec{display:block;width:100%;min-height:48px;margin-top:8px;border:0;background:none;color:var(--t1);font:500 calc(17px*var(--k)) var(--f);border-radius:24px}
+.pied.hors{padding:0 16px}
+.reste{margin:-8px 0 16px;font:400 calc(14px*var(--k))/1.4 var(--f);color:var(--t2)}
+.tete.racine{padding:12px 16px 8px}.tete.racine h2{font:400 calc(28px*var(--k))/1.2 var(--f)}.ios .tete.racine{padding:8px 16px 6px}.ios .tete.racine h2{font:700 calc(34px*var(--k))/1.2 var(--f)}
+a.li{text-decoration:none}
 .liste-eff{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px}
 .liste-eff li{display:flex;gap:12px;align-items:center;font:400 calc(16px*var(--k))/1.35 var(--f)}
 .liste-eff svg{flex:none;color:var(--t2)}
@@ -172,7 +176,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 
   <div class="panel">
     <div class="ctl">
-      <div><span class="t" id="l-etat">Écran</span><div class="seg" role="group" aria-labelledby="l-etat" data-k="etat"><button data-v="position" aria-pressed="true">Position, au premier trajet</button><button data-v="toujours">Voiture garée sans guidage</button><button data-v="confid">Réglages · Vie privée</button><button data-v="acces">Réglages · Accessibilité</button><button data-v="effacer">Tout effacer</button></div></div>
+      <div><span class="t" id="l-etat">Écran</span><div class="seg" role="group" aria-labelledby="l-etat" data-k="etat"><button data-v="position" aria-pressed="true">Position, au premier trajet</button><button data-v="toujours">Voiture garée sans guidage</button><button data-v="accueil">Réglages</button><button data-v="vehicules">Réglages · Véhicules</button><button data-v="notif">Réglages · Notifications</button><button data-v="stat">Réglages · Stationnement</button><button data-v="confid">Réglages · Vie privée</button><button data-v="acces">Réglages · Accessibilité</button><button data-v="effacer">Tout effacer</button></div></div>
       <div><span class="t" id="l-os">Système</span><div class="seg" role="group" aria-labelledby="l-os" data-k="os"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iOS</button></div></div>
       <div><span class="t" id="l-th">Thème</span><div class="seg" role="group" aria-labelledby="l-th" data-k="theme"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
       <div><span class="t" id="l-tx">Taille du texte du téléphone</span><div class="seg" role="group" aria-labelledby="l-tx" data-k="texte"><button data-v="normal" aria-pressed="true">Normale</button><button data-v="grand">Très grande</button></div></div>
@@ -202,12 +206,20 @@ const I = {
   voix: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
   vibre: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="3"/><path d="M8 14v-3h5M11 9l2 2-2 2M12 2v2M5 3.5l1 1.5M19 3.5 18 5"/></svg>',
   poubelle: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  reglages: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+  parking: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/></svg>',
+  cloche: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>',
+  cadenas: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+  prise: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>',
+  lune: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+  sortie: '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   ecoute: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></svg>'
 };
 // couleurs des pastilles iOS (Réglages d'Apple : une couleur par ligne, icône blanche)
-const C = { voiture: '#1d5fd1', route: '#5856d6', loupe: '#8e8e93', alerte: '#ff9500', trafic: '#34c759', camera: '#636366', pin: '#007aff', bt: '#007aff', niveau: '#5ac8fa', pieton: '#007aff', carteMi: '#1d5fd1', voix: '#ff2d55', vibre: '#ff9500', poubelle: '#ff3b30' };
+const C = { voiture: '#1d5fd1', route: '#5856d6', loupe: '#8e8e93', alerte: '#ff9500', trafic: '#34c759', camera: '#636366', pin: '#007aff', bt: '#007aff', niveau: '#5ac8fa', pieton: '#007aff', carteMi: '#1d5fd1', voix: '#ff2d55', vibre: '#ff9500', poubelle: '#ff3b30', reglages: '#8e8e93', parking: '#1d5fd1', cloche: '#ff3b30', cadenas: '#34c759', prise: '#34c759', lune: '#5856d6' };
 
-const S = { etat: 'position', os: 'android', theme: 'clair', texte: 'normal', trafic: false, camera: false, cmi: false, pied: 'standard', voix: true, visuel: false, annonce: '' };
+const S = { etat: 'position', os: 'android', theme: 'clair', texte: 'normal', trafic: false, camera: false, cmi: false, pied: 'standard', voix: true, visuel: false, annonce: '', appli: 'easypark', inscrite: false, eclaire: true, veh: 'polo', nFin: true, nMatin: true, nZfe: true };
+const APPLI = { easypark: 'EasyPark', paybyphone: 'PayByPhone', horodateur: 'Horodateur' };
 
 const PIED = { standard: 'Standard', fauteuil: 'Fauteuil roulant', marche: 'Marche difficile' };
 const ic = k => `<span class="ic" style="--c:${C[k]}" aria-hidden="true">${I[k]}</span>`;
@@ -215,11 +227,41 @@ const ligne = (k, titre, sous, droite = '', attrs = '') => `<li><button class="l
 const val = v => `<span class="val">${v}</span>${I.chev}`;
 const inter = (k, titre, sous, cle) => ligne(k, titre, sous, '<span class="sw" aria-hidden="true"></span>', `role="switch" aria-checked="${S[cle]}" data-sw="${cle}"`);
 const choix = (titre, sous, cle, v) => `<li><button class="li" role="radio" aria-checked="${S[cle] === v}" data-ch="${cle}" data-v="${v}"><span class="radio" aria-hidden="true"></span><span class="txt"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}</span>${I.coche}</button></li>`;
+const lien = (k, titre, sous, dest, droite = '') => ligne(k, titre, sous, droite || I.chev, `data-go="${dest}"`);
 const tete = (t, retour) => `<div class="tete"><button class="retour" aria-label="Retour">${S.os === 'ios' ? I.retourI + retour : I.retour}</button><h2>${t}</h2></div>`;
 const sect = (titre, contenu, pied = '', cls = '') => `<div class="sect">${titre ? `<h3>${titre}</h3>` : ''}<ul class="grp ${cls}">${contenu}</ul>${pied ? `<p class="pied">${pied}</p>` : ''}</div>`;
 const fond = () => `<div class="fond" aria-hidden="true"><div class="rue"></div><div class="fiche"><b>Cinéma Opéraims</b><small>12 min · arrivée 18:54 · Parking Erlon</small><button class="go" tabindex="-1">Partir</button></div></div><div class="voile"></div>`;
 
 const ECRANS = {
+  accueil: () => `<div class="tete racine"><h2>Réglages</h2></div><div class="defile">
+    ${sect('', lien('voiture', 'Tes véhicules', '', 'vehicules', val(S.veh === 'polo' ? 'Polo' : 'Model Y')))}
+    ${sect('', lien('parking', 'Stationnement', '', 'stat', val(APPLI[S.appli]))
+      + lien('cloche', 'Notifications', '', 'notif', val((n => n === 3 ? 'Toutes' : n ? n + ' sur 3' : 'Aucune')([S.nFin, S.nMatin, S.nZfe].filter(Boolean).length)))
+      + lien('pieton', 'Accessibilité', '', 'acces', val(PIED[S.pied]))
+      + lien('cadenas', 'Vie privée', '', 'confid'))}
+  </div>`,
+  vehicules: () => tete('Tes véhicules', 'Réglages') + `<div class="defile">
+    ${sect('Pour ce trajet',
+      choix('Polo', '1,44 m · Crit\'Air 1 · essence', 'veh', 'polo') + choix('Model Y', '1,62 m · électrique', 'veh', 'modely'), '', 'sansic')}
+    ${sect('', ligne('voiture', 'Ajouter un véhicule', '', I.chev))}
+    <p class="pied hors">Hauteur, longueur, coffre de toit et caravane se règlent dans la fiche de chaque véhicule. Ils choisissent les parkings où tu passes.</p>
+  </div>`,
+  notif: () => tete('Notifications', 'Réglages') + `<div class="defile">
+    ${sect('Stationnement',
+      inter('parking', 'Avant la fin du temps payé', '15 min avant, avec le chemin jusqu\'à ta voiture', 'nFin')
+      + inter('cloche', 'Quand la rue redevient payante', 'Le matin, si ta voiture y est restée la nuit', 'nMatin'))}
+    ${sect('Trajet',
+      inter('alerte', 'Zone à faibles émissions', 'Avant de partir, si ton véhicule n\'y a pas droit', 'nZfe'),
+      'Rien d\'autre : pas de publicité, pas de relance.')}
+  </div>`,
+  stat: () => tete('Stationnement', 'Réglages') + `<div class="defile">
+    ${sect('Payer dans la rue',
+      choix('EasyPark', '', 'appli', 'easypark') + choix('PayByPhone', '', 'appli', 'paybyphone') + choix('Horodateur', 'Zelo te montre le plus proche', 'appli', 'horodateur'),
+      'À Reims, la Ville accepte ces deux applis. Ailleurs, Zelo propose celles de la ville.', 'sansic')}
+    ${sect('Model Y · électrique',
+      inter('prise', 'Inscrite à la Ville de Reims', '2 h gratuites dans la rue, ticket à prendre', 'inscrite')
+      + (S.inscrite ? '' : `<li><a class="li" href="https://reims.easypark.net" target="_blank" rel="noopener">${ic('prise')}<span class="txt"><b>S'inscrire</b><small>reims.easypark.net, voitures 100 % électriques</small></span>${I.sortie}</a></li>`))}
+  </div>`,
   position: () => fond() + (S.os === 'ios'
     ? `<div class="alr" role="alertdialog" aria-labelledby="a-t" aria-describedby="a-d"><div class="c"><h2 id="a-t">Autoriser « Zelo » à utiliser votre position ?</h2><p id="a-d">Pour te guider jusqu'à destination et trouver où te garer en arrivant.</p><div class="carte"></div></div><button>Autoriser une fois</button><button>Autoriser lorsque l'app est active</button><button>Ne pas autoriser</button></div>`
     : `<div class="dlg" role="alertdialog" aria-labelledby="a-t"><div class="pin">${I.pin.replace(/20/g, '24')}</div><h2 id="a-t">Autoriser Zelo à accéder à la position de cet appareil ?</h2><div class="cartes"><div><i></i>Précise</div><div><i></i>Approximative</div></div><button class="bt">Lorsque vous utilisez l'appli</button><button class="bt">Uniquement cette fois</button><button class="bt">Ne pas autoriser</button></div>`),
@@ -248,19 +290,28 @@ const ECRANS = {
       choix('Standard', '', 'pied', 'standard')
       + choix('Fauteuil roulant', 'Places adaptées, entrées et chemins sans marche', 'pied', 'fauteuil')
       + choix('Marche difficile', 'Le parking le plus proche, même un peu plus cher', 'pied', 'marche'), '', 'sansic')}
+    ${sect('La nuit',
+      inter('lune', 'Par les rues éclairées', 'Jusqu\'à 5 min de plus à pied', 'eclaire'),
+      'Zelo dit « éclairé », jamais « sûr ». Une rue sans information n\'est pas dite éclairée.')}
     ${sect('Stationnement',
-      inter('carteMi', 'Carte mobilité inclusion', 'Stationnement gratuit dans la rue, places adaptées', 'cmi'))}
+      inter('carteMi', 'Carte mobilité inclusion', 'Gratuit dans la rue, sans limite de durée. Les parkings à barrière restent payants.', 'cmi'))}
     ${sect('Guidage',
       inter('voix', 'Consignes vocales détaillées', 'Nom des rues, voie à prendre, distance répétée', 'voix')
       + inter('vibre', 'Signal visuel avant chaque manœuvre', 'Sur le téléphone : le bandeau s\'allume, la distance grossit', 'visuel'),
       'Ces choix restent sur ce téléphone. La taille du texte, le contraste et les animations suivent les réglages du téléphone.')}
   </div>`,
   effacer: () => ECRANS.confid() + `<div class="voile"></div><div class="feuille" role="alertdialog" aria-labelledby="e-t"><div class="pic rouge" aria-hidden="true">${I.poubelle.replace(/20/g, '26')}</div><h2 id="e-t">Tout effacer de ce téléphone ?</h2>
-    <ul class="liste-eff"><li>${I.voiture}Ta voiture garée et sa photo</li><li>${I.route}Ta mémoire de la route</li><li>${I.loupe}Tes recherches récentes</li><li>${I.pieton}Ton profil d'accessibilité</li></ul>
+    <ul class="liste-eff"><li>${I.voiture}Ta voiture garée et sa photo</li><li>${I.route}Ta mémoire de la route</li><li>${I.loupe}Tes recherches récentes</li><li>${I.pieton}Ton profil d'accessibilité</li></ul><p class="reste">Les signalements déjà envoyés restent sur la carte, sans lien avec toi.</p>
     <button class="go rouge">Tout effacer</button><button class="sec">Annuler</button></div>`
 };
 
 const WHY = {
+  accueil: [['Cinq lignes, pas plus', 'Les véhicules en premier, parce qu\'ils changent les parkings et la ZFE. Puis le stationnement, les notifications, l\'accessibilité et la vie privée. Chaque ligne montre son réglage actuel.'],
+    ['Pas de compte', 'Il n\'y a ni profil ni connexion : tout ce qui est réglé ici reste sur le téléphone.']],
+  vehicules: [['Le véhicule choisit les parkings', 'Celui coché sert au prochain trajet : sa hauteur écarte les parkings trop bas, son Crit\'Air décide de la ZFE. Le détail se règle dans sa fiche (maquette « Mon véhicule »).']],
+  notif: [['Trois notifications, toutes utiles', 'Deux sur le stationnement, que l\'Arrivée programme toute seule ; une sur la ZFE, avant de partir. Chacune peut se couper. Avec la carte mobilité inclusion, pas de rappel de fin : la rue est gratuite sans limite de durée.']],
+  stat: [['Une appli, choisie une fois', 'C\'est celle que propose le rappel du matin dans l\'Arrivée. À Reims, la Ville accepte EasyPark et PayByPhone (FAQ reims.fr). « Horodateur » montre le plus proche d\'après OpenStreetMap, car la Ville ne publie pas leur position.'],
+    ['Voiture électrique', 'À Reims, une voiture 100 % électrique a 2 h gratuites dans la rue après inscription sur reims.easypark.net, avec un ticket à prendre. Zelo ne peut pas le vérifier : tu le dis ici, une fois. Le lien n\'apparaît que tant que la voiture n\'est pas inscrite.']],
   position: [['Au premier trajet, pas au premier lancement', 'La position est demandée quand tu appuies sur « Partir » : la raison est évidente, et Zelo reste utilisable sans (recherche, prix, parkings).'],
     ['« Pendant l\'utilisation » suffit pour presque tout', 'Le guidage tient Zelo au premier plan jusqu\'à l\'arrivée : la place se note sans autorisation de plus. La phrase d\'explication est courte et dit les deux usages : guider, et trouver où se garer.'],
     ['Position approximative acceptée', 'Si tu choisis « Approximative », Zelo garde la recherche et les prix ; seul le guidage rue par rue demande la position précise, et le dit à ce moment-là.']],
@@ -271,20 +322,22 @@ const WHY = {
   confid: [['Trois groupes, dans l\'ordre de ce qui inquiète', 'Ce qui reste sur le téléphone, ce qui part sans ton nom, puis les autorisations. Une sous-ligne seulement quand le titre ne suffit pas, une note courte par groupe.'],
     ['Désactivé par défaut', 'L\'aide au trafic et les repérages de la caméra sont coupés tant que tu ne les actives pas (RGPD, protection des données par défaut). Les signalements partent un par un, quand tu les envoies, sans compte.'],
     ['Le niveau du parking sans permission inutile', 'Sur Android, le capteur de pression n\'en demande aucune. Sur iOS, l\'altitude relative passe par l\'autorisation « Mouvements et forme ».'],
-    ['Effacer, en un endroit', 'Une seule ligne efface tout ce que Zelo garde. Comme rien n\'est sur nos serveurs, il n\'y a pas de compte à supprimer.']],
+    ['Effacer, en un endroit', 'Une seule ligne efface tout ce que Zelo garde sur le téléphone. Il n\'y a pas de compte à supprimer.']],
   acces: [['Un profil, pas une liste de cases', 'Trois façons de marcher à l\'arrivée changent le parking proposé, le chemin à pied (sans marche en fauteuil) et l\'ordre des places. Le reste de l\'app s\'adapte sans autre réglage.'],
     ['Donnée de santé : elle reste ici', 'Le profil et la carte mobilité inclusion décrivent un handicap (RGPD, art. 9). Ils ne quittent jamais le téléphone et ne sont jamais demandés à l\'installation.'],
     ['Malvoyant, malentendant', 'Consignes vocales détaillées pour qui voit mal l\'écran. Pour qui n\'entend pas la voix, un signal visuel : le bandeau s\'allume avant la manœuvre et la distance grossit. Une vibration ne se sent pas sur un téléphone posé sur son support. Le texte, le contraste et les animations suivent ceux du téléphone.'],
     ['Rien n\'est activé d\'office', 'La carte mobilité inclusion et le profil restent sur « Standard » tant que tu ne les choisis pas.'],
+    ['La nuit, activé par défaut', 'Après le coucher du soleil, le chemin à pied passe par les rues marquées éclairées dans OpenStreetMap, si le détour reste sous 5 min. Le seul réglage actif d\'office ici, parce qu\'il ne coûte presque rien et rassure.'],
+    ['Carte mobilité inclusion, ce qu\'elle permet vraiment', 'Avec la mention « stationnement », la rue est gratuite et sans limite de durée, sauf stationnement abusif de 7 jours. Les parkings à barrière peuvent rester payants (service-public.fr).'],
     ['Lecteurs d\'écran', 'Chaque interrupteur annonce son nom et son état, chaque choix est un bouton radio ; sur le guidage, la consigne est lue à chaque changement.']],
   effacer: [['Dire ce qui disparaît', 'La feuille liste les quatre choses effacées, profil d\'accessibilité compris, sans jargon. Le bouton rouge répète l\'action ; « Annuler » est juste en dessous.'],
-    ['Rien à effacer ailleurs', 'Zelo n\'ayant pas de compte ni de copie sur ses serveurs, effacer ici efface tout.']]
+    ['Ce qui reste, dit aussi', 'Zelo n\'a ni compte ni copie de tes données sur ses serveurs. Seuls les signalements déjà envoyés restent sur la carte, pour les autres conducteurs, sans rien qui te relie à eux (ADR 0007).']]
 };
 
 function maj() {
   const tel = document.getElementById('tel');
   tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('sombre', S.theme === 'sombre'); tel.classList.toggle('grand', S.texte === 'grand');
-  const reg = ['confid', 'acces', 'effacer'].includes(S.etat);
+  const reg = ['accueil', 'vehicules', 'notif', 'stat', 'confid', 'acces', 'effacer'].includes(S.etat);
   const e = document.getElementById('ecran'); e.className = 'ecran' + (reg ? ' reg' : ''); document.getElementById('sb').className = 'sb' + (reg ? ' reg' : '');
   e.innerHTML = ECRANS[S.etat]() + (S.annonce ? `<div class="annonce" role="status">${I.ecoute}<span>${S.annonce}</span></div>` : '');
   e.querySelectorAll('.grp').forEach(g => { if (g.querySelector('[role=radio]')) { const s = g.parentElement; s.setAttribute('role', 'radiogroup'); s.setAttribute('aria-label', s.querySelector('h3').textContent); } });
@@ -296,6 +349,8 @@ const dit = t => { S.annonce = `${S.os === 'ios' ? 'VoiceOver' : 'TalkBack'} : �
 document.getElementById('ecran').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
   const nom = b.querySelector('.txt b')?.textContent;
+  if (b.dataset.go) { if (ECRANS[b.dataset.go]) setEtat(b.dataset.go); else dit(`${nom}, ouvre l'écran ${nom}`); return; }
+  if (b.classList.contains('retour')) { setEtat('accueil'); return; }
   if (b.dataset.sw) { S[b.dataset.sw] = !S[b.dataset.sw]; dit(`${nom}, interrupteur, ${S[b.dataset.sw] ? 'activé' : 'désactivé'}`); }
   else if (b.dataset.ch) { S[b.dataset.ch] = b.dataset.v; dit(`${nom}, sélectionné, bouton radio`); }
   else if (b.classList.contains('danger')) setEtat('effacer');
