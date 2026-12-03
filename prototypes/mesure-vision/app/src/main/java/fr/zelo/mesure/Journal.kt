@@ -28,7 +28,8 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
     val json = File(dossier, "$nom.json")
     private val sortie = csv.bufferedWriter().apply {
         write("t_s,images_par_s,inference_p50_ms,inference_p95_ms,prep_ms,post_ms,etat_thermique,marge_thermique,batterie_pct,batterie_c,en_charge,voie_ms," +
-            "luminosite,contraste,nettete,lignes_pct,visibilite,gps_precision_m,memoire_points,memoire_relue_pct,memoire_ecart_p95_cm\n")
+            "luminosite,contraste,nettete,lignes_pct,visibilite,gps_precision_m,memoire_points,memoire_relue_pct,memoire_ecart_p95_cm," +
+            "plafond_images_s,basse_lumiere\n")
     }
 
     // Fenêtre de la seconde en cours, puis toute la session
@@ -54,6 +55,11 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
     private var memPoints = -1
     private var gpsPrecision = -1f
     var fps = 0.0
+    /** Marge thermique lue à la dernière seconde (NaN si Android ne la donne pas). */
+    @Volatile var marge = Float.NaN; private set
+    /** Plafond de cadence en vigueur (0 : aucun), et état de Low Light Boost : "", non_supporte, refuse, inactif, actif. */
+    @Volatile var plafond = 0
+    @Volatile var basseLumiere = ""
 
     /** Dernière seconde, pour l'affichage. */
     @Volatile var resume = Resume(); private set
@@ -82,7 +88,7 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
         val p50 = centile(tri, .5)
         val p95 = centile(tri, .95)
         val thermique = power.currentThermalStatus
-        val marge = power.getThermalHeadroom(0)
+        val marge = power.getThermalHeadroom(0).also { this.marge = it }
         val b = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val niveau = b?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val temp = (b?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10.0
@@ -90,17 +96,17 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
         val v = visibilite
         val ecart = if (memEcarts.isEmpty()) -1.0 else centile(memEcarts.sorted(), .95)
         val relue = if (memImages > 0) memRelues.toDouble() / memImages else 0.0
-        sortie.write(String.format(Locale.ROOT, "%.0f,%d,%.1f,%.1f,%.1f,%.1f,%d,%.2f,%d,%.1f,%d,%.1f,%.1f,%.1f,%.1f,%.0f,%s,%.1f,%d,%.0f,%s\n",
+        sortie.write(String.format(Locale.ROOT, "%.0f,%d,%.1f,%.1f,%.1f,%.1f,%d,%.2f,%d,%.1f,%d,%.1f,%.1f,%.1f,%.1f,%.0f,%s,%.1f,%d,%.0f,%s,%d,%s\n",
             t, n, p50, p95, if (n > 0) prep / n else 0.0, if (n > 0) post / n else 0.0, thermique, marge, niveau, temp, if (charge) 1 else 0, if (n > 0) voie / n else 0.0,
             v?.luminosite ?: 0.0, v?.contraste ?: 0.0, v?.nettete ?: 0.0, (v?.lignes ?: 0.0) * 100, v?.niveau?.name?.lowercase() ?: "",
-            gpsPrecision, memPoints, relue * 100, if (ecart < 0) "" else String.format(Locale.ROOT, "%.0f", ecart * 100)))
+            gpsPrecision, memPoints, relue * 100, if (ecart < 0) "" else String.format(Locale.ROOT, "%.0f", ecart * 100), plafond, basseLumiere))
         if (n > 0) cadences += n
         inferences += fenetre
         pireThermique = maxOf(pireThermique, thermique)
         if (batterieDebut < 0) batterieDebut = niveau
         batterieFin = niveau
         resume = Resume(n, p50, p95, if (n > 0) prep / n else 0.0, if (n > 0) post / n else 0.0, thermique, temp, niveau, charge, t, if (n > 0) voie / n else 0.0, v,
-            memPoints, relue, ecart)
+            memPoints, relue, ecart, plafond, basseLumiere)
         fenetre.clear(); prep = 0.0; post = 0.0; voie = 0.0
         memImages = 0; memRelues = 0; memEcarts.clear()
     }
@@ -137,6 +143,7 @@ class Journal(private val ctx: Context, acceleration: Acceleration, mode: String
         val thermique: Int = 0, val tempBatterie: Double = 0.0, val batterie: Int = -1, val enCharge: Boolean = false, val t: Double = 0.0,
         val voie: Double = 0.0, val visibilite: Visibilite.Etat? = null,
         val memoirePoints: Int = -1, val memoireRelue: Double = 0.0, val memoireEcart: Double = -1.0,
+        val plafond: Int = 0, val basseLumiere: String = "",
     )
 
     companion object {
