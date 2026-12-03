@@ -4,6 +4,7 @@ Chaque maquette passe devant un jury de 1 000 profils : c'est une **simulation**
 
 - [`jury-profils.md`](jury-profils.md) : composition du jury (toute la France au prorata, outre-mer, frontaliers, âges, handicaps, métiers, véhicules, experts) et règles de restitution.
 - [`mon-vehicule.md`](mon-vehicule.md) : Mon véhicule, V1 à V10 (`docs/maquettes/vehicule.html`).
+- [`premier-lancement.md`](premier-lancement.md) : Premier lancement, V1 à V2 (`docs/maquettes/premier.html`).
 - [`accueil.md`](accueil.md) : Accueil, V6 à V7 (`docs/maquettes/accueil.html`).
 - [`recherche.md`](recherche.md) : Recherche, V2.2 à V3 (`docs/maquettes/recherche.html`).
 - [`notifications.md`](notifications.md) : Notifications en route, V6 à V8 (`docs/maquettes/notifications.html`).
