@@ -313,6 +313,9 @@ func (f *fakeRoads) Road(_ context.Context, pts []route.Point) (route.Road, erro
 	if pts[len(pts)-1].Lat > 49.29 {
 		return route.Road{}, route.ErrOutOfArea
 	}
+	if pts[len(pts)-1].Lon > 4.1 {
+		return route.Road{}, route.ErrNoMatch
+	}
 	return route.Road{Lanes: 2, Class: "primary", Names: []string{"Avenue Jean Jaurès"}, Shape: [][2]float64{{4.03, 49.25}, {4.031, 49.251}}}, nil
 }
 
@@ -342,6 +345,10 @@ func TestRoad(t *testing.T) {
 		if rec := send(body); rec.Code != code {
 			t.Errorf("%.60s… : %d, attendu %d", body, rec.Code, code)
 		}
+	}
+	// Positions sur la carte mais impossibles à relier : 422 qui le dit, pas « aucune route ».
+	if rec := send(`{"points":[{"lat":49.25,"lon":4.03},{"lat":49.25,"lon":4.12}]}`); rec.Code != 422 || !strings.Contains(rec.Body.String(), "recaler") {
+		t.Errorf("recalage impossible : %d %s", rec.Code, rec.Body)
 	}
 	rec = httptest.NewRecorder()
 	New(&fakeStore{}, live.NewHub(0), slog.New(slog.NewTextHandler(io.Discard, nil)), Config{}).ServeHTTP(rec,
