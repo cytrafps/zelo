@@ -2,7 +2,7 @@
 
 Maquette : `docs/maquettes/notifications.html` (source : `docs/maquettes/notifications/`). Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md).
 
-## V8 : 9,7 / 10 (analyse senior 9,6)
+## V8 (validée) : 9,7 / 10 (analyse senior 9,6)
 
 Sur l'écran verrouillé, l'heure à la porte et son libellé sont empilés. « an der Tür » ne coupe plus la ligne en allemand.
 
