@@ -53,7 +53,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .grand .ligne b{font-size:21px;line-height:26px}.grand .ligne small{font-size:18px;line-height:23px}
 .grand .pil{height:auto;min-height:48px;font-size:19px}.grand .feuille .go{height:auto;min-height:60px;font-size:21px}
 .grand .lien,.grand .expl{font-size:17px;line-height:23px}.grand .arrive b{font-size:30px;line-height:36px}.grand .arrive span{font-size:20px}
-.grand .toast{font-size:18px;bottom:300px}.grand #sousT{font-size:18px}
+.grand .toast{font-size:18px}.grand #sousT{font-size:18px}
 [hidden]{display:none!important}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sb{position:absolute;inset:0 0 auto;height:48px;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);color:var(--t1)}
@@ -85,7 +85,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .toast{position:absolute;left:50%;bottom:230px;z-index:6;transform:translate(-50%,10px);padding:10px 16px;border-radius:20px;background:var(--t1);color:var(--surface);font:500 14px var(--f);white-space:nowrap;opacity:0;transition:opacity .3s,transform .3s cubic-bezier(.5,0,0,.75);pointer-events:none}
 .toast.vu{opacity:1;transform:translate(-50%,0)}
 .pil.aqui{border:1.5px solid var(--action);color:var(--action)}
-.lien{display:block;margin:2px 0 0;padding:0;border:0;background:none;color:var(--t2);font:400 13px var(--f);text-decoration:underline;text-underline-offset:2px}
+.nuit .pil.aqui{border-color:#8fb0ff;color:#8fb0ff}
+.lien{display:flex;align-items:center;min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--t1);font:400 14px var(--f);text-decoration:underline;text-underline-offset:3px;text-align:left}
 .expl{margin:4px 0 0;font:400 13px/18px var(--f);color:var(--t2)}
 .pastilles{display:flex;gap:8px;margin:12px 0 4px;align-items:center}
 .pil{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--t1);font:600 15px var(--f)}
@@ -119,6 +120,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .mini{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:var(--t1);font:600 14px var(--f)}
 .interr{width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;flex:none}
 .interr.on{background:var(--action)}.interr::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}.interr.on::after{left:21px}
+.choix-t{margin:12px 0 4px;font:500 14px var(--f);color:var(--t2)}.apps{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--surface2)}.app{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 16px;border:0;background:none;color:var(--t1);font:500 17px var(--f);text-align:left}.app+.app{border-top:1px solid var(--line)}.app small{flex:1;margin-left:8px;font:400 14px var(--f);color:var(--t2)}.feuille .lien[data-y-aller],.feuille .lien[data-horo-retour]{justify-content:center;width:100%}.app span{color:var(--t2);font-size:22px}
+.feuille .go+.lien{justify-content:center;width:100%;color:var(--t1)}
 .feuille .go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;margin-top:10px;border:0;border-radius:27px;background:var(--action);color:#fff;font:600 17px var(--f)}
 .arrive b{display:block;font:700 24px/30px var(--f)}.arrive span{display:block;font:400 15px var(--f);color:var(--t2)}
 [data-etat=gare] .vitesse,[data-etat=pied] .vitesse{display:none}
@@ -253,6 +256,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
       </div>
       <p id="sousT" hidden></p>
       <div id="lab" class="lab"></div>
+      <div id="repHoro" class="rep-html"><svg width="34" height="44" viewBox="-17 -40 34 44"><path d="M-6-8 0 3 6-8z" fill="var(--park)" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-16" y="-39" width="32" height="32" rx="9" fill="var(--park)" stroke="var(--surface)" stroke-width="2"/><g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="-6" y="-33" width="12" height="20" rx="2"/><path d="M-3-28h6M-3-19h6"/></g></svg><b>Horodateur</b></div>
       <div id="repCine" class="rep-html"><svg width="34" height="44" viewBox="-17 -40 34 44"><path d="M-6-8 0 3 6-8z" fill="var(--dest)" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-16" y="-39" width="32" height="32" rx="9" fill="var(--dest)" stroke="var(--surface)" stroke-width="2"/><g transform="translate(0,-23) scale(1.1)" fill="#fff"><rect x="-7" y="-1.5" width="14" height="8.5" rx="1.8"/><path d="M-7-3.5h14V-6.2a.8.8 0 0 0-.8-.8H-6.2a.8.8 0 0 0-.8.8z"/><path d="M-2.6-7-4.6-3.5M2.4-7 .4-3.5" stroke="var(--dest)" stroke-width="2"/></g></svg><b>Opéraims</b></div>
       <div id="repP" class="rep-html"><svg width="34" height="44" viewBox="-17 -40 34 44"><path d="M-6-8 0 3 6-8z" fill="var(--park)" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-16" y="-39" width="32" height="32" rx="9" fill="var(--park)" stroke="var(--surface)" stroke-width="2"/><path d="M-4-16V-31h5.2a4.5 4.5 0 0 1 0 9H-4" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
       <div id="repVoit" class="rep-html"><svg width="34" height="44" viewBox="-17 -40 34 44"><path d="M-6-8 0 3 6-8z" fill="var(--t1)" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-16" y="-39" width="32" height="32" rx="9" fill="var(--t1)" stroke="var(--surface)" stroke-width="2"/><g transform="translate(-12,-35)" fill="none" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5z"/><path d="M5 12h14M6 17v2M18 17v2"/></g></svg></div>
@@ -291,11 +295,13 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
   </div>
   <div class="panel">
     <div class="ctl">
-      <div><label>État</label><div class="seg" data-k="etat"><button data-v="entree" aria-pressed="true">Entrée du parking</button><button data-v="gare">Garé</button><button data-v="pied">À pied</button><button data-v="retour">Retour à la voiture</button><button data-v="nuit">Retour de nuit</button><button data-v="rue">Garé dans la rue</button></div></div>
+      <div><label>État</label><div class="seg" data-k="etat"><button data-v="entree" aria-pressed="true">Entrée du parking</button><button data-v="gare">Garé</button><button data-v="pied">À pied</button><button data-v="retour">Retour à la voiture</button><button data-v="nuit">Retour de nuit · Boulingrin</button><button data-v="rue">Garé dans la rue</button><button data-v="rue" data-matin="1">Rappel du lendemain 8:45</button></div></div>
       <div><label>Ce parking</label><div class="seg" data-k="connu"><button data-v="oui" aria-pressed="true">Déjà venu</button><button data-v="non">Première fois</button></div></div>
       <div><label>Profil</label><div class="seg" data-k="profil"><button data-v="standard" aria-pressed="true">Standard</button><button data-v="accessible">Carte mobilité inclusion</button></div></div>
       <div><label>Ta voiture</label><div class="seg" data-k="energie"><button data-v="essence" aria-pressed="true">Essence</button><button data-v="electrique">Électrique</button></div></div>
-      <div><label>Moment</label><div class="seg" data-k="moment"><button data-v="jour" aria-pressed="true">Jour</button><button data-v="nuit">Nuit</button></div></div>
+      <div><label>Électrique inscrite à la Ville</label><div class="seg" data-k="inscrite"><button data-v="oui" aria-pressed="true">Oui</button><button data-v="non">Non</button></div></div>
+      <div><label>Appli de paiement</label><div class="seg" data-k="appli"><button data-v="aucune" aria-pressed="true">Pas encore choisie</button><button data-v="easypark">EasyPark</button><button data-v="paybyphone">PayByPhone</button></div></div>
+      <div><label>Mercredi 2 décembre · nuit de 16:49 à 8:20</label><div class="seg" data-k="quand"><button data-v="soir" aria-pressed="true">Le soir (20:05)</button><button data-v="aprem">L'après-midi (15:05)</button></div></div>
       <div><label>Accessibilité</label><div class="seg" data-k="texte"><button data-v="normal" aria-pressed="true">Texte normal</button><button data-v="grand">Très grand texte</button></div></div>
       <div><label>Signal visuel avant manœuvre (sur le téléphone)</label><div class="seg" data-k="signal"><button data-v="non" aria-pressed="true">Non</button><button data-v="oui">Oui</button></div></div>
       <div><label>Système</label><div class="seg" data-k="os"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iOS</button></div></div>
