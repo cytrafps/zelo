@@ -23,6 +23,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/store"
 	"github.com/cytrafps/zelo/services/api/internal/toll"
 	"github.com/cytrafps/zelo/services/api/internal/trust"
+	"github.com/cytrafps/zelo/services/api/internal/vma"
 	"github.com/cytrafps/zelo/services/api/internal/weather"
 )
 
@@ -33,6 +34,7 @@ type fakeStore struct {
 	hub       *live.Hub
 	controls  []junction.Control
 	areas     []store.AreaOnRoute
+	signs     []vma.Sign
 	parkings  []store.Parking
 	vehicle   string
 	trend     string // dernier appel à FuelTrend : « carburant/jours »
@@ -85,6 +87,9 @@ func (f *fakeStore) ControlsAlong(context.Context, [][2]float64, float64) ([]jun
 }
 func (f *fakeStore) AreasAlong(context.Context, [][2]float64, float64) ([]store.AreaOnRoute, error) {
 	return f.areas, nil
+}
+func (f *fakeStore) SpeedSignsAlong(context.Context, [][2]float64, float64) ([]vma.Sign, error) {
+	return f.signs, nil
 }
 func (f *fakeStore) Reports(context.Context, store.BBox, int) ([]store.Report, error) {
 	return f.added, nil
@@ -323,7 +328,14 @@ func (f *fakeRoads) Road(_ context.Context, pts []route.Point) (route.Road, erro
 // requêtes mal formées refusées, rien hors de la carte.
 func TestRoad(t *testing.T) {
 	roads := &fakeRoads{}
-	h := New(&fakeStore{}, live.NewHub(0), slog.New(slog.NewTextHandler(io.Discard, nil)), Config{Roads: roads})
+	// Tronçon de fakeRoads, vers le nord-est : un 70 à 10 m à droite (s'adresse à la voiture), une
+	// sortie d'agglomération à 10 m à gauche (sens opposé), un 50 sous l'arrondi du jeu.
+	signs := []vma.Sign{
+		{Lat: 49.2505492, Lon: 4.0303847, Kind: vma.TownOut},
+		{Lat: 49.2504508, Lon: 4.0306153, Kind: vma.Limit, Speed: 70, Reminder: true},
+		{Lat: 49.2501, Lon: 4.0301, Kind: vma.Limit, Speed: 50},
+	}
+	h := New(&fakeStore{signs: signs}, live.NewHub(0), slog.New(slog.NewTextHandler(io.Discard, nil)), Config{Roads: roads})
 	send := func(body string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/road", strings.NewReader(body)))
@@ -333,6 +345,24 @@ func TestRoad(t *testing.T) {
 	var road route.Road
 	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &road) != nil || road.Lanes != 2 || len(roads.got) != 2 {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	var out struct {
+		Signs []struct {
+			Kind, Side string
+			Speed      int
+			Reminder   bool
+			AlongM     int
+		}
+	}
+	json.Unmarshal(rec.Body.Bytes(), &out)
+	if s := out.Signs; len(s) != 3 || s[0].Speed != 50 || s[0].Side != vma.Unknown ||
+		s[1].Side != vma.Right && s[1].Side != vma.Left || s[1].AlongM < 60 || s[1].AlongM > 72 {
+		t.Fatalf("panneaux : %s", rec.Body)
+	}
+	for _, x := range out.Signs {
+		if x.Kind == vma.Limit && x.Speed == 70 && (x.Side != vma.Right || !x.Reminder) || x.Kind == vma.TownOut && x.Side != vma.Left {
+			t.Errorf("côté : %+v", x)
+		}
 	}
 	many := `{"points":[` + strings.Repeat(`{"lat":49.25,"lon":4.03},`, route.MaxTracePoints) + `{"lat":49.25,"lon":4.03}]}`
 	for body, code := range map[string]int{

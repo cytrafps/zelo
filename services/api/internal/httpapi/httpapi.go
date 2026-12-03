@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -35,6 +36,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/transit"
 	"github.com/cytrafps/zelo/services/api/internal/trust"
 	"github.com/cytrafps/zelo/services/api/internal/vigilance"
+	"github.com/cytrafps/zelo/services/api/internal/vma"
 	"github.com/cytrafps/zelo/services/api/internal/weather"
 	"github.com/cytrafps/zelo/services/api/internal/zfe"
 )
@@ -67,6 +69,7 @@ type Store interface {
 	ControlsAlong(ctx context.Context, line [][2]float64, within float64) ([]junction.Control, error)
 	TollPointsAlong(ctx context.Context, line [][2]float64, within float64) ([]store.TollPoint, error)
 	AreasAlong(ctx context.Context, line [][2]float64, within float64) ([]store.AreaOnRoute, error)
+	SpeedSignsAlong(ctx context.Context, line [][2]float64, within float64) ([]vma.Sign, error)
 	Reports(context.Context, store.BBox, int) ([]store.Report, error)
 	AddReport(ctx context.Context, kind string, lat, lon float64, ttl time.Duration, voter store.Voter) (store.Report, bool, error)
 	Vote(ctx context.Context, id int64, voter store.Voter, up bool, ttl func(kind string) time.Duration) (store.Report, bool, error)
@@ -719,8 +722,47 @@ func (a *API) road(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		a.serverError(w, r, err)
 	default:
-		writeJSON(w, http.StatusOK, road)
+		writeJSON(w, http.StatusOK, roadOut{road, a.signsOn(r.Context(), road.Shape)})
 	}
+}
+
+// roadOut : la route sous la voiture et les panneaux de vitesse connus de ce tronçon (ADR 0025).
+type roadOut struct {
+	route.Road
+	Signs []roadSign `json:"signs"`
+}
+
+// roadSign : un panneau de la Délégation à la sécurité routière, situé sur le tronçon. Ce n'est qu'un
+// a priori : la caméra a le dernier mot, et l'app dit d'où vient la valeur affichée.
+type roadSign struct {
+	Kind     string   `json:"kind"`
+	Speed    int      `json:"speed,omitempty"`
+	Reminder bool     `json:"reminder,omitempty"`
+	AheadM   int      `json:"aheadM,omitempty"`
+	Vehicles []string `json:"vehicles,omitempty"`
+	// AlongM : distance depuis le début du tronçon, dans le sens de la voiture.
+	AlongM int `json:"alongM"`
+	// Side : droite (s'adresse à la voiture), gauche (au sens opposé, sauf chaussées séparées) ou
+	// incertain (dans l'arrondi des coordonnées du jeu).
+	Side string `json:"side"`
+}
+
+// signsWithin : un panneau est au bord de la route ; 20 m couvrent l'accotement et l'arrondi du jeu.
+const signsWithin = 20
+
+func (a *API) signsOn(ctx context.Context, shape [][2]float64) []roadSign {
+	out := []roadSign{}
+	signs, err := a.store.SpeedSignsAlong(ctx, shape, signsWithin)
+	if err != nil {
+		a.log.Warn("panneaux de vitesse", "err", err) // la route reste servie sans eux
+		return out
+	}
+	for _, s := range signs {
+		along, _, side := vma.Place(shape, s.Lat, s.Lon)
+		out = append(out, roadSign{s.Kind, s.Speed, s.Reminder, s.AheadM, s.Vehicles, int(math.Round(along)), side})
+	}
+	slices.SortFunc(out, func(x, y roadSign) int { return x.AlongM - y.AlongM })
+	return out
 }
 
 func (a *API) route(w http.ResponseWriter, r *http.Request) {
