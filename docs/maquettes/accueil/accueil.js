@@ -166,11 +166,11 @@ const PIN = { carb: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"
   auto: '<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M5 11 6.6 6.5A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.5L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2z"/></svg>' };
 const TOUS = ['accueil', 'parking', 'premier', 'horsligne'], ENERGIE = ['accueil', 'premier', 'horsligne'];
 const REP = [
-  { k: 'carb', html: `<i style="background:var(--fuel)">${PIN.carb}</i>SP95 · 1,79 €<small class="on"> · 8 min</small><small class="off"> · il y a 2 h</small>`, at: sur(U0 + .12, -5).p, h: 9, etats: ENERGIE, energie: 'essence' },
-  { k: 'carb2', html: `<i style="background:var(--fuel)">${PIN.carb}</i>SP95 · 1,84 €<small class="on"> · 8 min</small><small class="off"> · il y a 2 h</small>`, at: sur(U0 + .24, 10).p, h: 9, etats: ['accueil', 'premier', 'horsligne'], energie: 'essence' },
-  { k: 'ev', html: `<i style="background:var(--ev)">${PIN.ev}</i>2 bornes libres<small class="on"> · 8 min</small><small class="off"> · il y a 2 h</small>`, at: sur(U0 + .12, -5).p, h: 9, etats: ENERGIE, energie: 'electrique' },
-  { k: 'ev2', html: `<i style="background:var(--ev)">${PIN.ev}</i>1 borne libre<small class="on"> · 8 min</small><small class="off"> · il y a 2 h</small>`, at: sur(U0 + .24, 10).p, h: 9, etats: ['accueil', 'premier', 'horsligne'], energie: 'electrique' },
-  { k: 'p1', html: '<i style="background:var(--park)">P</i>Erlon · 34 places', at: sur(U0 + .12, -5).p, h: 9, etats: ['parking'] },
+  { k: 'carb', html: `<i style="background:var(--fuel)">${PIN.carb}</i>SP95 · 1,79 €<small class="off"> · il y a 2 h</small>`, at: sur(U0 + .12, -5).p, h: 9, etats: ENERGIE, energie: 'essence' },
+  { k: 'carb2', html: `<i style="background:var(--fuel)">${PIN.carb}</i>SP95 · 1,84 €<small class="off"> · il y a 2 h</small>`, at: sur(U0 + .24, 10).p, h: 9, etats: ['accueil', 'premier', 'horsligne'], energie: 'essence' },
+  { k: 'ev', html: `<i style="background:var(--ev)">${PIN.ev}</i>2 bornes libres<small class="off"> · il y a 2 h</small>`, at: sur(U0 + .12, -5).p, h: 9, etats: ENERGIE, energie: 'electrique' },
+  { k: 'ev2', html: `<i style="background:var(--ev)">${PIN.ev}</i>1 borne libre<small class="off"> · il y a 2 h</small>`, at: sur(U0 + .24, 10).p, h: 9, etats: ['accueil', 'premier', 'horsligne'], energie: 'electrique' },
+  { k: 'p1', html: '<i style="background:var(--park)">P</i>Erlon · 34 libres', at: sur(U0 + .12, -5).p, h: 9, etats: ['parking'] },
   { k: 'p2', html: '<i style="background:var(--park)">P</i>Rue · 6 places', at: sur(U0 + .24, 10).p, h: 9, etats: ['parking'] },
   { k: 'rue', cls: 'lab', html: 'Rue Libergier', at: sur(U0 + .07, -1.2).p.setY(.3), etats: [...TOUS, 'voiture', 'loin'] },
   { k: 'cath', cls: 'mon', html: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 21V9l2-5 2 5v3h2V9l2-5 2 5v12h-5v-4a1 1 0 0 0-2 0v4z"/></svg>Cathédrale Notre-Dame', at: cathC.clone().setY(72), bord: true, etats: [...TOUS, 'voiture', 'loin'] },
@@ -190,8 +190,10 @@ function cadrage(etat) {
   return { cible: p.clone(), dist: 60, tangage: 30, lacet: place.yaw + Math.PI + .1, haut: .56 };
 }
 
-const S = { moment: 'jour', etat: 'accueil', os: 'android', energie: 'essence', texte: 'normal' };
-let cur = null, from = null, to = null, t0 = 0, dur = 1, palCur = { ...PAL.jour }, palFrom = null, palT0 = 0, dirty = true;
+// scénario : jeudi 3 décembre à Reims ; lever du soleil 8:20, coucher 16:49 (calcul NOAA). La lumière suit l'heure.
+const QUAND = { matin: { lum: 'nuit', heure: '7:40' }, midi: { lum: 'jour', heure: '12:40' }, fin: { lum: 'crepuscule', heure: '16:40' }, soir: { lum: 'nuit', heure: '22:15' } };
+const S = { quand: 'matin', moment: 'nuit', etat: 'accueil', os: 'android', energie: 'essence', texte: 'normal' };
+let cur = null, from = null, to = null, t0 = 0, dur = 1, palCur = { ...PAL.nuit }, palFrom = null, palT0 = 0, dirty = true;
 
 function appliquerPal(p) {
   scene.fog.color.set(p.ciel); tel.style.setProperty('--zen', p.zenith); tel.style.setProperty('--hor', p.ciel);
@@ -256,7 +258,7 @@ const WHY = {
   accueil: ['Une seule action principale', 'La destination probable est en haut, avec un seul bouton : « Partir ». La recherche passe en dessous, plus discrète, et le même verbe sert partout.',
             'Ta voiture ressort, le reste se tait', 'Chaussée plus foncée que les trottoirs, bâtiments clairs, plus de voitures garées inventées : à l\'arrêt, la caméra ne voit rien, donc l\'app n\'affiche rien.',
             'La cathédrale toujours signalée', 'Hors du cadre, elle est épinglée en haut avec sa distance ; en dézoomant, elle apparaît en 3D.',
-            'Des repères qui se lisent seuls', 'Chaque prix dit son carburant (« SP95 · 1,79 € »). En voiture électrique, les bornes libres remplacent les prix.',
+            'Des repères qui se lisent seuls', 'Chaque prix dit son carburant (« SP95 · 1,79 € »). Son âge ne s\'affiche qu\'après 15 minutes, comme dans la recherche ; hors ligne, « il y a 2 h ». En voiture électrique, les bornes libres remplacent les prix.',
             'La rue dessinée', 'Passages piétons, lignes d\'arrêt et flèches au sol avant chaque carrefour, et le nom des rues qui croisent (Rue Clovis, Rue Chabaud, d\'après OpenStreetMap).',
             'Quand partir, pas seulement où', 'Le matin, Zelo lit ton agenda sur le téléphone (avec ta permission) : « Alternance ADM · 8:15 », donc « Partir à 7:52 ». Rien n\'est envoyé au serveur.',
             'Des données fraîches et datées', 'Chaque prix affiche son âge (« 8 min »). C\'est ce que Waze ne fait pas.',
@@ -276,37 +278,39 @@ const WHY = {
             'Retour en un appui', 'Toucher la pastille carburant (ou recharge) revient à l\'affichage par défaut, choisi selon ta voiture.']
 };
 const MOMENT = { jour: 'Le jour, une scène claire où seules ta voiture et les repères ressortent.',
-  crepuscule: 'Au crépuscule, la lumière se réchauffe. Elle suit l\'heure réelle, calculée sur le téléphone.',
+  crepuscule: 'Au crépuscule, la lumière se réchauffe. Elle suit l\'heure réelle : le 3 décembre à Reims, le soleil se lève à 8:20 et se couche à 16:49. À 7:40, il fait donc encore nuit.',
   nuit: 'La nuit, la ville s\'assombrit, la cathédrale reste éclairée, ta voiture passe en teinte sombre avec un contour clair et un halo de phares au sol.' };
 const FID = 'Caméra limitée à 60° d\'inclinaison et focale de 37°, comme MapLibre Native. Volumes extrudés et lignes, sans ombres portées. La voiture et la cathédrale seront des images Blender sous 36 angles, jour et nuit.';
 
 const ICO_TRAVAIL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8"/></svg>',
+  ICO_CINE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 9 19.5 4.5l.8 2.9L3.8 11.9M8 5.8l1.9 3.2M13 4.4l1.9 3.3"/></svg>',
   ICO_MAISON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>';
 const SUGG = {
-  jour: { kick: 'Alternance ADM · 8:15', titre: 'ADM Bazancourt', ligne: 'Partir à 7:52 · arrivée 8:13', off: 'Enregistré · partir à 7:52', bouton: 'Partir · arrivée 8:13', duree: '21 min', ico: 'agenda' },
-  crepuscule: { kick: 'Fin de journée', titre: 'Maison', ligne: '12 min · arrivée 18:04', off: 'Enregistré · 12 min', bouton: 'Partir · arrivée 18:04', duree: '12 min', ico: 'maison' },
-  nuit: { kick: 'Retour', titre: 'Maison', ligne: '12 min · arrivée 22:27', off: 'Enregistré · 12 min', bouton: 'Partir · arrivée 22:27', duree: '12 min', ico: 'maison' } };
+  matin: { kick: 'Alternance ADM · 8:15', titre: 'ADM Bazancourt', ligne: 'Partir à 7:52 · arrivée 8:13', off: 'Enregistré · partir à 7:52', bouton: 'Partir · arrivée 8:13', duree: '21 min', ico: 'agenda' },
+  midi: { kick: 'Agenda · cinéma 13:30', titre: 'Cinéma Opéraims', ligne: 'Partir à 13:14 · arrivée 13:21', off: 'Enregistré · partir à 13:14', bouton: 'Partir · arrivée 13:21', duree: '6 min', ico: 'cine' },
+  fin: { kick: 'Fin de journée', titre: 'Maison', ligne: '12 min · arrivée 16:52', off: 'Enregistré · 12 min', bouton: 'Partir · arrivée 16:52', duree: '12 min', ico: 'maison' },
+  soir: { kick: 'Retour', titre: 'Maison', ligne: '12 min · arrivée 22:27', off: 'Enregistré · 12 min', bouton: 'Partir · arrivée 22:27', duree: '12 min', ico: 'maison' } };
 function majUI() {
-  const g = SUGG[S.moment];
+  const g = SUGG[S.quand];
   for (const [id, v] of [['sKick', g.kick], ['sTitre', g.titre], ['sLigne', g.ligne], ['sOff', g.off], ['dKick', g.kick], ['dTitre', g.titre], ['dDuree', g.duree], ['dBouton', g.bouton]]) document.getElementById(id).textContent = v;
-  document.getElementById('sIco').innerHTML = g.ico === 'agenda' ? ICO_TRAVAIL : ICO_MAISON;
+  document.getElementById('sIco').innerHTML = g.ico === 'agenda' ? ICO_TRAVAIL : g.ico === 'cine' ? ICO_CINE : ICO_MAISON;
   document.querySelectorAll('.ico-agenda').forEach(e => e.style.display = g.ico === 'agenda' ? '' : 'none');
   document.querySelectorAll('.ico-maison').forEach(e => e.style.display = g.ico === 'maison' ? '' : 'none');
   tel.classList.toggle('horsligne', S.etat === 'horsligne');
   tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('nuit', S.moment === 'nuit'); tel.classList.toggle('ve', S.energie === 'electrique'); tel.classList.toggle('grand', S.texte === 'grand');
-  document.getElementById('heure').textContent = PAL[S.moment].heure;
+  document.getElementById('heure').textContent = QUAND[S.quand].heure;
   document.querySelectorAll('[data-etat]').forEach(e => e.hidden = !e.dataset.etat.split(' ').includes(S.etat));
   document.querySelectorAll('[data-act]').forEach(c => c.setAttribute('aria-pressed', (c.dataset.act === 'parking') === (S.etat === 'parking')));
   const w = WHY[S.etat]; let h = '<h2>Ce qui change</h2>';
   for (let i = 0; i < w.length; i += 2) h += `<p><b>${w[i]}.</b> ${w[i + 1]}</p>`;
-  document.getElementById('why').innerHTML = h + `<p><b>${{ jour: 'Jour', crepuscule: 'Crépuscule', nuit: 'Nuit' }[S.moment]}.</b> ${MOMENT[S.moment]}</p><p><b>Fidèle à l'app.</b> ${FID}</p>`;
+  document.getElementById('why').innerHTML = h + `<p><b>${{ matin: 'Le matin, 7:40', midi: 'Le midi, 12:40', fin: 'Fin de journée, 16:40', soir: 'Le soir, 22:15' }[S.quand]}.</b> ${MOMENT[S.moment]}</p><p><b>Fidèle à l'app.</b> ${FID}</p>`;
 }
 document.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const k = g.dataset.k, v = b.dataset.v; if (S[k] === v) return;
   g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   S[k] = v;
-  if (k === 'moment') { palFrom = { ...palCur }; palT0 = performance.now(); }
+  if (k === 'quand' && QUAND[v].lum !== S.moment) { S.moment = QUAND[v].lum; palFrom = { ...palCur }; palT0 = performance.now(); }
   if (k === 'etat') aller(v, false);
   if (k === 'os') dimension();
   majUI(); dirty = true;
