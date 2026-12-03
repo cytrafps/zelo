@@ -36,6 +36,8 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.text.InputType
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -131,6 +133,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var boutonMemoire: TextView
     @Volatile private var enCours = false
     private var derniers: Journal? = null
+    // Météo et route d'après le serveur Zelo (#140, #141) : seulement si une adresse est réglée
+    @Volatile private var serveur: Serveur? = null
+    private lateinit var boutonServeur: TextView
 
     private lateinit var apercu: PreviewView
     private lateinit var imageFichier: ImageView
@@ -254,6 +259,8 @@ class MainActivity : ComponentActivity() {
                 if (mode == Mode.CAMERA) {
                     if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) { position.demarrer(); gpsActif = true }
                     else permissionGps.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                    val adresse = prefs.getString("serveur", "").orEmpty()
+                    if (adresse.isNotBlank()) serveur = Serveur(adresse, position).also { it.demarrer(); j.serveur = it }
                     camera()
                 } else travail.execute { fichier(j) }
             }
@@ -265,6 +272,7 @@ class MainActivity : ComponentActivity() {
         cameras?.unbindAll()
         regulateur = null
         travail.execute { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) indice?.close(); indice = null }
+        serveur?.arreter(); serveur = null
         if (gpsActif) { position.arreter(); gpsActif = false }
         if (mode == Mode.CAMERA && prefs.contains("f")) enregistrer(voieCamera.camera)   // garde l'auto-réglage
         principal.removeCallbacks(chaqueSeconde)
@@ -679,7 +687,39 @@ class MainActivity : ComponentActivity() {
             "non_supporte" -> "   basse lumière non proposée par ce téléphone"; else -> "" }) +
         (r.visibilite?.let { v -> "\nvisibilité : ${v.niveau.nom}" + if (v.raisons.isEmpty()) "" else " (${v.raisons.joinToString(", ")})" } ?: "") +
         (if (r.memoirePoints >= 0) String.format(Locale.FRANCE, "\nmémoire : %d points · relue %.0f %%%s", r.memoirePoints, r.memoireRelue * 100,
-            if (r.memoireEcart >= 0) String.format(Locale.FRANCE, " · écart %.0f cm", r.memoireEcart * 100) else "") else "")
+            if (r.memoireEcart >= 0) String.format(Locale.FRANCE, " · écart %.0f cm", r.memoireEcart * 100) else "") else "") +
+        (serveur?.let { "\n" + texteServeur(it) } ?: "")
+
+    private fun texteServeur(s: Serveur): String {
+        val m = s.meteo
+        val r = s.route
+        val meteo = when { m == null -> "météo inconnue"; m.libelles.isEmpty() -> "temps clair"; else -> m.libelles.joinToString(", ") } +
+            (m?.visibiliteM?.let { " · visibilité ${it} m" } ?: "")
+        val route = if (r == null) "" else "   carte : ${r.voies} voie${if (r.voies > 1) "s" else ""} (${r.classe}), il y a ${(SystemClock.elapsedRealtime() - r.t) / 1000} s"
+        return "serveur : $meteo$route" + (s.erreur?.let { "   ($it)" } ?: "")
+    }
+
+    /** Adresse du serveur Zelo, gardée sur le téléphone. Vide : rien ne part. */
+    private fun reglerServeur() {
+        val champ = EditText(this).apply {
+            setText(prefs.getString("serveur", "")); hint = "http://192.168.1.88:8080"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI; isSingleLine = true
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Serveur Zelo")
+            .setMessage("Pendant une mesure en caméra, l'app envoie les dernières positions à cette adresse, pour la météo et la route d'après la carte. Le serveur ne les garde pas. Laisse vide pour ne rien envoyer.")
+            .setView(champ)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Enregistrer") { _, _ ->
+                val a = champ.text.toString().trim()
+                if (a.isEmpty() || a.startsWith("http://") || a.startsWith("https://")) {
+                    prefs.edit().putString("serveur", a).apply()
+                    afficher(if (a.isEmpty()) "Aucun serveur : rien ne quitte le téléphone." else "Serveur : $a")
+                } else afficher("Adresse refusée : elle doit commencer par http:// ou https://.")
+                majBoutons()
+            }
+            .show()
+    }
 
     private fun afficher(t: String) { stats.text = t }
 
@@ -721,6 +761,7 @@ class MainActivity : ComponentActivity() {
         lancer = pastille("Démarrer") { basculer() }.also { barre.addView(it) }
         partager = pastille("Envoyer") { partager() }.also { barre.addView(it) }
         boutonMemoire = pastille("Effacer la mémoire") { if (!enCours) effacerMemoire() }.also { barre.addView(it) }
+        boutonServeur = pastille("Serveur") { if (!enCours) reglerServeur() }.also { barre.addView(it) }
 
         reglage = Reglage(this).apply { visibility = View.GONE }
         controles = TextView(this).apply { setTextColor(0xE6FFFFFF.toInt()); textSize = 14f; setLineSpacing(4 * d, 1f) }
@@ -777,6 +818,7 @@ class MainActivity : ComponentActivity() {
         style(boutonReglage, false, !enCours)
         style(partager, false, !enCours && derniers != null)
         style(boutonMemoire, false, !enCours)
+        style(boutonServeur, !prefs.getString("serveur", "").isNullOrBlank(), !enCours)
     }
 
     private companion object { const val LOT = 4 }

@@ -72,6 +72,19 @@ En mode caméra, l'app demande la position. Elle garde alors les lignes de la vo
 
 Le panneau affiche le nombre de points gardés, la part des images où la mémoire est relue, et l'écart avec ce que voit la caméra. Le CSV ajoute `gps_precision_m`, `memoire_points`, `memoire_relue_pct` et `memoire_ecart_p95_cm`. Par beau temps, `memoire_ecart_p95_cm` est la mesure du seuil S. **Effacer la mémoire** oublie tout.
 
+## Serveur : météo et route d'après la carte
+
+Pour recaler les seuils de visibilité sur la vraie météo (#140), et comparer les voies vues aux voies de la carte (#141). **Désactivé par défaut** : sans adresse, aucune position ne quitte le téléphone.
+
+- **Serveur** : l'adresse de l'API Zelo, par exemple `http://192.168.1.88:8080`. Le téléphone doit pouvoir la joindre depuis la voiture : la VM 101 n'est joignable que du réseau de la maison, il faut donc un tunnel ou un VPN (Tailscale…) tant que #237 n'a pas publié l'API.
+- Pendant une mesure en caméra, l'app appelle toutes les 5 s :
+  - `POST /v1/road` avec les points GPS sûrs des 15 dernières secondes (précision sous 15 m, plus de 15 km/h) ;
+  - `GET /v1/conditions` avec la position arrondie à 0,01°, toutes les 5 min ou après environ 2 km.
+- Le serveur ne garde aucune des deux. La carte de la production ne couvre que la Marne : ailleurs, le panneau affiche « hors de la carte ».
+- Le panneau affiche le temps (« brouillard, nuit · visibilité 420 m ») et la route (« 2 voies (primary), il y a 3 s »).
+- Le CSV ajoute `meteo_code` (code WMO), `meteo_visibilite_m`, `meteo_libelles` (`brouillard|neige|pluie|nuit`), `route_voies`, `route_classe` et `route_age_s` (âge de la dernière réponse de la carte). Les cases restent vides quand le serveur n'a rien dit.
+- À exploiter : `visibilite` et `lignes_pct` selon `meteo_libelles` pour les seuils de `Visibilite.kt`, et `route_voies` sur les tronçons où la caméra perd les lignes.
+
 ## Comparer avec le prototype sur ordinateur
 
 Le `det.json` du mode fichier a le format de [`prototypes/vision`](../vision/README.md). Sur la vidéo d'exemple Udacity, la comparaison est directe :

@@ -45,4 +45,5 @@ dependencies {
     implementation("com.google.ai.edge.litert:litert:2.4.1")
     implementation("com.google.ai.edge.litert:litert-gpu:2.4.1")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20260814")   // le vrai org.json : celui d'Android est vide dans les tests sur ordinateur
 }
