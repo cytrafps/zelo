@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo borne V2</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* Borne de recharge : le badge de confiance sur la carte (#161), la fiche, et « elle marche ? » à l'arrivée (#160).
+   Tout vient des champs de l'API : trust.state, pFree, pWorks, evidence, lastSeenAt, operatorReliability.
+   Mêmes jetons que les autres maquettes : un seul bleu #3E6AE1, gris carbone, filets. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.stage{position:sticky;top:24px;grid-column:1;grid-row:1/3}.intro,.panel{grid-column:2}.intro{align-self:end}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:56ch}
+.ctl{display:grid;gap:14px;margin-bottom:28px}
+.ctl .t{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.why{border-top:1px solid var(--line);padding-top:18px}
+.why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
+.why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
+.why p b{color:var(--ink);font-weight:600}
+.seuils{width:100%;max-width:62ch;border-collapse:collapse;font-size:14px;margin:4px 0 12px}
+.seuils th,.seuils td{text-align:left;padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:top}
+.seuils th{font-weight:600;white-space:nowrap}.seuils td{color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage,.intro,.panel{grid-column:1;grid-row:auto}.stage{position:static;order:2;justify-self:center}.intro{order:1}.panel{order:3}}
+@media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* ——— téléphone ——— */
+.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--lien:#3461d8;
+  --ok:#0b7a61;--ok-doux:#e3f3ee;--doute:#8f5300;--doute-doux:#fbeedb;--inc:#5c5e62;--inc-doux:#ececec;--ko:#c0332b;
+  --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;--k:1;
+  position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
+.tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
+.tel.sombre{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--lien:#8fb0ff;
+  --ok:#5fd3b0;--ok-doux:#123a31;--doute:#f5b041;--doute-doux:#3a2b12;--inc:#b4b6ba;--inc-doux:#2c2f36;--ko:#ff8a80}
+.tel.ios.sombre{--surface:#1c1c1e}
+.tel.grand{--k:1.4}
+.sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative;z-index:3}
+.sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
+.ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
+.sb svg{fill:currentColor}
+.ecran{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+.carte{position:absolute;left:0;right:0;top:0;height:620px;background:#cfd5dc url(__CARTE_J__) center top/cover no-repeat}
+.sombre .carte{background:#14171c url(__CARTE_N__) center top/cover no-repeat}
+
+/* repères de borne : éclair + points libres + glyphe de confiance (jamais la couleur seule) */
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 4px;border-radius:17px;background:var(--surface);color:var(--t1);font:600 calc(14px*var(--k)) var(--f);box-shadow:0 2px 10px #0003;border:0;cursor:pointer;white-space:nowrap}
+.pin::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--surface)}
+.pin .e{width:26px;height:26px;border-radius:13px;background:#0e7c66;display:grid;place-items:center;flex:none}
+.pin.sel{outline:3px solid var(--action);outline-offset:1px}
+.g{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:9px;flex:none;color:#fff}
+.g.ok{background:var(--ok)}.g.doute{background:var(--doute)}.g.inc{background:var(--inc)}
+.sombre .g{color:#171a20}
+.ma{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--action);border:3px solid #fff;box-shadow:0 0 0 8px #3e6ae133;transform:translate(-50%,-50%)}
+
+/* feuille */
+.feuille{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;padding:10px 20px 24px;box-shadow:0 -1px 0 var(--line),0 -12px 30px -18px #0006;max-height:78%;overflow:auto}
+.poig{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h2.nom{font:500 calc(24px*var(--k))/1.2 var(--f);margin:0;text-wrap:balance}
+.ios h2.nom{font-weight:700;letter-spacing:-.3px}
+.sous{font:400 calc(15px*var(--k))/1.4 var(--f);color:var(--t2);margin:2px 0 0}
+.fermer{width:44px;height:44px;margin:-6px -8px 0 0;border:0;border-radius:22px;background:none;color:var(--t2);display:grid;place-items:center;flex:none;cursor:pointer}
+.fermer i{width:30px;height:30px;border-radius:15px;background:var(--surface2);display:grid;place-items:center}
+.etat{margin:16px 0 0;display:flex;align-items:center;gap:12px}
+.etat .gros{font:500 calc(34px*var(--k))/1.1 var(--f);letter-spacing:-.5px}
+.ios .etat .gros{font-weight:700}
+.badge{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px 0 5px;border-radius:14px;font:500 calc(14px*var(--k)) var(--f);white-space:nowrap}
+.badge.ok{background:var(--ok-doux);color:var(--ok)}.badge.doute{background:var(--doute-doux);color:var(--doute)}.badge.inc{background:var(--inc-doux);color:var(--inc)}
+.badge .g{width:18px;height:18px}
+.preuve{font:400 calc(15px*var(--k))/1.4 var(--f);color:var(--t2);margin:6px 0 0}
+.preuve b{color:var(--t1);font-weight:500}
+.bloc{margin:16px 0 0;border-radius:18px;background:var(--surface2);padding:4px 16px}
+.l{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:calc(48px*var(--k));border-top:1px solid var(--line);font:400 calc(16px*var(--k))/1.3 var(--f)}
+.l:first-child{border-top:0}
+.l span{color:var(--t2)}.l b{font-weight:500;text-align:right}
+.l .st{display:inline-flex;gap:6px;align-items:center;font-weight:500}
+.st.libre{color:var(--ok)}.st.occ{color:var(--t1)}.st.panne{color:var(--ko)}.st.inc{color:var(--t2)}
+.titre-b{font:500 calc(14px*var(--k)) var(--f);color:var(--t2);margin:18px 0 0}
+.source{font:400 calc(14px*var(--k))/1.45 var(--f);color:var(--t2);margin:10px 2px 0}
+.bas{display:grid;gap:4px;padding:16px 0 0;position:sticky;bottom:-24px;background:var(--surface);margin:0 -20px -24px;padding:12px 20px 24px}
+.go{min-height:calc(56px*var(--k));border:0;border-radius:28px;background:var(--action);color:#fff;font:500 calc(17px*var(--k)) var(--f);cursor:pointer;width:100%}
+.sec{min-height:48px;border:0;background:none;color:var(--t1);font:500 calc(16px*var(--k)) var(--f);border-radius:24px;cursor:pointer;width:100%}
+.alt{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 14px;border-radius:16px;border:1px solid var(--line);width:100%;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.alt .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.alt b{font:500 calc(16px*var(--k)) var(--f)}.alt small{font:400 calc(14px*var(--k)) var(--f);color:var(--t2)}
+.alt .min{font:500 calc(15px*var(--k)) var(--f);color:var(--t1);white-space:nowrap}
+
+/* arrivée : une question, trois réponses */
+.ask{font:500 calc(30px*var(--k))/1.15 var(--f);margin:8px 0 4px;letter-spacing:-.4px;text-wrap:balance}
+.ios .ask{font-weight:700}
+.rep{display:grid;gap:8px;margin:18px 0 0}
+.rep button{display:flex;align-items:center;gap:14px;min-height:calc(64px*var(--k));padding:0 18px;border-radius:20px;border:0;background:var(--surface2);color:var(--t1);font:500 calc(17px*var(--k)) var(--f);text-align:left;cursor:pointer}
+.rep button .ic{width:36px;height:36px;border-radius:18px;display:grid;place-items:center;flex:none;background:var(--surface);color:var(--t2)}
+.rep button.oui{background:#0e7c66;color:#fff}.rep button.oui .ic{background:#ffffff2b;color:#fff}
+.rep button.non .ic{color:var(--ko)}
+.merci{display:flex;align-items:center;gap:14px;margin:18px 0 0;padding:16px;border-radius:20px;background:var(--ok-doux)}
+.merci .ic{width:44px;height:44px;border-radius:22px;background:var(--ok);color:#fff;display:grid;place-items:center;flex:none}
+.sombre .merci .ic{color:#171a20}
+.merci .tx{flex:1;font:400 calc(15px*var(--k))/1.4 var(--f);color:var(--t2)}.merci .tx b{display:block;color:var(--t1);font:500 calc(17px*var(--k)) var(--f)}
+.annuler{min-height:44px;border:0;background:none;color:var(--lien);font:500 calc(16px*var(--k)) var(--f);padding:0 4px;cursor:pointer}
+.compte{height:3px;border-radius:2px;background:var(--line);margin:10px 4px 0;overflow:hidden}.compte i{display:block;height:100%;width:60%;background:var(--ok)}
+.proches{list-style:none;margin:8px 0 0;padding:0}
+.pr{display:flex;align-items:center;gap:12px;width:100%;min-height:calc(60px*var(--k));padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.proches li:first-child .pr{border-top:0}
+.pr .tx{flex:1;display:flex;flex-direction:column;gap:2px}.pr b{font:500 calc(16px*var(--k))/1.25 var(--f)}.pr small{font:400 calc(14px*var(--k))/1.3 var(--f);color:var(--t2)}
+.pr .dr{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.bk{display:inline-flex;align-items:center;gap:5px}.bk.ok{color:var(--ok)!important}.bk.doute{color:var(--doute)!important}.bk.inc{color:var(--inc)!important}
+.bk .g{width:16px;height:16px}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+  <div class="intro">
+    <h1>Borne de recharge</h1>
+    <p class="lead">Une borne annoncée libre n'est pas toujours libre, ni en état de marche. Zelo dit ce qu'il sait, depuis quand, et sur quelles preuves. Et à l'arrivée, il te demande en un geste si elle marche.</p>
+  </div>
+  <div class="stage">
+    <div class="tel" id="tel">
+      <div class="sb"><span id="heure">12:40</span><span class="cam"></span><span style="display:flex;gap:6px;align-items:center" aria-hidden="true"><svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.5" width="3" height="6.5" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15" height="8" rx="1.6"/><rect x="22.6" y="4" width="1.8" height="4" rx=".9" opacity=".4"/></svg></span></div>
+      <div class="ecran" id="ecran"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ctl">
+      <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="etat">
+        <button data-v="carte" aria-pressed="true">Carte</button>
+        <button data-v="verifiee">Fiche · vérifiée</button>
+        <button data-v="douteuse">Fiche · douteuse</button>
+        <button data-v="inconnue">Fiche · inconnue</button>
+        <button data-v="arrivee">Arrivée · elle marche ?</button>
+        <button data-v="cause">Arrivée · elle ne charge pas</button>
+        <button data-v="merci">Arrivée · merci</button>
+        <button data-v="horsligne">Arrivée · sans réseau</button>
+      </div></div>
+      <div><span class="t" id="l-o">Système</span><div class="seg" role="group" aria-labelledby="l-o" data-k="os"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iOS</button></div></div>
+      <div><span class="t" id="l-th">Thème</span><div class="seg" role="group" aria-labelledby="l-th" data-k="theme"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
+      <div><span class="t" id="l-tx">Taille du texte du téléphone</span><div class="seg" role="group" aria-labelledby="l-tx" data-k="texte"><button data-v="normal" aria-pressed="true">Normale</button><button data-v="grand">Très grande</button></div></div>
+    </div>
+    <div class="why" id="why"></div>
+    <p class="note">Maquette : bornes, opérateurs et preuves fictifs mais plausibles, autour du Boulingrin à Reims. Chaque valeur affichée existe dans l'API (<code>GET /v1/charge-stations</code>, <code>GET /v1/charge-stations/{id}/points</code>, <code>POST /v1/confirmations</code>).</p>
+  </div>
+</main>
+<script>
+{
+const I = {
+  eclair: '<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M13.3 2.2a.8.8 0 0 1 1.3.8l-1.7 7h5.6a.8.8 0 0 1 .6 1.3l-8.5 10.5a.8.8 0 0 1-1.4-.7l1.7-7.1H5.4a.8.8 0 0 1-.6-1.3z"/></svg>',
+  ok: '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3 5 8.7l4.6-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  doute: '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.4v4.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="6" cy="9.4" r="1.1" fill="currentColor"/></svg>',
+  inc: '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.2 4.4a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/><circle cx="6" cy="9.6" r="1" fill="currentColor"/></svg>',
+  x: '<svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg>',
+  prise: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg>',
+  voiture: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 11 6.6 6.5A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.5L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1.2-3.5H8.4z"/></svg>',
+  non: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>',
+  carteb: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18"/></svg>',
+  coche: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  nuage: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/><path d="m4 4 16 16"/></svg>'
+};
+const NOM = { ok: 'Vérifiée', doute: 'Douteuse', inc: 'Inconnue' };
+const g = (k, tag = 'span') => `<${tag} class="g ${k}">${I[k]}</${tag}>`;
+const badge = k => `<span class="badge ${k}">${g(k)}${NOM[k]}</span>`;
+// repère : points libres / total, glyphe de confiance ; l'étiquette lue dit tout en mots
+const pin = (x, y, libres, total, k, nom, sel = false) =>
+  `<button class="pin${sel ? ' sel' : ''}" data-n="${nom}" style="left:${x}px;top:${y}px"><span class="vh">${nom}, </span><span class="e">${I.eclair}</span><span aria-hidden="true">${libres === null ? '–' : libres}/${total}</span><span class="vh">${libres === null ? 'état inconnu' : libres + ' sur ' + total + ' libres'}, ${k ? NOM[k].toLowerCase() : 'selon l\'opérateur'}</span>${k ? g(k) : ''}</button>`;
+const carte = (sel = '') => `<div class="carte" aria-hidden="false" role="img" aria-label="Carte du Boulingrin"></div>
+  ${pin(232, 150, 2, 2, 'ok', 'Boulingrin', sel === 'verifiee')}
+  ${pin(110, 214, 0, 2, 'doute', 'Cours Langlet', sel === 'douteuse')}
+  ${pin(312, 262, 3, 4, '', 'Parking Buirette')}
+  ${pin(84, 364, null, 2, 'inc', 'Rue de Mars', sel === 'inconnue')}`;
+const proche = (nom, sous, dispo, k) => `<li><button class="pr" data-n="${nom}"><span class="tx"><b>${nom}</b><small>${sous}</small></span><span class="dr"><b>${dispo}</b>${k ? `<small class="bk ${k}">${g(k)}${NOM[k]}</small>` : '<small>Selon l\'opérateur</small>'}</span></button></li>`;
+const tete = (nom, sous) => `<div class="poig" aria-hidden="true"></div><div class="hd"><div><h2 class="nom">${nom}</h2><p class="sous">${sous}</p></div><button class="fermer" aria-label="Fermer"><i>${I.x}</i></button></div>`;
+const point = (n, kw, etat, cls, txt) => `<div class="l"><span>Point ${n} · ${kw}</span><b class="st ${cls}">${txt}</b></div>`;
+const ECRANS = {
+  carte: () => `${carte()}
+    <div class="feuille" style="padding-bottom:16px"><div class="poig" aria-hidden="true"></div>
+      <h2 class="nom" style="font-size:calc(20px*var(--k))">Recharge près de toi</h2>
+      <ul class="proches">
+        ${proche('Boulingrin', '22 kW · 450 m', '2/2 libres', 'ok')}
+        ${proche('Cours Langlet', '22 kW · 300 m', 'Aucun libre sûr', 'doute')}
+        ${proche('Parking Buirette', '50 kW · 600 m', '3/4 libres', '')}
+        ${proche('Rue de Mars', '7 kW · 250 m', 'État inconnu', 'inc')}
+      </ul>
+    </div>`,
+  verifiee: () => `${carte('verifiee')}
+    <div class="feuille">${tete('Boulingrin', 'Grand Reims · 22 kW · Type 2 · 450 m')}
+      <div class="etat"><span class="gros">Libre</span>${badge('ok')}</div>
+      <p class="preuve"><b>88 % de chances d'être libre</b> · vue il y a 6 min · 3 confirmations</p>
+      <div class="bloc">${point(1, '22 kW', 'libre', 'libre', 'Libre')}${point(2, '22 kW', 'libre', 'libre', 'Libre')}<div class="l"><span>Prix public</span><b>0,39 €/kWh</b></div><div class="l"><span>Accès en fauteuil</span><b>Oui</b></div></div>
+      <p class="source">Grand Reims annonce « libre » il y a 2 min. Ses annonces se sont révélées justes 86 fois sur 100.</p>
+      <div class="bas"><button class="go">Y aller · 4 min</button></div>
+    </div>`,
+  douteuse: () => `${carte('douteuse')}
+    <div class="feuille">${tete('Cours Langlet', 'Grand Reims · 22 kW · Type 2 · 300 m')}
+      <div class="etat"><span class="gros">Peut-être en panne</span></div>
+      <div style="margin-top:8px">${badge('doute')}</div>
+      <p class="preuve">L'opérateur la dit en service, <b>un conducteur n'a pas pu charger</b> il y a 40 min.</p>
+      <div class="bloc">${point(1, '22 kW', '', 'inc', 'Incertain')}${point(2, '22 kW', '', 'occ', 'Occupé')}<div class="l"><span>Prix public</span><b>0,39 €/kWh</b></div></div>
+      <button class="alt"><span class="g ok" style="width:28px;height:28px;border-radius:14px">${I.ok}</span><span class="tx"><b>Boulingrin</b><small>Libre, vérifiée il y a 6 min</small></span><span class="min">+1 min</span></button>
+      <div class="bas"><button class="go">Aller au Boulingrin</button><button class="sec">Y aller quand même</button></div>
+    </div>`,
+  inconnue: () => `${carte('inconnue')}
+    <div class="feuille">${tete('Rue de Mars', 'Opérateur inconnu · 7 kW · Type 2 · 250 m')}
+      <div class="etat"><span class="gros">État inconnu</span></div>
+      <div style="margin-top:8px">${badge('inc')}</div>
+      <p class="preuve">Aucune nouvelle depuis plus de 24 h : ni de l'opérateur, ni d'un conducteur.</p>
+      <div class="bloc"><div class="l"><span>Points de charge</span><b>2</b></div><div class="l"><span>Prix public</span><b>Non publié</b></div></div>
+      <button class="alt"><span class="g ok" style="width:28px;height:28px;border-radius:14px">${I.ok}</span><span class="tx"><b>Boulingrin</b><small>Libre, vérifiée il y a 6 min</small></span><span class="min">+2 min</span></button>
+      <div class="bas"><button class="go">Aller au Boulingrin</button><button class="sec">Y aller quand même</button></div>
+    </div>`,
+  arrivee: () => `${carte('verifiee')}
+    <div class="feuille" role="dialog" aria-labelledby="q"><div class="poig" aria-hidden="true"></div>
+      <p class="sous" style="margin:0">Borne Boulingrin</p>
+      <h2 class="ask" id="q">Elle marche ?</h2>
+      <div class="rep">
+        <button class="oui"><span class="ic">${I.prise}</span>Oui, je charge</button>
+        <button><span class="ic">${I.voiture}</span>Elle est prise</button>
+        <button class="non"><span class="ic">${I.non}</span>Elle ne charge pas</button>
+      </div>
+      <div class="bas"><button class="sec">Pas maintenant</button></div>
+    </div>`,
+  cause: () => `${carte('verifiee')}
+    <div class="feuille" role="dialog" aria-labelledby="q"><div class="poig" aria-hidden="true"></div>
+      <p class="sous" style="margin:0">Borne Boulingrin</p>
+      <h2 class="ask" id="q">Qu'est-ce qui bloque ?</h2>
+      <div class="rep">
+        <button class="non"><span class="ic">${I.non}</span>La borne : écran éteint, câble, erreur</button>
+        <button><span class="ic">${I.carteb}</span>Le paiement est refusé</button>
+      </div>
+      <div class="bas"><button class="sec">Je ne sais pas</button></div>
+    </div>`,
+  merci: () => `${carte('verifiee')}
+    <div class="feuille" role="status"><div class="poig" aria-hidden="true"></div>
+      <p class="sous" style="margin:0">Borne Boulingrin</p>
+      <div class="merci"><span class="ic">${I.coche}</span><span class="tx"><b>Merci, c'est noté</b>Les prochains conducteurs la voient en service.</span><button class="annuler">Annuler</button></div>
+      <div class="compte" aria-hidden="true"><i></i></div>
+    </div>`,
+  horsligne: () => `${carte('verifiee')}
+    <div class="feuille" role="status"><div class="poig" aria-hidden="true"></div>
+      <p class="sous" style="margin:0">Borne Boulingrin</p>
+      <div class="merci" style="background:var(--surface2)"><span class="ic" style="background:var(--surface);color:var(--t2)">${I.nuage}</span><span class="tx"><b>Réponse gardée</b>Pas de réseau ici. Elle part dès qu'il revient.</span><button class="annuler">Annuler</button></div>
+    </div>`
+};
+const SEUILS = `<table class="seuils"><thead><tr><th>Badge</th><th>Règle (champs de l'API)</th></tr></thead><tbody>
+  <tr><th>${'Vérifiée'}</th><td>Le moteur décide (<code>state</code> ≠ incertain) avec au moins 80 % (<code>pFree</code> pour libre, <code>1 − pWorks</code> pour en panne) <b>et</b> une preuve terrain de moins de 30 min (<code>lastSeenAt</code>).</td></tr>
+  <tr><th>Douteuse</th><td><code>state</code> = incertain alors qu'il existe des preuves : elles se contredisent.</td></tr>
+  <tr><th>Inconnue</th><td>Aucune preuve qui compte encore : ni statut officiel de moins de 24 h, ni preuve terrain récente (<code>evidence</code> = 0).</td></tr>
+  <tr><th>Sans glyphe</th><td>Tout le reste : surtout le statut de l'opérateur seul, récent mais non confirmé. C'est le cas le plus fréquent, il reste sobre.</td></tr></tbody></table>`;
+const WHY = {
+  carte: [['Le badge s\'apprend sans légende', 'Sur la carte, le glyphe seul ; dans la liste, le glyphe et son mot. Après deux ou trois coups d\'œil, le ✓ se reconnaît sans lire.'],
+    ['Le badge ne remplace pas le chiffre', 'Le repère garde les points libres sur le total (2/2), comme aujourd\'hui. Le badge dit seulement si on peut s\'y fier. Un glyphe différent pour chaque badge, jamais la couleur seule ; le lecteur d\'écran lit « Boulingrin, 2 sur 2 libres, vérifiée ».'],
+    ['Seuils écrits', SEUILS],
+    ['Trois badges, pas quatre', 'Le statut de l\'opérateur seul n\'a pas de glyphe : badger 90 % des bornes ferait du bruit, et l\'œil ne verrait plus les exceptions.']],
+  verifiee: [['Un mot, pas un pourcentage géant', '« Libre » se lit en roulant. Le 88 % vient juste en dessous, avec l\'âge de la dernière preuve et leur nombre : c\'est le « libre à 88 % · vu il y a 6 min · 3 confirmations » demandé (#161).'],
+    ['L\'opérateur, avec son taux de justesse', '<code>operatorReliability</code> devient « justes 86 fois sur 100 ». Ce chiffre baisse ou monte avec les réponses « elle marche ? ».'],
+    ['Pas de promesse que l\'API ne tient pas', 'L\'ancienne maquette (écrans clés) montrait une prévision sur deux heures, un historique de charge et le prix avec ton badge. Aucune de ces données n\'existe : elles sont retirées.']],
+  douteuse: [['Le repère dit la même chose que la fiche', 'Le chiffre du repère compte les points libres selon Zelo, pas selon l\'opérateur : 0/2 ici, puisque le seul point annoncé libre est peut-être en panne.'],
+    ['Dire pourquoi c\'est douteux', 'Une phrase oppose les deux sources : l\'opérateur, un conducteur. Le conducteur juge lui-même.'],
+    ['Toujours une solution', 'La borne vérifiée la plus proche est proposée, avec le détour en minutes. Elle devient l\'action principale ; « Y aller quand même » reste possible, sans lien bleu.']],
+  inconnue: [['L\'absence d\'information est une information', 'Pas de « disponible » par défaut. « État inconnu » et la raison : rien depuis plus de 24 h.']],
+  arrivee: [['Pas de numéro de point', 'Personne ne sait que sa prise est le « point 1 ». La réponse va au point que Zelo t\'a proposé ; pour une borne à deux prises, l\'écart compte peu dans le moteur.'],
+    ['Posée seulement à l\'arrêt', 'La question vient quand la voiture est arrêtée à moins de 50 m de la borne visée, jamais en roulant. Un seul essai par borne et par visite.'],
+    ['Trois réponses, un geste', '« Oui, je charge » envoie <code>marche</code>, « Elle est prise » envoie <code>occupee</code>. Grandes cibles de 64 pt, la réponse la plus fréquente en premier.'],
+    ['Pas de pression', '« Pas maintenant » ferme sans rien envoyer, sans relance.']],
+  cause: [['Séparer la panne du paiement', 'Un paiement refusé peut venir du badge du conducteur : il ne compte que moitié dans le moteur (<code>paiement_refuse</code>). Une seule question de plus, seulement après « Elle ne charge pas ».'],
+    ['« Je ne sais pas » envoie quand même', 'Il compte comme <code>paiement_refuse</code>, la preuve la plus faible : on ne déclare pas une borne en panne sur un doute.']],
+  merci: [['La réponse se voit tout de suite', 'L\'API renvoie le point réévalué : la fiche passe à « vérifiée » sous les yeux du conducteur. Objectif de l\'issue : moins de 5 s.'],
+    ['Annulable 5 s', 'Comme « Signaler » : une erreur de doigt se corrige sans menu.']],
+  horsligne: [['Parking souterrain, pas de réseau', 'La réponse part dans la file d\'envoi existante (<code>use-outbox</code>). Un renvoi n\'est jamais compté deux fois : l\'API ignore la même réponse du même appareil pendant 10 min.']]
+};
+const S = { etat: 'carte', os: 'android', theme: 'clair', texte: 'normal' };
+function maj() {
+  const tel = document.getElementById('tel');
+  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('sombre', S.theme === 'sombre'); tel.classList.toggle('grand', S.texte === 'grand');
+  document.getElementById('heure').textContent = S.theme === 'sombre' ? '18:42' : '12:40';
+  document.getElementById('ecran').innerHTML = ECRANS[S.etat]();
+  document.getElementById('why').innerHTML = '<h2>Pourquoi</h2>' + WHY[S.etat].map(([t, d]) => d.startsWith('<table') ? `<p><b>${t}.</b></p>${d}` : `<p><b>${t}.</b> ${d}</p>`).join('');
+}
+const aller = v => { S.etat = v; document.querySelectorAll('[data-k=etat] button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); maj(); };
+document.getElementById('ecran').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.classList.contains('pin') || b.classList.contains('pr')) { const n = b.dataset.n; aller(n.startsWith('Boulingrin') ? 'verifiee' : n.startsWith('Cours') ? 'douteuse' : n.startsWith('Rue') ? 'inconnue' : 'carte'); }
+  else if (b.classList.contains('fermer')) aller('carte');
+  else if (b.classList.contains('alt')) aller('verifiee');
+  else if (S.etat === 'arrivee') aller(b.classList.contains('non') ? 'cause' : b.classList.contains('sec') ? 'carte' : 'merci');
+  else if (S.etat === 'cause') aller('merci');
+  else if (b.classList.contains('annuler')) aller('arrivee');
+});
+document.querySelectorAll('.seg').forEach(gr => gr.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  gr.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); S[gr.dataset.k] = b.dataset.v; maj();
+}));
+maj();
+}
+</script>
+</body>
+</html>
