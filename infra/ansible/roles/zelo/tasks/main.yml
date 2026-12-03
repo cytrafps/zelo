@@ -25,6 +25,62 @@
   no_log: true
   when: zelo_db_secret.rc != 0
 
+# Clé des empreintes (ADR 0023). En reprenant la VM Docker Compose (#237), passer sa clé telle quelle
+# (zelo_voter_key, ansible-vault ou -e) : une autre clé ferait de chaque appareil déjà vu un inconnu.
+# Sans la variable, une clé est générée une seule fois, comme le mot de passe de la base.
+- name: Format de la clé des empreintes
+  ansible.builtin.assert:
+    that: zelo_voter_key is match('^([0-9a-fA-F]{2}){32,}$')
+    fail_msg: "zelo_voter_key : 32 octets au moins, en hexadécimal (openssl rand -hex 32)"
+    quiet: true
+  no_log: true
+  when: zelo_voter_key is defined
+
+- name: Secret de la clé des empreintes existant
+  ansible.builtin.command: k3s kubectl -n zelo get secret zelo-voter
+  register: zelo_voter_secret
+  changed_when: false
+  failed_when: false
+
+- name: Clé des empreintes reprise
+  ansible.builtin.shell: |
+    set -o pipefail
+    k3s kubectl -n zelo create secret generic zelo-voter \
+      --from-literal=key="$VOTER_KEY" --dry-run=client -o yaml | k3s kubectl apply -f -
+  args:
+    executable: /bin/bash
+  environment:
+    VOTER_KEY: "{{ zelo_voter_key }}"
+  register: zelo_voter_set
+  changed_when: "'unchanged' not in zelo_voter_set.stdout"
+  no_log: true
+  when: zelo_voter_key is defined
+
+- name: Clé des empreintes générée
+  ansible.builtin.shell: |
+    set -o pipefail
+    k3s kubectl -n zelo create secret generic zelo-voter --from-literal=key="$(openssl rand -hex 32)"
+  args:
+    executable: /bin/bash
+  changed_when: true
+  no_log: true
+  when: zelo_voter_key is not defined and zelo_voter_secret.rc != 0
+
+# Vigilances Météo-France (facultatif) : variable meteofrance_api_key, jamais versionnée.
+- name: Clé Météo-France
+  ansible.builtin.shell: |
+    set -o pipefail
+    k3s kubectl -n zelo create secret generic zelo-meteofrance \
+      --from-literal=api-key="$API_KEY" --dry-run=client -o yaml | k3s kubectl apply -f -
+  args:
+    executable: /bin/bash
+  environment:
+    API_KEY: "{{ meteofrance_api_key }}"
+  register: zelo_meteofrance_secret
+  changed_when: "'unchanged' not in zelo_meteofrance_secret.stdout"
+  no_log: true
+  when: meteofrance_api_key is defined
+
 - name: Espace de noms monitoring
   ansible.builtin.shell: |
     set -o pipefail
