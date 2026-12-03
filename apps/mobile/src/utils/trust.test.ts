@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { badge, freeShown, headline, proofLine, reliabilityLine, type Trust } from './trust.ts';
+import { badge, freeShown, headline, pointToConfirm, proofLine, reliabilityLine, type Trust } from './trust.ts';
 
 const now = Date.parse('2026-12-02T14:07:00Z');
 const ago = (min: number) => new Date(now - min * 60_000).toISOString();
@@ -42,4 +42,11 @@ test('freeShown : le repère dit la même chose que la fiche', () => {
   assert.equal(freeShown(2, t({ state: 'occupee', checks: 2 }), null), 0);
   assert.equal(freeShown(2, t({ state: 'occupee', checks: 0 }), null), 2, "l'opérateur seul garde son chiffre");
   assert.equal(freeShown(null, t({}), 'inc'), null);
+});
+
+test('pointToConfirm : le point le plus sûrement libre', () => {
+  const a = { id: 'a', trust: t({ pFree: 0.2 }) };
+  const b = { id: 'b', trust: t({ pFree: 0.7 }) };
+  assert.equal(pointToConfirm([a, b])?.id, 'b');
+  assert.equal(pointToConfirm([]), null);
 });

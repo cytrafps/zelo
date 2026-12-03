@@ -75,3 +75,11 @@ export function freeShown(available: number | null, t: Trust | undefined, b: Bad
 }
 
 export const POINT_STATE: Record<TrustState, string> = { libre: 'Libre', occupee: 'Occupé', en_panne: 'En panne', incertain: 'Incertain' };
+
+/**
+ * Point auquel rattacher « elle marche ? » : personne ne connaît le numéro de sa prise, on prend
+ * celui que Zelo donne le plus sûrement libre, celui où le conducteur s'est sans doute branché.
+ */
+export function pointToConfirm<P extends { id: string; trust: Trust }>(points: readonly P[]): P | null {
+  return points.reduce<P | null>((best, p) => (!best || p.trust.pFree > best.trust.pFree ? p : best), null);
+}
