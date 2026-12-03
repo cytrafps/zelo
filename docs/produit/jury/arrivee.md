@@ -2,7 +2,7 @@
 
 Maquette : `docs/maquettes/arrivee.html` (source : `docs/maquettes/arrivee/`). Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md). Sources et chiffres dans [`recherches/arrivee/reims-stationnement-arrivee.md`](../recherches/arrivee/reims-stationnement-arrivee.md).
 
-## V6
+## V6 (validée)
 
 Corrige les points 1 et 4 du jury V5 :
 - L'horodateur devient un choix de paiement (« Horodateur · à 100 m de ta voiture »). Le toucher le montre sur la carte, avec « Carte, sans contact ou pièces · saisis ta plaque » et « À pied · 5 min ».
