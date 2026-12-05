@@ -224,6 +224,8 @@ kubectl -n zelo logs job/sauvegarde-essai --all-containers   # « sauvegarde …
 
 ## API
 
+Les réponses JSON de plus de 1 Ko sont compressées en gzip quand le client l'accepte. OkHttp (Android) et NSURLSession (iOS) le font d'eux-mêmes : `/v1/ev-models` passe de 248 Ko à 46 Ko (#258).
+
 | Méthode et route | Description |
 |---|---|
 | `GET /v1/fuel-stations?bbox=minLon,minLat,maxLon,maxLat` | Stations, prix par carburant et ruptures de stock en cours (`outOfStock`) (zone de 1° de côté maximum, 500 résultats) |

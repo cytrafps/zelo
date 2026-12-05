@@ -172,7 +172,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/weather", a.weather)
 	mux.HandleFunc("GET /v1/conditions", a.conditions)
 	mux.HandleFunc("GET /v1/ev-models", evModels)
-	return instrument(mux)
+	return compress(instrument(mux))
 }
 
 // instrument compte chaque requête par route déclarée et mesure sa durée. Le flux temps réel,
