@@ -1,7 +1,8 @@
 import { MenuView } from '@expo/ui/community/menu';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getWeather, type Avoid, type Outlook, type Parking, type Report, type Vehicle, type Vigilance } from '@/api/zelo';
 import { useNow } from '@/hooks/use-now';
@@ -37,13 +38,25 @@ type Props = {
   zones: readonly Zone[];
   onChange: (change: { target?: TripTarget; depart?: number | null; avoid?: Avoid[]; vehicle?: Vehicle }) => void;
   onClose: () => void;
+  size: PanelSize;
+  onSize: (s: PanelSize) => void;
 };
+
+/**
+ * Hauteur du panneau (maquette aperçu V13). Réduit : le trajet choisi, son coût et « Y aller ».
+ * Moyen : tout, sur 62 % de l'écran au plus. Plein : tout l'écran sous la barre d'état.
+ */
+export type PanelSize = 'reduit' | 'moyen' | 'plein';
+const SIZES: PanelSize[] = ['reduit', 'moyen', 'plein'];
+const SIZE_LABEL: Record<PanelSize, string> = { reduit: 'réduit', moyen: 'moyen', plein: 'plein écran' };
+/** Glissé au-delà, la poignée passe au cran suivant. */
+const DRAG = 40;
 
 /** Départs proposés, en minutes à partir de maintenant (0 : maintenant). */
 const DEPARTS = [0, 15, 30, 60, 120];
 
 /** Aperçu du trajet (maquettes 03 et 03b) : où se garer, puis les itinéraires et « Y aller ». */
-export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid, vehicle, zones, onChange, onClose }: Props) {
+export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid, vehicle, zones, onChange, onClose, size, onSize }: Props) {
   const bike = vehicle === 'bike';
   // Les arrêts qui valent pour ce véhicule (arceaux à vélo, places motos d'abord à moto).
   const options = forVehicle(trip.options, vehicle);
@@ -85,15 +98,46 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
     void Share.share({ message: `J'arrive à ${trip.destination.name} vers ${eta}.` });
   };
 
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const maxHeight = size === 'plein' ? height - insets.top - espace[2] : size === 'moyen' ? Math.round(height * 0.62) : undefined;
+  const step = (d: 1 | -1) => onSize(SIZES[Math.max(0, Math.min(2, SIZES.indexOf(size) + d))]!);
+  // Poignée : glisser vers le haut ou le bas change de cran ; toucher fait monter (plein : redescend).
+  const drag = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onPanResponderRelease: (_, g) => {
+          const i = SIZES.indexOf(size);
+          const next = Math.abs(g.dy) < DRAG ? (i === 2 ? 1 : i + 1) : g.dy < 0 ? Math.min(2, i + 1) : Math.max(0, i - 1);
+          onSize(SIZES[next]!);
+        },
+      }),
+    [size, onSize],
+  );
+  const route = trip.routes[trip.selected];
+  const reduced = size === 'reduit';
+
   return (
     <View
       style={[
         ios ? styles.cardIos : styles.cardAndroid,
-        { backgroundColor: c.fond.surface, paddingBottom: espace[4] + (ios ? 0 : bottomInset) },
+        { backgroundColor: c.fond.surface, paddingBottom: espace[4] + (ios ? 0 : bottomInset), maxHeight },
         ios && { marginBottom: Math.max(espace[2], bottomInset - espace[3]) },
       ]}
     >
-      <View style={[styles.handle, { backgroundColor: c.fond.separateur }]} />
+      <View
+        {...drag.panHandlers}
+        style={styles.grip}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={`Panneau ${SIZE_LABEL[size]}`}
+        accessibilityHint="Balaie vers le haut ou le bas pour changer sa hauteur"
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
+      >
+        <View style={[styles.handle, { backgroundColor: c.texte.tertiaire }]} />
+      </View>
       <View style={styles.header}>
         <Text numberOfLines={1} style={[texte.titre, styles.title, { color: c.texte.principal }]}>
           {trip.destination.name}
@@ -102,6 +146,37 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
         <RoundButton c={c} label="Fermer" icon={{ ios: 'xmark', android: 'close' }} onPress={onClose} />
       </View>
 
+      {reduced ? (
+        <>
+          <ZfeNotice
+            zones={zones}
+            trip={trip}
+            vehicle={vehicle}
+            options={options}
+            arrive={start + (route?.duration ?? 0) * 1000}
+            c={c}
+            onPark={(target) => onChange({ target })}
+          />
+          {route ? (
+            <RouteRow
+              cheapest={trip.selected === cheapest}
+              route={route}
+              walk={afterDrive(route)}
+              now={start}
+              reports={reports}
+              selected
+              first
+              cost={costs[trip.selected]?.text ?? null}
+              c={c}
+              onPress={() => onSize('moyen')}
+              onGo={() => onGo(trip.selected)}
+            />
+          ) : (
+            <ActivityIndicator style={styles.message} color={c.texte.tertiaire} />
+          )}
+        </>
+      ) : (
+      <ScrollView style={styles.body} bounces={false} keyboardShouldPersistTaps="handled">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips} contentContainerStyle={styles.chipsRow}>
         <MenuView
           title="Véhicule"
@@ -253,7 +328,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
       ) : trip.loading && trip.routes.length === 0 ? (
         <ActivityIndicator style={styles.message} color={c.texte.tertiaire} />
       ) : (
-        <ScrollView style={styles.routes} bounces={false}>
+        <View style={styles.routes}>
           {trip.routes.map((r, i) => (
             <RouteRow
               cheapest={i === cheapest}
@@ -271,7 +346,9 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
             />
           ))}
           <Areas areas={trip.routes[trip.selected]?.areas} c={c} />
-        </ScrollView>
+        </View>
+      )}
+      </ScrollView>
       )}
     </View>
   );
@@ -778,7 +855,10 @@ const styles = StyleSheet.create({
   noticeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: espace[3] },
   cardIos: { marginHorizontal: espace[2], borderRadius: 34, paddingHorizontal: espace[4], ...shadow },
   cardAndroid: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: espace[4], ...shadow },
-  handle: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, marginTop: espace[2], marginBottom: espace[3] },
+  // Poignée : 44 pt de haut pour le doigt, la barre visible au centre.
+  grip: { height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: espace[1] },
+  handle: { width: 36, height: 5, borderRadius: 3, opacity: 0.5 },
+  body: { flexShrink: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: espace[2] },
   title: { flex: 1 },
   round: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
@@ -798,7 +878,7 @@ const styles = StyleSheet.create({
   caption: { marginBottom: espace[1] },
   option: { flexDirection: 'row', alignItems: 'center', gap: espace[3], paddingHorizontal: espace[3], paddingVertical: espace[2], borderRadius: rayon.s },
   message: { paddingVertical: espace[5] },
-  routes: { maxHeight: 360, marginTop: espace[2] },
+  routes: { marginTop: espace[2] },
   areas: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: espace[3], marginTop: espace[1] },
   area: { paddingVertical: espace[2], gap: 2 },
   route: { flexDirection: 'row', alignItems: 'center', gap: espace[3], paddingVertical: espace[3] },

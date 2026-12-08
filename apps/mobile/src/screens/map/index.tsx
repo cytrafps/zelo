@@ -43,7 +43,7 @@ import { ReportDetailSheet } from './report-detail-sheet';
 import { ReportSheet } from './report-sheet';
 import { TransitCard } from './transit-card';
 import { ControlLayer, DrivingPuck, RouteLayer } from './route-layer';
-import { TripPanel } from './trip-panel';
+import { TripPanel, type PanelSize } from './trip-panel';
 
 const REIMS: [number, number] = [4.0317, 49.2583];
 
@@ -59,6 +59,9 @@ export function MapScreen() {
   const [ev] = useStored<EvModel | null>('zelo.ve', null);
   const [recents, setRecents] = useStored<Place[]>('zelo.recents', []);
   const [panelHeight, setPanelHeight] = useState(0);
+  // Aperçu (maquette V13) : hauteur du panneau, et la carte déplacée à la main depuis le dernier cadrage.
+  const [panel, setPanel] = useState<PanelSize>('moyen');
+  const [moved, setMoved] = useState(false);
   const style = useMemo(() => mapStyle(dark), [dark]);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [reporting, setReporting] = useState(false);
@@ -216,6 +219,8 @@ export function MapScreen() {
   /** L'aperçu s'ouvre aussitôt ; position et arrêts possibles sont cherchés en même temps. */
   const startTrip = async (place: Place, options: TripTarget[] | Promise<TripTarget[]>) => {
     setHomeTracking(null);
+    setPanel('moyen');
+    setMoved(false);
     const token = trips.open(place);
     const [from, stops] = await Promise.all([location.locate().catch(() => null), options]);
     if (!from) {
@@ -227,17 +232,23 @@ export function MapScreen() {
 
   // Aperçu : la carte cadre tous les itinéraires au-dessus de la feuille.
   const routesKey = trip?.phase === 'preview' ? trip.routes.length + ':' + (trip.routes[0]?.distance ?? 0) : '';
-  useEffect(() => {
+  const fit = () => {
     if (!trip || trip.phase !== 'preview' || trip.routes.length === 0) return;
     const lines = [...trip.routes.map((r) => r.coordinates), ...(trip.walk ? [trip.walk.coordinates] : [])];
     camera.current?.fitBounds(bounds(...lines), {
       padding: { top: insets.top + 80, bottom: panelHeight + 40, left: 48, right: 48 },
       pitch: 0,
+      bearing: 0,
       duration: 700,
     });
-    // Recadrage quand les itinéraires changent, pas à chaque rendu.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routesKey]);
+  };
+  // Recadrage quand les itinéraires changent, pas à chaque rendu.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(fit, [routesKey]);
+  const overview = () => {
+    fit();
+    setMoved(false);
+  };
 
   // Guidage : vue inclinée prise derrière la voiture, qui se trouve aux trois quarts bas de l'écran
   // pour montrer la route devant ; la marge haute décale le point suivi vers le bas.
@@ -283,9 +294,14 @@ export function MapScreen() {
         logo={false}
         compass
         compassPosition={{ top: top + 172, right: espace[4] }}
+        onPress={() => {
+          // Aperçu : toucher la carte baisse le panneau, pour la laisser voir et la manipuler.
+          if (trip?.phase === 'preview' && panel !== 'reduit') setPanel('reduit');
+        }}
         onRegionDidChange={(e) => {
           // Aucun état React à chaque mouvement : la carte qui suit la voiture ne redessine pas l'écran.
-          const { bounds, center: next } = e.nativeEvent;
+          const { bounds, center: next, userInteraction } = e.nativeEvent;
+          if (userInteraction && trip?.phase === 'preview') setMoved(true);
           data.look(bounds);
           if (distance(at(center), at(next)) > 300) setCenter(next);
         }}
@@ -356,6 +372,11 @@ export function MapScreen() {
             <SymbolView name={{ ios: 'exclamationmark.triangle.fill', android: 'warning' }} tintColor="#E8A10C" size={22} />
           </MapButton>
         )}
+        {trip?.phase === 'preview' && moved && (
+          <MapButton c={c} label="Vue d’ensemble du trajet" onPress={overview}>
+            <SymbolView name={{ ios: 'arrow.up.left.and.arrow.down.right', android: 'fit_screen' }} tintColor={c.action} size={22} />
+          </MapButton>
+        )}
         {(!guiding || !following) && (
           <MapButton c={c} label={guiding ? 'Reprendre le suivi' : LOCATE[homeTracking ?? 'none'].label} onPress={locate}>
             <SymbolView name={guiding ? LOCATE.none.icon : LOCATE[homeTracking ?? 'none'].icon} tintColor={c.action} size={22} />
@@ -391,6 +412,8 @@ export function MapScreen() {
               avoid={trips.avoid}
               vehicle={trips.vehicle}
               zones={zones}
+              size={panel}
+              onSize={setPanel}
               onSelect={trips.select}
               onGo={(i) => {
                 guideFix.current = null;
