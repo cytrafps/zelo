@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { chercher, critair, formatMetres, MODELES, passeSous, periode } from './vehicules.ts';
+import { chercher, critair, formatMetres, MODELES, passeSous, periode, plusHaute } from './vehicules.ts';
 
 test('chercher ignore accents, casse et ordre des mots', () => {
   assert.deepEqual(chercher('polo').map((m) => m.id), ['volkswagen-polo']);
@@ -13,8 +13,12 @@ test('chercher ignore accents, casse et ordre des mots', () => {
 
 test('la Polo change de cotes selon la génération (RDW)', () => {
   const polo = MODELES.find((m) => m.id === 'volkswagen-polo')!;
-  assert.deepEqual(polo.generations.map(periode), ['2017 à 2021', '2022 et après']);
-  assert.deepEqual(polo.generations.map((g) => g.hauteur), [1.43, 1.44]);
+  assert.deepEqual(polo.generations.map(periode), ['2009 à 2017', '2017 à 2021', '2022 et après']);
+  assert.deepEqual(polo.generations.map((g) => g.hauteur), [1.46, 1.43, 1.44]);
+  // Avant le choix de l'année : la plus haute, jamais une hauteur trop basse.
+  assert.equal(plusHaute(polo).de, 2009);
+  const clio = MODELES.find((m) => m.id === 'renault-clio')!;
+  assert.equal(plusHaute(clio), clio.generations.at(-1));
 });
 
 test("Crit'Air selon carburant et année", () => {

@@ -22,8 +22,10 @@ export const MODELES: Modele[] = [
   {
     id: 'volkswagen-polo',
     nom: 'Volkswagen Polo',
-    carburants: ['essence'],
+    carburants: ['essence', 'diesel'],
     generations: [
+      // 6R et 6C, même réception CE (e1*2001/116*0510) : 1,44 ou 1,46 m selon la version, on garde 1,46.
+      { de: 2009, a: 2017, hauteur: 1.46, longueur: 3.97 },
       { de: 2017, a: 2021, hauteur: 1.43, longueur: 4.05 },
       { de: 2022, a: null, hauteur: 1.44, longueur: 4.07 },
     ],
@@ -41,6 +43,13 @@ export function chercher(requete: string, modeles = MODELES): Modele[] {
 }
 
 /** Libellé d'une génération : « 2017 à 2021 », « 2022 et après ». */
+/**
+ * Génération proposée avant que le conducteur choisisse son année : la plus haute (la plus récente
+ * à hauteur égale). Zelo ne présélectionne jamais une hauteur plus basse que la vraie.
+ */
+export const plusHaute = (m: Modele): Generation =>
+  m.generations.reduce((h, g) => (g.hauteur >= h.hauteur ? g : h));
+
 export const periode = (g: Generation) => (g.a === null ? `${g.de} et après` : `${g.de} à ${g.a}`);
 
 /**
