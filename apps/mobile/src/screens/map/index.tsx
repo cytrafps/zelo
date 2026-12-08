@@ -15,6 +15,7 @@ import { useChargePoints } from '@/hooks/use-charge-points';
 import { useCompass } from '@/hooks/use-compass';
 import { useConfirmations, useOutbox } from '@/hooks/use-outbox';
 import { useParkedCar } from '@/hooks/use-parked-car';
+import { ACTION_PIED, useParkingTimer } from '@/hooks/use-parking-timer';
 import { useStored } from '@/hooks/use-stored';
 import { useTrip, type TripTarget } from '@/hooks/use-trip';
 import { useUserLocation } from '@/hooks/use-user-location';
@@ -30,7 +31,8 @@ import { pushRecent } from '@/utils/recents';
 import { bounds, segmentBearing } from '@/utils/route';
 import { targets } from '@/utils/targets';
 
-import { CarSheet } from './car-sheet';
+import { CarSheet, walkTo } from './car-sheet';
+import { formatHeure } from '@/utils/stationnement';
 import { Filters } from './filters';
 import { Guidance } from './guidance';
 import { HomePanel } from './home-panel';
@@ -81,6 +83,27 @@ export function MapScreen() {
   /** Place quittée en se reconnectant à Android Auto : à signaler libre tant qu'elle est récente. */
   const [freed, setFreed] = useStored<(LatLon & { since: number }) | null>('zelo.place-liberee', null);
   const now = useNow(60_000);
+  // Stationnement en voirie (#163) : la notification ouvre la fiche voiture, ou l'itinéraire à pied.
+  const parking = useParkingTimer((action) => {
+    if (action === ACTION_PIED && parked.car) walkTo(parked.car);
+    else setCarOpen(true);
+  });
+  const parkingLabel = useMemo(() => {
+    const t = parking.timer;
+    if (!t) return null;
+    const left = Math.ceil((new Date(t.end).getTime() - now) / 60_000);
+    const end = formatHeure(new Date(t.end));
+    // Deux heures après la fin, le rappel n'a plus d'intérêt sur l'accueil.
+    if (left < -120) return null;
+    if (left <= 0) return { label: `Fini à ${end}`, spoken: `Stationnement fini à ${end}`, urgent: true };
+    const time = left < 60 ? `${left} min` : `${Math.floor(left / 60)} h ${String(left % 60).padStart(2, '0')}`;
+    return { label: `${time} · fin ${end}`, spoken: `Stationnement : reste ${time}, fin à ${end}`, urgent: left <= 10 };
+  }, [parking.timer, now]);
+  /** Nouvelle place ou voiture repartie : l'ancien minuteur ne vaut plus. */
+  const park = (at: LatLon) => {
+    parking.stop();
+    parked.park(at);
+  };
   /** Zones à faibles émissions autour de la destination du trajet en cours. */
   const [zones, setZones] = useState<Zone[]>([]);
   const destination = trip?.destination;
@@ -151,6 +174,7 @@ export function MapScreen() {
 
   useCarEvents(parked.car, (a) => {
     if (a.kind === 'freed') {
+      parking.stop();
       parked.forget();
       setFreed({ ...a.at, since: a.since });
       return;
@@ -161,7 +185,7 @@ export function MapScreen() {
     if (phase && phase !== 'preview') return;
     const from = a.via === 'bluetooth' ? 'Voiture déconnectée' : 'Android Auto déconnecté';
     if (a.kind === 'park') {
-      parked.park(a.at);
+      park(a.at);
       flash(`${from} : ta voiture est enregistrée ici.`);
     } else {
       flash(`${from} : où es-tu garé ?`);
@@ -277,7 +301,7 @@ export function MapScreen() {
     if (trip.phase === 'drive' && trip.target.kind !== 'dropoff') {
       // Seule la voiture est retenue : un vélo ou une moto garés ne la remplacent pas.
       const car = trips.vehicle === 'car';
-      if (car) parked.park(at);
+      if (car) park(at);
       trips.parked();
       if (!trip.walk && trip.target.kind !== 'parkride') flash(car ? 'Tu es arrivé. Ta voiture est enregistrée.' : 'Tu es arrivé');
       return;
@@ -456,6 +480,7 @@ export function MapScreen() {
               near={{ lat: center[1], lon: center[0] }}
               recents={recents}
               carParked={parked.car !== null}
+              parking={parkingLabel}
               onSelect={goTo}
               onCar={() => setCarOpen(true)}
             />
@@ -470,8 +495,10 @@ export function MapScreen() {
         car={parked.car}
         me={location.position}
         here={here}
-        onPark={parked.park}
+        onPark={park}
         onForget={parked.forget}
+        parking={parking}
+        now={now}
         freed={freed && now - freed.since < FREED_FOR_MS ? freed : null}
         onReportFreed={reportFreed}
         onShow={(car) => {

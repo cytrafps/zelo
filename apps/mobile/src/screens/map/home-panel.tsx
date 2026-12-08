@@ -25,6 +25,8 @@ type Props = {
   near: { lat: number; lon: number };
   recents: Place[];
   carParked: boolean;
+  /** Minuteur de stationnement en cours (#163) : « 52 min · fin 15 h 45 », urgent sous 10 min. */
+  parking: { label: string; spoken: string; urgent: boolean } | null;
   onSelect: (place: Place) => void;
   onCar: () => void;
 };
@@ -34,7 +36,7 @@ type Props = {
  * Ma voiture et destinations récentes. La saisie fait monter la feuille au-dessus du clavier ; la
  * poignée se glisse (ou se touche) pour passer d'une hauteur à l'autre.
  */
-export function HomePanel({ c, bottomInset, near, recents, carParked, onSelect, onCar }: Props) {
+export function HomePanel({ c, bottomInset, near, recents, carParked, parking, onSelect, onCar }: Props) {
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const [detent, setDetent] = useState<Detent>('normal');
@@ -112,6 +114,20 @@ export function HomePanel({ c, bottomInset, near, recents, carParked, onSelect, 
               <Row key={p.id} place={p} icon={{ ios: 'clock', android: 'history' }} c={c} onPress={() => choose(p)} />
             ))}
           </Animated.View>
+        )}
+
+        {parking && !focused && (
+          <Pressable
+            onPress={onCar}
+            accessibilityRole="button"
+            accessibilityLabel={parking.spoken}
+            style={({ pressed }) => [styles.timer, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.8 : 1 }]}
+          >
+            <SymbolView name={{ ios: 'timer', android: 'timer' }} tintColor={parking.urgent ? c.alerte.base : c.action} size={20} />
+            <Text numberOfLines={1} style={[texte.corpsFort, styles.chipText, { color: parking.urgent ? c.alerte.base : c.texte.principal }]}>
+              {parking.label}
+            </Text>
+          </Pressable>
         )}
 
         <View style={styles.searchRow}>
@@ -247,6 +263,7 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, paddingVertical: 0 },
   car: { width: FIELD_HEIGHT, height: FIELD_HEIGHT, borderRadius: rayon.pilule, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  timer: { height: 44, borderRadius: rayon.pilule, paddingHorizontal: espace[4], marginBottom: espace[3], flexDirection: 'row', alignItems: 'center', gap: espace[2] },
   chips: { gap: espace[2], paddingTop: espace[3] },
   chip: { height: 44, borderRadius: rayon.pilule, paddingHorizontal: espace[4], flexDirection: 'row', alignItems: 'center', gap: espace[2], maxWidth: 220 },
   chipText: { flexShrink: 1 },
