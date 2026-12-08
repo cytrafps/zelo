@@ -2,6 +2,7 @@ import { MenuView } from '@expo/ui/community/menu';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, LinearTransition, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getWeather, type Avoid, type Outlook, type Parking, type Report, type Vehicle, type Vigilance } from '@/api/zelo';
@@ -52,6 +53,12 @@ const SIZES: PanelSize[] = ['reduit', 'moyen', 'plein'];
 const SIZE_LABEL: Record<PanelSize, string> = { reduit: 'réduit', moyen: 'moyen', plein: 'plein écran' };
 /** Glissé au-delà, la poignée passe au cran suivant. */
 const DRAG = 40;
+/** Lancer : au-delà de cette vitesse (pt/ms), un geste même court passe au cran suivant. */
+const FLICK = 0.5;
+/** Ressort des crans (maquette V14) : rapide, avec un léger rebond. */
+const SPRING = { damping: 18, stiffness: 220, mass: 0.9 };
+/** Au-delà des crans, la feuille résiste : elle ne suit plus le doigt qu'au tiers. */
+const RESIST = 0.3;
 
 /** Départs proposés, en minutes à partir de maintenant (0 : maintenant). */
 const DEPARTS = [0, 15, 30, 60, 120];
@@ -104,27 +111,42 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
   const maxHeight = size === 'plein' ? height - insets.top - espace[2] : size === 'moyen' ? Math.round(height * 0.62) : undefined;
   const step = (d: 1 | -1) => onSize(SIZES[Math.max(0, Math.min(2, SIZES.indexOf(size) + d))]!);
   // Poignée : glisser vers le haut ou le bas change de cran ; toucher fait monter (plein : redescend).
+  // La feuille suit le doigt (vers le bas librement, vers le haut en résistant), puis le changement
+  // de hauteur se fait en ressort (layout) et le décalage revient à zéro.
+  const offset = useSharedValue(0);
+  const follow = useAnimatedStyle(() => ({ transform: [{ translateY: offset.get() }] }));
   const drag = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
+        onPanResponderMove: (_, g) => {
+          offset.set(g.dy > 0 ? g.dy : g.dy * RESIST);
+        },
         onPanResponderRelease: (_, g) => {
           const i = SIZES.indexOf(size);
-          const next = Math.abs(g.dy) < DRAG ? (i === 2 ? 1 : i + 1) : g.dy < 0 ? Math.min(2, i + 1) : Math.max(0, i - 1);
+          const flick = Math.abs(g.vy) > FLICK;
+          const next =
+            !flick && Math.abs(g.dy) < DRAG ? (i === 2 ? 1 : i + 1) : (flick ? g.vy : g.dy) < 0 ? Math.min(2, i + 1) : Math.max(0, i - 1);
+          offset.set(withSpring(0, SPRING));
           onSize(SIZES[next]!);
         },
+        onPanResponderTerminate: () => {
+          offset.set(withSpring(0, SPRING));
+        },
       }),
-    [size, onSize],
+    [size, onSize, offset],
   );
   const route = trip.routes[trip.selected];
   const reduced = size === 'reduit';
 
   return (
-    <View
+    <Animated.View
+      layout={LinearTransition.springify().damping(SPRING.damping).stiffness(SPRING.stiffness).mass(SPRING.mass)}
       style={[
         ios ? styles.cardIos : styles.cardAndroid,
         { backgroundColor: c.fond.surface, paddingBottom: espace[4] + (ios ? 0 : bottomInset), maxHeight },
         ios && { marginBottom: Math.max(espace[2], bottomInset - espace[3]) },
+        follow,
       ]}
     >
       <View
@@ -148,7 +170,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
       </View>
 
       {reduced ? (
-        <>
+        <Animated.View key="reduit" entering={FadeIn.duration(220)}>
           <ZfeNotice
             zones={zones}
             trip={trip}
@@ -175,9 +197,9 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
           ) : (
             <ActivityIndicator style={styles.message} color={c.texte.tertiaire} />
           )}
-        </>
+        </Animated.View>
       ) : (
-      <ScrollView style={styles.body} bounces={false} keyboardShouldPersistTaps="handled">
+      <Animated.ScrollView key="complet" entering={FadeIn.duration(220)} style={styles.body} bounces={false} keyboardShouldPersistTaps="handled">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips} contentContainerStyle={styles.chipsRow}>
         <MenuView
           title="Véhicule"
@@ -349,9 +371,9 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
           <Areas areas={trip.routes[trip.selected]?.areas} c={c} />
         </View>
       )}
-      </ScrollView>
+      </Animated.ScrollView>
       )}
-    </View>
+    </Animated.View>
   );
 }
 
