@@ -2,6 +2,16 @@
 
 Maquette : `docs/maquettes/apercu.html` (source : `docs/maquettes/apercu/`). Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md).
 
+## V14 : 9,5 / 10 (analyse senior 9,5)
+
+Retours du premier essai de la V13 sur le Pixel 9a (8 décembre) : « aucune animation, très brut », « incliner est compliqué », « l'icône c'est juste un rond ».
+
+- **Ça répond au doigt.** La feuille suit le doigt, résiste au-delà des crans, rejoint sa hauteur avec un léger rebond ; un lancer rapide passe au cran suivant. Contenu en fondu, carte qui glisse. Tout est coupé avec « Réduire les animations ».
+- **Bouton 3D.** Un toucher incline à 60° et zoome au niveau des bâtiments ; un second remet à plat. 60° est la limite de MapLibre sur Android (#228) ; la PR maplibre-native 4962, encore ouverte au 16 novembre, la lèverait.
+- **Une position qui a un sens.** Faisceau dégradé vers où regarde le téléphone, anneau blanc épais, ombre douce. GPS en recherche : faisceau caché, halo qui pulse.
+
+Défauts cités, sous 4 % du jury : pas de vibration au passage d'un cran (demande `expo-haptics`, donc un nouveau build) ; en maquette, la 3D incline un plan plat, l'app a déjà des bâtiments en relief. Audit axe en clair et en sombre : aucune erreur.
+
 ## V13 : 9,5 / 10 (analyse senior 9,4)
 
 Demande du 8 décembre, après le premier essai sur le Pixel 9a : le panneau de l'aperçu ne se baissait pas et cachait presque toute la carte.
