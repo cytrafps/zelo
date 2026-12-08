@@ -3,13 +3,13 @@ import { useState } from 'react';
 
 import { type ChargePoint, type ChargeStation, type FuelStation, type Parking } from '@/api/zelo';
 import { texte, useTheme, type Couleurs } from '@/theme';
-import { fitsCar } from '@/utils/charge';
+import { fitsCar, stationName } from '@/utils/charge';
 import type { EvModel } from '@/utils/ev';
 import { useChargePoints } from '@/hooks/use-charge-points';
 import { useNow } from '@/hooks/use-now';
 import { useStored } from '@/hooks/use-stored';
 import { distance, formatDistance } from '@/utils/geo';
-import { badge, BADGE_LABEL, headline, POINT_STATE, proofLine, reliabilityLine, type Badge } from '@/utils/trust';
+import { badge, BADGE_LABEL, headline, RELIABILITY_MIN_CHECKS, POINT_STATE, proofLine, reliabilityLine, type Badge } from '@/utils/trust';
 import { formatAgo, formatCents, formatChargePrice, formatPrice, formatStay, FUEL_ORDER, SOCKET_LABEL } from '@/utils/format';
 
 export type Selection =
@@ -121,11 +121,12 @@ function ChargeDetails({
           .filter(({ d }) => d <= 1500)
           .sort((x, y) => x.d - y.d)[0]
       : undefined;
-  const reliability = points?.[0]?.operatorReliability;
+  const first = points?.[0];
+  const reliability = (first?.operatorChecks ?? 0) >= RELIABILITY_MIN_CHECKS ? first?.operatorReliability : undefined;
   return (
     <>
       <Header
-        title={s.name || 'Borne de recharge'}
+        title={stationName(s.name, s.operator)}
         subtitle={[
           s.operator || 'Opérateur inconnu',
           `${Math.round(s.maxPowerKw)} kW`,
@@ -150,7 +151,7 @@ function ChargeDetails({
           // Contour : « Y aller » reste le seul bouton plein de la fiche.
           <Button
             variant="outlined"
-            label={`Plutôt ${backup.o.name || 'la borne'} : libre, vérifiée · à ${formatDistance(backup.d)}`}
+            label={`Plutôt ${stationName(backup.o.name, backup.o.operator)} : libre, vérifiée · à ${formatDistance(backup.d)}`}
             onPress={() => onPick(backup.o)}
           />
         )}

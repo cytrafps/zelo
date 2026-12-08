@@ -22,8 +22,11 @@ type ChargePoint struct {
 	Sockets   []string `json:"sockets"`
 	// OperatorReliability : part des preuves terrain qui donnent raison au statut officiel de
 	// l'opérateur, DefaultReliability tant qu'il n'y en a pas.
-	OperatorReliability float64          `json:"operatorReliability"`
-	Trust               trust.Assessment `json:"trust"`
+	OperatorReliability float64 `json:"operatorReliability"`
+	// OperatorChecks : nombre de ces preuves. En dessous de ReliabilityWeight, OperatorReliability
+	// reste surtout la moyenne européenne : l'app ne l'attribue pas à l'opérateur.
+	OperatorChecks int              `json:"operatorChecks"`
+	Trust          trust.Assessment `json:"trust"`
 }
 
 // checkRepeat : la même réponse du même appareil sur le même point, dans ce délai, est un renvoi
@@ -121,6 +124,7 @@ func (s *Store) chargePoints(ctx context.Context, stations []string) ([]ChargePo
 		}
 		reliability := trust.Reliability(agree, total)
 		p.OperatorReliability = math.Round(reliability*100) / 100
+		p.OperatorChecks = total
 		p.Trust = trust.Assess(now, off, reliability, checks)
 		return p, nil
 	})

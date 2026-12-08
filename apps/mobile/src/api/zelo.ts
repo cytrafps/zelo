@@ -62,6 +62,8 @@ export type ChargePoint = {
   sockets: string[];
   /** Part des annonces de l'opérateur confirmées sur le terrain. */
   operatorReliability: number;
+  /** Preuves terrain derrière operatorReliability ; peu nombreuses, le taux est surtout la moyenne européenne. */
+  operatorChecks?: number;
   trust: Trust;
 };
 
