@@ -51,8 +51,19 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 
 .feuille{position:absolute;inset:auto 0 0;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:0 -1px 0 var(--line);display:flex;flex-direction:column;transition:height .33s cubic-bezier(.5,0,0,.75)}
 .ios .feuille{border-radius:38px 38px 0 0}
-.feuille::before{content:"";display:block;width:32px;height:4px;border-radius:2px;background:var(--line);margin:10px auto 2px;flex:none}
-.ios .feuille::before{width:36px;height:5px}
+.poignee{flex:none;width:100%;height:28px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:grab;touch-action:none}
+.poignee::before{content:"";width:32px;height:4px;border-radius:2px;background:var(--t2);opacity:.45}
+.ios .poignee::before{width:36px;height:5px}
+.poignee:focus-visible{outline:2px solid var(--action);outline-offset:-4px;border-radius:14px}
+/* V12 : trois hauteurs. Réduite : le trajet choisi et « Partir », la carte prend le reste. */
+.feuille.reduit .contenu>:not(.tete):not(.resume):not(.cout):not(.encart.zfe){display:none}
+.feuille.plein .contenu{flex:1;overflow:auto;overscroll-behavior:contain}
+.feuille.glisse{transition:none}
+/* Caméra libre : glisser, pincer, tourner, incliner. Valeurs posées par le script. */
+.carte svg{transform:translate(var(--px,0px),var(--py,0px)) perspective(900px) rotateX(var(--pit,0deg)) rotate(var(--bear,0deg)) scale(var(--z,1));transform-origin:50% 40%;cursor:grab;touch-action:none}
+.carte.bouge svg{cursor:grabbing}
+.boussole{position:absolute;right:16px;width:44px;height:44px;border-radius:22px;border:0;background:var(--surface);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center}
+.boussole[hidden],.recentrer[hidden]{display:none}
 .contenu{padding:6px 20px 14px;flex:none}
 .tete{display:flex;align-items:center;gap:8px}
 .tete h2{flex:1;margin:0;font:600 22px/28px var(--f);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -79,9 +90,10 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .tel.paysage{width:917px;height:412px}.tel.paysage .sb{display:none}.tel.paysage .contenu{flex:1;min-height:0;overflow:auto}
 .tel.paysage .feuille{inset:12px auto 12px 12px;width:380px;border-radius:24px;overflow:hidden;height:auto!important;box-shadow:0 0 0 1px var(--line),0 8px 24px -12px #0005}
 .tel.paysage .recentrer{top:auto;bottom:16px}
+.tel.paysage .poignee,.tel.paysage .boussole{display:none}
 .tel.paysage .feuille::before{display:none}.tel.paysage .ent-p{margin:6px 0 2px}.tel.paysage .contenu{padding-top:10px!important}.tel.paysage .pied{padding:10px 16px 12px}.tel.paysage .contenu{padding:0 16px 8px}.tel.paysage .duree{font-size:28px;line-height:32px}.tel.paysage .resume{margin-top:4px}.tel.paysage .cout{margin-top:6px}
 .tel.aa,.tel.cp{width:800px;height:480px;border-radius:14px;box-shadow:0 0 0 12px #08090b,0 0 0 13px #2d3036,0 40px 80px -30px #0007}
-.tel.aa .feuille,.tel.cp .feuille,.tel.aa .sb,.tel.cp .sb,.tel.aa .recentrer,.tel.cp .recentrer{display:none}
+.tel.aa .feuille,.tel.cp .feuille,.tel.aa .sb,.tel.cp .sb,.tel.aa .recentrer,.tel.cp .recentrer,.tel.aa .boussole,.tel.cp .boussole{display:none}
 .auto-p{position:absolute;z-index:6;top:12px;bottom:12px;width:300px;background:#202124;border-radius:16px;padding:16px;display:flex;flex-direction:column;color:#e8eaed;--fa:Roboto,"Google Sans",sans-serif;font-family:var(--fa)}
 .aa .auto-p{left:88px}.cp .auto-p{left:92px;background:rgba(28,28,30,.94);border-radius:18px;--fa:-apple-system,"SF Pro Text",Inter,sans-serif;font-family:var(--fa)}
 .auto-p h2{margin:0 0 10px;font:500 24px/1.2 var(--fa)}
@@ -200,25 +212,27 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 <body>
 <main>
   <div class="intro">
-    <h1>Aperçu du trajet V7 : le coût, la hauteur, la ZFE, et l'écran de la voiture</h1>
-    <p class="lead">Le plan et les trajets viennent de l'IGN. Touche une carte de parking ou une pastille de prix sur le plan, rejoue l'ouverture, puis appuie sur « Partir » pour voir la bascule en conduite.</p>
+    <h1>Aperçu du trajet V13 : un panneau qu'on baisse, une carte qu'on explore</h1>
+    <p class="lead">Glisse la poignée pour baisser ou monter le panneau, ou touche la carte pour la libérer. Sur la carte : glisser pour se déplacer, molette ou pincer pour zoomer, Maj + glisser (deux doigts sur le téléphone) pour tourner et incliner.</p>
   </div>
   <div class="stage">
     <div class="tel" id="tel">
       <div class="carte" id="carte"></div>
-      <button class="recentrer" aria-label="Recentrer"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4.5 20.3l.7.7L12 18l6.8 3 .7-.7z"/></svg></button>
+      <button class="recentrer" id="ensemble" aria-label="Vue d'ensemble du trajet" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
+      <button class="boussole" id="boussole" aria-label="Nord en haut, carte à plat" hidden><svg id="aiguille" width="22" height="22" viewBox="0 0 24 24"><path d="M12 3 8 12h8z" fill="#E5483B"/><path d="M12 21l4-9H8z" fill="var(--t2)"/></svg></button>
       <div class="sb"><span>19:57</span><span class="cam"></span><span style="display:flex;gap:6px;align-items:center"><svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.5" width="3" height="6.5" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor"/><rect x="2" y="2" width="15" height="8" rx="1.6"/><rect x="22.5" y="4" width="2" height="4" rx="1"/></svg></span></div>
       <div class="ciel"></div>
       <div class="bandeau"><svg id="manI" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V10a3 3 0 0 1 3-3h7M13 3l4 4-4 4"/></svg><div><b id="manM">200 m</b><small id="manR">Rue</small></div></div>
       <div class="bas"><div><b id="basH">20:06</b><small>à la porte · Opéraims</small></div><button id="revenir">Aperçu</button></div>
       <div id="auto"></div>
-      <div class="feuille" id="feuille"><div class="contenu" id="contenu"></div><div class="pied" id="pied"></div></div>
+      <div class="feuille" id="feuille"><button class="poignee" id="poignee" aria-label="Taille du panneau"></button><div class="contenu" id="contenu"></div><div class="pied" id="pied"></div></div>
     </div>
   </div>
   <div class="panel">
     <div class="ctl">
       <div><label>Écran</label><div class="seg" data-k="ecran"><button data-v="tel" aria-pressed="true">Téléphone</button><button data-v="paysage">Paysage</button><button data-v="aa">Android Auto</button><button data-v="cp">CarPlay</button></div></div>
       <div><label>État</label><div class="seg" data-k="etat"><button data-v="apercu" aria-pressed="true">Aperçu</button><button data-v="parking">Autre parking</button><button data-v="energie">Plein ou recharge</button><button data-v="tard">Partir plus tard</button></div></div>
+      <div><label>Panneau</label><div class="seg" data-k="cran"><button data-v="reduit">Réduit</button><button data-v="moyen" aria-pressed="true">Moyen</button><button data-v="plein">Plein</button></div></div>
       <div><label>Animations</label><div class="seg"><button id="rejouer">Rejouer l'ouverture</button><button id="demo">Appuyer sur « Partir »</button></div></div>
       <div><label>Véhicule</label><div class="seg" data-k="veh"><button data-v="polo" aria-pressed="true">Polo 1,44 m</button><button data-v="suv">SUV + coffre 2,15 m</button><button data-v="trafic">Trafic L2H2 2,48 m</button><button data-v="vieille">Diesel 2004 · Crit'Air 4</button><button data-v="caravane">Polo + caravane</button></div></div>
       <div><label>Bus et tram</label><div class="seg" data-k="rt"><button data-v="frais" aria-pressed="true">Temps réel reçu</button><button data-v="absent">Temps réel absent</button></div></div>
@@ -233,7 +247,12 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 </main>
 <script>
 {
-const S = { vue: 'apercu', autoListe: false, ecran: 'tel', etat: 'apercu', energie: 'essence', os: 'android', theme: 'clair', veh: 'polo', duree: 120, menu: false, flotte: false, derog: false, rt: 'frais' };
+let HF = 0;
+const V12 = [
+  ['Le panneau se baisse', "Trois hauteurs. Réduite : le trajet choisi, sa durée, son coût (ou l'alerte ZFE), « Partir » : ce qu'il faut pour décider sans rien ouvrir. Moyenne : le coût, les autres trajets, au plus 62 % de l'écran. Pleine : tout, avec défilement. On glisse la poignée, on la touche, ou on touche la carte pour la libérer. Au clavier et au lecteur d'écran, la poignée est un bouton : flèches haut et bas."],
+  ['La carte s\'explore', "Pendant l'aperçu, la caméra est libre : glisser pour se déplacer, pincer pour zoomer, deux doigts pour tourner, deux doigts vers le haut pour incliner (60° au plus, la limite de MapLibre). Dès qu'on a bougé, « Vue d'ensemble » recadre tout le trajet ; la boussole, visible seulement si la carte est tournée ou inclinée, remet le nord en haut et la carte à plat."]
+];
+const S = { cran: 'moyen', vue: 'apercu', autoListe: false, ecran: 'tel', etat: 'apercu', energie: 'essence', os: 'android', theme: 'clair', veh: 'polo', duree: 120, menu: false, flotte: false, derog: false, rt: 'frais' };
 // Véhicules de « Mon véhicule » (hauteurs RDW) ; Crit'Air selon l'énergie et l'année
 const VEH = { polo: { n: 'Polo', h: 1.44, conso: 5.4, crit: 1 }, suv: { n: 'SUV + coffre', h: 2.15, conso: 7.4, crit: 1 }, trafic: { n: 'Trafic L2H2', h: 2.48, conso: 8.4, crit: 2 }, vieille: { n: 'Diesel 2004', h: 1.45, conso: 6.5, crit: 4 }, caravane: { n: 'Polo + caravane', h: 2.50, conso: 8.2, crit: 1, L: 9.57 } };
 const FLOTTE = [['polo', 'Ma voiture'], ['trafic', 'Utilitaire loué']];
@@ -487,9 +506,16 @@ function maj() {
   const f = document.getElementById('feuille');
   let k, tx, ty;
   if (S.ecran === 'tel') {
-    const hF = 16 + document.getElementById('contenu').offsetHeight + document.getElementById('pied').offsetHeight;
+    f.classList.toggle('reduit', S.cran === 'reduit'); f.classList.toggle('plein', S.cran === 'plein');
+    const naturel = 28 + document.getElementById('contenu').scrollHeight + document.getElementById('pied').offsetHeight;
+    // Moyen : le contenu, jamais plus de 62 % de l'écran ; plein : tout sauf la barre d'état.
+    const hF = S.cran === 'plein' ? tel.offsetHeight - 56 : Math.min(naturel, Math.round(tel.offsetHeight * (S.cran === 'reduit' ? 1 : .62)));
     f.style.height = hF + 'px';
+    f.classList.toggle('plein', S.cran === 'plein' || naturel > hF);
+    HF = hF;
+    document.getElementById('poignee').setAttribute('aria-label', `Panneau ${S.cran === 'reduit' ? 'réduit' : S.cran}. Toucher pour ${S.cran === 'plein' ? 'le baisser' : "l'agrandir"}, ou glisser.`);
     document.querySelector('.recentrer').style.top = (tel.offsetHeight - hF - 60) + 'px';
+    document.getElementById('boussole').style.top = (tel.offsetHeight - hF - 112) + 'px';
     const vis = tel.offsetHeight - hF; k = Math.min(.92, (vis - 28 - 62) / 395); tx = (412 - 412 * k) / 2; ty = 62 - 85 * k;
   } else {
     f.style.height = '';
@@ -507,7 +533,7 @@ function maj() {
   document.getElementById('manM').textContent = mn.m + ' m'; document.getElementById('manR').textContent = 'À ' + mn.sens + ', ' + mn.rue;
   document.getElementById('manI').style.transform = mn.sens === 'gauche' ? 'scaleX(-1)' : '';
   compter();
-  document.getElementById('why').innerHTML = POURQUOI[S.etat].map(([t, p]) => `<h2>${t}</h2><p>${p}</p>`).join('');
+  document.getElementById('why').innerHTML = (S.ecran === 'tel' ? V12 : []).concat(POURQUOI[S.etat]).map(([t, p]) => `<h2>${t}</h2><p>${p}</p>`).join('');
   document.querySelectorAll('.seg[data-k]').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[g.dataset.k])));
 }
 let compteAvant = null;
@@ -544,8 +570,58 @@ function planche() {
     + `<text x="200" y="104" class="lib" style="font-size:10px">Parking · choisi · recharge</text><text x="200" y="118" class="lib" style="font-size:10px">inconnue · carburant · lieu</text><text x="200" y="132" class="lib" style="font-size:10px">toi à l'arrêt · en conduite</text></svg>`;
   document.getElementById('planche').innerHTML = `<h3>Repères de la carte</h3><div class="jetons">${ligneRep()}</div><div class="jetons sombre">${ligneRep()}</div>`;
 }
+// ——— V12 : poignée à trois crans et caméra libre ———
+const CRANS = ['reduit', 'moyen', 'plein'];
+{
+  const f = document.getElementById('feuille'), pg = document.getElementById('poignee');
+  let y0 = null, h0 = 0, bouge = false;
+  pg.addEventListener('pointerdown', e => { y0 = e.clientY; h0 = HF; bouge = false; pg.setPointerCapture(e.pointerId); f.classList.add('glisse'); });
+  pg.addEventListener('pointermove', e => { if (y0 === null) return; const d = y0 - e.clientY; if (Math.abs(d) > 4) bouge = true; f.style.height = Math.max(120, h0 + d) + 'px'; });
+  pg.addEventListener('pointerup', e => {
+    if (y0 === null) return; f.classList.remove('glisse');
+    const d = y0 - e.clientY; y0 = null;
+    if (!bouge) S.cran = S.cran === 'reduit' ? 'moyen' : S.cran === 'moyen' ? 'plein' : 'moyen';
+    else { const i = CRANS.indexOf(S.cran); S.cran = CRANS[Math.max(0, Math.min(2, i + (d > 60 ? 1 : d < -60 ? -1 : 0)))]; }
+    maj();
+  });
+  pg.addEventListener('keydown', e => { const i = CRANS.indexOf(S.cran); if (e.key === 'ArrowUp' && i < 2) { S.cran = CRANS[i + 1]; maj(); e.preventDefault(); } if (e.key === 'ArrowDown' && i > 0) { S.cran = CRANS[i - 1]; maj(); e.preventDefault(); } });
+}
+const CAM = { px: 0, py: 0, z: 1, bear: 0, pit: 0 };
+function poser() {
+  const el = document.getElementById('carte');
+  el.style.setProperty('--px', CAM.px + 'px'); el.style.setProperty('--py', CAM.py + 'px'); el.style.setProperty('--z', CAM.z);
+  el.style.setProperty('--bear', CAM.bear + 'deg'); el.style.setProperty('--pit', CAM.pit + 'deg');
+  document.getElementById('ensemble').hidden = !(CAM.px || CAM.py || CAM.z !== 1 || CAM.bear || CAM.pit);
+  document.getElementById('boussole').hidden = !(CAM.bear || CAM.pit);
+  document.getElementById('aiguille').style.transform = `rotate(${CAM.bear}deg)`;
+}
+{
+  const el = document.getElementById('carte'), pts = new Map();
+  let base = null, tape = true;
+  const etat = () => { const [a, b] = [...pts.values()]; return b ? { d: Math.hypot(b.x - a.x, b.y - a.y), ang: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, my: (a.y + b.y) / 2 } : null; };
+  el.addEventListener('pointerdown', e => { if (e.target.closest('[data-etat]')) return; el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); tape = pts.size === 1; base = { ...CAM, ...(etat() || {}) }; el.classList.add('bouge'); });
+  el.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 6) tape = false;
+    const g = etat();
+    if (g && base.d) {                       // deux doigts : pincer, tourner, glisser vers le haut pour incliner
+      CAM.z = Math.max(.6, Math.min(4, base.z * g.d / base.d)); CAM.bear = base.bear + g.ang - base.ang;
+      CAM.pit = Math.max(0, Math.min(60, base.pit + (base.my - g.my) * .3));
+    } else if (e.shiftKey) {                 // à la souris : Maj + glisser
+      CAM.bear += dx * .4; CAM.pit = Math.max(0, Math.min(60, CAM.pit - dy * .3));
+    } else { CAM.px += dx; CAM.py += dy; }
+    poser();
+  });
+  const fin = e => { if (!pts.delete(e.pointerId)) return; el.classList.remove('bouge'); if (tape && !pts.size && S.cran !== 'reduit' && S.ecran === 'tel') { S.cran = 'reduit'; maj(); } base = { ...CAM, ...(etat() || {}) }; };
+  el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
+  el.addEventListener('wheel', e => { e.preventDefault(); CAM.z = Math.max(.6, Math.min(4, CAM.z * Math.exp(-e.deltaY / 400))); poser(); }, { passive: false });
+  document.getElementById('ensemble').onclick = () => { Object.assign(CAM, { px: 0, py: 0, z: 1, bear: 0, pit: 0 }); poser(); };
+  document.getElementById('boussole').onclick = () => { CAM.bear = 0; CAM.pit = 0; poser(); };
+}
 planche();
 maj();
+poser();
 ouvrir();
 document.getElementById('rejouer').onclick = ouvrir;
 document.getElementById('demo').onclick = () => { if (S.etat === 'tard') { S.etat = 'apercu'; maj(); } document.getElementById('tel').classList.add('conduite'); };
