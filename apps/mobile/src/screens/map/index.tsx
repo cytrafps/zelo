@@ -1,4 +1,4 @@
-import { Camera, Map, UserLocation, type CameraRef, type GeoJSONSourceProps, type TrackUserLocation } from '@maplibre/maplibre-react-native';
+import { Camera, Map, type CameraRef, type GeoJSONSourceProps, type TrackUserLocation } from '@maplibre/maplibre-react-native';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -12,6 +12,7 @@ import { useMapData, type DataStatus, type Place as DataPlace } from '@/hooks/us
 import { useCarEvents } from '@/hooks/use-car-events';
 import { useNow } from '@/hooks/use-now';
 import { useChargePoints } from '@/hooks/use-charge-points';
+import { useCompass } from '@/hooks/use-compass';
 import { useConfirmations, useOutbox } from '@/hooks/use-outbox';
 import { useParkedCar } from '@/hooks/use-parked-car';
 import { useStored } from '@/hooks/use-stored';
@@ -42,7 +43,7 @@ import { PlaceSheet, type Selection } from './place-sheet';
 import { ReportDetailSheet } from './report-detail-sheet';
 import { ReportSheet } from './report-sheet';
 import { TransitCard } from './transit-card';
-import { ControlLayer, DrivingPuck, RouteLayer } from './route-layer';
+import { ControlLayer, DrivingPuck, HomePuck, RouteLayer } from './route-layer';
 import { TripPanel, type PanelSize } from './trip-panel';
 
 const REIMS: [number, number] = [4.0317, 49.2583];
@@ -62,6 +63,9 @@ export function MapScreen() {
   // Aperçu (maquette V13) : hauteur du panneau, et la carte déplacée à la main depuis le dernier cadrage.
   const [panel, setPanel] = useState<PanelSize>('moyen');
   const [moved, setMoved] = useState(false);
+  // Carte inclinée (bouton 3D, maquette aperçu V14) ; zoom courant pour ne pas dézoomer en passant en 3D.
+  const [tilted, setTilted] = useState(false);
+  const zoomRef = useRef(15);
   const style = useMemo(() => mapStyle(dark), [dark]);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [reporting, setReporting] = useState(false);
@@ -105,6 +109,8 @@ export function MapScreen() {
   const openReport = data.reports.find((r) => r.id === reportId) ?? null;
   // Pendant le guidage, la position vient du suivi précis de Guidance : pas de second abonnement.
   const location = useUserLocation(!guiding);
+  // Boussole pour le faisceau de la position, hors guidage seulement (le guidage suit le cap GPS).
+  const compass = useCompass(location.granted && !guiding);
   /** Dernière position du guidage (un ref : la carte ne se redessine pas à chaque position). */
   const guideFix = useRef<LatLon | null>(null);
   /** Position figée à l'ouverture de la feuille de signalement, prise du guidage s'il est en cours. */
@@ -300,7 +306,9 @@ export function MapScreen() {
         }}
         onRegionDidChange={(e) => {
           // Aucun état React à chaque mouvement : la carte qui suit la voiture ne redessine pas l'écran.
-          const { bounds, center: next, userInteraction } = e.nativeEvent;
+          const { bounds, center: next, userInteraction, pitch, zoom } = e.nativeEvent;
+          zoomRef.current = zoom;
+          setTilted(pitch >= 30);
           if (userInteraction && trip?.phase === 'preview') setMoved(true);
           data.look(bounds);
           if (distance(at(center), at(next)) > 300) setCenter(next);
@@ -347,7 +355,7 @@ export function MapScreen() {
           (trip?.phase === 'drive' && route ? (
             <DrivingPuck initialCourse={segmentBearing(route.coordinates, 0) ?? 0} />
           ) : (
-            <UserLocation accuracy heading />
+            <HomePuck heading={compass} color={c.action} />
           ))}
         {trip && trip.target.kind !== 'dropoff' && (trip.phase === 'preview' || trip.phase === 'drive') && (
           <StopMarker target={trip.target} c={c} />
@@ -370,6 +378,21 @@ export function MapScreen() {
             }}
           >
             <SymbolView name={{ ios: 'exclamationmark.triangle.fill', android: 'warning' }} tintColor="#E8A10C" size={22} />
+          </MapButton>
+        )}
+        {!guiding && (
+          <MapButton
+            c={c}
+            label={tilted ? 'Vue à plat' : 'Vue en 3D'}
+            onPress={() => {
+              setMoved(trip?.phase === 'preview');
+              // 60° : le plafond de MapLibre sur Android (#228).
+              void camera.current?.setStop(
+                tilted ? { pitch: 0, bearing: 0, duration: 600 } : { pitch: 60, zoom: Math.max(zoomRef.current, 16.5), duration: 700 },
+              );
+            }}
+          >
+            <Text style={[styles.troisD, { color: tilted ? c.action : c.texte.principal }]}>3D</Text>
           </MapButton>
         )}
         {trip?.phase === 'preview' && moved && (
@@ -538,6 +561,7 @@ const styles = StyleSheet.create({
   mapButtons: { position: 'absolute', right: espace[4], gap: espace[3] },
   mapButton: { width: 48, height: 48, borderRadius: rayon.m, alignItems: 'center', justifyContent: 'center' },
   panelMeasure: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  troisD: { fontSize: 15, fontWeight: '700', letterSpacing: 0.2 },
   pillPosition: { position: 'absolute', alignSelf: 'center' },
   pill: { paddingHorizontal: espace[4], paddingVertical: espace[2], borderRadius: rayon.pilule },
 });

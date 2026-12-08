@@ -1,5 +1,5 @@
 import { GeoJSONSource, Layer, LayerAnnotation, useCurrentPosition, ViewAnnotation } from '@maplibre/maplibre-react-native';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { police, type Couleurs } from '@/theme';
@@ -176,4 +176,70 @@ export function DrivingPuck({ initialCourse }: { initialCourse: number }) {
       />
     </LayerAnnotation>
   );
+}
+
+/** Au-delà de cette imprécision (m), la position est « en recherche » : pastille grise, halo qui pulse. */
+const SEARCH_ACCURACY_M = 50;
+const PULSE_MS = 1600;
+
+/**
+ * Position hors guidage (maquette aperçu V14) : pastille blanche et bleue, faisceau tourné par la
+ * boussole. En recherche GPS, pas de faisceau (direction inconnue) et un halo qui pulse.
+ */
+export function HomePuck({ heading, color }: { heading: number | null; color: string }) {
+  const position = useCurrentPosition();
+  const accuracy = position?.coords.accuracy;
+  const searching = !position || accuracy == null || accuracy > SEARCH_ACCURACY_M;
+  const pulse = usePulse(searching);
+  if (!position) return null;
+  return (
+    <LayerAnnotation id="moi" animated animationDuration={600} lngLat={[position.coords.longitude, position.coords.latitude]}>
+      <Layer
+        id="moi-halo"
+        type="circle"
+        paint={{
+          'circle-radius': searching ? 12 + 22 * pulse : 22,
+          'circle-color': color,
+          'circle-opacity': searching ? 0.32 * (1 - pulse) : 0.14,
+          'circle-pitch-alignment': 'map',
+        }}
+      />
+      {heading !== null && !searching && (
+        <Layer
+          id="moi-faisceau"
+          type="symbol"
+          layout={{
+            'icon-image': 'puck-beam',
+            'icon-rotate': heading,
+            'icon-rotation-alignment': 'map',
+            'icon-pitch-alignment': 'map',
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+          }}
+        />
+      )}
+      <Layer
+        id="moi-pastille"
+        type="symbol"
+        layout={{
+          'icon-image': searching ? 'puck-me-search' : 'puck-me',
+          'icon-pitch-alignment': 'viewport',
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+        }}
+      />
+    </LayerAnnotation>
+  );
+}
+
+/** Phase 0 → 1 du halo, à 10 images/s, seulement tant que `on` (le GPS cherche). */
+function usePulse(on: boolean) {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    const start = Date.now();
+    const id = setInterval(() => setT(((Date.now() - start) % PULSE_MS) / PULSE_MS), 100);
+    return () => clearInterval(id);
+  }, [on]);
+  return on ? t : 0;
 }

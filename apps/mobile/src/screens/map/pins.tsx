@@ -52,6 +52,11 @@ const CONTROLS = {
   'control-stop': require('../../../assets/map/control-stop.png'),
   'control-cédez': require('../../../assets/map/control-cedez.png'),
   'puck-arrow': Platform.OS === 'ios' ? require('../../../assets/map/puck-arrow-ios.png') : require('../../../assets/map/puck-arrow-android.png'),
+  // Position hors guidage (maquette aperçu V14), scripts/position-puck.py.
+  'puck-me': Platform.OS === 'ios' ? require('../../../assets/map/puck-me-ios.png') : require('../../../assets/map/puck-me-android.png'),
+  'puck-me-search':
+    Platform.OS === 'ios' ? require('../../../assets/map/puck-me-search-ios.png') : require('../../../assets/map/puck-me-search-android.png'),
+  'puck-beam': Platform.OS === 'ios' ? require('../../../assets/map/puck-beam-ios.png') : require('../../../assets/map/puck-beam-android.png'),
 };
 
 export type PinImage = keyof typeof LIGHT;
