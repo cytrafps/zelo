@@ -2,6 +2,17 @@
 
 Maquette : `docs/maquettes/apercu.html` (source : `docs/maquettes/apercu/`). Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md).
 
+## V13 : 9,5 / 10 (analyse senior 9,4)
+
+Demande du 8 décembre, après le premier essai sur le Pixel 9a : le panneau de l'aperçu ne se baissait pas et cachait presque toute la carte.
+
+- **Panneau à trois hauteurs.** Réduit : titre, durée, coût (ou l'alerte ZFE), « Partir ». Moyen : le contenu, au plus 62 % de l'écran. Plein : tout, avec défilement. On glisse la poignée, on la touche, ou on touche la carte pour la libérer. La poignée est un bouton : flèches haut et bas au clavier.
+- **Caméra libre pendant l'aperçu.** Glisser, pincer, tourner à deux doigts, incliner à deux doigts vers le haut (60° au plus). « Vue d'ensemble » recadre le trajet dès qu'on a bougé ; la boussole, visible seulement si la carte est tournée ou inclinée, remet le nord en haut et la carte à plat.
+
+V12 : 9,3. Défaut corrigé en V13 : le panneau réduit n'avait plus le coût, alors que c'est ce qui aide à décider (7 % du jury). Audit axe en clair et en sombre sur les trois hauteurs : aucune erreur.
+
+Reste : en plein, la carte disparaît (comme Plans d'Apple et Google Maps) ; jugé normal par le jury.
+
 ## V11 (validée)
 
 Corrige le point 1 du jury V10 : quand le tram a du retard, l'heure réelle (20:03) s'affiche en couleur et l'heure prévue (20:02) est barrée à côté. Un lecteur d'écran lit « 20:03 au lieu de 20:02 ».

@@ -8,7 +8,7 @@ import { useGeocode } from '@/hooks/use-geocode';
 import { useStored } from '@/hooks/use-stored';
 import { espace, rayon, texte, useTheme } from '@/theme';
 import { CLE_LIEUX, type Lieu } from '@/utils/lieux';
-import { chercher, CLE_PREMIER, CLE_PROFIL, critair, formatMetres, MODELES, periode, type Carburant, type Modele, type ProfilVehicule } from '@/utils/vehicules';
+import { chercher, CLE_PREMIER, CLE_PROFIL, critair, formatMetres, MODELES, periode, plusHaute, type Carburant, type Modele, type ProfilVehicule } from '@/utils/vehicules';
 
 const REIMS = { lat: 49.2583, lon: 4.0317 };
 const CARBURANT: Record<Carburant, string> = { essence: 'Essence', diesel: 'Diesel', hybride: 'Hybride', electrique: 'Électrique' };
@@ -52,7 +52,7 @@ function Vehicule({ profil, onChoix, onSuite }: { profil: ProfilVehicule | null;
   const [modele, setModele] = useState<Modele | null>(() => MODELES.find((m) => m.id === profil?.modele) ?? null);
   const liste = requete.trim() ? chercher(requete) : MODELES;
 
-  const choisir = (m: Modele, gen = m.generations[m.generations.length - 1]!, carburant = m.carburants[0]!) => {
+  const choisir = (m: Modele, gen = plusHaute(m), carburant = m.carburants[0]!) => {
     setModele(m);
     onChoix({ modele: m.id, nom: m.nom, annee: gen.de, hauteur: gen.hauteur, longueur: gen.longueur, carburant });
   };

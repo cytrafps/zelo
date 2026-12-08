@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { allOutOfOrder, fitsCar, outOfOrderSuffix } from './charge.ts';
+import { allOutOfOrder, fitsCar, outOfOrderSuffix, stationName } from './charge.ts';
 
 test('allOutOfOrder : en panne seulement si tous les points le sont', () => {
   assert.equal(allOutOfOrder({ total: 2, available: 0, outOfOrder: 2 }), true);
@@ -28,4 +28,12 @@ test('fitsCar : seulement les bornes qui ont une prise pour la voiture', () => {
   assert.equal(fitsCar([], r5), true); // prises non publiées : on ne cache pas
   assert.equal(fitsCar(['chademo'], null), true); // pas de voiture choisie
   assert.equal(fitsCar(['chademo'], []), true);
+});
+
+test('stationName : un identifiant technique laisse place à l’opérateur', () => {
+  assert.equal(stationName('LFR3077EVCP03', 'Lidl France'), 'Borne Lidl France');
+  assert.equal(stationName('FR*S51*E5100101', ''), 'Borne de recharge');
+  assert.equal(stationName('Parking Boulingrin', 'Grand Reims'), 'Parking Boulingrin');
+  assert.equal(stationName('IONITY Reims A4', 'Ionity'), 'IONITY Reims A4');
+  assert.equal(stationName('', 'Tesla'), 'Borne Tesla');
 });
