@@ -9,6 +9,7 @@ import { useEnergyPrice, type EnergyPrice, type EnergySource } from '@/hooks/use
 import { useStored } from '@/hooks/use-stored';
 import type { Trip, TripTarget } from '@/hooks/use-trip';
 import { espace, police, rayon, REPORT_META, texte, type Couleurs } from '@/theme';
+import { stationName } from '@/utils/charge';
 import { areaCharge, areaFuel, areaName, areaServices } from '@/utils/areas';
 import { linesLabel, relayDuration, stopName } from '@/utils/transit';
 import { formatCents, formatStay } from '@/utils/format';
@@ -743,7 +744,7 @@ const short = (t: TripTarget) =>
       ? 'Relais + transports'
       : t.kind === 'parking'
         ? parkingName(t.item)
-        : t.item.name || 'Borne';
+        : stationName(t.item.name, t.item.operator);
 
 const title = (t: TripTarget) =>
   t.kind === 'dropoff'
@@ -752,7 +753,7 @@ const title = (t: TripTarget) =>
       ? parkingName(t.item)
       : t.kind === 'parkride'
         ? `${t.item.name || 'Parking relais'} + ${t.relay.journeys[0] ? linesLabel(t.relay.journeys[0]).toLowerCase() : 'transports'}`
-        : `${t.item.name || 'Borne'} · ${Math.round(t.item.maxPowerKw)} kW`;
+        : `${stationName(t.item.name, t.item.operator)} · ${Math.round(t.item.maxPowerKw)} kW`;
 
 function detail(t: TripTarget) {
   if (t.kind === 'dropoff') return 'Pas de stationnement';

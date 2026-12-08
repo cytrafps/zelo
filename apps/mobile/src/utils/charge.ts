@@ -30,3 +30,13 @@ export function fitsCar(sockets: readonly string[], ports: readonly string[] | n
   if (!ports?.length || sockets.length === 0) return true;
   return ports.some((p) => PLUG[p] && sockets.includes(PLUG[p]));
 }
+
+/**
+ * Nom affiché d'une station. Beaucoup d'opérateurs publient leur identifiant technique comme nom
+ * (« LFR3077EVCP03 ») : on lui préfère « Borne Lidl France ».
+ */
+export function stationName(name: string, operator: string) {
+  const technical = /^[A-Z0-9*_\-]{6,}$/.test(name.replace(/\s/g, '')) && /\d/.test(name);
+  if (name && !technical) return name;
+  return operator ? `Borne ${operator}` : 'Borne de recharge';
+}

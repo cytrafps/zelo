@@ -61,6 +61,12 @@ export function proofLine(t: Trust | undefined, now = Date.now()): string {
   return parts.join(' · ');
 }
 
+/**
+ * Preuves terrain à partir desquelles le taux de justesse décrit vraiment l'opérateur : en dessous,
+ * il reste surtout la moyenne européenne (a priori de 20 preuves, ADR 0022), on ne l'affiche pas.
+ */
+export const RELIABILITY_MIN_CHECKS = 20;
+
 /** « Ses annonces se sont révélées justes 86 fois sur 100. » */
 export const reliabilityLine = (r: number) => `Ses annonces se sont révélées justes ${Math.round(r * 100)} fois sur 100.`;
 

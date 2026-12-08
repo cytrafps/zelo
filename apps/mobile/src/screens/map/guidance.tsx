@@ -7,6 +7,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useNow } from '@/hooks/use-now';
 import { useStored } from '@/hooks/use-stored';
+import { stationName } from '@/utils/charge';
 import { areaFuel, areaName, nextArea } from '@/utils/areas';
 import type { TripTarget } from '@/hooks/use-trip';
 import { espace, police, rayon, type Couleurs } from '@/theme';
@@ -315,7 +316,7 @@ function Stop({ phase, target, c }: { phase: Props['phase']; target: TripTarget;
         )}
       </View>
       <Text numberOfLines={1} style={[styles.stopText, { color: c.texte.principal }]}>
-        {target.item.name || (target.kind !== 'charge' ? 'Parking' : 'Borne')}
+        {target.kind === 'charge' ? stationName(target.item.name, target.item.operator) : target.item.name || 'Parking'}
       </Text>
     </View>
   );

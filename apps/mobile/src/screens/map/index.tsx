@@ -19,7 +19,7 @@ import { useTrip, type TripTarget } from '@/hooks/use-trip';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { espace, rayon, texte, useTheme, type Couleurs } from '@/theme';
 import { FREED_FOR_MS } from '@/utils/car-events';
-import { fitsCar } from '@/utils/charge';
+import { fitsCar, stationName } from '@/utils/charge';
 import { pointToConfirm } from '@/utils/trust';
 import type { Combustion } from '@/utils/cost';
 import type { EvModel } from '@/utils/ev';
@@ -208,7 +208,7 @@ export function MapScreen() {
       const name = s.item.address || 'Station-service';
       return startTrip({ ...place, name, label: name, detail: s.item.city }, [{ kind: 'dropoff' }]);
     }
-    const name = s.item.name || (s.kind === 'parking' ? 'Parking' : 'Borne de recharge');
+    const name = s.kind === 'parking' ? s.item.name || 'Parking' : stationName(s.item.name, s.item.operator);
     const stop: TripTarget = s.kind === 'parking' ? { kind: 'parking', item: s.item, walk: 0 } : { kind: 'charge', item: s.item, walk: 0 };
     return startTrip({ ...place, name, label: name }, [stop]);
   };
