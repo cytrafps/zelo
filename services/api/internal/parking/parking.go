@@ -79,10 +79,14 @@ func fromElements(els []overpass.Element) []Parking {
 // Accès qui excluent le grand public : propriétaires, abonnés, clients d'un commerce, livraisons.
 var closedAccess = map[string]bool{"private": true, "no": true, "permit": true, "customers": true, "delivery": true}
 
+// Beaucoup de parkings privés n'ont pas de balise access dans OSM, mais leur nom le dit :
+// « Parking du Personnel », « Parking réservé aux résidents ». Vu le 8 décembre à Bezannes.
+var privateName = regexp.MustCompile(`(?i)\b(personnel|salariés|employés|agents|staff|réservé|privé|privatif|résidents|résidence|riverains|abonnés|direction|livraisons?)\b`)
+
 func toParking(e overpass.Element) (Parking, bool) {
 	t := e.Tags
 	vehicle, ok := map[string]string{"parking": "car", "motorcycle_parking": "moto", "bicycle_parking": "bike"}[t["amenity"]]
-	if !ok || closedAccess[t["access"]] {
+	if !ok || closedAccess[t["access"]] || (t["access"] != "yes" && privateName.MatchString(t["name"])) {
 		return Parking{}, false
 	}
 	lat, lon := e.Lat, e.Lon

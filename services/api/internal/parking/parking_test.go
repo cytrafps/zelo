@@ -91,3 +91,24 @@ func TestQueryDepartement(t *testing.T) {
 		t.Fatal(q)
 	}
 }
+
+// Un nom qui dit « réservé » écarte le parking, sauf si OSM le déclare ouvert à tous.
+func TestPrivateName(t *testing.T) {
+	el := func(name, access string) overpass.Element {
+		return overpass.Element{Type: "way", ID: 1, Lat: 49.2, Lon: 4.0, Tags: map[string]string{"amenity": "parking", "name": name, "access": access}}
+	}
+	for name, want := range map[string]bool{
+		"Parking du Personnel":          false,
+		"Parking réservé aux résidents": false,
+		"Parking des Employés":          false,
+		"Parking Erlon":                 true,
+		"Parking du Boulingrin":         true,
+	} {
+		if _, ok := toParking(el(name, "")); ok != want {
+			t.Errorf("%q : gardé %v, attendu %v", name, ok, want)
+		}
+	}
+	if _, ok := toParking(el("Parking du Personnel", "yes")); !ok {
+		t.Error("access=yes : ouvert à tous malgré le nom")
+	}
+}
