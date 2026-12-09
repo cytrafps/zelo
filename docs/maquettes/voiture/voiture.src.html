@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo ma voiture V1</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* Ma voiture (#162) : niveau, place, note, retrouver sans réseau. Base commune : borne.src.html. */
+/* Borne de recharge : le badge de confiance sur la carte (#161), la fiche, et « elle marche ? » à l'arrivée (#160).
+   Tout vient des champs de l'API : trust.state, pFree, pWorks, evidence, lastSeenAt, operatorReliability.
+   Mêmes jetons que les autres maquettes : un seul bleu #3E6AE1, gris carbone, filets. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.stage{position:sticky;top:24px;grid-column:1;grid-row:1/3}.intro,.panel{grid-column:2}.intro{align-self:end}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:56ch}
+.ctl{display:grid;gap:14px;margin-bottom:28px}
+.ctl .t{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.why{border-top:1px solid var(--line);padding-top:18px}
+.why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
+.why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
+.why p b{color:var(--ink);font-weight:600}
+.seuils{width:100%;max-width:62ch;border-collapse:collapse;font-size:14px;margin:4px 0 12px}
+.seuils th,.seuils td{text-align:left;padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:top}
+.seuils th{font-weight:600;white-space:nowrap}.seuils td{color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage,.intro,.panel{grid-column:1;grid-row:auto}.stage{position:static;order:2;justify-self:center}.intro{order:1}.panel{order:3}}
+@media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* ——— téléphone ——— */
+.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--lien:#3461d8;
+  --ok:#0b7a61;--ok-doux:#e3f3ee;--doute:#8f5300;--doute-doux:#fbeedb;--inc:#5c5e62;--inc-doux:#ececec;--ko:#c0332b;
+  --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;--k:1;
+  position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
+.tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
+.tel.sombre{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--lien:#8fb0ff;
+  --ok:#5fd3b0;--ok-doux:#123a31;--doute:#f5b041;--doute-doux:#3a2b12;--inc:#b4b6ba;--inc-doux:#2c2f36;--ko:#ff8a80}
+.tel.ios.sombre{--surface:#1c1c1e}
+.tel.grand{--k:1.4}
+.sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative;z-index:3}
+.sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
+.ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
+.sb svg{fill:currentColor}
+.ecran{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+.carte{position:absolute;left:0;right:0;top:0;height:620px;background:#cfd5dc url(__CARTE_J__) center top/cover no-repeat}
+.sombre .carte{background:#14171c url(__CARTE_N__) center top/cover no-repeat}
+
+/* repères de borne : éclair + points libres + glyphe de confiance (jamais la couleur seule) */
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 4px;border-radius:17px;background:var(--surface);color:var(--t1);font:600 calc(14px*var(--k)) var(--f);box-shadow:0 2px 10px #0003;border:0;cursor:pointer;white-space:nowrap}
+.pin::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--surface)}
+.pin .e{width:26px;height:26px;border-radius:13px;background:#0e7c66;display:grid;place-items:center;flex:none}
+.pin.sel{outline:3px solid var(--action);outline-offset:1px}
+.g{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:9px;flex:none;color:#fff}
+.g.ok{background:var(--ok)}.g.doute{background:var(--doute)}.g.inc{background:var(--inc)}
+.sombre .g{color:#171a20}
+.ma{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--action);border:3px solid #fff;box-shadow:0 0 0 8px #3e6ae133;transform:translate(-50%,-50%)}
+
+/* feuille */
+.feuille{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;padding:10px 20px 24px;box-shadow:0 -1px 0 var(--line),0 -12px 30px -18px #0006;max-height:78%;overflow:auto}
+.poig{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h2.nom{font:500 calc(24px*var(--k))/1.2 var(--f);margin:0;text-wrap:balance}
+.ios h2.nom{font-weight:700;letter-spacing:-.3px}
+.sous{font:400 calc(15px*var(--k))/1.4 var(--f);color:var(--t2);margin:2px 0 0}
+.fermer{width:44px;height:44px;margin:-6px -8px 0 0;border:0;border-radius:22px;background:none;color:var(--t2);display:grid;place-items:center;flex:none;cursor:pointer}
+.fermer i{width:30px;height:30px;border-radius:15px;background:var(--surface2);display:grid;place-items:center}
+.etat{margin:16px 0 0;display:flex;align-items:center;gap:12px}
+.etat .gros{font:500 calc(34px*var(--k))/1.1 var(--f);letter-spacing:-.5px}
+.ios .etat .gros{font-weight:700}
+.badge{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px 0 5px;border-radius:14px;font:500 calc(14px*var(--k)) var(--f);white-space:nowrap}
+.badge.ok{background:var(--ok-doux);color:var(--ok)}.badge.doute{background:var(--doute-doux);color:var(--doute)}.badge.inc{background:var(--inc-doux);color:var(--inc)}
+.badge .g{width:18px;height:18px}
+.preuve{font:400 calc(15px*var(--k))/1.4 var(--f);color:var(--t2);margin:6px 0 0}
+.preuve b{color:var(--t1);font-weight:500}
+.bloc{margin:16px 0 0;border-radius:18px;background:var(--surface2);padding:4px 16px}
+.l{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:calc(48px*var(--k));border-top:1px solid var(--line);font:400 calc(16px*var(--k))/1.3 var(--f)}
+.l:first-child{border-top:0}
+.l span{color:var(--t2)}.l b{font-weight:500;text-align:right}
+.l .st{display:inline-flex;gap:6px;align-items:center;font-weight:500}
+.st.libre{color:var(--ok)}.st.occ{color:var(--t1)}.st.panne{color:var(--ko)}.st.inc{color:var(--t2)}
+.titre-b{font:500 calc(14px*var(--k)) var(--f);color:var(--t2);margin:18px 0 0}
+.source{font:400 calc(14px*var(--k))/1.45 var(--f);color:var(--t2);margin:10px 2px 0}
+.bas{display:grid;gap:4px;padding:16px 0 0;position:sticky;bottom:-24px;background:var(--surface);margin:0 -20px -24px;padding:12px 20px 24px}
+.go{min-height:calc(56px*var(--k));border:0;border-radius:28px;background:var(--action);color:#fff;font:500 calc(17px*var(--k)) var(--f);cursor:pointer;width:100%}
+.sec{min-height:48px;border:0;background:none;color:var(--t1);font:500 calc(16px*var(--k)) var(--f);border-radius:24px;cursor:pointer;width:100%}
+.alt{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 14px;border-radius:16px;border:1px solid var(--line);width:100%;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.alt .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.alt b{font:500 calc(16px*var(--k)) var(--f)}.alt small{font:400 calc(14px*var(--k)) var(--f);color:var(--t2)}
+.alt .min{font:500 calc(15px*var(--k)) var(--f);color:var(--t1);white-space:nowrap}
+
+/* arrivée : une question, trois réponses */
+.ask{font:500 calc(30px*var(--k))/1.15 var(--f);margin:8px 0 4px;letter-spacing:-.4px;text-wrap:balance}
+.ios .ask{font-weight:700}
+.rep{display:grid;gap:8px;margin:18px 0 0}
+.rep button{display:flex;align-items:center;gap:14px;min-height:calc(64px*var(--k));padding:0 18px;border-radius:20px;border:0;background:var(--surface2);color:var(--t1);font:500 calc(17px*var(--k)) var(--f);text-align:left;cursor:pointer}
+.rep button .ic{width:36px;height:36px;border-radius:18px;display:grid;place-items:center;flex:none;background:var(--surface);color:var(--t2)}
+.rep button.oui{background:#0e7c66;color:#fff}.rep button.oui .ic{background:#ffffff2b;color:#fff}
+.rep button.non .ic{color:var(--ko)}
+.merci{display:flex;align-items:center;gap:14px;margin:18px 0 0;padding:16px;border-radius:20px;background:var(--ok-doux)}
+.merci .ic{width:44px;height:44px;border-radius:22px;background:var(--ok);color:#fff;display:grid;place-items:center;flex:none}
+.sombre .merci .ic{color:#171a20}
+.merci .tx{flex:1;font:400 calc(15px*var(--k))/1.4 var(--f);color:var(--t2)}.merci .tx b{display:block;color:var(--t1);font:500 calc(17px*var(--k)) var(--f)}
+.annuler{min-height:44px;border:0;background:none;color:var(--lien);font:500 calc(16px*var(--k)) var(--f);padding:0 4px;cursor:pointer}
+.compte{height:3px;border-radius:2px;background:var(--line);margin:10px 4px 0;overflow:hidden}.compte i{display:block;height:100%;width:60%;background:var(--ok)}
+.proches{list-style:none;margin:8px 0 0;padding:0}
+.pr{display:flex;align-items:center;gap:12px;width:100%;min-height:calc(60px*var(--k));padding:8px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.proches li:first-child .pr{border-top:0}
+.pr .tx{flex:1;display:flex;flex-direction:column;gap:2px}.pr b{font:500 calc(16px*var(--k))/1.25 var(--f)}.pr small{font:400 calc(14px*var(--k))/1.3 var(--f);color:var(--t2)}
+.pr .dr{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right}
+.bk{display:inline-flex;align-items:center;gap:5px}.bk.ok{color:var(--ok)!important}.bk.doute{color:var(--doute)!important}.bk.inc{color:var(--inc)!important}
+.bk .g{width:16px;height:16px}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ——— Ma voiture (#162) ——— */
+.infos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
+.info{border-radius:18px;background:var(--surface2);padding:12px 14px;display:flex;flex-direction:column;gap:2px;border:0;text-align:left;color:var(--t1);font:inherit;cursor:pointer}
+.info small{font:400 calc(13px*var(--k)) var(--f);color:var(--t2)}
+.info b{font:500 calc(22px*var(--k))/1.2 var(--f);font-variant-numeric:tabular-nums}
+.ios .info b{font-weight:600}
+.info.vide b{font-size:calc(17px*var(--k))}
+.notev{margin:8px 0 0;border-radius:18px;background:var(--surface2);padding:12px 14px;font:400 calc(15px*var(--k))/1.4 var(--f);color:var(--t1)}
+.notev small{display:block;color:var(--t2);font-size:calc(13px*var(--k));margin-bottom:2px}
+.lab{font:500 calc(14px*var(--k)) var(--f);color:var(--t2);margin:16px 2px 0}
+.note{font:400 calc(14px*var(--k))/1.45 var(--f);color:var(--t2);margin:10px 2px 0}
+.niveaux{display:flex;gap:6px;margin:8px 0 0}
+.niveaux button{flex:1;min-width:0;height:48px;border-radius:24px;border:2px solid transparent;background:var(--surface2);color:var(--t1);font:500 calc(15px*var(--k)) var(--f);cursor:pointer;padding:0}
+.niveaux button[aria-checked=true]{border-color:var(--t1)}
+.champ{margin:8px 0 0;min-height:52px;border-radius:16px;background:var(--surface2);display:flex;align-items:center;padding:0 16px;font:400 calc(17px*var(--k)) var(--f);color:var(--t1)}
+.champ.vide{color:var(--t3,var(--t2))}
+.photo{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 14px;border-radius:16px;border:1px dashed var(--line);color:var(--t2);font:400 calc(15px*var(--k)) var(--f)}
+.hors{display:flex;gap:10px;align-items:center;margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--surface2);font:400 calc(14px*var(--k))/1.4 var(--f);color:var(--t2)}
+/* retrouver à pied, sans réseau : flèche de boussole */
+.boussole{position:absolute;inset:44px 0 auto;height:56%;display:grid;place-items:center;background:var(--sol,var(--surface2))}
+.boussole .fl{width:140px;height:140px;border-radius:70px;background:var(--surface);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;transform:rotate(38deg)}
+.boussole .d{position:absolute;bottom:18px;left:0;right:0;text-align:center;font:500 calc(34px*var(--k)) var(--f);letter-spacing:-.5px;color:var(--t1)}
+.boussole .d small{display:block;font:400 calc(15px*var(--k)) var(--f);color:var(--t2);letter-spacing:0}
+.toast{position:absolute;left:12px;right:12px;bottom:28px;border-radius:24px;background:var(--surface);box-shadow:0 8px 30px -10px #0006,0 0 0 1px var(--line);padding:14px 16px}
+.toast b{display:block;font:500 calc(17px*var(--k)) var(--f);color:var(--t1)}
+.toast span{display:block;font:400 calc(14px*var(--k)) var(--f);color:var(--t2);margin-top:2px}
+.toast .act{display:flex;gap:8px;margin-top:12px}
+.toast .act button{flex:1;min-height:48px;border-radius:24px;border:0;font:500 calc(16px*var(--k)) var(--f);cursor:pointer}
+.toast .act .go{background:var(--action);color:#fff}
+.toast .act .sec{background:var(--surface2);color:var(--t1)}
+</style>
+</head>
+<body>
+<main>
+  <div class="intro">
+    <h1>Ma voiture</h1>
+    <p class="lead">Zelo note où tu t'es garé. Dans un parking à étages, il garde aussi le niveau, la place et une note. Tout reste sur le téléphone et se retrouve en mode avion.</p>
+  </div>
+  <div class="stage">
+    <div class="tel" id="tel">
+      <div class="sb"><span id="heure">18:12</span><span class="cam"></span><span style="display:flex;gap:6px;align-items:center" aria-hidden="true"><svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.5" width="3" height="6.5" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15" height="8" rx="1.6"/><rect x="22.6" y="4" width="1.8" height="4" rx=".9" opacity=".4"/></svg></span></div>
+      <div class="ecran" id="ecran"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ctl">
+      <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="etat">
+        <button data-v="arrivee" aria-pressed="true">Arrivée au parking</button>
+        <button data-v="saisie">Niveau, place, note</button>
+        <button data-v="fiche">Ta voiture</button>
+        <button data-v="rue">Garée dans la rue</button>
+        <button data-v="avion">Retrouver en mode avion</button>
+      </div></div>
+      <div><span class="t" id="l-o">Système</span><div class="seg" role="group" aria-labelledby="l-o" data-k="os"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iOS</button></div></div>
+      <div><span class="t" id="l-th">Thème</span><div class="seg" role="group" aria-labelledby="l-th" data-k="theme"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
+      <div><span class="t" id="l-tx">Taille du texte du téléphone</span><div class="seg" role="group" aria-labelledby="l-tx" data-k="texte"><button data-v="normal" aria-pressed="true">Normale</button><button data-v="grand">Très grande</button></div></div>
+    </div>
+    <div class="why" id="why"></div>
+  </div>
+</main>
+<script>
+{
+const I = {
+  x: '<svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg>',
+  avion: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>',
+  photo: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>',
+  fleche: '<svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 18-7-4-7 4z" fill="var(--action)"/></svg>'
+};
+const S = { etat: 'arrivee', os: 'android', theme: 'clair', texte: 'normal', niveau: '−2' };
+const carte = () => '<div class="carte" role="img" aria-label="Carte autour du parking Erlon"></div>';
+const tete = (nom, sous) => `<div class="poig" aria-hidden="true"></div><div class="hd"><div><h2 class="nom">${nom}</h2><p class="sous">${sous}</p></div><button class="fermer" aria-label="Fermer"><i>${I.x}</i></button></div>`;
+const NIV = ['−3', '−2', '−1', '0', '1', '2', '3'];
+const ECRANS = {
+  arrivee: () => `${carte()}
+    <div class="toast" role="status">
+      <b>Garée au parking Erlon</b>
+      <span>Ajoute le niveau et la place : tu les retrouveras sans réseau.</span>
+      <div class="act"><button class="go">Ajouter</button><button class="sec">Plus tard</button></div>
+    </div>`,
+  saisie: () => `${carte()}
+    <div class="feuille">${tete('Ta voiture', 'Parking Erlon · garée à 14 h 05')}
+      <p class="lab" id="ln">Niveau</p>
+      <div class="niveaux" role="radiogroup" aria-labelledby="ln">${NIV.map(n => `<button role="radio" aria-checked="${S.niveau === n}" data-niv="${n}">${n === '0' ? 'RDC' : n}</button>`).join('')}</div>
+      <p class="lab">Place</p>
+      <div class="champ">B14</div>
+      <p class="lab">Note</p>
+      <div class="champ vide">Ex. près de l'ascenseur côté gare</div>
+      <div class="photo">${I.photo}<span>Photo du panneau, gardée sur ce téléphone</span></div>
+      <div class="bas"><button class="go">Enregistrer</button><button class="sec">Annuler</button></div>
+    </div>`,
+  fiche: () => `${carte()}
+    <div class="feuille">${tete('Ta voiture', 'Parking Erlon · garée il y a 4 h · 350\u00a0m, 5\u00a0min\u00a0à\u00a0pied')}
+      <div class="infos">
+        <button class="info"><small>Niveau</small><b>−2</b></button>
+        <button class="info"><small>Place</small><b>B14</b></button>
+      </div>
+      <div class="notev"><small>Note</small>Près de l'ascenseur côté gare</div>
+      <div class="bas"><button class="go">Y aller à pied</button><button class="sec">Modifier</button></div>
+    </div>`,
+  rue: () => `${carte()}
+    <div class="feuille">${tete('Ta voiture', 'Rue Buirette · garée il y a 20 min · 120\u00a0m, 2\u00a0min\u00a0à\u00a0pied')}
+      <div class="infos">
+        <button class="info vide" style="grid-column:1/-1"><small>Note</small><b>Ajouter une note</b></button>
+      </div>
+      <div class="bas"><button class="go">Y aller à pied</button><button class="sec">Voir sur la carte</button></div>
+    </div>`,
+  avion: () => `<div class="boussole" role="img" aria-label="Ta voiture est à 350 mètres, devant à droite">
+      <div class="fl">${I.fleche}</div>
+      <div class="d">350 m<small>à vol d'oiseau · niveau −2, place B14</small></div>
+    </div>
+    <div class="feuille" style="max-height:44%">${tete('Ta voiture', 'Parking Erlon · garée il y a 4 h')}
+      <div class="hors">${I.avion}<span>Sans réseau : la flèche suit la boussole et le GPS. Le plan reviendra avec le réseau.</span></div>
+      <div class="infos">
+        <div class="info"><small>Niveau</small><b>−2</b></div>
+        <div class="info"><small>Place</small><b>B14</b></div>
+      </div>
+      <div class="notev"><small>Note</small>Près de l'ascenseur côté gare</div>
+    </div>`
+};
+const WHY = {
+  arrivee: [["Au bon moment, une fois", "La voiture est notée seule à l'arrivée (fin du guidage ou Bluetooth coupé). Dans un parking couvert, Zelo propose d'ajouter le niveau, pendant que tu le vois encore."],
+    ["Un bouton, deux choix", "« Ajouter » ouvre la saisie ; « Plus tard » ferme. Rien n'est demandé dans la rue."]],
+  saisie: [["Le niveau en un toucher", "Les niveaux les plus courants, sans clavier. RDC plutôt que 0. La place et la note sont facultatives."],
+    ["La photo reste ici", "La photo du panneau n'est jamais envoyée : comme la position, elle reste sur le téléphone."]],
+  fiche: [["Ce qu'on cherche en sortant", "Niveau et place en gros, lisibles d'un coup d'œil dans un parking sombre. Un toucher sur une case la modifie."],
+    ["Une action principale", "« Y aller à pied » ouvre l'itinéraire. « Modifier » est discret."]],
+  rue: [["Pas de case vide inutile", "Dans la rue, pas de niveau ni de place : seule la note se propose."]],
+  avion: [["Sans réseau, une flèche", "Pas de fond de carte sans réseau : une flèche orientée par la boussole et la distance à vol d'oiseau, calculées sur le téléphone. Dans un parking souterrain, le GPS se perd : le niveau et la place prennent le relais."]]
+};
+function maj() {
+  const tel = document.getElementById('tel');
+  tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('sombre', S.theme === 'sombre'); tel.classList.toggle('grand', S.texte === 'grand');
+  document.getElementById('heure').textContent = { arrivee: '14:05', saisie: '14:06' }[S.etat] ?? '18:12';
+  document.getElementById('ecran').innerHTML = ECRANS[S.etat]();
+  document.getElementById('why').innerHTML = '<h2>Pourquoi</h2>' + WHY[S.etat].map(([t, d]) => `<p><b>${t}.</b> ${d}</p>`).join('');
+}
+document.getElementById('ecran').addEventListener('click', e => {
+  const n = e.target.closest('[data-niv]'); if (n) { S.niveau = n.dataset.niv; maj(); }
+});
+document.querySelectorAll('.seg').forEach(gr => gr.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  gr.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); S[gr.dataset.k] = b.dataset.v; maj();
+}));
+maj();
+}
+</script>
+</body>
+</html>
