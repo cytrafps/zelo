@@ -406,8 +406,10 @@ export function MapScreen() {
           <MapButton
             c={c}
             label="Signaler un événement"
-            onPress={() => {
-              setReportFrom(guiding ? guideFix.current : null);
+            onPress={async () => {
+              // Sans autorisation, signaler est le geste qui la justifie : on la demande ici, pas au lancement.
+              const from = guiding ? guideFix.current : location.granted ? null : await location.locate().catch(() => null);
+              setReportFrom(from);
               setReporting(true);
             }}
           >
