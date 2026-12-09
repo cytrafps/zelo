@@ -1,12 +1,14 @@
-import { BottomSheet, Button, Column, Host, List, ListItem, Row, Switch, Text, TextInput } from '@expo/ui';
+import { BottomSheet, Button, Column, Host, List, ListItem, RNHostView, Row, Switch, Text, TextInput, useNativeState } from '@expo/ui';
+import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 
 import { getEvModels } from '@/api/zelo';
 import { useStored } from '@/hooks/use-stored';
 import { evName, searchModels, type EvModel } from '@/utils/ev';
-import { Linking, Platform } from 'react-native';
+import { Linking, Platform, Pressable, Text as RNText, View } from 'react-native';
 
 import type { ParkedCar } from '@/hooks/use-parked-car';
+import { arrowAngle, bearing, levelLabel, LEVELS, type Details } from '@/utils/parked';
 import type { useParkingTimer } from '@/hooks/use-parking-timer';
 import {
   formatHeure,
@@ -42,6 +44,12 @@ type Props = {
   onReportFreed: (at: LatLon) => Promise<void>;
   parking: ReturnType<typeof useParkingTimer>;
   now: number;
+  /** Cap de la boussole ; null sans boussole fiable. */
+  heading: number | null;
+  /** Saisie du niveau, de la place et de la note ouverte. */
+  editing: boolean;
+  onEdit: (on: boolean) => void;
+  onDetails: (d: Details) => void;
 };
 
 /** Itinéraire à pied dans l'app de cartes du système (Plans sur iOS, Google Maps ailleurs). */
@@ -53,7 +61,7 @@ export function walkTo({ lat, lon }: LatLon) {
   void Linking.openURL(url);
 }
 
-export function CarSheet({ isPresented, onDismiss, car, me, here, onPark, onForget, onShow, freed, onReportFreed, parking, now }: Props) {
+export function CarSheet({ isPresented, onDismiss, car, me, here, onPark, onForget, onShow, freed, onReportFreed, parking, now, heading, editing, onEdit, onDetails }: Props) {
   const { c, dark } = useTheme();
   const meters = car && me ? distance(me, car) : null;
   // Garé en voirie à Reims sans minuteur : programmer l'alerte devient l'action principale.
@@ -64,18 +72,29 @@ export function CarSheet({ isPresented, onDismiss, car, me, here, onPark, onForg
     <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.action}>
       <BottomSheet isPresented={isPresented} onDismiss={onDismiss}>
         <Column spacing={16} style={{ paddingHorizontal: 20, paddingTop: 24, paddingBottom: 32 }}>
-          {car ? (
+          {car && editing ? (
+            <DetailsForm car={car} onSave={onDetails} onCancel={() => onEdit(false)} />
+          ) : car ? (
             <>
               <Column spacing={4}>
                 <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Ta voiture</Text>
                 <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
-                  {`Garée ${formatAgo(car.parkedAt)}` +
-                    (meters !== null ? ` · à ${formatDistance(meters)}, ${walkingMinutes(meters)} min à pied` : '')}
+                  {(car.place ? `${car.place} · garée ${formatAgo(car.parkedAt)}` : `Garée ${formatAgo(car.parkedAt)}`) +
+                    (meters !== null ? ` · ${formatDistance(meters)}, ${walkingMinutes(meters)}\u00a0min\u00a0à\u00a0pied` : '')}
                 </Text>
               </Column>
+              {me && meters !== null && meters < COMPASS_MAX_M && heading !== null && (
+                <CarArrow angle={arrowAngle(bearing(me, car), heading)} meters={meters} />
+              )}
+              <CarDetails car={car} />
               {spot && <StreetParking key={spot} car={car} spot={spot} parking={parking} now={now} />}
               <Button label="Y aller à pied" variant={askTimer ? 'outlined' : 'filled'} onPress={() => walkTo(car)} />
-              <Button label="Voir sur la carte" variant={askTimer ? 'text' : 'outlined'} onPress={() => onShow(car)} />
+              <Button
+                label={car.covered ? 'Modifier niveau, place, note' : car.note ? 'Modifier la note' : 'Ajouter une note'}
+                variant="text"
+                onPress={() => onEdit(true)}
+              />
+              <Button label="Voir sur la carte" variant="text" onPress={() => onShow(car)} />
               <Button
                 label="Oublier cet emplacement"
                 variant="text"
@@ -124,8 +143,8 @@ export function CarSheet({ isPresented, onDismiss, car, me, here, onPark, onForg
               />
             </>
           )}
-          <ElectricCar />
-          <ParkingMemory />
+          {!editing && <ElectricCar />}
+          {!editing && <ParkingMemory />}
         </Column>
       </BottomSheet>
     </Host>
@@ -329,5 +348,139 @@ function StreetParking({ car, spot, parking, now }: { car: ParkedCar; spot: stri
       )}
       <Button label="Rue gratuite" variant="text" onPress={() => parking.remember(spot, 'gratuite')} />
     </Column>
+  );
+}
+
+/** Au-delà, la flèche à vol d'oiseau n'aide plus : l'itinéraire à pied prend le relais. */
+const COMPASS_MAX_M = 2000;
+
+/**
+ * Flèche vers la voiture, orientée par la boussole (#162) : calculée sur le téléphone, elle marche
+ * en mode avion, quand le fond de carte et l'itinéraire à pied ne chargent plus.
+ */
+function CarArrow({ angle, meters }: { angle: number; meters: number }) {
+  const { c } = useTheme();
+  return (
+    <Row spacing={16} alignment="center">
+      <RNHostView matchContents>
+        <View
+          accessible
+          accessibilityLabel={`Ta voiture est à ${formatDistance(meters)}, ${clock(angle)}`}
+          style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.fond.attenue, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <View style={{ transform: [{ rotate: `${Math.round(angle)}deg` }] }}>
+            <SymbolView name={{ ios: 'location.north.fill', android: 'navigation' }} tintColor={c.action} size={28} />
+          </View>
+        </View>
+      </RNHostView>
+      <Column spacing={2}>
+        <Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>{`${formatDistance(meters)} à vol d'oiseau`}</Text>
+        <Text textStyle={{ ...texte.petit, color: c.texte.tertiaire }}>La flèche suit la boussole, même sans réseau.</Text>
+      </Column>
+    </Row>
+  );
+}
+
+/** Direction dite comme une horloge, pour le lecteur d'écran : « devant », « à droite »… */
+function clock(angle: number) {
+  const dirs = ['devant', 'devant à droite', 'à droite', 'derrière à droite', 'derrière', 'derrière à gauche', 'à gauche', 'devant à gauche'];
+  return dirs[Math.round(angle / 45) % 8];
+}
+
+/** Niveau et place en grand, lisibles d'un coup d'œil dans un parking sombre ; puis la note. */
+function CarDetails({ car }: { car: ParkedCar }) {
+  const { c } = useTheme();
+  const box = { backgroundColor: c.fond.attenue, borderRadius: 18, padding: 14 } as const;
+  const cell = (label: string, value: string | undefined) => (
+    <Column spacing={2} style={{ ...box, width: '48%' }}>
+      <Text textStyle={{ ...texte.petit, color: c.texte.secondaire }}>{label}</Text>
+      <Text textStyle={{ ...texte.titre, color: value ? c.texte.principal : c.texte.tertiaire }}>{value ?? '—'}</Text>
+    </Column>
+  );
+  const hasCells = car.covered || car.level !== undefined || car.spot;
+  if (!hasCells && !car.note) return null;
+  return (
+    <Column spacing={8}>
+      {hasCells && (
+        <Row spacing={8}>
+          {cell('Niveau', car.level !== undefined ? levelLabel(car.level) : undefined)}
+          {cell('Place', car.spot)}
+        </Row>
+      )}
+      {car.note && (
+        <Column spacing={2} style={{ ...box, width: '100%' }}>
+          <Text textStyle={{ ...texte.petit, color: c.texte.secondaire }}>Note</Text>
+          <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{car.note}</Text>
+        </Column>
+      )}
+    </Column>
+  );
+}
+
+/** Saisie : le niveau en un toucher, la place et la note au clavier, toutes facultatives. */
+function DetailsForm({ car, onSave, onCancel }: { car: ParkedCar; onSave: (d: Details) => void; onCancel: () => void }) {
+  const { c } = useTheme();
+  const [level, setLevel] = useState(car.level);
+  const spot = useNativeState(car.spot ?? '');
+  const note = useNativeState(car.note ?? '');
+  const [spotText, setSpotText] = useState(car.spot ?? '');
+  const [noteText, setNoteText] = useState(car.note ?? '');
+  const label = (t: string) => <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{t}</Text>;
+  return (
+    <Column spacing={12}>
+      <Column spacing={4}>
+        <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Ta voiture</Text>
+        {car.place && <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{car.place}</Text>}
+      </Column>
+      {car.covered && (
+        <>
+          {label('Niveau')}
+          <RNHostView matchContents={{ vertical: true }} style={{ width: '100%' }}>
+            <LevelChips value={level} onChange={setLevel} />
+          </RNHostView>
+          {label('Place')}
+          <TextInput value={spot} placeholder="Ex. B14" accessibilityLabel="Place" onChangeText={setSpotText} />
+        </>
+      )}
+      {label('Note')}
+      <TextInput value={note} placeholder="Ex. près de l'ascenseur côté gare" accessibilityLabel="Note" onChangeText={setNoteText} />
+      <Text textStyle={{ ...texte.petit, color: c.texte.tertiaire }}>Tout reste sur ce téléphone.</Text>
+      <Button label="Enregistrer" onPress={() => onSave({ level, spot: spotText, note: noteText })} />
+      <Button label="Annuler" variant="text" onPress={onCancel} />
+    </Column>
+  );
+}
+
+/** Sept niveaux sur une ligne, répartis sur la largeur (le Material Button est trop large pour ça). */
+function LevelChips({ value, onChange }: { value: number | undefined; onChange: (n: number | undefined) => void }) {
+  const { c } = useTheme();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="Niveau" style={{ flexDirection: 'row', gap: 6 }}>
+      {LEVELS.map((n) => {
+        const on = value === n;
+        return (
+          <Pressable
+            key={n}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={n === 0 ? 'Rez-de-chaussée' : n < 0 ? `Moins ${-n}` : `Niveau ${n}`}
+            onPress={() => onChange(on ? undefined : n)}
+            style={({ pressed }) => ({
+              flex: 1,
+              height: 48,
+              borderRadius: 24,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: c.fond.attenue,
+              borderWidth: 2,
+              borderColor: on ? c.texte.principal : 'transparent',
+              opacity: pressed ? 0.8 : 1,
+            })}
+          >
+            <RNText style={{ ...texte.corpsFort, color: c.texte.principal }}>{levelLabel(n)}</RNText>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
