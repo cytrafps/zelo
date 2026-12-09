@@ -523,7 +523,11 @@ export function MapScreen() {
           setCarEdit(false);
         }}
         here={here}
-        onPark={park}
+        onPark={async (at) => {
+          // Sans autorisation, noter sa voiture est le geste qui la justifie : sinon, le centre de la carte.
+          const gps = location.granted ? null : await location.locate().catch(() => null);
+          park(gps ?? at);
+        }}
         onForget={parked.forget}
         parking={parking}
         now={now}
