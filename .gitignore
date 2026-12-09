@@ -31,3 +31,6 @@ web-build/
 # Sauvegardes de la base et configuration rclone (secrets) : restent sur la VM
 /infra/backups/
 /infra/rclone/
+
+# Mesures sur téléphone (scripts/mesure-app.mjs) : sorties brutes, propres à chaque appareil
+/mesures/

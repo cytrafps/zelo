@@ -20,7 +20,22 @@
 | B | Guidage sur le trajet de référence, écran allumé | 30 min |
 | C | App en arrière-plan, sans guidage, téléphone posé | 1 h |
 
-## Commandes
+## En une commande
+
+`scripts/mesure-app.mjs` enchaîne les commandes ci-dessous, garde les sorties brutes et calcule la ligne du tableau. Il faut Node 20 ou plus et adb.
+
+```bash
+node scripts/mesure-app.mjs debut        # téléphone branché : compteurs à zéro, batterie notée
+# débrancher, faire la situation, rebrancher
+node scripts/mesure-app.mjs fin B        # relevé, sorties dans mesures/, ligne ajoutée à mesures/resultats.csv
+node scripts/mesure-app.mjs debut --paquet com.google.android.apps.maps   # même chose pour Google Maps
+```
+
+La batterie se mesure sur **tout le téléphone** : niveau au début, niveau à la fin, en % par heure. C'est pour ça que les autres apps doivent être fermées. Les données mobiles sont celles de l'uid de l'app, lues dans `netstats`. Les compteurs `netstats` vont par tranches de 2 h : sur une mesure courte (situation A), le chiffre peut inclure un peu d'avant. Fais donc la situation A juste après avoir démarré le téléphone, ou garde les commandes manuelles.
+
+Si une valeur sort vide, le format d'Android a changé : les sorties brutes restent dans `mesures/`, et les analyseurs se testent avec `node --test scripts/mesure-app.test.mjs`.
+
+## Commandes, à la main
 
 Avant chaque situation, remettre les compteurs à zéro :
 
