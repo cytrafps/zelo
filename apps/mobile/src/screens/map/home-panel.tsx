@@ -27,6 +27,10 @@ type Props = {
   carParked: boolean;
   /** Minuteur de stationnement en cours (#163) : « 52 min · fin 15 h 45 », urgent sous 10 min. */
   parking: { label: string; spoken: string; urgent: boolean } | null;
+  /** Garée dans un parking couvert, niveau et place pas encore demandés (#162) : son nom. */
+  carPrompt: string | null;
+  onCarDetails: () => void;
+  onCarLater: () => void;
   onSelect: (place: Place) => void;
   onCar: () => void;
 };
@@ -36,7 +40,7 @@ type Props = {
  * Ma voiture et destinations récentes. La saisie fait monter la feuille au-dessus du clavier ; la
  * poignée se glisse (ou se touche) pour passer d'une hauteur à l'autre.
  */
-export function HomePanel({ c, bottomInset, near, recents, carParked, parking, onSelect, onCar }: Props) {
+export function HomePanel({ c, bottomInset, near, recents, carParked, parking, carPrompt, onCarDetails, onCarLater, onSelect, onCar }: Props) {
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const [detent, setDetent] = useState<Detent>('normal');
@@ -114,6 +118,33 @@ export function HomePanel({ c, bottomInset, near, recents, carParked, parking, o
               <Row key={p.id} place={p} icon={{ ios: 'clock', android: 'history' }} c={c} onPress={() => choose(p)} />
             ))}
           </Animated.View>
+        )}
+
+        {carPrompt && !focused && (
+          <View style={[styles.prompt, { backgroundColor: c.fond.attenue }]}>
+            <View style={styles.promptText}>
+              <Text numberOfLines={1} style={[texte.corpsFort, { color: c.texte.principal }]}>{`Garée au ${carPrompt}`}</Text>
+              <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>
+                Ajoute le niveau et la place : tu les retrouveras sans réseau.
+              </Text>
+            </View>
+            <View style={styles.promptActions}>
+              <Pressable
+                onPress={onCarDetails}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.promptGo, { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 }]}
+              >
+                <Text style={[texte.corpsFort, { color: '#fff' }]}>Ajouter</Text>
+              </Pressable>
+              <Pressable
+                onPress={onCarLater}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.promptLater, { backgroundColor: c.fond.surface, opacity: pressed ? 0.85 : 1 }]}
+              >
+                <Text style={[texte.corpsFort, { color: c.texte.principal }]}>Plus tard</Text>
+              </Pressable>
+            </View>
+          </View>
         )}
 
         {parking && !focused && (
@@ -263,6 +294,11 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, paddingVertical: 0 },
   car: { width: FIELD_HEIGHT, height: FIELD_HEIGHT, borderRadius: rayon.pilule, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  prompt: { borderRadius: rayon.l, padding: espace[4], marginBottom: espace[3], gap: espace[3] },
+  promptText: { gap: 2 },
+  promptActions: { flexDirection: 'row', gap: espace[2] },
+  promptGo: { flex: 1, minHeight: 48, borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
+  promptLater: { flex: 1, minHeight: 48, borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
   timer: { height: 44, borderRadius: rayon.pilule, paddingHorizontal: espace[4], marginBottom: espace[3], flexDirection: 'row', alignItems: 'center', gap: espace[2] },
   chips: { gap: espace[2], paddingTop: espace[3] },
   chip: { height: 44, borderRadius: rayon.pilule, paddingHorizontal: espace[4], flexDirection: 'row', alignItems: 'center', gap: espace[2], maxWidth: 220 },

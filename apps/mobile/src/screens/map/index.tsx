@@ -14,7 +14,8 @@ import { useNow } from '@/hooks/use-now';
 import { useChargePoints } from '@/hooks/use-charge-points';
 import { useCompass } from '@/hooks/use-compass';
 import { useConfirmations, useOutbox } from '@/hooks/use-outbox';
-import { useParkedCar } from '@/hooks/use-parked-car';
+import { useParkedCar, type ParkPlace } from '@/hooks/use-parked-car';
+import { isCovered, nearestCovered } from '@/utils/parked';
 import { ACTION_PIED, useParkingTimer } from '@/hooks/use-parking-timer';
 import { useStored } from '@/hooks/use-stored';
 import { useTrip, type TripTarget } from '@/hooks/use-trip';
@@ -100,10 +101,18 @@ export function MapScreen() {
     return { label: `${time} · fin ${end}`, spoken: `Stationnement : reste ${time}, fin à ${end}`, urgent: left <= 10 };
   }, [parking.timer, now]);
   /** Nouvelle place ou voiture repartie : l'ancien minuteur ne vaut plus. */
-  const park = (at: LatLon) => {
+  const park = (at: LatLon, place?: ParkPlace) => {
     parking.stop();
-    parked.park(at);
+    parked.park(at, place);
+    if (place) return;
+    // Garé sans destination connue : le parking couvert le plus proche, si le réseau répond.
+    getParkings(around(at, 0.002)).then((list) => {
+      const p = nearestCovered(at, list);
+      if (p) parked.locate(at, { name: p.name || 'Parking', covered: true });
+    }, () => {});
   };
+  /** Fiche voiture ouverte sur la saisie du niveau, de la place et de la note (#162). */
+  const [carEdit, setCarEdit] = useState(false);
   /** Zones à faibles émissions autour de la destination du trajet en cours. */
   const [zones, setZones] = useState<Zone[]>([]);
   const destination = trip?.destination;
@@ -301,7 +310,8 @@ export function MapScreen() {
     if (trip.phase === 'drive' && trip.target.kind !== 'dropoff') {
       // Seule la voiture est retenue : un vélo ou une moto garés ne la remplacent pas.
       const car = trips.vehicle === 'car';
-      if (car) park(at);
+      const t = trip.target;
+      if (car) park(at, t.kind === 'parking' ? { name: t.item.name || 'Parking', covered: isCovered(t.item.kind) } : undefined);
       trips.parked();
       if (!trip.walk && trip.target.kind !== 'parkride') flash(car ? 'Tu es arrivé. Ta voiture est enregistrée.' : 'Tu es arrivé');
       return;
@@ -481,6 +491,12 @@ export function MapScreen() {
               recents={recents}
               carParked={parked.car !== null}
               parking={parkingLabel}
+              carPrompt={parked.car?.covered && !parked.car.asked ? (parked.car.place ?? 'Parking') : null}
+              onCarDetails={() => {
+                setCarEdit(true);
+                setCarOpen(true);
+              }}
+              onCarLater={parked.later}
               onSelect={goTo}
               onCar={() => setCarOpen(true)}
             />
@@ -491,9 +507,19 @@ export function MapScreen() {
       <PlaceSheet selection={selection} nearby={data.charge} onDismiss={() => setSelection(null)} onGo={goToSelection} />
       <CarSheet
         isPresented={carOpen}
-        onDismiss={() => setCarOpen(false)}
+        onDismiss={() => {
+          setCarOpen(false);
+          setCarEdit(false);
+        }}
         car={parked.car}
         me={location.position}
+        heading={compass}
+        editing={carEdit}
+        onEdit={setCarEdit}
+        onDetails={(d) => {
+          parked.details(d);
+          setCarEdit(false);
+        }}
         here={here}
         onPark={park}
         onForget={parked.forget}
