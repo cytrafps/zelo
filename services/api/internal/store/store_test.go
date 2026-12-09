@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/cytrafps/zelo/services/api/internal/fuel"
 	"github.com/cytrafps/zelo/services/api/internal/irve"
 	"github.com/cytrafps/zelo/services/api/internal/junction"
@@ -953,5 +955,40 @@ func TestFuelFeedGuard(t *testing.T) {
 	}
 	if len(days) != 1 || days[0].Stations != 1 {
 		t.Fatalf("prix revenu absent de la tendance du jour : %+v", days)
+	}
+}
+
+// Une preuve garde l'empreinte de l'appareil 4 jours et celle du réseau 90 jours, puis les perd ;
+// elle est effacée à 400 jours. Les preuves récentes ne sont pas touchées.
+func TestPruneChecksFingerprints(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	if err := s.SaveChargePoints(ctx, []irve.ChargePoint{{ID: "T-PR-1", StationID: "T-PR-A", StationName: "T-PR-A", Lat: 49.29, Lon: 4.07, PowerKW: 22}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec(ctx, `DELETE FROM charge_check WHERE point_id = 'T-PR-1'`); err != nil {
+		t.Fatal(err)
+	}
+	ages := map[string]string{"recente": "1 hour", "semaine": "5 days", "trimestre": "100 days", "vieille": "401 days"}
+	for dev, age := range ages {
+		if _, err := s.db.Exec(ctx, `INSERT INTO charge_check (point_id, kind, device, net, created_at)
+			VALUES ('T-PR-1', 'marche', $1, 'net-'||$1, now() - $2::interval)`, dev, age); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.PruneChargeHistory(ctx); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := s.db.Query(ctx, `SELECT device, net FROM charge_check WHERE point_id = 'T-PR-1' ORDER BY created_at DESC`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := pgx.CollectRows(rows, pgx.RowToStructByPos[struct{ Device, Net string }])
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []struct{ Device, Net string }{{"recente", "net-recente"}, {"", "net-semaine"}, {"", ""}}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("après la purge : %v, attendu %v", got, want)
 	}
 }
