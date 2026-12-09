@@ -1,0 +1,53 @@
+# Registre des traitements de Zelo (brouillon)
+
+Premier point de #246 : pour chaque donnée, à quoi elle sert, sur quelle base, combien de temps elle est gardée, où elle est rangée et qui la voit. Le registre est tiré du code au 10 décembre 2026, et chaque ligne renvoie au fichier qui le prouve. **À relire par l'équipe avant publication.** Il faudra le tenir à jour à chaque nouvelle donnée, en particulier pour les événements de la caméra (#164) et les vitesses anonymes (#172).
+
+## Ce qui ne quitte jamais le téléphone
+
+Stocké en SQLite local (`expo-sqlite/kv-store`). Tout est effacé en désinstallant l'app. Le bouton « Tout effacer » des réglages est maquetté, mais pas encore codé (écart 5).
+
+| Donnée | Pourquoi | Preuve dans le code |
+|---|---|---|
+| Position de la voiture garée, niveau, place, note | Retrouver sa voiture | `hooks/use-parked-car.ts` (« jamais envoyé à l'API ») |
+| Minuteur et zone de stationnement par rue | Prévenir 10 min avant la fin | `hooks/use-parking-timer.ts` (notification **locale**, sans serveur de push) |
+| Profil du véhicule, modèle électrique | Hauteur des parkings, autonomie | `screens/map/car-sheet.tsx`, `useStored('zelo.ve')` |
+| Profil d'accessibilité | Places adaptées | `docs/produit/accessibilite-vie-privee.md` |
+| Mémoire de la route, images de la caméra | Guidage par mauvaise visibilité | ADR 0013, ADR 0018 |
+| Identifiant d'appareil (32 caractères tirés au hasard) | Limiter les abus sans compte | `utils/device.ts`. Il est envoyé avec les signalements et les réponses, voir plus bas |
+
+## Ce qui passe par le serveur de Zelo
+
+| Donnée envoyée | Finalité | Base légale (art. 6 RGPD) | Gardée | Où | Qui la voit |
+|---|---|---|---|---|---|
+| Zone de la carte affichée (cadre lat/lon) | Afficher stations, bornes, parkings | Intérêt légitime : faire fonctionner l'app | **Rien n'est gardé** : l'API n'écrit aucun journal par requête, seulement des compteurs par route (`internal/metrics`) | API | — |
+| Départ et arrivée d'un itinéraire | Calculer l'itinéraire (Valhalla, sur notre serveur) | Exécution du service demandé | Rien n'est gardé | API, Valhalla | — |
+| Position pour la météo | Pluie et froid à l'arrivée | Exécution du service demandé | Arrondie à environ 4 km avant d'appeler Open-Meteo, cache de 15 min | API | Open-Meteo reçoit la maille, sans l'IP du conducteur |
+| Signalement : type, position, empreintes HMAC de l'appareil et du réseau | Prévenir les autres conducteurs, empêcher les abus | Intérêt légitime | Durée de vie du type (10 min à 24 h), plus 1 jour, puis effacé avec ses votes | PostgreSQL | Tous les conducteurs voient type et position, sans les empreintes |
+| Vote sur un signalement | Retirer les signalements faux | Intérêt légitime | Effacé avec le signalement | PostgreSQL | — |
+| Réponse « elle marche ? » sur une borne, avec empreintes | Moteur de confiance, fiabilité des opérateurs | Intérêt légitime | 400 jours. Empreinte de l'appareil effacée à 4 jours et celle du réseau à 90 jours (après #277) | PostgreSQL | Agrégée seulement : probabilité, nombre de preuves |
+| Adresse IP | Limite de débit, empreinte du réseau (/24 ou /64) | Intérêt légitime (sécurité) | En mémoire le temps de la limite. Seule l'empreinte HMAC du réseau est écrite | API | Cloudflare (tunnel) voit l'IP |
+
+L'empreinte HMAC utilise une clé rangée hors de la base (ADR 0023). Pour qui a la clé, ce sont des **données pseudonymes**, pas anonymes : le RGPD s'applique.
+
+## Appels directs du téléphone à des tiers
+
+| Tiers | Ce qu'il reçoit | Pourquoi | À noter |
+|---|---|---|---|
+| OpenFreeMap (`tiles.openfreemap.org`) | IP, tuiles demandées (donc la zone regardée) | Fond de carte | Les tuiles sont en cache sur le téléphone |
+| Géoplateforme IGN (`data.geopf.fr`) | IP, texte tapé, position arrondie à environ 1 km (après #281) | Recherche d'adresse | Service public, sans clé |
+| Google Maps ou Plans | Position de la voiture | « Y aller à pied », seulement sur action du conducteur | Ouvre l'app de cartes du système |
+
+## Sous-traitants et hébergement
+
+- **Hébergement** : un serveur Proxmox personnel (VM Debian, puis K3s) chez un membre de l'équipe, en France.
+- **Cloudflare Tunnel** : point d'entrée HTTPS de l'API. Cloudflare voit l'IP et l'URL de chaque requête.
+- **Sauvegardes** : copie chiffrée de la base chaque nuit vers un stockage distant via rclone (`infra/compose.yaml`, `backup-distant`). Elle contient les signalements en cours et les réponses aux bornes, avec leurs empreintes.
+- **Aucun** SDK de publicité, de mesure d'audience ou de rapport de plantage dans l'app (`apps/mobile/package.json`).
+
+## Écarts à traiter
+
+1. **Identifiant d'appareil sans rotation.** Il ne change jamais (`utils/device.ts`). Après #277, le serveur oublie son empreinte au bout de 4 jours. Une rotation côté téléphone, par exemple tous les 30 jours, couperait aussi le lien entre ce que l'app envoie à des mois d'écart. Coût : un appareil pourrait voter deux fois sur un signalement en cours au moment de la rotation.
+2. **Sauvegardes distantes** : le fournisseur de stockage et sa localisation sont à écrire dans la politique. Un dump vieux de 14 jours contient encore des empreintes que la base a déjà effacées.
+3. **Cloudflare** : c'est un sous-traitant américain (transfert hors UE, couvert par le Data Privacy Framework). À mentionner dans la politique.
+4. **AIPD** : les critères de la CNIL (données de localisation, échelle) sont à revoir quand la caméra (#164) et les vitesses (#172) arriveront. Pour l'instant, rien de ce qui est gardé ne relie une suite de positions à un identifiant stable plus de 4 jours.
+6. **Moment de la demande de position.** Le choix de design (`accessibilite-vie-privee.md`) dit : « demandée au premier "Partir", jamais au lancement ». Le code la demande au premier lancement (`hooks/use-user-location.ts`, « une seule demande automatique au lancement »). La fiche CNIL recommande de la demander au moment où elle sert : il faut aligner le code sur le choix de design, ou bien modifier le choix.
