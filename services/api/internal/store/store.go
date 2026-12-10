@@ -454,14 +454,39 @@ func (s *Store) ChargeHistory(ctx context.Context, id string, since time.Time) (
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[StatusChange])
 }
 
-// PruneChargeHistory efface l'historique des états et les preuves terrain de plus de 400 jours.
+// Une preuve terrain ne garde ses empreintes que tant qu'elles servent : celle de l'appareil pendant
+// la fenêtre du moteur de confiance (une preuve plus vieille ne compte plus), celle du réseau pendant
+// les 90 jours de la fiabilité des opérateurs. Au-delà, la preuve reste pour l'historique, sans
+// rien qui relie entre elles les bornes visitées par un même téléphone (#246).
+const (
+	checkDeviceKeep = trust.MaxHalfLives * trust.WorksHalfLife
+	checkNetKeep    = 90 * 24 * time.Hour
+)
+
+// PruneChargeHistory efface l'historique des états et les preuves terrain de plus de 400 jours, et
+// retire des preuves plus récentes les empreintes qui ne servent plus.
 func (s *Store) PruneChargeHistory(ctx context.Context) (int64, error) {
-	tag, err := s.db.Exec(ctx, `DELETE FROM charge_status_history WHERE observed_at < now() - interval '400 days'`)
-	if err != nil {
-		return 0, err
+	var n int64
+	for _, q := range []struct {
+		sql string
+		arg any
+	}{
+		{`DELETE FROM charge_status_history WHERE observed_at < now() - interval '400 days'`, nil},
+		{`DELETE FROM charge_check WHERE created_at < now() - interval '400 days'`, nil},
+		{`UPDATE charge_check SET device = '' WHERE device <> '' AND created_at < now() - make_interval(secs => $1)`, checkDeviceKeep.Seconds()},
+		{`UPDATE charge_check SET net = '' WHERE net <> '' AND created_at < now() - make_interval(secs => $1)`, checkNetKeep.Seconds()},
+	} {
+		args := []any{}
+		if q.arg != nil {
+			args = append(args, q.arg)
+		}
+		tag, err := s.db.Exec(ctx, q.sql, args...)
+		if err != nil {
+			return n, err
+		}
+		n += tag.RowsAffected()
 	}
-	checks, err := s.db.Exec(ctx, `DELETE FROM charge_check WHERE created_at < now() - interval '400 days'`)
-	return tag.RowsAffected() + checks.RowsAffected(), err
+	return n, nil
 }
 
 // SaveParkings remplace les parkings de la zone importée : un parking disparu d'OSM disparaît ici.
