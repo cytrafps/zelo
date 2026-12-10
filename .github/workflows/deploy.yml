@@ -50,7 +50,7 @@ jobs:
         run: |
           yq '{"groups": .spec.groups}' deploy/monitoring/alerts.yaml > rules.yml
           promtool check rules rules.yml
-          promtool test rules deploy/monitoring/alerts_test.yml deploy/monitoring/alerts_jours_test.yml
+          promtool test rules deploy/monitoring/alerts_test.yml deploy/monitoring/alerts_jours_test.yml deploy/monitoring/alerts_objectifs_test.yml
 
   # Infrastructure du homelab : VM Proxmox (Terraform) et installation du cluster (Ansible).
 

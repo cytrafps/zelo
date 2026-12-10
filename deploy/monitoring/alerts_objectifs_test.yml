@@ -1,0 +1,46 @@
+# Test des alertes d'objectifs de service (groupe zelo-objectifs de alerts.yaml).
+rule_files: [../../rules.yml]
+evaluation_interval: 1m
+tests:
+  # 100 requêtes par minute ; après 5 h 30 sans erreur, 10 en 5xx par minute : 10 % d'erreurs,
+  # au-dessus de 7,2 %. L'alerte rapide attend que la fenêtre de 1 h dépasse aussi le seuil ; la
+  # lente demande 3 % sur 6 h, que 70 min d'erreurs n'atteignent pas (environ 2 %).
+  - interval: 1m
+    input_series:
+      - series: 'zelo_http_requests_total{route="GET /v1/charge-stations", code="200"}'
+        values: '0+100x330 33000+90x70'
+      - series: 'zelo_http_requests_total{route="GET /v1/charge-stations", code="500"}'
+        values: '0x330 0+10x70'
+      - series: 'zelo_http_requests_total{route="GET /livez", code="500"}'
+        values: '0+1000x400'
+    alert_rule_test:
+      - eval_time: 345m
+        alertname: ZeloBudgetErreursRapide
+        exp_alerts: []
+      - eval_time: 395m
+        alertname: ZeloBudgetErreursRapide
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: "10% d'erreurs serveur depuis 1 h : au rythme actuel, le budget du mois est vide en 2 jours."
+      - eval_time: 395m
+        alertname: ZeloBudgetErreursLent
+        exp_alerts: []
+  # Lectures : 40 % au-delà de 250 ms, la recherche d'itinéraire (lente par nature) n'est pas comptée.
+  - interval: 1m
+    input_series:
+      - series: 'zelo_http_request_duration_seconds_bucket{route="GET /v1/fuel-stations", le="0.25"}'
+        values: '0+60x90'
+      - series: 'zelo_http_request_duration_seconds_count{route="GET /v1/fuel-stations"}'
+        values: '0+100x90'
+      - series: 'zelo_http_request_duration_seconds_bucket{route="GET /v1/route", le="0.25"}'
+        values: '0x90'
+      - series: 'zelo_http_request_duration_seconds_count{route="GET /v1/route"}'
+        values: '0+500x90'
+    alert_rule_test:
+      - eval_time: 80m
+        alertname: ZeloLecturesLentes
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: "40% des lectures de la carte dépassent 250 ms depuis 1 h."
