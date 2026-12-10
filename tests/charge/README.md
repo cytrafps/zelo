@@ -25,7 +25,7 @@ BASE_URL=http://localhost:8080 CONDUCTEURS=300 SIGNALEMENTS_PAR_S=10 ECOUTEURS=2
 | 450 conducteurs, 10 signalements/s, 200 flux, 2 min | 365 req/s | 9 ms | 98 ms | 91 ms | 0 sur 800 | 0 sur 56 590 |
 | 700 conducteurs, 10 signalements/s, 200 flux, 2 min | 557 req/s | 16 ms | 287 ms | 168 ms | 0 sur 800 | 0 sur 86 305 |
 
-- **Stabilité** : sur 25 min de charge cumulée, la mémoire de l'API reste entre 60 et 66 Mo (mesure `ps` toutes les 10 s). Pas de fuite visible.
+- **Stabilité** : sur environ 15 min de charge cumulée, la mémoire de l'API reste entre 60 et 66 Mo (mesure `ps` toutes les 10 s). Pas de fuite visible.
 - **Par rapport au 27 octobre** : à 600-700 conducteurs, le p99 passe de 1,04 s à 287 ms, avec une seule réplique au lieu de deux. Deux explications probables, mais aucune n'est isolée : la compression gzip des réponses (#259) et les parkings vides.
 - **Les seuils du script** (p99 < 500 ms, temps réel < 1 s, moins de 1 % d'erreurs) tiennent jusqu'à 700 conducteurs sur cette machine.
 
