@@ -58,6 +58,8 @@ function useAutorisations() {
 export default function ViePrivee() {
   const { c, dark } = useTheme();
   const [recents] = useStored<unknown[]>('zelo.recents', []);
+  // Zone payante retenue par rue (arrondie à 100 m), pour ne pas reposer la question (use-parking-timer).
+  const [rues] = useStored<Record<string, string>>('zelo.zones', {});
   const [lieux] = useStored<{ maison?: Lieu; travail?: Lieu }>(CLE_LIEUX, {});
   const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
   const [voiture] = useState(() => parseCar(Storage.getItemSync('zelo.voiture')));
@@ -98,6 +100,7 @@ export default function ViePrivee() {
         <FieldGroup>
           <FieldGroup.Section title="Sur ce téléphone seulement">
             <ListItem trailing={valeur(voiture ? (voiture.place ?? 'Notée') : 'Aucune')}>{titre('Ta voiture garée')}</ListItem>
+            <ListItem trailing={valeur(String(Object.keys(rues).length))}>{titre('Rues où tu t’es garé')}</ListItem>
             <ListItem trailing={valeur(String(recents.length))}>{titre('Recherches récentes')}</ListItem>
             <ListItem trailing={valeur(nbLieux ? String(nbLieux) : 'Aucun')}>{titre('Maison et Travail')}</ListItem>
             <ListItem trailing={valeur(profil?.nom ?? 'Aucun')}>{titre('Ton véhicule')}</ListItem>
@@ -136,7 +139,7 @@ export default function ViePrivee() {
           <Column spacing={8} style={{ paddingHorizontal: 20, paddingTop: 20 }}>
             <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Tout effacer de ce téléphone ?</Text>
             <Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>
-              {'Ta voiture garée, tes recherches récentes, Maison et Travail, ton véhicule et tes réglages.'}
+              {'Ta voiture garée, les rues où tu t’es garé, tes recherches récentes, Maison et Travail, ton véhicule et tes réglages.'}
             </Text>
             <Note c={c}>Les signalements déjà envoyés restent sur la carte, sans lien avec toi.</Note>
           </Column>
