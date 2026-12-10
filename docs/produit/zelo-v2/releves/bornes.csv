@@ -1,0 +1,21 @@
+n,id_station,nom,operateur,adresse,lat,lon,pdc,pdc_avec_statut,puissance_max_kw,distance_centre_km,dernier_statut_utc,acces,pourquoi
+1,FRHPCPNF080024,RELAIS REIMS BREBANT,TotalEnergies Marketing France,"12 AVENUE BREBANT, 51100 REIMS",49.2548,4.0167,16,16,300,1.0,2026-12-09 22:27,Accès libre,statut à jour
+2,FRBMPP269843P50003111094874,Bump - U Express - REIMS,Bump,"Residence La City, 108 Rue Du Mont D'arène 51110 REIMS",49.26171,4.01924,4,4,150,1.2,2026-12-09 21:20,Accès libre,statut à jour
+3,FRDRVPCRFMKT51100350015704899120,DRIVECO - Carrefour Market - Reims Jacquart Gosset,DRIVECO,"47 Rue Gosset, 51100 Reims",49.26618,4.04008,4,4,50,1.6,2026-12-09 18:59,Accès libre,statut à jour
+4,FRIZFPFAST182,IZIVIA FAST - McDonald's - Reims Hippodrome,IZIVIA,"Angle de l'Avenue d'Epernay, Angle de l'Avenue du, General Eisenhover, 51100 Reims",49.24027,4.01345,6,6,150,1.9,2026-12-09 22:29,Accès libre,statut à jour
+5,FRALLPGO000800,Franklin Frey Reims,Allego,8 Rue Jules Staat,49.26656,4.06124,4,4,200,2.7,2026-12-09 21:17,Accès libre,statut à jour
+6,FREVCP000200,Carrefour Energies - Reims Cernay,Allego,2/16 Route De Cernay_Bp 2766,49.2604,4.06622,11,11,300,2.7,2026-12-09 22:22,Accès libre,statut à jour
+7,FRIENP011701,Reims B,NW IECharge,"Michelet, 51100 Reims",49.22571,4.02982,2,2,320,3.1,2026-08-09 20:01,Accès libre,statut figé depuis des mois
+8,FRIENP011601,Reims,NW IECharge,"119 Av. Henri Farman, 51100 Reims",49.23757,4.06762,2,2,320,3.2,2026-10-23 00:35,Accès libre,statut figé depuis des mois
+9,FRLDLPLFR3306EVCP,LFR3306EVCP03,Lidl France,"Avenue du Maréchal Juin, 51100, Reims",49.22373,4.01789,6,6,120,3.4,2026-12-09 22:45,Accès libre,statut à jour
+10,FRELCP12954133,Electra Reims - Hôtel Mercure Parc des Expos,Electra,"2 rue Gabriel Voisin, 51100 Reims",49.23631,4.06932,7,7,150,3.4,2026-12-09 22:39,Accès réservé,"Electra, marqué « accès réservé » dans l'IRVE"
+11,FRILFPLFRE15,IZIVIA MAX - BUFFALO GRILL - REIMS,IZIVIA,"1 Rue Adolphe Laberte, 51100 Reims",49.28517,4.0252,3,2,150,3.5,2026-12-09 19:24,Accès libre,statut à jour
+12,FRPD1PCORREI02,Carrefour - Reims Neuvillette,Power Dot France,"1 Rue Francis Garnier, 51100 Reims, France",49.28676,4.02401,19,19,120,3.7,2026-12-09 18:44,Accès libre,statut à jour
+13,FRELCP12954019,Electra Reims - KFC La Neuvillette,Electra,"1 rue André Chaillot, 51100 Reims",49.287,4.02662,5,5,300,3.7,2026-12-09 21:21,Accès réservé,"Electra, marqué « accès réservé » dans l'IRVE"
+14,FRALLPGO000502,Burger King Reims La Neuvillette,Allego,"Zac La Neuvillette, Rue André Chaillot",49.28758,4.02739,4,4,200,3.8,2026-12-09 18:47,Accès libre,statut à jour
+15,FRDRVPBCHX,DRIVECO - Espace Murigny - Reims,DRIVECO,"17 RUE JACQUES MARITAIN, 51100 REIMS",49.21834,4.02249,4,4,200,3.9,2026-12-09 21:39,Accès libre,statut à jour
+16,FRR3MP1030057,Reims - NORAUTO,R3,"Norauto Reims La Neuvillette, 51100 Reims",49.2887,4.02349,5,5,150,3.9,2026-12-09 22:45,Accès libre,statut à jour
+17,FREVZP46F474765CCC408F850094DDB8F81,"EVzen - Reims, Actipôle Neuvillette Reims",EVzen,Rue Du Docteur Bazelaire 51100 Reims,49.28897,4.0256,5,5,120,4.0,2026-12-09 17:57,Accès libre,statut à jour
+18,FRMFCPREIMS,REIMS,Plug Inn fast charge,4 Rue Léna Bernstein 51100 Reims,49.23828,4.08103,7,7,320,4.1,2026-12-09 21:47,Accès libre,statut à jour
+19,FRZEEP91219614,Porsche Reims Public,ZEENCO e-mobility,"Zac Croix Blandin, 12 Rue Léna Bernstein",49.23697,4.08208,2,2,50,4.2,2026-08-10 16:32,Accès libre,statut figé depuis des mois
+20,FRPD1PSYUREI,Hyper U - Reims,Power Dot France,"25 Rue Jacques de La Giraudière, 51100 Reims, France",49.24,4.08561,8,8,100,4.3,2026-12-09 20:45,Accès libre,statut à jour
