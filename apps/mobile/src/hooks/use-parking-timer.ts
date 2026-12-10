@@ -61,6 +61,8 @@ function message(t: Omit<ParkingTimer, 'notif'>) {
       title,
       body: `La zone ${t.zone ? ZONES[t.zone].nom.toLowerCase() : 'payante'} est limitée : déplace ta voiture avant ${end}. Après, ${FPS_EUROS} € de forfait post-stationnement.`,
     };
+  if (t.cause === 'gratuit')
+    return { title: 'Bientôt payant', body: `Le stationnement redevient payant à ${end}. Prends un ticket ou déplace ta voiture : sans ticket, ${FPS_EUROS} € de forfait.` };
   if (t.cause === 'offert')
     return { title, body: `Tes 15 minutes offertes finissent à ${end}. Après, ${FPS_EUROS} € sans ticket.` };
   return { title, body: `Ton ticket finit à ${end}. Après, ${FPS_EUROS} € de forfait post-stationnement.` };

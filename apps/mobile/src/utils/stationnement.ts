@@ -89,8 +89,11 @@ export function afterPaid(start: Date, paid: number) {
 export type Alerte = {
   /** Quand prévenir. */
   at: Date;
-  /** Ce qui arrive à échéance : le ticket, la durée maximale de la zone, ou les 15 min offertes. */
-  cause: 'ticket' | 'max' | 'offert';
+  /**
+   * Ce qui arrive à échéance : le ticket, la durée maximale de la zone, les 15 min offertes, ou la
+   * fin d'une période gratuite (pause de midi, avant 9 h).
+   */
+  cause: 'ticket' | 'max' | 'offert' | 'gratuit';
   /** L'échéance elle-même. */
   end: Date;
 };
@@ -111,6 +114,12 @@ export function ticketAlert(arrival: Date, ticketEnd: Date, zone: ZoneVoirie): A
 export function offertAlert(arrival: Date): Alerte {
   const end = afterPaid(arrival, OFFERT_MIN);
   return { at: before(end), cause: 'offert', end };
+}
+
+/** Alerte de la fin d'une période gratuite : 10 min avant que la rue redevienne payante. */
+export function freeAlert(now: Date): Alerte {
+  const end = nextPaid(now);
+  return { at: before(end), cause: 'gratuit', end };
 }
 
 /** « 15 h 45 », espaces insécables : l'heure ne se coupe jamais en fin de ligne. */

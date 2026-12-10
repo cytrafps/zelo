@@ -12,6 +12,7 @@ import { arrowAngle, bearing, levelLabel, LEVELS, type Details } from '@/utils/p
 import type { useParkingTimer } from '@/hooks/use-parking-timer';
 import {
   formatHeure,
+  freeAlert,
   inReims,
   isPaid,
   nextPaid,
@@ -279,7 +280,7 @@ function StreetParking({ car, spot, parking, now }: { car: ParkedCar; spot: stri
     return (
       <Column spacing={4}>
         <Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>
-          {`${t.zone ? `Zone ${ZONES[t.zone].nom.toLowerCase()}` : 'Stationnement'} · ${t.cause === 'offert' ? '15 min offertes' : t.cause === 'max' ? 'durée max' : 'ticket'} jusqu'à ${formatHeure(new Date(t.end))}`}
+          {`${t.zone ? `Zone ${ZONES[t.zone].nom.toLowerCase()}` : 'Stationnement'} · ${t.cause === 'gratuit' ? 'gratuit' : t.cause === 'offert' ? '15 min offertes' : t.cause === 'max' ? 'durée max' : 'ticket'} jusqu'à ${formatHeure(new Date(t.end))}`}
         </Text>
         <Text textStyle={{ ...texte.secondaire, color: t.notif || refused ? c.texte.secondaire : c.alerte.base }}>
           {t.notif
@@ -305,7 +306,7 @@ function StreetParking({ car, spot, parking, now }: { car: ParkedCar; spot: stri
         <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Pas besoin de ticket avant. Si ta voiture est encore là, paie la suite.</Text>
         <Button
           label={`Me prévenir à ${formatHeure(new Date(from.getTime() - 10 * MIN))}`}
-          onPress={() => void schedule({ at: new Date(from.getTime() - 10 * MIN), end: from, cause: 'ticket' }, zone)}
+          onPress={() => void schedule(freeAlert(nowD), zone)}
         />
       </Column>
     );
