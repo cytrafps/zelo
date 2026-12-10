@@ -93,8 +93,15 @@ export function signaler() {
 }
 
 // Un téléphone garde le flux temps réel ouvert et mesure le délai de chaque signalement reçu.
+// Connexion refusée à l'itération précédente : une pause, sinon le VU reboucle des milliers de fois
+// par seconde (k6 1.x n'attend pas une socket qui ne s'est jamais ouverte).
+let refusee = false;
+
 export function ecouter() {
-  const ws = new WebSocket(`${BASE.replace(/^http/, 'ws')}/v1/live`);
+  if (refusee) sleep(1);
+  // Une IP par écouteur, comme pour les requêtes : l'API limite les flux ouverts par réseau.
+  const ws = new WebSocket(`${BASE.replace(/^http/, 'ws')}/v1/live`, null, { headers: { 'CF-Connecting-IP': ip() } });
+  let ouverte = false;
   ws.onmessage = (e) => {
     const ev = JSON.parse(e.data);
     if (ev.type === 'report' && ev.report.confirmations === 0 && ev.report.denials === 0) {
@@ -103,12 +110,18 @@ export function ecouter() {
   };
   let ok = true;
   let fermeture = false; // après notre propre close(), k6 peut signaler « close sent » : ce n'est pas une coupure
-  ws.onerror = () => (ok = ok && fermeture);
-  ws.onclose = () => coupures.add(!ok);
+  ws.onerror = () => {
+    ok = ok && fermeture;
+    refusee = !ouverte;
+  };
+  ws.onclose = () => coupures.add(!ok || !ouverte);
   // Se reconnecte toutes les 30 s, comme une app qui passe en arrière-plan.
-  ws.onopen = () =>
+  ws.onopen = () => {
+    ouverte = true;
+    refusee = false;
     setTimeout(() => {
       fermeture = true;
       ws.close();
     }, 30_000);
+  };
 }
