@@ -74,7 +74,17 @@
           }
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "# Modules natifs de Zelo : Expo les charge par réflexion (définitions de module, Records).\n-keep class app.zelo.** { *; }\n# Filament et LiteRT appellent leurs classes Java depuis le code natif (JNI).\n-keep class com.google.android.filament.** { *; }\n-keep class com.google.ai.edge.litert.** { *; }\n-keep class org.tensorflow.lite.** { *; }"
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
