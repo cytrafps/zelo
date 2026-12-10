@@ -134,7 +134,10 @@ export default function ViePrivee() {
             <ListItem onPress={() => setConfirmer(true)}>{titre('Tout effacer de ce téléphone', c.alerte.base)}</ListItem>
           </FieldGroup.Section>
         </FieldGroup>
+      </Host>
 
+      {/* Hôte à part, comme les autres feuilles de l'app : la feuille ne partage pas la mise en page de la liste. */}
+      <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.action}>
         <BottomSheet isPresented={confirmer} onDismiss={() => !efface && setConfirmer(false)} snapPoints={['half']}>
           <Column spacing={8} style={{ paddingHorizontal: 20, paddingTop: 20 }}>
             <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Tout effacer de ce téléphone ?</Text>
