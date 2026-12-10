@@ -93,14 +93,17 @@ jobs:
       - name: Taille
         run: |
           apk=android/app/build/outputs/apk/release/app-release.apk
+          octets=$(stat -c %s "$apk")
+          # Aussi en annotation : lisible depuis l'API et l'onglet « Checks » de la PR.
+          echo "::notice title=APK release arm64::$(numfmt --to=iec-i --suffix=o "$octets") ($octets octets)"
           {
             echo "### APK release (arm64-v8a)"
             echo
-            echo "**$(numfmt --to=iec-i --suffix=o "$(stat -c %s "$apk")")** ($(stat -c %s "$apk") octets)"
+            echo "**$(numfmt --to=iec-i --suffix=o "$octets")** ($octets octets)"
             echo
-            echo "| Dossier | Compressé |"
+            echo "| Élément | Compressé |"
             echo "|---|---:|"
             unzip -v "$apk" | awk 'NF >= 8 && $1 ~ /^[0-9]+$/ && $8 !~ /\/$/ { split($8, p, "/"); d = (p[1] == "lib" || p[1] == "assets") && p[3] != "" ? p[1] "/" p[2] "/" p[3] : p[1]; s[d] += $3 }
               END { for (d in s) printf "%d %s\n", s[d], d }' | sort -rn | head -12 |
               while read -r n d; do echo "| \`$d\` | $(numfmt --to=iec-i --suffix=o "$n") |"; done
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
