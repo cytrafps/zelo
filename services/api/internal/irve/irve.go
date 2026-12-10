@@ -216,7 +216,7 @@ func ParseStatic(r io.Reader, zone Zone) ([]ChargePoint, error) {
 			Hours:       cols.get(rec, "horaires"),
 			PriceKWh:    price,
 			PriceFrom:   from,
-			Reserved:    cols.get(rec, "condition_acces") == "Accès réservé",
+			Reserved:    reserved(cols.get(rec, "condition_acces"), cols.get(rec, "nom_operateur")),
 			PMR:         pmr(cols.get(rec, "accessibilite_pmr")),
 			MaxHeight:   maxHeight(cols.get(rec, "restriction_gabarit")),
 			TwoWheels:   isTrue(cols.get(rec, "station_deux_roues")),
@@ -312,6 +312,16 @@ func sockets(cols columns, rec []string) []string {
 		}
 	}
 	return s
+}
+
+// publicNetworks : opérateurs dont tous les points sont déclarés « Accès réservé » alors qu'ils sont
+// ouverts à tous. Electra (3 265 points au 9/12/2026, aires d'autoroute et centres commerciaux) se
+// paie à la borne par carte bancaire, sans app ni abonnement (go-electra.com/fr/price). Sans cette
+// correction, Zelo grisait ses bornes et ne les proposait jamais comme arrêt.
+var publicNetworks = map[string]bool{"Electra": true}
+
+func reserved(access, operator string) bool {
+	return access == "Accès réservé" && !publicNetworks[operator]
 }
 
 func isTrue(s string) bool {
