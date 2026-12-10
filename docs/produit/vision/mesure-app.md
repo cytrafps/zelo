@@ -70,6 +70,21 @@ La trace s'ouvre sur ui.perfetto.dev.
 - Taille de l'APK `preview` (arm64-v8a seul depuis cette PR) et taille installée (Réglages > Applis > Zelo > Stockage).
 - À relever à chaque build ; comparer avant et après chaque changement de dépendance native.
 
+### Code JavaScript, relevé du 10 décembre
+
+`npx expo export --platform android` (sur `main`) : le code de l'app compilé en bytecode Hermes pèse **3,8 Mo**. Voici la répartition des sources avant compilation, tirée du fichier `.map` :
+
+| Paquet | Part |
+|---|---:|
+| react-native | 34 % |
+| expo-router | 21 % |
+| react-native-reanimated (+ worklets 3 %) | 13 % |
+| @expo/ui | 4 % |
+| Code de Zelo (écrans, utilitaires, hooks) | 5 % |
+| Tout le reste | 23 % |
+
+Rien n'est à retirer : Reanimated anime les panneaux de l'accueil et du trajet, et c'est aussi une dépendance d'expo-router et d'@expo/ui. Ce relevé sert de base pour comparer les prochains ajouts.
+
 ## Ce qu'on relève
 
 | Mesure | A | B | C | Google Maps (B) |
