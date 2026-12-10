@@ -76,9 +76,20 @@ export function useParkingTimer(onResponse: (action: string) => void) {
   const respond = useEffectEvent(onResponse);
 
   useEffect(() => {
-    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
-      if (r.notification.request.content.data?.type === CATEGORY) respond(r.actionIdentifier);
-    });
+    // Une réponse n'est traitée qu'une fois, même si l'écouteur et la reprise la voient tous deux.
+    const done = new Set<string>();
+    const handle = (r: Notifications.NotificationResponse) => {
+      const key = `${r.notification.request.identifier}:${r.actionIdentifier}`;
+      if (r.notification.request.content.data?.type !== CATEGORY || done.has(key)) return;
+      done.add(key);
+      Notifications.clearLastNotificationResponse();
+      respond(r.actionIdentifier);
+    };
+    // App fermée : le bouton de la notification la relance, mais l'écouteur arrive après la
+    // réponse. On la reprend au montage, sinon « J'y vais à pied » ouvre Zelo sans rien faire.
+    const last = Notifications.getLastNotificationResponse();
+    if (last) handle(last);
+    const sub = Notifications.addNotificationResponseReceivedListener(handle);
     return () => sub.remove();
   }, []);
 
