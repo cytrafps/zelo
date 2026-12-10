@@ -38,8 +38,11 @@ export async function searchPlaces(query: string, near: { lat: number; lon: numb
     index: 'address,poi',
     limit: '10',
     autocomplete: '1',
-    lat: near.lat.toFixed(4),
-    lon: near.lon.toFixed(4),
+    // Arrondi au centième (environ 1 km) : assez pour que l'IGN favorise les résultats proches, sans
+    // lui donner la position précise du conducteur à chaque lettre tapée. Le tri fin par distance
+    // se fait ensuite ici, avec la vraie position (rankByProximity).
+    lat: near.lat.toFixed(2),
+    lon: near.lon.toFixed(2),
   });
   const { features } = await fetchWithin(`${SEARCH_URL}?${params}`, { signal, headers: { Accept: 'application/json' } }, (res) => {
     if (!res.ok) throw new Error(`géocodage : HTTP ${res.status}`);
