@@ -406,8 +406,10 @@ export function MapScreen() {
           <MapButton
             c={c}
             label="Signaler un événement"
-            onPress={() => {
-              setReportFrom(guiding ? guideFix.current : null);
+            onPress={async () => {
+              // Sans autorisation, signaler est le geste qui la justifie : on la demande ici, pas au lancement.
+              const from = guiding ? guideFix.current : location.granted ? null : await location.locate().catch(() => null);
+              setReportFrom(from);
               setReporting(true);
             }}
           >
@@ -521,7 +523,11 @@ export function MapScreen() {
           setCarEdit(false);
         }}
         here={here}
-        onPark={park}
+        onPark={async (at) => {
+          // Sans autorisation, noter sa voiture est le geste qui la justifie : sinon, le centre de la carte.
+          const gps = location.granted ? null : await location.locate().catch(() => null);
+          park(gps ?? at);
+        }}
         onForget={parked.forget}
         parking={parking}
         now={now}

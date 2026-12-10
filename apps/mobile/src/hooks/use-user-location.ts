@@ -14,8 +14,8 @@ const LAST_KNOWN = { maxAge: 60_000, requiredAccuracy: 100 };
 const FIX_TIMEOUT_MS = 5_000;
 
 /**
- * Position de l'utilisateur, au premier plan uniquement (pas de suivi en arrière-plan),
- * mise à jour tous les 20 m : elle sert à centrer la carte, signaler et partir.
+ * Position de l'utilisateur, au premier plan uniquement (pas de suivi en arrière-plan), une fois
+ * l'autorisation donnée, mise à jour tous les 20 m : elle sert à centrer la carte, signaler et partir.
  * `watch` à false (pendant le guidage, qui a son propre suivi précis) coupe l'abonnement.
  */
 export function useUserLocation(watch = true) {
@@ -23,14 +23,8 @@ export function useUserLocation(watch = true) {
   const [position, setPosition] = useState<Position | null>(null);
   const lastCourse = useRef<{ heading: number | null; at: number }>({ heading: null, at: 0 });
   const granted = permission?.granted ?? false;
-  const asked = useRef(false);
-
-  // Une seule demande automatique au lancement ; ensuite seulement sur geste (bouton « ma position »).
-  useEffect(() => {
-    if (!permission || permission.granted || !permission.canAskAgain || asked.current) return;
-    asked.current = true;
-    void requestPermission();
-  }, [permission, requestPermission]);
+  // Jamais demandée au lancement (choix de design, accessibilite-vie-privee.md) : seulement sur un
+  // geste qui en a besoin, « Partir » ou « ma position », par `locate`. La raison est alors évidente.
 
   useEffect(() => {
     if (!granted || !watch) return;
