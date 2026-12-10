@@ -25,7 +25,8 @@ BASE_URL=http://localhost:8080 CONDUCTEURS=300 SIGNALEMENTS_PAR_S=10 ECOUTEURS=2
 | 450 conducteurs, 10 signalements/s, 200 flux, 2 min | 365 req/s | 9 ms | 98 ms | 91 ms | 0 sur 800 | 0 sur 56 590 |
 | 700 conducteurs, 10 signalements/s, 200 flux, 2 min | 557 req/s | 16 ms | 287 ms | 168 ms | 0 sur 800 | 0 sur 86 305 |
 
-- **Stabilité** : mémoire de l'API (mesure `ps` toutes les 10 s) stable entre 60 et 66 Mo pendant les 5 min à 200 conducteurs, montée à 138 Mo à 700, puis redescendue à 90 Mo une minute après la fin. Pas de fuite visible ; un essai de 30 min ou plus le confirmerait.
+- **Stabilité** : mémoire de l'API (mesure `ps` toutes les 10 à 15 s) stable entre 60 et 66 Mo pendant les 5 min à 200 conducteurs, montée à 138 Mo à 700, puis redescendue à 90 Mo une minute après la fin.
+- **Essai d'endurance** à 300 conducteurs, 10 signalements/s et 200 flux, prévu pour 30 min. La machine de test a redémarré au bout de 9 min 30, et k6 a écrit son bilan à l'arrêt : 157 337 requêtes à 276 req/s, **0 erreur**, p99 de 40 ms, temps réel p99 de 40 ms, 0 coupure sur 3 600 flux. La mémoire est restée entre 84 et 97 Mo, avec un pic isolé à 136 Mo revenu à 85 Mo la minute suivante (ramasse-miettes). Pas de fuite visible sur 10 min ; un essai d'une heure reste à faire sur le serveur.
 - **Par rapport au 27 octobre** : à 600-700 conducteurs, le p99 passe de 1,04 s à 287 ms, avec une seule réplique au lieu de deux. Deux explications probables, mais aucune n'est isolée : la compression gzip des réponses (#259) et les parkings vides.
 - **Les seuils du script** (p99 < 500 ms, temps réel < 1 s, moins de 1 % d'erreurs) tiennent jusqu'à 700 conducteurs sur cette machine.
 
