@@ -259,6 +259,38 @@ func TestReportReliability(t *testing.T) {
 	}
 }
 
+// Un accident tout neuf ne disparaît pas sur 2 « plus là » venus de 2 réseaux (un téléphone en 4G
+// puis en Wi-Fi, #296) : il en faut 3. Un bouchon reste retiré à 2.
+func TestSafetyReportNeedsThreeNetworks(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	ttl := func(string) time.Duration { return time.Hour }
+	// Position propre à cette exécution : aucun signalement d'une exécution précédente à fusionner.
+	lat := 48.0 + float64(time.Now().UnixNano()%100000)/1e6
+	acc, _, err := s.AddReport(ctx, "accident", lat, 3.0, time.Hour, Voter{Device: "alice", Net: "net-alice"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, net := range []string{"net-4g", "net-wifi"} {
+		got, removed, err := s.Vote(ctx, acc.ID, Voter{Device: fmt.Sprint("mallory-", i), Net: net}, false, ttl)
+		if err != nil || removed {
+			t.Fatalf("accident retiré par %d réseaux : %+v err=%v", i+1, got, err)
+		}
+	}
+	if _, removed, err := s.Vote(ctx, acc.ID, Voter{Device: "carol", Net: "net-carol"}, false, ttl); err != nil || !removed {
+		t.Fatalf("3 réseaux : aurait dû être retiré (err=%v)", err)
+	}
+
+	jam, _, err := s.AddReport(ctx, "bouchon", lat, 3.0, time.Hour, Voter{Device: "alice", Net: "net-alice"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Vote(ctx, jam.ID, Voter{Device: "bob", Net: "net-bob"}, false, ttl)
+	if _, removed, err := s.Vote(ctx, jam.ID, Voter{Device: "dave", Net: "net-dave"}, false, ttl); err != nil || !removed {
+		t.Fatalf("bouchon : 2 réseaux auraient dû suffire (err=%v)", err)
+	}
+}
+
 // Prix d'une station : le moins cher de ses points, « dès » s'ils diffèrent ; gratuite si tous le sont.
 func TestChargeStationPrice(t *testing.T) {
 	s := testStore(t)
