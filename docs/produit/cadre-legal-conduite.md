@@ -19,7 +19,7 @@ Le Code de la route interdit de placer dans le champ de vision du conducteur un 
 Ce que ça veut dire pour Zelo :
 
 - La carte, le guidage, la vue 3D de synthèse (ADR 0013, ADR 0015) et l'alerte de fin de stationnement sont des aides à la navigation : ils sont permis.
-- **L'ADR 0013 va un peu trop loin dans sa formulation.** L'article n'interdit pas « une vidéo » en tant que telle : il interdit un écran qui n'aide pas à conduire. Une vidéo brute de la route est en revanche difficile à défendre comme une aide, et elle distrait plus qu'une vue de synthèse. Il faut donc garder la décision, mais corriger sa justification dans l'ADR 0013 : « difficile à défendre comme aide, et plus distrayante », au lieu de « interdite ».
+- **L'ADR 0013 allait un peu trop loin dans sa formulation.** L'article n'interdit pas « une vidéo » en tant que telle : il interdit un écran qui n'aide pas à conduire. Une vidéo brute de la route est en revanche difficile à défendre comme une aide, et elle distrait plus qu'une vue de synthèse. La décision reste la même ; sa justification est corrigée dans l'ADR 0013.
 - Ce qui n'aide pas à conduire ne doit pas s'afficher en roulant : prix détaillés, fiche d'un parking à lire, réglages. À vérifier écran par écran pendant le guidage.
 
 Le support du téléphone ne doit pas réduire le champ de vision (art. R412-6, II). La grille d'aération ou le bas du pare-brise posent moins de questions qu'un support au milieu de la vitre. C'est à dire dans le réglage du support (#130).
@@ -68,7 +68,7 @@ Pour la géolocalisation, la CNIL rappelle :
 
 ## Ce que cette note ouvre
 
-- [ ] ADR 0013 : corriger la justification de « jamais la vidéo » (section 1).
+- [x] ADR 0013 : justification de « jamais la vidéo » corrigée dans cette PR (section 1).
 - [ ] Désactiver la recherche par texte au-dessus de 10 km/h, ou la remplacer par la voix (section 2). Ticket à ouvrir si l'équipe valide.
 - [ ] #164 : la caméra ne crée jamais de signalement de contrôle (section 3).
 - [ ] #130 : conseiller l'emplacement du support (section 1).
