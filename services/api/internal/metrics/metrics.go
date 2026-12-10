@@ -51,6 +51,12 @@ var (
 		Help: "Épisodes terminés d'un état de borne sur 30 jours, base de zelo_charge_state_duration_seconds.",
 	}, []string{"state"})
 
+	// Part de l'IPv4 dans le temps réel : derrière un CGNAT, beaucoup de conducteurs par /24 (#297).
+	LiveConnections = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "zelo_live_connections_total",
+		Help: "Connexions au flux temps réel acceptées, par famille d'adresse du client.",
+	}, []string{"family"})
+
 	Reports = promauto.NewCounterVec(prometheus.CounterOpts{
 		Name: "zelo_reports_total",
 		Help: "Signalements reçus, par type.",
