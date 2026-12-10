@@ -11,6 +11,7 @@ import { stopNavigationUpdates } from '@/location/navigation-task';
 import { texte, useTheme, type Couleurs } from '@/theme';
 import { deviceId, forgetDeviceId } from '@/utils/device';
 import { effacerTout } from '@/utils/effacer';
+import type { EvModel } from '@/utils/ev';
 import { parseCar } from '@/utils/parked';
 import { CLE_LIEUX, type Lieu } from '@/utils/lieux';
 import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
@@ -62,6 +63,8 @@ export default function ViePrivee() {
   const [rues] = useStored<Record<string, string>>('zelo.zones', {});
   const [lieux] = useStored<{ maison?: Lieu; travail?: Lieu }>(CLE_LIEUX, {});
   const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
+  // Modèle électrique choisi dans la fiche voiture, quand le premier lancement a été passé.
+  const [ve] = useStored<EvModel | null>('zelo.ve', null);
   const [voiture] = useState(() => parseCar(Storage.getItemSync('zelo.voiture')));
   const { position, notif } = useAutorisations();
   const [confirmer, setConfirmer] = useState(false);
@@ -103,7 +106,7 @@ export default function ViePrivee() {
             <ListItem trailing={valeur(String(Object.keys(rues).length))}>{titre('Rues où tu t’es garé')}</ListItem>
             <ListItem trailing={valeur(String(recents.length))}>{titre('Recherches récentes')}</ListItem>
             <ListItem trailing={valeur(nbLieux ? String(nbLieux) : 'Aucun')}>{titre('Maison et Travail')}</ListItem>
-            <ListItem trailing={valeur(profil?.nom ?? 'Aucun')}>{titre('Ton véhicule')}</ListItem>
+            <ListItem trailing={valeur(profil?.nom ?? (ve ? `${ve.brand} ${ve.model}` : 'Aucun'))}>{titre('Ton véhicule')}</ListItem>
             <FieldGroup.SectionFooter>
               <Note c={c}>Rien de tout cela n’est envoyé à Zelo.</Note>
             </FieldGroup.SectionFooter>
