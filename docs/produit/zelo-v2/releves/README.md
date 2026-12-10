@@ -22,6 +22,7 @@ La liste est dans [`bornes.csv`](bornes.csv). Elle a été tirée le 9 décembre
   - `bloquees` : une voiture garée **sans câble**, ou thermique, sur la place de recharge ;
   - `en_panne` : écran éteint, message d'erreur, câble arraché, ou impossible de lancer une charge.
 - **On note l'heure exacte** au moment où on regarde, et on ajoute une photo si quelque chose est bizarre. Pas de plaque ni de visage sur la photo.
+- **Sur papier** : la [feuille de tournée](feuille-de-tournee.pdf), une page A4 avec les 20 stations dans l'ordre de passage, à imprimer pour chaque passage. Elle se régénère depuis `feuille-de-tournee.html`.
 - **Ensuite**, on saisit une ligne par station dans [`saisie.csv`](saisie.csv). L'heure s'écrit en ISO avec le fuseau, par exemple `2027-01-11T08:42+01:00`.
 - Les passages en voiture avec Zelo Mesure (#123) comptent aussi : ils donnent des images pour la détection des bornes bloquées (#164).
 
