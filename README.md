@@ -184,7 +184,8 @@ npx eas-cli@latest build -p android --profile preview
 
 Le service `backup` fait un `pg_dump` chaque nuit à 3 h dans `infra/backups/` (14 jours gardés, une
 sauvegarde au démarrage s'il n'y en a pas du jour). Ça protège d'une erreur ou d'une base
-corrompue, pas d'une panne du disque : la copie hors de la machine se fait avec rclone.
+corrompue, pas d'une panne du disque : la copie hors de la machine se fait avec rclone. Sur Drive aussi,
+les copies de plus de 15 jours sont effacées, sans passer par la corbeille.
 
 Une fois, sur la VM (Google Drive, fichiers chiffrés côté VM) :
 

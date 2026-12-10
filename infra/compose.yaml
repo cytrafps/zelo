@@ -104,7 +104,7 @@ services:
     command:
       - |
         while :; do
-          rclone copy /backups "$$RCLONE_REMOTE" --include 'zelo-*.dump' --max-age 3d && echo "copie distante faite"
+          rclone copy /backups "$$RCLONE_REMOTE" --include 'zelo-*.dump' --max-age 3d && rclone delete "$$RCLONE_REMOTE" --include 'zelo-*.dump' --min-age 15d --drive-use-trash=false && echo "copie distante faite"
           sleep 86400
         done
     environment:
