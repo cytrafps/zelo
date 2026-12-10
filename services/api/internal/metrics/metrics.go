@@ -109,6 +109,14 @@ var (
 		Help: "Connexions au flux temps réel refusées (instance pleine ou à l'arrêt).",
 	})
 
+	// Signalement enregistré → reçu par l'instance qui le pousse aux clients (objectif : 2 s au 95e
+	// centile, infra/objectifs-de-service.md).
+	LiveDelay = promauto.NewHistogram(prometheus.HistogramOpts{
+		Name:    "zelo_live_delay_seconds",
+		Help:    "Délai entre l'enregistrement d'un événement temps réel et sa réception par l'API qui le diffuse.",
+		Buckets: []float64{0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5},
+	})
+
 	LiveReconnects = promauto.NewCounter(prometheus.CounterOpts{
 		Name: "zelo_live_listen_reconnects_total",
 		Help: "Reconnexions de l'écoute PostgreSQL (LISTEN) du flux temps réel.",

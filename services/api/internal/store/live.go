@@ -22,9 +22,13 @@ type LiveEvent struct {
 	Type   string  `json:"type"`
 	Report *Report `json:"report,omitempty"`
 	ID     int64   `json:"id,omitempty"`
+	// SentAt : heure d'envoi (ms Unix), posée par notify. Chaque instance mesure à la réception le
+	// délai entre l'enregistrement et l'arrivée sur son flux (objectif : moins de 2 s). L'app l'ignore.
+	SentAt int64 `json:"sent_at,omitempty"`
 }
 
 func notify(ctx context.Context, tx pgx.Tx, ev LiveEvent) error {
+	ev.SentAt = time.Now().UnixMilli()
 	payload, err := json.Marshal(ev)
 	if err != nil {
 		return err
@@ -78,6 +82,26 @@ func (s *Store) listenOnce(ctx context.Context, onEvent func([]byte), connected 
 		if err != nil {
 			return err
 		}
+		observeDelay(n.Payload, time.Now())
 		onEvent([]byte(n.Payload))
 	}
+}
+
+// observeDelay ajoute à l'histogramme le délai entre l'envoi d'un événement et sa réception.
+func observeDelay(payload string, now time.Time) {
+	if d, ok := delayOf(payload, now); ok {
+		metrics.LiveDelay.Observe(d)
+	}
+}
+
+// delayOf : délai en secondes d'un événement daté. Un écart d'horloge entre deux machines peut le
+// rendre négatif : compté comme nul. Un événement sans date (resync) ne compte pas.
+func delayOf(payload string, now time.Time) (float64, bool) {
+	var ev struct {
+		SentAt int64 `json:"sent_at"`
+	}
+	if json.Unmarshal([]byte(payload), &ev) != nil || ev.SentAt == 0 {
+		return 0, false
+	}
+	return max(0, now.Sub(time.UnixMilli(ev.SentAt)).Seconds()), true
 }
