@@ -107,9 +107,13 @@ Côté serveur, dans les manifestes K3s, aucun conteneur ne tourne en root (`run
 - exiger 3 réseaux pour les types de sécurité (accident, obstacle, route fermée) ;
 - ne pas retirer mais seulement marquer « contesté » tant que l'écart est faible.
 
+Suivi dans #296.
+
 **M3 · Les limites par réseau pénalisent les réseaux partagés.** En IPv4, les opérateurs mobiles mettent des milliers d'abonnés derrière les mêmes /24 (CGNAT). Au-delà de **20 WebSocket par /24**, les conducteurs suivants n'ont plus le flux temps réel. Les signalements de tout le /24 partagent aussi 5 envois puis 1 toutes les 12 s. Le test de charge du 10/12 a buté exactement là avant qu'on donne une IP par conducteur simulé (#286). L'IPv6 réduit le problème quand l'opérateur et le téléphone le fournissent, mais pas pour tout le monde. Pistes :
 - limiter par /64 en IPv6 et par adresse exacte en IPv4 pour les connexions ;
 - garder le /24 seulement pour compter les voix (M1) ;
 - mesurer la part d'IPv4 dans les connexions avant de choisir.
+
+Suivi dans #297, proposition dans #298 (limites par adresse IPv4, voix toujours par /24).
 
 **M4 · L'identifiant d'appareil est aussi une clé.** Il part dans `X-Zelo-Device` à chaque envoi, et il est affiché dans Réglages › Vie privée pour les demandes RGPD (#289). Qui le connaît peut voter « à la place » de ce téléphone, sur un signalement où il n'a pas encore voté. Risque faible : un seul vote par signalement, et l'identifiant change tous les 30 jours. Il ne faut donc le donner que pour une demande d'accès ou d'effacement, comme le dit l'écran.
