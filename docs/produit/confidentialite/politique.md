@@ -47,15 +47,15 @@ Une sauvegarde chiffrée de la base est faite chaque nuit vers [service de stock
 
 ## Vos droits
 
-Vous pouvez demander l'accès, la rectification, l'effacement ou la limitation de vos données, et vous opposer à leur traitement : [adresse e-mail]. Comme nous ne connaissons pas votre identité, nous ne pouvons retrouver vos contributions que si vous nous donnez l'identifiant de votre téléphone, affiché dans les réglages de l'app [à coder].
+Vous pouvez demander l'accès, la rectification, l'effacement ou la limitation de vos données, et vous opposer à leur traitement : [adresse e-mail]. Comme nous ne connaissons pas votre identité, nous ne pouvons retrouver vos contributions que si vous nous donnez l'identifiant de votre téléphone, affiché dans Réglages › Vie privée. Il change tous les 30 jours.
 
-Tout ce qui est sur votre téléphone s'efface avec **« Tout effacer »** dans les réglages [à coder avant publication], ou en désinstallant l'application.
+Tout ce qui est sur votre téléphone s'efface avec **« Tout effacer »** dans Réglages › Vie privée, ou en désinstallant l'application.
 
 Vous pouvez aussi adresser une réclamation à la CNIL ([cnil.fr](https://www.cnil.fr)).
 
 ## Autorisations demandées
 
-- **Position, pendant l'utilisation** : pour vous situer sur la carte et vous guider. Elle est demandée [au premier lancement ; au premier trajet une fois l'écart 6 du registre corrigé]. Sans elle, la recherche, les prix et les parkings restent utilisables.
+- **Position, pendant l'utilisation** : pour vous situer sur la carte et vous guider. Elle est demandée au premier geste qui en a besoin (« Partir », « Signaler », noter où vous êtes garé), jamais au lancement. Sans elle, la recherche, les prix et les parkings restent utilisables.
 - **Position « toujours »** (Android, facultative) : seulement si vous activez « Retenir où je me gare ». Elle sert à noter la place quand votre téléphone quitte le Bluetooth de la voiture.
 - **Notifications** : seulement pour l'alerte de fin de stationnement, programmée sur votre téléphone.
 - **Caméra** [quand la fonction sera publiée] : les images sont analysées sur le téléphone et ne le quittent jamais.

@@ -4,7 +4,7 @@ Premier point de #246 : pour chaque donnée, à quoi elle sert, sur quelle base,
 
 ## Ce qui ne quitte jamais le téléphone
 
-Stocké en SQLite local (`expo-sqlite/kv-store`). Tout est effacé en désinstallant l'app. Le bouton « Tout effacer » des réglages est maquetté, mais pas encore codé (écart 5).
+Stocké en SQLite local (`expo-sqlite/kv-store`). Tout est effacé en désinstallant l'app. « Tout effacer de ce téléphone » (Réglages › Vie privée, #285) retire toutes les clés `zelo.*`, annule les alertes programmées, oublie la voiture Bluetooth et tire un nouvel identifiant d'appareil.
 
 | Donnée | Pourquoi | Preuve dans le code |
 |---|---|---|
@@ -46,8 +46,8 @@ L'empreinte HMAC utilise une clé rangée hors de la base (ADR 0023). Pour qui a
 
 ## Écarts à traiter
 
-1. **Identifiant d'appareil sans rotation.** Il ne change jamais (`utils/device.ts`). Après #277, le serveur oublie son empreinte au bout de 4 jours. Une rotation côté téléphone, par exemple tous les 30 jours, couperait aussi le lien entre ce que l'app envoie à des mois d'écart. Coût : un appareil pourrait voter deux fois sur un signalement en cours au moment de la rotation.
+Réglés depuis : la rotation de l'identifiant d'appareil tous les 30 jours (#287), la position demandée au premier geste qui en a besoin (#283) et « Tout effacer » (#285).
+
 2. **Sauvegardes distantes** : le fournisseur de stockage et sa localisation sont à écrire dans la politique. Un dump vieux de 14 jours contient encore des empreintes que la base a déjà effacées.
 3. **Cloudflare** : c'est un sous-traitant américain (transfert hors UE, couvert par le Data Privacy Framework). À mentionner dans la politique.
 4. **AIPD** : les critères de la CNIL (données de localisation, échelle) sont à revoir quand la caméra (#164) et les vitesses (#172) arriveront. Pour l'instant, rien de ce qui est gardé ne relie une suite de positions à un identifiant stable plus de 4 jours.
-6. **Moment de la demande de position.** Le choix de design (`accessibilite-vie-privee.md`) dit : « demandée au premier "Partir", jamais au lancement ». Le code la demande au premier lancement (`hooks/use-user-location.ts`, « une seule demande automatique au lancement »). La fiche CNIL recommande de la demander au moment où elle sert : il faut aligner le code sur le choix de design, ou bien modifier le choix.

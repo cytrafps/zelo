@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -198,6 +199,16 @@ export function HomePanel({ c, bottomInset, near, recents, carParked, parking, c
           >
             <SymbolView name={{ ios: 'car.fill', android: 'directions_car' }} tintColor={carParked ? c.action : c.texte.principal} size={22} />
           </Pressable>
+          {!focused && (
+            <Pressable
+              onPress={() => router.push('/reglages')}
+              accessibilityRole="button"
+              accessibilityLabel="Réglages"
+              style={({ pressed }) => [styles.car, { borderColor: c.fond.separateur, backgroundColor: c.fond.attenue, opacity: pressed ? 0.8 : 1 }]}
+            >
+              <SymbolView name={{ ios: 'gearshape', android: 'settings' }} tintColor={c.texte.principal} size={22} />
+            </Pressable>
+          )}
         </View>
 
         {!focused && detent === 'normal' && recents.length > 0 && (
