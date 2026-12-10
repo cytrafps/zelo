@@ -94,3 +94,20 @@ func TestParseDynamic(t *testing.T) {
 		t.Errorf("FRP2 = %+v", s)
 	}
 }
+
+func TestReservedPublicNetworks(t *testing.T) {
+	cases := []struct {
+		access, operator string
+		want             bool
+	}{
+		{"Accès réservé", "Electra", false}, // réseau public mal déclaré
+		{"Accès réservé", "Réseau de recharge du groupe Indigo", true},
+		{"Accès libre", "Electra", false},
+		{"Accès libre", "IZIVIA", false},
+	}
+	for _, c := range cases {
+		if got := reserved(c.access, c.operator); got != c.want {
+			t.Errorf("reserved(%q, %q) = %v, attendu %v", c.access, c.operator, got, c.want)
+		}
+	}
+}
