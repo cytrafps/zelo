@@ -85,6 +85,10 @@ spec:
                   # Copie modifiable : rclone y réécrit le jeton OAuth de Google Drive quand il le renouvelle.
                   cp /secret/rclone.conf /tmp/rclone.conf
                   rclone copy /backups "$RCLONE_REMOTE" --include 'zelo-*.dump' --max-age 3d
+                  # Même durée que le volume : une copie distante plus vieille garderait des empreintes
+                  # que la base a déjà effacées (registre, écart 2). Hors de la corbeille de Google Drive,
+                  # qui les garderait encore 30 jours.
+                  rclone delete "$RCLONE_REMOTE" --include 'zelo-*.dump' --min-age 15d --drive-use-trash=false
                   echo "copie distante faite"
               env:
                 - { name: RCLONE_CONFIG, value: /tmp/rclone.conf }
