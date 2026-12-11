@@ -1,0 +1,44 @@
+name: Failles connues
+
+# Les vérifications de failles ne tournent que sur les PR : une faille publiée après une fusion ne se
+# voit qu'à la PR suivante, comme GO-2026-7051 la nuit du 10/12 (#300). Ce passage hebdomadaire
+# sur main prévient tout de suite (GitHub envoie un e-mail quand un workflow planifié échoue).
+on:
+  schedule:
+    - cron: "17 5 * * 1" # le lundi à 5 h 17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: services/api/go.mod
+          cache-dependency-path: services/api/go.sum
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+  # Seulement ce qui part chez l'utilisateur (--omit=dev), et à partir de « high » : les avis
+  # modérés de l'outillage d'Expo attendent le SDK suivant (#290).
+  npm:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [mobile, web]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: npm audit --omit=dev --audit-level=high
