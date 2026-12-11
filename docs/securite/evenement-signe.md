@@ -62,7 +62,7 @@ Clé privée : la graine du test 1 de la RFC 8032, `9d61b19deffd5a60ba844af492ec
 
 ```
 01 03 d1 00                                       version, type, confiance (209), réservé
-6b 1b c2 98                                       1797499800 s
+6b 1b c2 98                                       1796981400 s
 00 07 83 f9                                       492537  → 49,2537
 00 00 9d 6a                                       40298   → 4,0298
 00 87                                             135°
