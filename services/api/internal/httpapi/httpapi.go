@@ -225,7 +225,7 @@ var fuels = map[string]bool{"Gazole": true, "SP95": true, "SP98": true, "E10": t
 
 // fuelTrend : GET /v1/fuel-trend?bbox=…&fuel=E10[&days=30] — prix moyen, min et max par jour.
 func (a *API) fuelTrend(w http.ResponseWriter, r *http.Request) {
-	if !a.reads.allow(netKey(a.clientIP(r))) {
+	if !a.reads.allow(limitKey(a.clientIP(r))) {
 		httpError(w, http.StatusTooManyRequests, "trop de requêtes, réessaie dans un instant")
 		return
 	}
@@ -322,7 +322,7 @@ func (a *API) zfe(w http.ResponseWriter, r *http.Request) {
 // (Zelo couvre la Marne : un seul département). La météo n'est qu'un conseil : sans prévision, outlook
 // vaut null plutôt qu'une erreur.
 func (a *API) weather(w http.ResponseWriter, r *http.Request) {
-	if !a.reads.allow(netKey(a.clientIP(r))) {
+	if !a.reads.allow(limitKey(a.clientIP(r))) {
 		httpError(w, http.StatusTooManyRequests, "trop de requêtes, réessaie dans un instant")
 		return
 	}
@@ -365,7 +365,7 @@ func (a *API) weather(w http.ResponseWriter, r *http.Request) {
 // nuit). Le téléphone appelle cette route, jamais Open-Meteo : une maille de 2 km coûte un appel
 // par quart d'heure, quel que soit le nombre de voitures.
 func (a *API) conditions(w http.ResponseWriter, r *http.Request) {
-	if !a.reads.allow(netKey(a.clientIP(r))) {
+	if !a.reads.allow(limitKey(a.clientIP(r))) {
 		httpError(w, http.StatusTooManyRequests, "trop de requêtes, réessaie dans un instant")
 		return
 	}
@@ -451,7 +451,7 @@ type reportInput struct {
 }
 
 func (a *API) addReport(w http.ResponseWriter, r *http.Request) {
-	if !a.limiter.allow(netKey(a.clientIP(r))) {
+	if !a.limiter.allow(limitKey(a.clientIP(r))) {
 		httpError(w, http.StatusTooManyRequests, "trop de signalements, réessaie dans une minute")
 		return
 	}
@@ -486,7 +486,7 @@ func (a *API) addReport(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) vote(w http.ResponseWriter, r *http.Request) {
-	if !a.votes.allow(netKey(a.clientIP(r))) {
+	if !a.votes.allow(limitKey(a.clientIP(r))) {
 		httpError(w, http.StatusTooManyRequests, "trop de votes, réessaie dans un instant")
 		return
 	}
@@ -522,7 +522,7 @@ func (a *API) vote(w http.ResponseWriter, r *http.Request) {
 // de charge (« elle marche ? » #160, caméra #164). Renvoie le point réévalué : la réponse se voit
 // tout de suite. Un renvoi (file hors ligne, double appui) répond 200 sans rien ajouter.
 func (a *API) addConfirmation(w http.ResponseWriter, r *http.Request) {
-	if !a.checks.allow(netKey(a.clientIP(r))) {
+	if !a.checks.allow(limitKey(a.clientIP(r))) {
 		httpError(w, http.StatusTooManyRequests, "trop de réponses, réessaie dans un instant")
 		return
 	}
@@ -610,6 +610,29 @@ func netKey(ip string) string {
 	return p.String()
 }
 
+// limitKey : la clé des limites de débit et de connexions. Une adresse IPv4 exacte, pas son /24 :
+// derrière le CGNAT d'un opérateur mobile, des milliers de conducteurs partagent un /24 et se
+// bloqueraient entre eux (#297). En IPv6, le /64 de l'abonné, comme netKey. Les voix, elles, se
+// comptent toujours par netKey : une box ne vote qu'une fois.
+func limitKey(ip string) string {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	if addr = addr.Unmap(); addr.Is4() {
+		return addr.String()
+	}
+	return netKey(addr.String())
+}
+
+// family : « ipv4 » ou « ipv6 », pour mesurer la part de conducteurs derrière un CGNAT IPv4 (#297).
+func family(ip string) string {
+	if addr, err := netip.ParseAddr(ip); err == nil && addr.Unmap().Is6() {
+		return "ipv6"
+	}
+	return "ipv4"
+}
+
 // heartbeat est envoyé toutes les heartbeatEvery : le client, qui ne voit pas les pings WebSocket,
 // sait ainsi que la connexion vit et la rouvre après un silence (réseau mobile changé, NAT expiré).
 var heartbeat = []byte(`{"type":"hb"}`)
@@ -618,12 +641,14 @@ var heartbeatEvery = 25 * time.Second
 
 // liveFeed pousse chaque nouveau signalement aux clients connectés.
 func (a *API) liveFeed(w http.ResponseWriter, r *http.Request) {
-	key := netKey(a.clientIP(r))
+	ip := a.clientIP(r)
+	key := limitKey(ip)
 	if !a.sockets.acquire(key) {
 		httpError(w, http.StatusTooManyRequests, "trop de connexions depuis ce réseau")
 		return
 	}
 	defer a.sockets.release(key)
+	metrics.LiveConnections.WithLabelValues(family(ip)).Inc()
 	c, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: a.cfg.OriginPatterns})
 	if err != nil {
 		return // Accept a déjà répondu au client
@@ -683,7 +708,7 @@ func (a *API) road(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusServiceUnavailable, "carte indisponible")
 		return
 	}
-	if !a.routes.allow(netKey(a.clientIP(r))) {
+	if !a.routes.allow(limitKey(a.clientIP(r))) {
 		httpError(w, http.StatusTooManyRequests, "trop de requêtes, réessaie dans un instant")
 		return
 	}
@@ -770,7 +795,7 @@ func (a *API) route(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusServiceUnavailable, "itinéraires indisponibles")
 		return
 	}
-	if !a.routes.allow(netKey(a.clientIP(r))) {
+	if !a.routes.allow(limitKey(a.clientIP(r))) {
 		httpError(w, http.StatusTooManyRequests, "trop de calculs d'itinéraire, réessaie dans un instant")
 		return
 	}

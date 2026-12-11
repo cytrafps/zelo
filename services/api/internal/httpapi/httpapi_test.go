@@ -642,6 +642,27 @@ func TestNetKey(t *testing.T) {
 	}
 }
 
+// Les limites suivent l'adresse en IPv4 (CGNAT mobile, #297) et le /64 en IPv6.
+func TestLimitKey(t *testing.T) {
+	for in, want := range map[string]string{
+		"203.0.113.7":            "203.0.113.7",
+		"203.0.113.250":          "203.0.113.250",
+		"::ffff:203.0.113.7":     "203.0.113.7",
+		"2001:db8:1:2:aa::1":     "2001:db8:1:2::/64",
+		"2001:db8:1:2:ffff::999": "2001:db8:1:2::/64",
+		"pas une ip":             "pas une ip",
+	} {
+		if got := limitKey(in); got != want {
+			t.Errorf("limitKey(%q) = %q, attendu %q", in, got, want)
+		}
+	}
+	for in, want := range map[string]string{"203.0.113.7": "ipv4", "::ffff:203.0.113.7": "ipv4", "2001:db8::1": "ipv6"} {
+		if got := family(in); got != want {
+			t.Errorf("family(%q) = %q, attendu %q", in, got, want)
+		}
+	}
+}
+
 // Deux identifiants d'appareil inventés depuis le même réseau : deux appareils, un seul réseau.
 func TestVoterNetwork(t *testing.T) {
 	a := &API{}
