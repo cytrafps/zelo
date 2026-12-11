@@ -14,7 +14,7 @@ Contraintes :
 
 ## Décision
 
-Le téléphone détecte sur l'appareil les voitures, les piétons, les feux, les lignes, les travaux, les places libres et les bornes bloquées. Il affiche une vue 3D de synthèse, jamais la vidéo. Seuls des événements anonymes et signés (222 octets) quittent le téléphone pour alimenter la carte de Zelo. Un événement est confirmé par une deuxième voiture indépendante, puis expire.
+Le téléphone détecte sur l'appareil les voitures, les piétons, les feux, les lignes, les travaux, les places libres et les bornes bloquées. Il affiche une vue 3D de synthèse, jamais la vidéo. Seuls des événements anonymes et signés (114 octets, [format](../securite/evenement-signe.md)) quittent le téléphone pour alimenter la carte de Zelo. Un événement est confirmé par une deuxième voiture indépendante, puis expire.
 
 Zelo ne commande jamais le véhicule : ni direction, ni freins, ni accélération.
 
