@@ -18,3 +18,8 @@ export function deviceId(): string {
   cached = { id: next.id, since: next.since };
   return next.id;
 }
+
+/** Après « Tout effacer » (#285) : la clé est partie, le prochain appel tire un nouvel identifiant. */
+export function forgetDeviceId() {
+  cached = null;
+}
