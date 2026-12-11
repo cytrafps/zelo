@@ -8,7 +8,7 @@ Date : 2026-11-29
 Zelo « fin de trajet » a été jugé trop petit pour un groupe de 4. Une carte collaborative dépend aussi du nombre d'utilisateurs : sans eux, la démo est vide. Les visualisations des Tesla (la route, les voitures, les piétons et les feux vus par la voiture) montrent ce qu'une caméra peut apporter à n'importe quel conducteur. Or un Pixel 9a fixé derrière le rétroviseur dispose d'une caméra et d'une puce d'IA.
 
 Contraintes :
-- Le Code de la route interdit d'afficher une vidéo au conducteur en roulant (art. R412-6-2).
+- Le Code de la route interdit tout écran, dans le champ de vision du conducteur en roulant, qui n'est pas une aide à la conduite ou à la navigation (art. R412-6-2). Une vidéo brute de la route est difficile à défendre comme aide, et elle distrait plus qu'une vue de synthèse ([cadre légal](../produit/cadre-legal-conduite.md)).
 - Le RGPD impose de flouter avant toute publication.
 - Signaler des radars ou la police est interdit ([0003](0003-pas-de-police-ni-radar.md)).
 
