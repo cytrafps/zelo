@@ -37,7 +37,20 @@ const (
 	// Un signalement disparaît dès qu'au moins 2 réseaux différents l'infirment et qu'ils sont plus
 	// nombreux que ceux qui le confirment.
 	minDenials = 2
+	// Pour ce qui protège quelqu'un sur la route, 3 réseaux : un seul téléphone qui passe de la 4G
+	// au Wi-Fi ne peut plus effacer un accident qui vient d'être signalé (#296).
+	minDenialsSafety = 3
 )
+
+// safetyKinds : signalements dont la disparition à tort met quelqu'un en danger.
+var safetyKinds = map[string]bool{"accident": true, "obstacle": true, "route_fermee": true}
+
+func denialsNeeded(kind string) int {
+	if safetyKinds[kind] {
+		return minDenialsSafety
+	}
+	return minDenials
+}
 
 const reportColumns = `id, kind, ST_Y(geom::geometry), ST_X(geom::geometry), created_at, expires_at, confirmations, denials`
 
@@ -100,8 +113,8 @@ func (s *Store) Vote(ctx context.Context, id int64, voter Voter, up bool, ttl fu
 
 // vote suppose la ligne du signalement verrouillée (FOR UPDATE) par l'appelant.
 func vote(ctx context.Context, tx pgx.Tx, id int64, voter Voter, up bool, ttl time.Duration) (Report, bool, error) {
-	var reporter string
-	if err := tx.QueryRow(ctx, `SELECT reporter FROM report WHERE id = $1`, id).Scan(&reporter); err != nil {
+	var reporter, kind string
+	if err := tx.QueryRow(ctx, `SELECT reporter, kind FROM report WHERE id = $1`, id).Scan(&reporter, &kind); err != nil {
 		return Report{}, false, err
 	}
 	if reporter != "" && reporter == voter.Device {
@@ -130,11 +143,11 @@ func vote(ctx context.Context, tx pgx.Tx, id int64, voter Voter, up bool, ttl ti
 				ELSE expires_at
 			END
 		FROM v WHERE report.id = $1
-		RETURNING `+reportColumns, id, up, ttl.Seconds()/2, minDenials).Scan(reportFields(&r)...)
+		RETURNING `+reportColumns, id, up, ttl.Seconds()/2, denialsNeeded(kind)).Scan(reportFields(&r)...)
 	if err != nil {
 		return Report{}, false, err
 	}
-	removed := r.Denials >= minDenials && r.Denials > r.Confirmations
+	removed := r.Denials >= denialsNeeded(kind) && r.Denials > r.Confirmations
 	ev := LiveEvent{Type: "report", Report: &r}
 	if removed {
 		ev = LiveEvent{Type: "report_removed", ID: r.ID}

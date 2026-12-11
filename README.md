@@ -249,7 +249,7 @@ Les réponses JSON de plus de 1 Ko sont compressées en gzip quand le client l'a
 Fiabilité des signalements, comme sur Waze :
 - un signalement du même type à moins de 150 m d'un signalement actif n'en crée pas un second, il le confirme ;
 - chaque « toujours là » prolonge le signalement de la moitié de sa durée de vie ;
-- dès que 2 personnes ou plus disent « plus là » et qu'elles sont plus nombreuses que celles qui confirment, il disparaît pour tout le monde ;
+- dès que 2 réseaux ou plus disent « plus là » (3 pour un accident, un obstacle ou une route fermée) et qu'ils sont plus nombreux que ceux qui confirment, il disparaît pour tout le monde ;
 - l'identifiant d'appareil est aléatoire et sans compte, et le serveur n'en garde qu'une empreinte.
 
 Aucun signalement de contrôle de police ni de radar n'est accepté (décret 2012-3, article R413-15 du code de la route).
