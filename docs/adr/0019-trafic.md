@@ -1,6 +1,6 @@
 # 0019. Trafic : les données publiques maintenant, les vitesses des utilisateurs plus tard
 
-Statut : Proposée
+Statut : Acceptée le 12 décembre 2026, modifiée par la mesure de la couverture (#170) : vitesses Bison Futé reportées, flux des événements collecté
 Date : 2026-11-30
 
 ## Contexte
@@ -44,8 +44,8 @@ Relevé fait avec `scripts/bison-fute-couverture.py` (bibliothèque standard, à
 - **Événements** : le flux couvre bien nos axes nationaux, avec des chantiers, des restrictions de voie et des fermetures, chacun avec une position et un numéro de route. Les trois enregistrements de la RN31 sont sur le trajet de référence Reims–Soissons.
 - **Fraîcheur** : un seul relevé, sans valeur statistique. Les vitesses étaient mesurées 11 min avant le téléchargement (mise à jour toutes les 6 min) ; les événements étaient publiés depuis environ une heure. La disponibilité sur une semaine reste à mesurer, avec le même script lancé chaque heure.
 
-### Ce que ça change (proposition, à valider)
+### Ce que ça change (décidé le 12 décembre 2026)
 
-1. Le point 1 de la décision (vitesses Bison Futé dans `traffic.tar`) **ne donne rien autour de Reims**. Le reporter jusqu'à ce que Zelo couvre un territoire avec des stations, ou jusqu'à ce que la DIR Est ouvre celles de Champagne-Ardenne.
-2. Collecter à la place le **flux des événements** (`content.xml`, DATEX II, licence ouverte). Les chantiers et les fermetures des routes nationales rejoignent celles de DiaLog dans les itinéraires. Les accidents et les véhicules arrêtés alimentent l'alerte de #223, comme le prévoit sa case « sources ».
+1. Le point 1 de la décision (vitesses Bison Futé dans `traffic.tar`) **ne donne rien autour de Reims** : il est reporté jusqu'à ce que Zelo couvre un territoire avec des stations, ou jusqu'à ce que la DIR Est ouvre celles de Champagne-Ardenne.
+2. On collecte à la place le **flux des événements** (`content.xml`, DATEX II, licence ouverte). Les chantiers et les fermetures des routes nationales rejoignent celles de DiaLog dans les itinéraires. Les accidents et les véhicules arrêtés alimentent l'alerte de #223, comme le prévoit sa case « sources ».
 3. Le trafic reste absent de la carte autour de Reims, et l'app ne dessine **aucune couleur** là où rien n'est mesuré (point 2, inchangé). Les vitesses des utilisateurs (point 3) deviennent la seule voie vers un vrai trafic local.
