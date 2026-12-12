@@ -218,7 +218,21 @@ halo.position.set(0, .12, 11); ego.add(halo);
 // ——— états
 const MAN = D.man.filter(m => m.sens !== 'tout droit');
 const S = { texte: 'normal', signal: 'non', etat: 'parking', energie: 'essence', vehicule: 'voiture', toit: 'non', profil: 'standard', ov: 'animee', langue: 'fr', moment: 'nuit', os: 'android', support: 'tel' };
-const POS = { parking: 400, autre: 400, verrouP: 400, danger: 470, confirme: 945, verrou: 515 };
+const POS = { parking: 400, autre: 400, verrouP: 400, danger: 470, confirme: 945, verrou: 515, secours: 240, meteo: 420 };
+// secours sur la voie (#223), en agglomération : annonce à 100 m avec la consigne de l'art. R412-11-1, à 50 m avec un son,
+// affichée jusqu'au passage (arrêté du 24 mars 2026, art. 5). Hors agglomération : 500 m et 100 m ; autoroute : 1 km, 400 m, 100 m.
+const SECOURS = 420, SEUILS_S = [100, 50];
+// brouillard sur le trajet (#209) : un tronçon renvoyé par POST /v1/route/conditions, annoncé 300 m avant dans cette scène de ville
+const BROUILLARD = [760, 1100], AVANT_M = 300;
+// ces deux situations se rejouent en roulant : [début, fin, vitesse en m/s]
+const ANIME = { secours: [POS.secours, SECOURS + 40, 12], meteo: [POS.meteo, BROUILLARD[1] + 30, 22] };
+let sonFait = false;
+// son de la dernière annonce : deux notes courtes (WebAudio ; dans l'app, le son système de navigation)
+const bip = () => { try { const ac = new AudioContext(); [[880, 0], [660, .18]].forEach(([f, t]) => { const o = ac.createOscillator(), g = ac.createGain();
+  o.frequency.value = f; g.gain.setValueAtTime(.0001, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.25, ac.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t + .16);
+  o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .18); }); } catch (_) {} };
+// densité du brouillard sous la voiture : 0 hors du tronçon, 1 dedans, sur 60 m de transition
+const brume = u => Math.max(0, Math.min(1, (u - BROUILLARD[0] + 30) / 60, (BROUILLARD[1] + 30 - u) / 60));
 const ZONE = [440, 740];   // zone de danger d'exemple (environ 300 m), jamais un point précis
 let recul = 0, tangLisse = 30, sCar = POS.parking, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.nuit }, palFrom = null, palT0 = 0;
 const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;   // départ 19:57, 8 min de route, 1 min à pied (aperçu)
@@ -318,10 +332,13 @@ const mix = (x, y, k) => { const o = {}; for (const key in y) o[key] = typeof y[
 const ease = x => 1 - Math.pow(1 - x, 3);
 let dernierTrajet = -99;
 function rendre(now) {
-  if (roule) { sCar = Math.min(LONG, sCar + (now - tRoule) / 1000 * 26); tRoule = now; if (sCar >= LONG) { roule = false; majBoutonRouler(); } }
+  if (roule) { const an = ANIME[S.etat]; sCar = Math.min(LONG, sCar + (now - tRoule) / 1000 * (an ? an[2] : 26)); tRoule = now;
+    if (an && sCar >= an[1]) { sCar = an[0]; yawLisse = null; sonFait = false; } else if (!an && sCar >= LONG) { roule = false; majBoutonRouler(); } }
   if (palFrom) { const k = Math.min(1, (now - palT0) / (reduce ? 1 : 700)); palCur = mix(palFrom, PAL[S.moment], ease(k)); appliquerPal(palCur); if (k >= 1) palFrom = null; }
   if (Math.abs(sCar - dernierTrajet) > 2) { majTrajet(sCar); dernierTrajet = sCar; bandeau(); feuilleBas(); }
-  poser(); r.render(scene, cam);
+  poser();
+  if (S.etat === 'meteo' && vue === 0) { const k = brume(sCar); if (k > 0) { scene.fog.near = 180 - 160 * k; scene.fog.far = 520 - 390 * k; } }
+  r.render(scene, cam);
   if (encartActif() && bascC) {   // vue d'ensemble dans un encart, la caméra principale reste derrière la voiture
     const k = r.domElement.width / tel.offsetWidth, e = document.getElementById('encart').getBoundingClientRect(), t0 = tel.getBoundingClientRect();
     const x = (e.left - t0.left) * k, y = (t0.bottom - e.bottom) * k, w = e.width * k, h = e.height * k;
@@ -333,9 +350,25 @@ function rendre(now) {
     r.setScissorTest(false); r.setViewport(0, 0, r.domElement.width / r.getPixelRatio(), r.domElement.height / r.getPixelRatio()); scene.fog.near = fn; scene.fog.far = ff; }
   { const dT = TRAVAUX - sCar, rt = document.getElementById('repT'), q = a(TRAVAUX).project(cam), W = tel.offsetWidth, H = tel.offsetHeight, X = (q.x + 1) / 2 * W, Y = (1 - q.y) / 2 * H;
     rt.style.left = X + 'px'; rt.style.top = Y + 'px'; rt.style.opacity = dT > 0 && q.z < 1 && X > 0 && X < W && Y > 0 && Y < H - 160 ? 1 : 0;
-    const pill = document.getElementById('danger'); pill.hidden = S.etat !== 'danger' || S.support === 'aa' || S.support === 'carplay';
-    if (!pill.hidden) { const reste = Math.max(0, ZONE[1] - sCar), k = Math.min(1, Math.max(0, (sCar - ZONE[0]) / (ZONE[1] - ZONE[0])));
-      pill.innerHTML = `<span class="ai">${ICON_ZONE}</span><span><b>${L().zone} · ${distTxt(reste)}</b><span class="zp"><i style="width:${(100 * k).toFixed(0)}%"></i></span></span>`; }
+    for (const [id, u, on] of [['repS', SECOURS, S.etat === 'secours'], ['repM', BROUILLARD[0], S.etat === 'meteo']]) {
+      const el = document.getElementById(id), q2 = a(u).project(cam), X2 = (q2.x + 1) / 2 * W, Y2 = (1 - q2.y) / 2 * H;
+      el.style.left = X2 + 'px'; el.style.top = Y2 + 'px'; el.style.opacity = on && u > sCar && q2.z < 1 && X2 > 0 && X2 < W && Y2 > 0 && Y2 < H - 160 ? 1 : 0; }
+    const pill = document.getElementById('danger'), auto = S.support === 'aa' || S.support === 'carplay';
+    let html = '', carte = null;
+    if (S.etat === 'danger') { const reste = Math.max(0, ZONE[1] - sCar), k = Math.min(1, Math.max(0, (sCar - ZONE[0]) / (ZONE[1] - ZONE[0])));
+      html = `<span class="ai">${ICON_ZONE}</span><span><b>${L().zone} · ${distTxt(reste)}</b><span class="zp"><i style="width:${(100 * k).toFixed(0)}%"></i></span></span>`; }
+    else if (S.etat === 'secours') { const reste = SECOURS - sCar;
+      if (reste > SEUILS_S[0]) sonFait = false;
+      if (reste > 0 && reste <= SEUILS_S[0]) { html = `<span class="ai">${ICON_SECOURS}</span><span><b>${L().secours} · ${distTxt(reste)}</b><small>${L().consigne}</small></span>`; carte = [L().secours, `${distTxt(reste)} · ${L().ralentis}`]; }
+      if (reste > 0 && reste <= SEUILS_S[1] && !sonFait && roule) { sonFait = true; bip(); const st = document.getElementById('sousT'); sousT = performance.now(); st.textContent = L().voixS; st.hidden = false; setTimeout(() => { st.hidden = true; }, 3500); } }
+    else if (S.etat === 'meteo') { const avant = BROUILLARD[0] - sCar, lgz = BROUILLARD[1] - BROUILLARD[0];
+      if (avant > 0 && avant <= AVANT_M) { html = `<span class="ai">${ICON_BROUILLARD}</span><span><b>${L().brouillard} ${L().dans(distTxt(avant))}</b><small>${L().sur(distTxt(lgz))}</small></span>`; carte = [L().brouillard, `${L().dans(distTxt(avant))} · ${L().sur(distTxt(lgz))}`]; }
+      else if (avant <= 0 && sCar < BROUILLARD[1]) { const k = (sCar - BROUILLARD[0]) / lgz;
+        html = `<span class="ai">${ICON_BROUILLARD}</span><span><b>${L().brouillard} · ${L().encore(distTxt(BROUILLARD[1] - sCar))}</b><span class="zp"><i style="width:${(100 * k).toFixed(0)}%"></i></span></span>`; carte = [L().brouillard, L().encore(distTxt(BROUILLARD[1] - sCar))]; } }
+    pill.className = 'danger ' + S.etat; pill.hidden = !html || auto; if (!pill.hidden && pill.dataset.h !== html) { pill.innerHTML = html; pill.dataset.h = html; }
+    if (S.etat === 'secours' || S.etat === 'meteo') { const c = carte ? `<b>${carte[0]}</b><span>${carte[1]}</span>` : '';
+      for (const id of ['aaN', 'cpN']) { const el = document.getElementById(id); if (el.dataset.h !== c) { el.innerHTML = c; el.dataset.h = c; } el.style.visibility = c ? '' : 'hidden'; } }
+    else for (const id of ['aaN', 'cpN']) { const el = document.getElementById(id); el.style.visibility = ''; delete el.dataset.h; }
     if (S.etat === 'verrou' || S.etat === 'verrouP') majVerrou();
     { const enc = encartActif(), e = document.getElementById('encart'), t0 = tel.getBoundingClientRect(), er = e.getBoundingClientRect();
       for (const [id, q0] of [['mkE', ERL], ['mkB', ALTP], ['mkV', aV(sCar)]]) { const el = document.getElementById(id), q = q0.clone().project(enc ? camOv : cam);
@@ -385,6 +418,16 @@ const WHY = {
     ['Le même message, là où tu es', 'Si une autre app est ouverte, le parking complet arrive en notification en haut de l\'écran, avec la même phrase et les mêmes boutons sur Android. Sur iOS, la bannière n\'a pas de bouton : la toucher ouvre Zelo, et sans rien faire la bascule a lieu.'],
     ['Le guidage reste visible', 'La distance de la prochaine manœuvre reste dans la barre d\'état (Android) ou la Dynamic Island (iOS), et la voix continue.'],
   ],
+  secours: [
+    ['Priorité aux secours, aux distances de la loi', 'L\'arrêté du 24 mars 2026 (art. 5) impose aux services d\'information routière d\'annoncer en priorité des secours ou une zone d\'accident non sécurisée : en ville à 100 m puis 50 m, hors agglomération à 500 m puis 100 m, sur autoroute à 1 km, 400 m puis 100 m. Zelo classe la route sous la voiture (`POST /v1/road`) pour choisir les seuils.'],
+    ['Consigne d\'abord, son à la fin', 'La première annonce rappelle la consigne de l\'art. R412-11-1 : ralentir, changer de voie si c\'est possible, sinon s\'écarter dans sa voie. La dernière s\'accompagne d\'un son et de la voix. Entre les deux, l\'alerte reste affichée sous le bandeau jusqu\'à ce que la voiture passe à hauteur des secours : jamais une annonce de trop (`utils/annonces.ts`).'],
+    ['Rouge, pas ambre', 'C\'est la seule alerte rouge du guidage : elle demande d\'agir. Pas de bouton à toucher en roulant. Source : les signalements « accident » confirmés, puis les données du point d\'accès national (#170).'],
+  ],
+  meteo: [
+    ['La météo du trajet, pas celle de la ville', 'Au calcul du trajet, Zelo demande à l\'API les tronçons dangereux (`POST /v1/route/conditions`) : brouillard, neige, verglas, pluie forte, un point tous les 2 km, dans le cache partagé de /v1/conditions. Un repère gris est posé sur la route au début du tronçon.'],
+    ['Dans combien, sur combien', 'À l\'approche : « Brouillard dans 300 m, sur 340 m » ici en ville ; sur route, la même mécanique que les secours, à des distances plus longues (proposition : 3 km). Dans le tronçon, la barre avance. Pas de son : aucune action n\'est exigée.'],
+    ['La caméra prime, rien n\'est inventé', 'Quand la caméra juge la visibilité réduite (ADR 0016), l\'alerte devient « Brouillard » tout court. Si Open-Meteo ne répond pas, rien ne s\'affiche.'],
+  ],
   verrouP: [
     ['La carte de suivi porte la décision', 'Téléphone verrouillé, la même carte de suivi affiche le parking complet et ses deux boutons, sans déverrouiller. Le choix par défaut s\'applique de la même façon.'],
   ],
@@ -400,6 +443,8 @@ const ICOS = {
   p: '<svg width="22" height="22" viewBox="-12 -12 24 24"><rect x="-11" y="-11" width="22" height="22" rx="6" fill="var(--park)"/><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>',
   voix: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
 };
+const ICON_SECOURS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18v-6a5 5 0 0 1 10 0v6M5 21h14M12 3v2M4.2 6.2l1.4 1.4M19.8 6.2l-1.4 1.4"/></svg>';
+const ICON_BROUILLARD = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h16M2 13h20M5 17h14M8 21h8"/><path d="M8 5h8"/></svg>';
 const ICON_ZONE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5" stroke-linecap="round"/></svg>';
 const ICON_P = '<svg width="20" height="20" viewBox="-12 -12 24 24"><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 const ICON_EV = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
@@ -408,13 +453,19 @@ const ICON_TRAV = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" s
 const LG = {
   fr: { garder: 'Garder Erlon', ok: 'OK', non: 'Non', oui: 'Oui', porte: 'à la porte', libres: n => `${n} libres`, maint: 'maintenant', guid: 'Guidage',
     droite: 'À droite', gauche: 'À gauche', feu: s => `Au feu, ${s.toLowerCase()}`, arrivee: 'Arrivée', puis: (s, r) => `puis ${s.toLowerCase()}, ${r}`, puisA: 'puis arrivée au parking',
-    zone: 'Zone de danger', trav: 'Travaux toujours là ?', travS: 'Rue Jeanne-d\'Arc, que tu viens de passer', travV: 'Ou dis « oui » ou « non »', prise: 'borne prise', complet: 'complet', erlonLibres: ' · 41 libres · il y a 4 min' },
+    zone: 'Zone de danger', trav: 'Travaux toujours là ?', travS: 'Rue Jeanne-d\'Arc, que tu viens de passer', travV: 'Ou dis « oui » ou « non »', prise: 'borne prise', complet: 'complet', erlonLibres: ' · 41 libres · il y a 4 min',
+    secours: 'Secours sur la voie', consigne: 'Ralentis, change de voie si tu peux, sinon écarte-toi dans ta voie', ralentis: 'ralentis', voixS: '« Secours sur la voie, à 50 mètres. Ralentis. »',
+    brouillard: 'Brouillard', dans: d => `dans ${d}`, sur: d => `sur ${d}`, encore: d => `encore ${d}` },
   en: { garder: 'Keep Erlon', ok: 'OK', non: 'No', oui: 'Yes', porte: 'at the door', libres: n => `${n} free`, maint: 'now', guid: 'Navigation',
     droite: 'Turn right', gauche: 'Turn left', feu: s => `At the light, ${s.toLowerCase()}`, arrivee: 'Arrive', puis: (s, r) => `then ${s.toLowerCase()}, ${r}`, puisA: 'then arrive at the car park',
-    zone: 'Danger zone', trav: 'Roadworks still there?', travS: 'Rue Jeanne-d\'Arc, just passed', travV: 'Or say "yes" or "no"', prise: 'charger taken', complet: 'full', erlonLibres: ' · 41 free · 4 min ago' },
+    zone: 'Danger zone', trav: 'Roadworks still there?', travS: 'Rue Jeanne-d\'Arc, just passed', travV: 'Or say "yes" or "no"', prise: 'charger taken', complet: 'full', erlonLibres: ' · 41 free · 4 min ago',
+    secours: 'Emergency vehicles ahead', consigne: 'Slow down, change lanes if you can, otherwise keep clear within your lane', ralentis: 'slow down', voixS: '"Emergency vehicles ahead, in 50 metres. Slow down."',
+    brouillard: 'Fog', dans: d => `in ${d}`, sur: d => `for ${d}`, encore: d => `${d} left` },
   de: { garder: 'Erlon behalten', ok: 'OK', non: 'Nein', oui: 'Ja', porte: 'an der Tür', libres: n => `${n} frei`, maint: 'jetzt', guid: 'Navigation',
     droite: 'Rechts abbiegen', gauche: 'Links abbiegen', feu: s => `An der Ampel ${s.replace(' abbiegen', '').toLowerCase()}`, arrivee: 'Ankunft', puis: (s, r) => `dann ${s.replace(' abbiegen', '').toLowerCase()}, ${r}`, puisA: 'dann Ankunft am Parkhaus',
-    zone: 'Gefahrenbereich', trav: 'Baustelle noch da?', travS: 'Rue Jeanne-d\'Arc, gerade passiert', travV: 'Oder sag „ja“ oder „nein“', prise: 'Ladesäule belegt', complet: 'voll', erlonLibres: ' · 41 frei · vor 4 Min.' } };
+    zone: 'Gefahrenbereich', trav: 'Baustelle noch da?', travS: 'Rue Jeanne-d\'Arc, gerade passiert', travV: 'Oder sag „ja“ oder „nein“', prise: 'Ladesäule belegt', complet: 'voll', erlonLibres: ' · 41 frei · vor 4 Min.',
+    secours: 'Rettungskräfte auf der Fahrbahn', consigne: 'Langsamer, Spur wechseln wenn möglich, sonst in deiner Spur Abstand halten', ralentis: 'langsamer', voixS: '„Rettungskräfte auf der Fahrbahn, in 50 Metern. Langsamer.“',
+    brouillard: 'Nebel', dans: d => `in ${d}`, sur: d => `auf ${d}`, encore: d => `noch ${d}` } };
 const L = () => LG[S.langue];
 // véhicules : hauteur (profil de la voiture) et parking de repli qui l'accepte
 const VEH = { voiture: { h: 1.45 }, suv: { h: 1.70 }, utilitaire: { h: 1.97 }, campingcar: { h: 2.90 }, camion: { h: 3.70 } };
@@ -456,7 +507,7 @@ const SCN0 = () => {
 const NOTIF = () => { const c = SCN(), l = L();
   return ({ parking: { ic: c.ic, cls: c.cls, t: c.t, s: c.s, b: c.un ? [l.ok] : [l.garder, l.ok], car: [c.t, c.s] },
     confirme: { ic: ICON_TRAV, cls: '', t: l.trav, s: l.travS, b: [l.non, l.oui], deux: true, voix: l.travV, car: [l.trav, 'Rue Jeanne-d\'Arc'] },
-    danger: { car: [l.zone, '300 m'] } })[{ autre: 'parking', verrouP: 'parking' }[S.etat] || S.etat]; };
+    danger: { car: [l.zone, '300 m'] }, secours: { car: [l.secours, '100 m'] }, meteo: { car: [l.brouillard, '300 m'] } })[{ autre: 'parking', verrouP: 'parking' }[S.etat] || S.etat]; };
 function majNotif() {
   clearTimeout(minuteurAuto); clearTimeout(minuteurVoix); accepte = false; delete tel.dataset.bascule; dernierTrajet = -99;
   const pc = document.querySelector('.pchip'); pc.querySelector('b').textContent = 'Parking Erlon'; pc.lastChild.textContent = L().erlonLibres;
@@ -528,12 +579,12 @@ document.querySelectorAll('.seg[data-k]').forEach(g => g.addEventListener('click
   const b = e.target.closest('button'); if (!b) return;
   const k = g.dataset.k, v = b.dataset.v; if (S[k] === v) return; S[k] = v;
   if (k === 'moment') { palFrom = { ...palCur }; palT0 = performance.now(); }
-    if (k === 'etat') { roule = false; sCar = POS[v]; yawLisse = null; if (v === 'verrou' && S.support !== 'tel') S.support = 'tel'; }
+    if (k === 'etat') { roule = !!ANIME[v]; tRoule = performance.now(); sonFait = false; sCar = POS[v]; yawLisse = null; if (v === 'verrou' && S.support !== 'tel') S.support = 'tel'; }
   if (k === 'support' && v !== 'tel' && S.etat === 'verrou') S.etat = 'parking', sCar = POS.parking;
   majUI();
 }));
 document.getElementById('nB').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || S.etat !== 'parking') return; basculer(b.classList.contains('oui')); });
-document.getElementById('rouler').onclick = () => { sCar = POS[S.etat]; yawLisse = null; majUI(); };
+document.getElementById('rouler').onclick = () => { sCar = POS[S.etat]; yawLisse = null; roule = !!ANIME[S.etat]; tRoule = performance.now(); sonFait = false; majUI(); };
 
 const MODELES = { voiture: '/*M_ego*/', suv: '/*M_suv*/', utilitaire: '/*M_utilitaire*/', campingcar: '/*M_campingcar*/', camion: '/*M_camion*/' }, VMOD = {};
 const LONGUEUR = { voiture: 4.8, suv: 4.6, utilitaire: 5.1, campingcar: 7.1, camion: 8.5 };
