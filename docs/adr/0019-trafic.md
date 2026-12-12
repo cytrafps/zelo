@@ -27,5 +27,25 @@ L'API collecte déjà les fermetures de DiaLog (`internal/closure`), les prix de
 
 - Zelo a un premier trafic réel sans attendre de base d'utilisateurs, et la chaîne complète (collecte, recalage, Valhalla, affichage) est en place le jour où les vitesses des utilisateurs arrivent.
 - Le volet « plus tard » est un vrai chantier pour les profils cyber : anonymisation, seuil de 5 voitures, résistance aux fausses vitesses envoyées en masse.
-- La couverture autour de Reims reste à mesurer avec `refDir.csv` (#170) : si peu de stations couvrent la RN31 et l'A34, l'apport sera limité aux grands axes.
+- Couverture autour de Reims : mesurée le 12 décembre 2026 (voir plus bas). **Aucune station** dans la Marne, l'Aisne ou les Ardennes : le point 1 n'apporte rien sur nos trajets.
 - À surveiller : la fraîcheur du flux Bison Futé (servi en HTTP, sans garantie de disponibilité) ; si le flux manque, l'app retombe sur les temps de parcours sans trafic, et le dit.
+
+## Mesure de la couverture, 12 décembre 2026 (#170)
+
+Relevé fait avec `scripts/bison-fute-couverture.py` (bibliothèque standard, à relancer quand on veut).
+
+| Flux | France | Marne, Aisne, Ardennes |
+|---|---|---|
+| `refDir.csv` (stations de comptage) | 1 191, dont 729 avec coordonnées | **0** |
+| `qtvDir.xml` (vitesses et débits) | 1 191 stations publiées | **0** |
+| `content.xml` (événements du réseau non concédé) | 302 enregistrements | **11** : RN31 vers Soissons (3), RN51 au nord de Reims, A34 vers Charleville (2), RN2 vers Laon, RN4 vers Vitry (4) |
+
+- **Vitesses** : la DIR Est publie 72 stations, toutes en Meurthe-et-Moselle et en Moselle (codes `MZ?54`, `MZ?57`), et aucune n'a de coordonnées dans le référentiel. Ni la RN31, ni l'A34, ni la RN44 n'ont de station ouverte. Le trajet Reims–Bazancourt (routes départementales) et l'A4 (concédée à Sanef) ne sont de toute façon pas dans le périmètre.
+- **Événements** : le flux couvre bien nos axes nationaux, avec des chantiers, des restrictions de voie et des fermetures, chacun avec une position et un numéro de route. Les trois enregistrements de la RN31 sont sur le trajet de référence Reims–Soissons.
+- **Fraîcheur** : un seul relevé, sans valeur statistique. Les vitesses étaient mesurées 11 min avant le téléchargement (mise à jour toutes les 6 min) ; les événements étaient publiés depuis environ une heure. La disponibilité sur une semaine reste à mesurer, avec le même script lancé chaque heure.
+
+### Ce que ça change (proposition, à valider)
+
+1. Le point 1 de la décision (vitesses Bison Futé dans `traffic.tar`) **ne donne rien autour de Reims**. Le reporter jusqu'à ce que Zelo couvre un territoire avec des stations, ou jusqu'à ce que la DIR Est ouvre celles de Champagne-Ardenne.
+2. Collecter à la place le **flux des événements** (`content.xml`, DATEX II, licence ouverte). Les chantiers et les fermetures des routes nationales rejoignent celles de DiaLog dans les itinéraires. Les accidents et les véhicules arrêtés alimentent l'alerte de #223, comme le prévoit sa case « sources ».
+3. Le trafic reste absent de la carte autour de Reims, et l'app ne dessine **aucune couleur** là où rien n'est mesuré (point 2, inchangé). Les vitesses des utilisateurs (point 3) deviennent la seule voie vers un vrai trafic local.
