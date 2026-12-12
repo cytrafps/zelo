@@ -4421,7 +4421,7 @@ const BROUILLARD = [760, 1100], AVANT_M = 300;
 // ces deux situations se rejouent en roulant : [début, fin, vitesse en m/s]
 const ANIME = { secours: [POS.secours, SECOURS + 40, 12], meteo: [POS.meteo, BROUILLARD[1] + 30, 22] };
 let sonFait = false;
-// son de la dernière annonce : deux notes courtes (WebAudio ; dans l'app, le son système de navigation)
+// son de la dernière annonce : le son propre à Zelo, deux notes descendantes, réservé aux secours (ici en WebAudio)
 const bip = () => { try { const ac = new AudioContext(); [[880, 0], [660, .18]].forEach(([f, t]) => { const o = ac.createOscillator(), g = ac.createGain();
   o.frequency.value = f; g.gain.setValueAtTime(.0001, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.25, ac.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t + .16);
   o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .18); }); } catch (_) {} };
@@ -4614,12 +4614,12 @@ const WHY = {
   ],
   secours: [
     ['Priorité aux secours, aux distances de la loi', 'L\'arrêté du 24 mars 2026 (art. 5) impose aux services d\'information routière d\'annoncer en priorité des secours ou une zone d\'accident non sécurisée : en ville à 100 m puis 50 m, hors agglomération à 500 m puis 100 m, sur autoroute à 1 km, 400 m puis 100 m. Zelo classe la route sous la voiture (`POST /v1/road`) pour choisir les seuils.'],
-    ['Consigne d\'abord, son à la fin', 'La première annonce rappelle la consigne de l\'art. R412-11-1 : ralentir, changer de voie si c\'est possible, sinon s\'écarter dans sa voie. La dernière s\'accompagne d\'un son et de la voix. Entre les deux, l\'alerte reste affichée sous le bandeau jusqu\'à ce que la voiture passe à hauteur des secours : jamais une annonce de trop (`utils/annonces.ts`).'],
+    ['Consigne d\'abord, son à la fin', 'La première annonce rappelle la consigne de l\'art. R412-11-1 : ralentir, changer de voie si c\'est possible, sinon s\'écarter dans sa voie. La dernière s\'accompagne de la voix et du son propre à Zelo : deux notes descendantes, courtes, qui ne servent qu\'aux secours, pour qu\'on les reconnaisse sans regarder. Entre les deux, l\'alerte reste affichée sous le bandeau jusqu\'à ce que la voiture passe à hauteur des secours : jamais une annonce de trop (`utils/annonces.ts`).'],
     ['Rouge, pas ambre', 'C\'est la seule alerte rouge du guidage : elle demande d\'agir. Pas de bouton à toucher en roulant. Source : les signalements « accident » confirmés, puis les données du point d\'accès national (#170).'],
   ],
   meteo: [
     ['La météo du trajet, pas celle de la ville', 'Au calcul du trajet, Zelo demande à l\'API les tronçons dangereux (`POST /v1/route/conditions`) : brouillard, neige, verglas, pluie forte, un point tous les 2 km, dans le cache partagé de /v1/conditions. Un repère gris est posé sur la route au début du tronçon.'],
-    ['Dans combien, sur combien', 'À l\'approche : « Brouillard dans 300 m, sur 340 m » ici en ville ; sur route, la même mécanique que les secours, à des distances plus longues (proposition : 3 km). Dans le tronçon, la barre avance. Pas de son : aucune action n\'est exigée.'],
+    ['Dans combien, sur combien', 'À l\'approche : sur route, première annonce 3 km avant le tronçon ; ici en ville, 300 m (« Brouillard dans 300 m, sur 340 m »). Dans le tronçon, la barre avance. Pas de son : aucune action n\'est exigée.'],
     ['La caméra prime, rien n\'est inventé', 'Quand la caméra juge la visibilité réduite (ADR 0016), l\'alerte devient « Brouillard » tout court. Si Open-Meteo ne répond pas, rien ne s\'affiche.'],
   ],
   verrouP: [
