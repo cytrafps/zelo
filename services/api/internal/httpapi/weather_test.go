@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
@@ -86,5 +87,52 @@ func TestConditions(t *testing.T) {
 	}
 	if code, _ := call(foggy, "at=x"); code != 400 {
 		t.Errorf("point illisible : %d", code)
+	}
+}
+
+// TestRouteConditions : un trajet qui traverse une maille en brouillard, servi par un faux
+// Open-Meteo, renvoie le tronçon au bon endroit ; Open-Meteo muet, aucun tronçon (#209).
+func TestRouteConditions(t *testing.T) {
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	meteo := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		lon, _ := strconv.ParseFloat(r.URL.Query().Get("longitude"), 64)
+		code, vis := 1, 20000
+		if lon >= 4.10 && lon <= 4.15 {
+			code, vis = 45, 150
+		}
+		io.WriteString(w, `{"current":{"time":"2026-12-12T02:00","weather_code":`+strconv.Itoa(code)+
+			`,"visibility":`+strconv.Itoa(vis)+`,"is_day":0,"snowfall":0,"precipitation":0,"temperature_2m":4}}`)
+	}))
+	defer meteo.Close()
+	cache := func(base string) *weather.Cache[weather.Conditions] {
+		return &weather.Cache[weather.Conditions]{TTL: time.Minute, Mesh: 0.02, Fetch: func(ctx context.Context, lat, lon float64) (weather.Conditions, error) {
+			return weather.FetchConditions(ctx, meteo.Client(), base, lat, lon)
+		}}
+	}
+	var coords []string
+	for lon := 4.00; lon <= 4.30+1e-9; lon += 0.01 {
+		coords = append(coords, "["+strconv.FormatFloat(lon, 'f', 2, 64)+",49.25]")
+	}
+	body := `{"coordinates":[` + strings.Join(coords, ",") + `]}`
+	call := func(c *weather.Cache[weather.Conditions], b string) (int, string) {
+		rec := httptest.NewRecorder()
+		New(&fakeStore{}, live.NewHub(0), quiet, Config{Conditions: c}).ServeHTTP(rec, httptest.NewRequest("POST", "/v1/route/conditions", strings.NewReader(b)))
+		return rec.Code, rec.Body.String()
+	}
+	code, got := call(cache(meteo.URL), body)
+	if code != 200 || !strings.Contains(got, `"hazard":"brouillard","fromM":7000,"toM":11000`) || !strings.Contains(got, `"complete":true`) ||
+		strings.Count(got, `"hazard"`) != 1 {
+		t.Errorf("brouillard sur le trajet : %d %s", code, got)
+	}
+	down := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(503) }))
+	defer down.Close()
+	code, got = call(cache(down.URL), body)
+	if code != 200 || !strings.Contains(got, `"segments":[]`) || !strings.Contains(got, `"complete":false`) {
+		t.Errorf("Open-Meteo muet : %d %s", code, got)
+	}
+	for _, b := range []string{`{"coordinates":[[4,49]]}`, `{"coordinates":[[4,49],[4,95]]}`, `{"points":[]}`, `x`} {
+		if code, _ := call(cache(meteo.URL), b); code != 400 {
+			t.Errorf("%s : %d, attendu 400", b, code)
+		}
 	}
 }

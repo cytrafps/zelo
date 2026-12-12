@@ -171,6 +171,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/closures", a.closures)
 	mux.HandleFunc("GET /v1/weather", a.weather)
 	mux.HandleFunc("GET /v1/conditions", a.conditions)
+	mux.HandleFunc("POST /v1/route/conditions", a.routeConditions)
 	mux.HandleFunc("GET /v1/ev-models", evModels)
 	return compress(instrument(mux))
 }
@@ -386,6 +387,48 @@ func (a *API) conditions(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	writeJSON(w, http.StatusOK, map[string]any{"conditions": out})
+}
+
+// Météo le long d'un trajet (#209) : un point tous les 2 km, 300 km au plus, et un tracé d'au plus
+// 20 000 points (≈ 450 Kio de JSON).
+const (
+	alongStepM     = 2000
+	alongMaxM      = 300_000
+	alongMaxPoints = 20_000
+)
+
+// routeConditions : POST /v1/route/conditions — les tronçons du trajet où la météo est dangereuse
+// (brouillard, neige, verglas, pluie forte), lus dans le même cache que /v1/conditions : 100 km
+// de route coûtent au plus 50 appels à Open-Meteo par quart d'heure, partagés entre tous les
+// conducteurs. Un point sans réponse ne porte aucun danger ; rien n'est gardé.
+func (a *API) routeConditions(w http.ResponseWriter, r *http.Request) {
+	if !a.routes.allow(limitKey(a.clientIP(r))) {
+		httpError(w, http.StatusTooManyRequests, "trop de requêtes, réessaie dans un instant")
+		return
+	}
+	var in struct {
+		Coordinates [][2]float64 `json:"coordinates"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&in); err != nil || len(in.Coordinates) < 2 || len(in.Coordinates) > alongMaxPoints {
+		httpError(w, http.StatusBadRequest, fmt.Sprintf(`JSON attendu : {"coordinates": [[lon, lat], …]}, de 2 à %d points (le tracé de /v1/route)`, alongMaxPoints))
+		return
+	}
+	for _, c := range in.Coordinates {
+		if !validLatLon(c[1], c[0]) {
+			httpError(w, http.StatusBadRequest, "position invalide")
+			return
+		}
+	}
+	out := weather.Along{Segments: []weather.Segment{}}
+	if a.cfg.Conditions != nil {
+		ctx, cancel := context.WithTimeout(r.Context(), 6*time.Second)
+		defer cancel()
+		inZone := func(lat, lon float64) bool { return a.inZone(route.Point{Lat: lat, Lon: lon}) }
+		out = weather.AlongRoute(ctx, in.Coordinates, alongStepM, alongMaxM, inZone, a.cfg.Conditions.Get)
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // inZone : le point est dans la zone couverte (Config.Zone) ; sans zone configurée, partout.
