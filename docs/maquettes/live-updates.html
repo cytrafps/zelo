@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo · Live Updates Android 16 (#222)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* Live Updates d'Android 16 (#222) : le minuteur de stationnement et le trajet, hors de l'app.
+   Mêmes jetons que les autres maquettes : un seul bleu d'action #3E6AE1, gris carbone, filets, pas d'ombre. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.stage{position:sticky;top:24px;grid-column:1;grid-row:1/3}.intro,.panel{grid-column:2}.intro{align-self:end}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:56ch}
+.ctl{display:grid;gap:14px;margin-bottom:28px}
+.ctl .t{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.why{border-top:1px solid var(--line);padding-top:18px}
+.why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
+.why p{margin:0 0 14px;color:var(--mute);font-size:15px;max-width:62ch}
+.why p b,.why code{color:var(--ink);font-weight:600}
+.why code{font:500 13px ui-monospace,monospace}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage,.intro,.panel{grid-column:1;grid-row:auto}.stage{position:static;order:2;justify-self:center}.intro{order:1}.panel{order:3}}
+@media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* ——— téléphone (Pixel 9a, Android 16 QPR1) ——— */
+.tel{--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;--action:#3e6ae1;--park:#1d5fd1;--ambre:#e8a33d;--rouge:#d93025;
+  position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);display:flex;flex-direction:column}
+.sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0 26px;font:500 15px var(--f);position:relative;z-index:2}
+.sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
+.sb .g{display:flex;align-items:center;gap:8px}
+.sb svg{fill:currentColor}
+/* puce de la barre d'état : icône toujours, texte court (setShortCriticalText ou décompte de setWhen) */
+.puce{display:none;align-items:center;gap:5px;height:26px;padding:0 10px 0 4px;border-radius:13px;background:#c9d6ff;color:#0b1a46;font:600 13px var(--f);max-width:96px}
+.puce .pi{width:20px;height:20px;border-radius:50%;background:#0b1a46;color:#c9d6ff;display:grid;place-items:center;flex:none}
+.puce.vide{padding-right:4px}
+.tel[data-promu=oui]:not([data-ou=volet]) .puce{display:inline-flex}
+
+/* fonds */
+.ecran{flex:1;position:relative;display:flex;flex-direction:column;min-height:0}
+.tel[data-ou=verrou]{background:radial-gradient(120% 70% at 30% 10%,#2f3a55 0%,#141821 55%,#0b0d12 100%);color:#f2f3f5}
+.tel[data-ou=volet],.tel[data-ou=ancien]{background:#e9ebf1;color:#191c22}
+.tel[data-ou=appli]{background:#fafafa;color:#191c22}
+.horloge{display:none;text-align:center;padding:30px 0 22px}
+.horloge b{display:block;font:400 92px/1 var(--f);letter-spacing:-2px}
+.horloge span{font:500 16px var(--f);opacity:.85}
+.tel[data-ou=verrou] .horloge{display:block}
+.tete-volet{display:none;padding:10px 20px 14px}
+.tete-volet b{display:block;font:400 30px/1.1 var(--f)}.tete-volet span{font:500 14px var(--f);color:#4a4f59}
+.tel:is([data-ou=volet],[data-ou=ancien]) .tete-volet{display:block}
+.appli{display:none;flex:1;padding:8px 18px}
+.tel[data-ou=appli] .appli{display:flex;flex-direction:column;gap:14px}
+.appli .barre{height:56px;border-radius:28px;background:#eceef2;display:flex;align-items:center;padding:0 20px;font:400 16px var(--f);color:#5c6068}
+.appli .bloc{border-radius:20px;background:#f0f1f4;flex:1;max-height:150px}
+.appli p{margin:0;font:400 14px/1.4 var(--f);color:#5c6068;padding:0 4px}
+
+/* notification Material 3 */
+.pile{display:flex;flex-direction:column;gap:3px;padding:0 10px}
+.tel[data-ou=appli] .pile{display:none}
+.n{border-radius:24px;padding:14px 16px 14px;background:#fff;color:#191c22}
+.pile .n:first-child{border-radius:28px 28px 8px 8px}.pile .n:last-child{border-radius:8px 8px 28px 28px}.pile .n:only-child{border-radius:28px}
+.tel[data-ou=verrou] .n{background:#ffffffeb}
+.n .h{display:flex;align-items:center;gap:8px;font:500 13px var(--f);color:#4a4f59;margin-bottom:8px}
+.n .z{width:24px;height:24px;border-radius:50%;background:var(--action);color:#fff;display:grid;place-items:center;font:700 13px var(--f);flex:none}
+.n .t{font:500 17px/1.3 var(--f);margin:0 0 2px}
+.n .s{font:400 15px/1.35 var(--f);color:#3d424c;margin:0}
+.n .act{display:flex;gap:8px;margin-top:12px}
+.n .act button{font:500 14px var(--f);height:40px;padding:0 18px;border-radius:20px;border:0;background:#e3e7f3;color:#1b2b5c;cursor:pointer}
+.n .act button.p{background:var(--action);color:#fff}
+.n.autre{padding:14px 16px}.n.autre .t{font-size:15px}.n.autre .s{font-size:14px}
+
+/* ProgressStyle : segments colorés, points, icône qui avance, icônes de début et de fin */
+.ps{position:relative;height:28px;margin:14px 2px 0;display:flex;align-items:center;gap:8px}
+.ps .bout{width:24px;height:24px;flex:none;display:grid;place-items:center;color:#4a4f59}
+.ps .rail{position:relative;flex:1;height:8px;display:flex;gap:3px}
+.ps .sg{height:8px;border-radius:4px;position:relative;overflow:hidden;background:color-mix(in srgb,var(--c) 28%,#fff)}
+.ps .sg i{position:absolute;inset:0;width:var(--p);background:var(--c);border-radius:4px}
+.ps .pt{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff}
+.ps .trk{position:absolute;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:#191c22;color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px #fff;transition:left .5s cubic-bezier(.3,0,0,1)}
+/* barre classique d'Android 15 et avant */
+.pb{height:4px;border-radius:2px;background:#d7dbe6;margin-top:12px;overflow:hidden}.pb i{display:block;height:100%;background:var(--action)}
+
+.legende{display:none;position:absolute;left:0;right:0;bottom:22px;text-align:center;font:500 13px var(--f);opacity:.7}
+.tel[data-ou=verrou] .legende{display:block}
+</style>
+</head>
+<body>
+<main>
+  <div class="intro">
+    <h1>Hors de l'app, sans l'ouvrir</h1>
+    <p class="lead">Android 16 met en avant les « Live Updates » : une notification qui suit une activité en cours, en haut du volet, sur l'écran verrouillé et en puce dans la barre d'état. Zelo s'en sert pour deux choses : le temps payé du stationnement et le trajet.</p>
+  </div>
+  <div class="stage"><div class="tel" id="tel"></div></div>
+  <div class="panel">
+    <div class="ctl">
+      <div><span class="t">Ce qui est suivi</span><div class="seg" data-k="cas"><button data-v="stat">Stationnement</button><button data-v="trajet">Trajet</button></div></div>
+      <div><span class="t">Moment</span><div class="seg" data-k="moment" id="moments"></div></div>
+      <div><span class="t">Où</span><div class="seg" data-k="ou"><button data-v="appli">Autre app ouverte</button><button data-v="volet">Volet</button><button data-v="verrou">Écran verrouillé</button><button data-v="ancien">Android 15 et avant</button></div></div>
+    </div>
+    <div class="why" id="why"></div>
+  </div>
+</main>
+<script>
+const I = {
+  p: '<svg width="14" height="14" viewBox="-12 -12 24 24"><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+  voiture: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1.1-3H8.3z"/></svg>',
+  pied: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M7 12l3-4 4 1 3 3M11 15l1-5"/></svg>',
+  porte: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18"/><circle cx="15" cy="12" r="1" fill="currentColor"/></svg>',
+  droite: '<svg width="14" height="14" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 40V22c0-6 4-10 10-10h14m0 0-8-8m8 8-8 8"/></svg>',
+  horloge: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+};
+const SB_DROITE = '<span class="g"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M2 20h3V9H2zm5 0h3V6H7zm5 0h3V3h-3zm5 0h3V12h-3z"/></svg><svg width="22" height="18" viewBox="0 0 26 14"><rect x="1" y="1" width="21" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3.5" y="3.5" width="14" height="7" rx="1.5"/><rect x="23.5" y="4.5" width="2" height="5" rx="1"/></svg></span>';
+
+// Chaque moment : heure du téléphone, notification, barre (segments en minutes, points, avancée), puce.
+const CAS = {
+  stat: {
+    titre: 'Stationnement',
+    moments: [
+      { k: 'debut', nom: 'Il reste 42 min', h: '14:48', promu: true, puce: '42 min',
+        t: 'Payé jusqu\'à 15:30', s: 'Rue de Vesle · il reste 42 min',
+        bar: { max: 60, pos: 18, segs: [[60, 'var(--park)']], pts: [[50, 'var(--ambre)'], [60, 'var(--rouge)']], trk: I.p, debut: I.horloge },
+        act: ['Retour à la voiture', 'Prolonger'] },
+      { k: 'alerte', nom: '10 min avant la fin', h: '15:20', promu: true, puce: '10 min',
+        t: 'Plus que 10 min', s: 'Payé jusqu\'à 15:30 · ta voiture est à 6 min à pied',
+        bar: { max: 60, pos: 50, segs: [[60, 'var(--park)']], pts: [[50, 'var(--ambre)'], [60, 'var(--rouge)']], trk: I.p, debut: I.horloge },
+        act: ['Retour à la voiture', 'Prolonger'] },
+      { k: 'fin', nom: 'Temps dépassé', h: '15:34', promu: false,
+        t: 'Le temps payé est fini depuis 4 min', s: 'Un forfait post-stationnement peut tomber. Prolonge dans l\'appli de la ville, ou reprends ta voiture.',
+        act: ['Retour à la voiture', 'Prolonger'] },
+    ],
+  },
+  trajet: {
+    titre: 'Guidage',
+    moments: [
+      { k: 'route', nom: 'En route', h: '19:59', promu: true, puce: '300 m',
+        t: 'À droite dans 300 m · Rue Hincmar', s: 'Arrivée 20:06 à la porte · Parking Erlon',
+        bar: { max: 9, pos: 2, segs: [[8, 'var(--action)'], [1, '#7c8190']], pts: [[8, 'var(--park)']], trk: I.voiture, fin: I.porte },
+        act: ['Couper la voix', 'Arrêter'] },
+      { k: 'bascule', nom: 'Parking complet', h: '20:01', promu: true, puce: 'Buirette',
+        t: 'Erlon complet · on va à Buirette', s: 'Couvert, même tarif · arrivée 20:06 · bascule dans 8 s',
+        bar: { max: 9, pos: 4, segs: [[8, 'var(--action)'], [1, '#7c8190']], pts: [[7.6, 'var(--park)']], trk: I.voiture, fin: I.porte },
+        act: ['Garder Erlon', 'OK'], defaut: 1 },
+      { k: 'arrivee', nom: 'Presque arrivé', h: '20:04', promu: true, puce: '50 m',
+        t: 'Parking Buirette dans 50 m, à droite', s: '87 libres il y a 2 min · puis 1 min à pied',
+        bar: { max: 9, pos: 7.4, segs: [[7.6, 'var(--action)'], [1.4, '#7c8190']], pts: [[7.6, 'var(--park)']], trk: I.voiture, fin: I.porte },
+        act: ['Couper la voix', 'Arrêter'] },
+    ],
+  },
+};
+
+const WHY = {
+  commun: [
+    ['Une seule notification, mise à jour sur place', 'C\'est la même notification qui avance : pas une nouvelle à chaque minute. Elle reste en tête du volet, s\'affiche en grand sur l\'écran verrouillé, et une <b>puce</b> dans la barre d\'état la rappelle quand une autre app est ouverte. Rien d\'autre ne s\'ajoute : une seule notification Zelo à la fois.'],
+    ['Ce qu\'Android exige', 'Style <code>ProgressStyle</code>, permission <code>POST_PROMOTED_NOTIFICATIONS</code> (sans demande à l\'utilisateur), <code>setRequestPromotedOngoing(true)</code>, notification en cours avec un titre, sans couleur de fond ni vue personnalisée. L\'utilisateur peut couper les Live Updates de Zelo dans les réglages : la notification redevient alors une notification classique, avec le même contenu.'],
+  ],
+  stat: [
+    ['Le temps payé, pas un paiement', 'Zelo ne paie pas le stationnement. La barre avance avec le temps que tu as indiqué (#163) : un point ambre marque l\'alerte, 10 min avant la fin, un point rouge la fin du temps payé. « Prolonger » ouvre l\'appli de paiement de la ville ; « Retour à la voiture » lance le guidage à pied.'],
+    ['La puce compte à rebours', 'La puce affiche le temps restant grâce au décompte d\'Android (<code>setWhen</code>) : « 42 min », puis « 10 min ». À moins de 2 min, Android n\'affiche plus que l\'icône.'],
+    ['Après la fin, une vraie alerte', 'Une fois le temps payé fini, il n\'y a plus d\'activité en cours : la notification n\'est plus mise en avant, elle devient une alerte classique qui dit le risque (le forfait post-stationnement) sans dramatiser.'],
+  ],
+  trajet: [
+    ['La consigne d\'abord, l\'heure à la porte ensuite', 'Le titre reprend le bandeau du guidage (« À droite dans 300 m »), la ligne l\'heure d\'arrivée à la porte, comme partout dans Zelo. La puce montre la distance de la prochaine manœuvre (<code>setShortCriticalText</code>, quelques caractères seulement).'],
+    ['Des segments qui disent quelque chose de vrai', 'Bleu : la route en voiture jusqu\'au parking (le point bleu). Gris : les dernières minutes à pied jusqu\'à la porte. <b>Pas de couleurs de trafic</b> : autour de Reims, aucune mesure ouverte n\'existe (ADR 0019, #170), et Zelo n\'invente pas de « fluide ».'],
+    ['Une décision sans déverrouiller', 'Quand le parking se remplit, la même notification porte la bascule et ses deux boutons ; sans réponse, « OK » s\'applique au bout de 8 s, comme dans l\'app. La puce affiche alors le nouveau parking.'],
+  ],
+  ancien: [['Android 15 et avant', 'Sans Live Updates, la même notification en cours s\'affiche dans le volet, avec une barre de progression simple, sans points ni puce. Le contenu et les boutons sont les mêmes. Sur iOS, c\'est l\'Activité en direct déjà dessinée dans la maquette des notifications.']],
+};
+
+const S = { cas: 'stat', moment: 'debut', ou: 'verrou' };
+const tel = document.getElementById('tel');
+
+function barre(b, ancien) {
+  if (ancien) return `<div class="pb"><i style="width:${(100 * b.pos / b.max).toFixed(1)}%"></i></div>`;
+  let acc = 0;
+  const segs = b.segs.map(([l, c]) => { const p = Math.max(0, Math.min(1, (b.pos - acc) / l)); acc += l; return `<span class="sg" style="flex:${l};--c:${c};--p:${(100 * p).toFixed(1)}%"><i></i></span>`; }).join('');
+  const pts = b.pts.map(([x, c]) => `<span class="pt" style="left:${(100 * x / b.max).toFixed(2)}%;--c:${c}"></span>`).join('');
+  return `<div class="ps"><span class="bout">${b.debut || ''}</span><span class="rail">${segs}${pts}<span class="trk" style="left:${(100 * b.pos / b.max).toFixed(2)}%">${b.trk}</span></span><span class="bout">${b.fin || ''}</span></div>`;
+}
+
+function rendre() {
+  const c = CAS[S.cas], m = c.moments.find((x) => x.k === S.moment) || c.moments[0];
+  const ancien = S.ou === 'ancien', promu = m.promu && !ancien;
+  tel.dataset.ou = S.ou; tel.dataset.promu = promu ? 'oui' : 'non';
+  const puce = m.puce ? `<span class="puce"><span class="pi">${S.cas === 'stat' ? I.p : I.droite}</span>${m.puce}</span>` : '';
+  const notif = `<div class="n"><div class="h"><span class="z">Z</span>Zelo · ${c.titre}${promu ? '' : ` · ${m.h}`}</div>
+    <p class="t">${m.t}</p><p class="s">${m.s}</p>${m.bar ? barre(m.bar, ancien) : ''}
+    <div class="act">${m.act.map((a, i) => `<button class="${i === (m.defaut ?? -1) ? 'p' : ''}">${a}</button>`).join('')}</div></div>`;
+  const autre = `<div class="n autre"><div class="h"><span class="z" style="background:#1e8e3e">M</span>Messages · 14:21</div><p class="t">Léa</p><p class="s">Je suis au café en face de la cathédrale</p></div>`;
+  tel.innerHTML = `<div class="sb"><span class="g">${m.h}${puce}</span><span class="cam"></span>${SB_DROITE}</div>
+    <div class="ecran">
+      <div class="horloge"><b>${m.h}</b><span>${S.cas === 'stat' ? 'Mercredi 2 décembre' : 'Mercredi 2 décembre'}</span></div>
+      <div class="tete-volet"><b>${m.h}</b><span>mer. 2 déc.</span></div>
+      <div class="appli"><div class="barre">Rechercher un restaurant</div><div class="bloc"></div><div class="bloc"></div><p>Une autre app est ouverte : la Live Update se rappelle seulement par la puce, en haut à gauche.</p></div>
+      <div class="pile">${notif}${S.ou !== 'verrou' ? autre : ''}</div>
+      <div class="legende">Balayer vers le haut pour déverrouiller</div>
+    </div>`;
+  // moments du cas choisi
+  document.getElementById('moments').innerHTML = c.moments.map((x) => `<button data-v="${x.k}">${x.nom}</button>`).join('');
+  document.querySelectorAll('.seg[data-k]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === S[g.dataset.k])));
+  document.getElementById('why').innerHTML = [...(ancien ? WHY.ancien : []), ...WHY[S.cas], ...WHY.commun].map(([t, p]) => `<h2>${t}</h2><p>${p}</p>`).join('');
+}
+
+document.querySelector('.panel').addEventListener('click', (e) => {
+  const b = e.target.closest('button'), g = b && b.closest('.seg[data-k]'); if (!g) return;
+  S[g.dataset.k] = b.dataset.v;
+  if (g.dataset.k === 'cas') S.moment = CAS[S.cas].moments[0].k;
+  rendre();
+});
+rendre();
+</script>
+</body>
+</html>
