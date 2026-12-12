@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zelo signaler V3</title>
+<title>Zelo signaler V4</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
 /* Guidage : la suite directe du « Partir » de l'aperçu. Mêmes jetons (un seul bleu #3E6AE1, carbone, étain, blanc, filets). */
@@ -148,10 +148,41 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .g-tete{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 .g-tete b{display:block;font:500 22px/28px var(--f)}.g-tete small{display:block;font:400 15px/20px var(--f);color:var(--t2)}
 .fermer{width:44px;height:44px;border-radius:22px;border:0;background:var(--surface2);color:var(--t1);display:grid;place-items:center;flex:none;cursor:pointer}
-.tuiles{display:grid;grid-template-columns:repeat(6,1fr);gap:16px 8px}.tuile{grid-column:span 2}.tuile:nth-child(4){grid-column:2/span 2}
+.tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 8px}
 .tuile{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;color:var(--t1);font:500 15px/18px var(--f);padding:4px 0;cursor:pointer;border-radius:16px}
-.tuile .r{width:72px;height:72px;border-radius:36px;display:grid;place-items:center;color:#fff;background:var(--c);transition:transform .15s cubic-bezier(.5,0,0,.75)}
+.tuile .r{width:72px;height:72px;border-radius:22px;display:grid;place-items:center;color:#fff;background:var(--c);transition:transform .15s cubic-bezier(.5,0,0,.75)}
 .tuile:active .r{transform:scale(.94)}
+.tuile .r svg{width:42px;height:42px}.n2-tuiles .tuile .r svg{width:38px;height:38px}.mk3 .pin svg{width:24px;height:24px}.danger .ai svg{width:22px;height:22px}.b-t svg{width:34px!important;height:34px!important}
+/* V4 : second niveau, ouvert depuis la tuile touchée */
+.grille.n2 :is(.tuiles,.micro){display:none!important}.niv2{display:none}
+.grille.n2 .niv2{display:block;animation:n2in .24s cubic-bezier(.2,.8,.2,1)}
+@keyframes n2in{from{opacity:0;transform:scale(.86)}}
+.n2-tete{display:flex;align-items:center;gap:12px;margin:0 0 18px}.n2-tete b{font:500 22px/28px var(--f)}
+.n2-tete .r{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--c);flex:none}
+.n2-ret{width:44px;height:44px;border-radius:22px;border:0;background:var(--surface2);color:var(--t1);display:grid;place-items:center;cursor:pointer;flex:none}
+.n2-tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 6px}
+.n2-tuiles .tuile{font:500 14px/17px var(--f);text-align:center;animation:n2t .26s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 25ms)}
+.n2-tuiles .tuile .r{width:64px;height:64px;border-radius:20px}
+@keyframes n2t{from{opacity:0;transform:translateY(8px) scale(.94)}}
+.n2-auto{margin-top:20px;position:relative;min-height:48px;border-radius:24px;background:var(--surface2);display:flex;align-items:center;justify-content:center;padding:0 16px;font:400 15px/19px var(--f);color:var(--t2);overflow:hidden;text-align:center}
+.n2-auto i{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--action);transform-origin:left;animation:n2v 4s linear forwards}
+@keyframes n2v{to{transform:scaleX(0)}}
+/* V4 : repères sur la route, du repère à l'alerte, « Toujours là ? » */
+.mk3{position:absolute;z-index:2;width:0;height:0;pointer-events:none}
+.mk3 .pin{position:absolute;left:-17px;top:-44px;width:34px;height:34px;border-radius:10px;background:var(--c);display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface),0 6px 14px -6px #0008;
+  transform:scale(.3);transform-origin:50% 130%;opacity:0;transition:transform .26s cubic-bezier(.34,1.56,.64,1),opacity .18s}
+.mk3 .pin::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top:8px solid var(--c);filter:drop-shadow(0 2px 0 var(--surface))}
+.mk3 .ombre{position:absolute;left:-9px;top:-3px;width:18px;height:6px;border-radius:50%;background:#0004;filter:blur(1.5px);opacity:0;transform:scale(.4);transition:transform .26s,opacity .18s}
+.mk3.vu .pin,.mk3.vu .ombre{transform:none;opacity:1}
+.pin.vol{position:absolute;z-index:40;margin:0;transform-origin:0 0;pointer-events:none;width:34px;height:34px;border-radius:10px;background:var(--c);display:grid;place-items:center}
+.pin.vol::after{display:none}
+.tjl{display:none;position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-radius:28px 28px 0 0;padding:18px 20px 30px;font-family:var(--f);box-shadow:0 -1px 0 var(--line);overflow:hidden}
+.tjl.on{display:block;animation:monte .35s cubic-bezier(.2,.8,.2,1)}
+.tel.tjl-on .feuille{transform:translateY(100%)}
+.tj-l{display:flex;align-items:center;gap:14px}.tj-l .r{width:44px;height:44px;border-radius:13px;background:var(--c);display:grid;place-items:center;flex:none}
+.tj-l b{display:block;font:500 18px/23px var(--f)}.tj-l small{display:block;font:400 16px/21px var(--f);color:var(--t2)}
+.tj-b{display:flex;gap:8px;margin-top:16px}.tj-b button{flex:1;height:56px;border-radius:28px;border:0;background:var(--surface2);color:var(--t1);font:500 17px var(--f);cursor:pointer}
+.tj-d{position:absolute;left:0;top:0;height:3px;width:100%;background:var(--action);transform-origin:left;animation:n2v 8s linear forwards}
 .micro{display:flex;align-items:center;gap:12px;margin-top:20px;padding:6px 6px 6px 16px;min-height:56px;border-radius:28px;background:var(--surface2);font:400 15px/20px var(--f);color:var(--t2)}
 .micro span{flex:1}.micro button{width:44px;height:44px;border-radius:22px;border:0;background:var(--action);color:#fff;display:grid;place-items:center;cursor:pointer}
 .envoi,.depart{padding:18px 20px 30px}
@@ -359,6 +390,17 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .cp-map{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px}
 .cp-map button{width:44px;padding:0;font-size:22px}
 @media (prefers-reduced-motion:reduce){#man.change,.propo,.feuille{animation:none;transition:none}.delai i{animation:none}}
+
+/* bibliothèque des icônes (hors du téléphone) */
+.biblio{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
+.biblio h2{font-size:20px;margin:0 0 8px}.biblio p{margin:0 0 14px;color:var(--mute);font-size:15px;max-width:62ch}
+.biblio h3{font:600 14px Inter,sans-serif;color:var(--mute);margin:18px 0 10px}
+.b-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px 10px}
+.b-i{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;position:relative}
+.b-t{width:56px;height:56px;border-radius:17px;background:var(--c);display:grid;place-items:center}.b-t svg{width:28px;height:28px}
+.b-p{position:absolute;left:calc(50% + 20px);top:-6px;width:24px;height:24px;border-radius:7px;background:var(--c);display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg)}
+.b-i b{font:500 13px/16px Inter,sans-serif}.b-i small{font:400 12px/15px Inter,sans-serif;color:var(--mute)}
+.b-c{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:20px;font:400 13px Inter,sans-serif;color:var(--mute)}.b-c span{display:flex;align-items:center;gap:6px}.b-c i{width:12px;height:12px;border-radius:4px}
 </style>
 </head>
 <body>
@@ -394,9 +436,9 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
       <div class="mk off" id="mkE" aria-hidden="true"><span class="g"><svg width="14" height="14" viewBox="-12 -12 24 24"><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span><s>Erlon</s> · complet</div><div class="mk" id="mkB" aria-hidden="true"><span class="g"><svg width="14" height="14" viewBox="-12 -12 24 24"><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></span>Boulingrin · 120</div><div class="mk voit" id="mkV" aria-hidden="true"></div><div class="encart" id="encart" aria-hidden="true"></div>
       <span class="etiq-sig" aria-hidden="true">Signaler</span><button class="btn-sig" aria-label="Signaler"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M12 8v5M12 15.5v.5" stroke-linecap="round"/></svg></button>
       <div class="grille" role="dialog" aria-labelledby="gT"><div class="g-tete"><div><b id="gT">Signaler</b><small id="gLieu">Ici · Rue Buirette</small></div><button class="fermer" aria-label="Fermer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-        <div class="tuiles" id="tuiles"></div><div class="micro"><span id="mT">Ou dis « Signale un accident »</span><button aria-label="Parler"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div></div>
+        <div class="tuiles" id="tuiles"></div><div class="niv2" id="niv2"></div><div class="micro"><span id="mT">Ou dis « Signale un accident »</span><button aria-label="Parler"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div></div>
       <div class="depart" role="dialog" aria-labelledby="dT"><div class="e-l"><span class="r" style="--c:#1d5fd1"><svg width="24" height="24" viewBox="-12 -12 24 24"><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg></span><div><b id="dT">Tu libères ta place ?</b><small id="dS">Rue Buirette · ceux qui cherchent la verront</small></div></div><div class="btns deux"><button id="dN">Non</button><button id="dO">Signaler</button></div></div>
-      <div class="envoi" id="envoi" role="status"><div class="e-l"><span class="r" id="eI"></span><div><b id="eT"></b><small id="eS"></small></div><button class="annuler" id="eA">Annuler</button></div></div>
+      <div class="tjl" id="tjl" role="status"></div><div class="envoi" id="envoi" role="status"><div class="e-l"><span class="r" id="eI"></span><div><b id="eT"></b><small id="eS"></small></div><button class="annuler" id="eA">Annuler</button></div></div>
       <div class="ecoute" role="dialog" aria-labelledby="vT"><div class="onde" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><b id="vT">Dis ce que tu vois</b><small id="vS">accident, bouchon, travaux, obstacle, route fermée</small><p class="entendu" id="vE" role="status"></p><div class="six" aria-hidden="true"><i></i></div><div class="v-b"><button class="v-ecran" id="vC">Choisir à l'écran</button><button class="v-non" id="vN">Annuler</button></div><p class="v-prive" id="vP"></p></div>
       <div class="question" role="dialog" aria-labelledby="qT"><b id="qT"></b><small id="qS"></small><div class="v-b"><button id="qN"></button><button id="qO" class="oui"></button></div></div>
       <div class="assist" id="assist" role="status"><span class="pt" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="aT"></span></div>
@@ -438,7 +480,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
   </div>
   <div class="panel">
     <div class="ctl">
-      <div><label>Situation</label><div class="seg" data-k="etat"><button data-v="avant">Avant de partir</button><button data-v="guidage" aria-pressed="true">En route</button><button data-v="grille">Signaler</button><button data-v="envoye">Envoyé</button><button data-v="voix">À la voix</button><button data-v="silence">Silence</button><button data-v="pasCompris">Pas compris</button><button data-v="mainsLibres">Mains libres</button><button data-v="horsReseau">Sans réseau</button><button data-v="surRoute">Ce que voient les autres</button><button data-v="depart">Tu repars</button></div></div>
+      <div><label>Situation</label><div class="seg" data-k="etat"><button data-v="avant">Avant de partir</button><button data-v="guidage" aria-pressed="true">En route</button><button data-v="grille">Signaler</button><button data-v="envoye">Envoyé</button><button data-v="voix">À la voix</button><button data-v="silence">Silence</button><button data-v="pasCompris">Pas compris</button><button data-v="mainsLibres">Mains libres</button><button data-v="horsReseau">Sans réseau</button><button data-v="surRoute">Ce que voient les autres</button><button data-v="reperes">Repères en route</button><button data-v="depart">Tu repars</button></div></div>
       <div><label>Ton véhicule</label><div class="seg" data-k="vehicule"><button data-v="voiture" aria-pressed="true">Voiture</button><button data-v="suv">SUV haut</button><button data-v="utilitaire">Utilitaire</button><button data-v="campingcar">Camping-car</button><button data-v="camion">Camion</button></div></div>
       <div><label>Langue</label><div class="seg" data-k="langue"><button data-v="fr" aria-pressed="true">Français</button><button data-v="en">English</button><button data-v="de">Deutsch</button></div></div>
       <div><label>Écran</label><div class="seg" data-k="support"><button data-v="tel" aria-pressed="true">Téléphone</button><button data-v="paysage">Paysage</button><button data-v="aa">Android Auto</button><button data-v="carplay">CarPlay</button></div></div>
@@ -450,6 +492,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
       <div><label>Animation</label><div class="seg"><button id="rouler">Rejouer</button></div></div>
     </div>
     <div class="why" id="why"></div>
+    <section class="biblio" id="biblio"></section>
     <p class="note">Bâtiments, rues et parcs : IGN BD TOPO (Licence Ouverte 2.0), téléchargés le 30/11/2026. Trajet et manœuvres calculés sur ce réseau. Voies, sens uniques, limitations, passages piétons, stops et cédez-le-passage : OpenStreetMap (ODbL), relevés le 01/12/2026 ; quand OSM ne dit rien, voies de l'IGN et aucune limitation affichée. Le type de ligne (continue, discontinue) est déduit des règles françaises de marquage. Vitesse, places, travaux et accident sont des exemples. Android Auto et CarPlay suivent leurs modèles de navigation (documentation Google et Apple consultée le 30/11/2026) ; barres système dessinées de façon neutre. Caméra limitée à 60° d'inclinaison et focale de 37°, comme MapLibre Native ; volumes extrudés, sans ombres portées. Dans l'app, la voiture sera le rendu 3D de l'accueil.</p>
   </div>
 </main>
