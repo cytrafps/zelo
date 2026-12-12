@@ -133,7 +133,7 @@ const CAS = {
         bar: { max: 60, pos: 50, segs: [[60, 'var(--park)']], pts: [[50, 'var(--ambre)'], [60, 'var(--rouge)']], trk: I.p, debut: I.horloge },
         act: ['Retour à la voiture', 'Prolonger'] },
       { k: 'fin', nom: 'Temps dépassé', h: '15:34', promu: false,
-        t: 'Le temps payé est fini depuis 4 min', s: 'Un forfait post-stationnement peut tomber. Prolonge dans l\'appli de la ville, ou reprends ta voiture.',
+        t: 'Le temps payé est fini depuis 4 min', s: 'Un forfait post-stationnement peut tomber. Prolonge dans EasyPark, ou reprends ta voiture.',
         act: ['Retour à la voiture', 'Prolonger'] },
     ],
   },
@@ -162,12 +162,12 @@ const WHY = {
     ['Ce qu\'Android exige', 'Style <code>ProgressStyle</code>, permission <code>POST_PROMOTED_NOTIFICATIONS</code> (sans demande à l\'utilisateur), <code>setRequestPromotedOngoing(true)</code>, notification en cours avec un titre, sans couleur de fond ni vue personnalisée. L\'utilisateur peut couper les Live Updates de Zelo dans les réglages : la notification redevient alors une notification classique, avec le même contenu.'],
   ],
   stat: [
-    ['Le temps payé, pas un paiement', 'Zelo ne paie pas le stationnement. La barre avance avec le temps que tu as indiqué (#163) : un point ambre marque l\'alerte, 10 min avant la fin, un point rouge la fin du temps payé. « Prolonger » ouvre l\'appli de paiement de la ville ; « Retour à la voiture » lance le guidage à pied.'],
+    ['Le temps payé, pas un paiement', 'Zelo ne paie pas le stationnement. La barre avance avec le temps que tu as indiqué (#163) : un point ambre marque l\'alerte, 10 min avant la fin, un point rouge la fin du temps payé. « Prolonger » ouvre l\'appli de paiement choisie à l\'arrivée (EasyPark ou PayByPhone à Reims), sur le stationnement en cours si elle le permet ; sans appli, il montre l\'horodateur le plus proche de la voiture. « Retour à la voiture » lance le guidage à pied.'],
     ['La puce compte à rebours', 'La puce affiche le temps restant grâce au décompte d\'Android (<code>setWhen</code>) : « 42 min », puis « 10 min ». À moins de 2 min, Android n\'affiche plus que l\'icône.'],
     ['Après la fin, une vraie alerte', 'Une fois le temps payé fini, il n\'y a plus d\'activité en cours : la notification n\'est plus mise en avant, elle devient une alerte classique qui dit le risque (le forfait post-stationnement) sans dramatiser.'],
   ],
   trajet: [
-    ['La consigne d\'abord, l\'heure à la porte ensuite', 'Le titre reprend le bandeau du guidage (« À droite dans 300 m »), la ligne l\'heure d\'arrivée à la porte, comme partout dans Zelo. La puce montre la distance de la prochaine manœuvre (<code>setShortCriticalText</code>, quelques caractères seulement).'],
+    ['La consigne d\'abord, l\'heure à la porte ensuite', 'Le titre reprend le bandeau du guidage (« À droite dans 300 m »), la ligne l\'heure d\'arrivée à la porte, comme partout dans Zelo. La puce montre la distance de la prochaine manœuvre (<code>setShortCriticalText</code>, quelques caractères seulement) : c\'est ce qu\'on cherche d\'un coup d\'œil en roulant, et l\'heure d\'arrivée reste dans la notification.'],
     ['Des segments qui disent quelque chose de vrai', 'Bleu : la route en voiture jusqu\'au parking (le point bleu). Gris : les dernières minutes à pied jusqu\'à la porte. <b>Pas de couleurs de trafic</b> : autour de Reims, aucune mesure ouverte n\'existe (ADR 0019, #170), et Zelo n\'invente pas de « fluide ».'],
     ['Une décision sans déverrouiller', 'Quand le parking se remplit, la même notification porte la bascule et ses deux boutons ; sans réponse, « OK » s\'applique au bout de 8 s, comme dans l\'app. La puce affiche alors le nouveau parking.'],
   ],
