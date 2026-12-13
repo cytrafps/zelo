@@ -118,13 +118,16 @@ def danger():
     add('cyl',(0,.06,.5),(.045,.045,.55),m=g,b=0); add('cyl',(0,.06,.03),(.3,.3,.03),m=g,b=.02)
 @ic
 def meteo():
-    n=mat('n','#d9e2ec',.5,.3)
-    for x,y,z,r in((0,0,.95,.62),(-.62,.1,.72,.45),(.62,0,.75,.48),(-.25,-.1,.55,.5),(.3,.1,.55,.5),(.05,.25,1.15,.4)): add('sph',(x,y,z),(r,r,r),m=n,b=0,segments=48,ring_count=24)
-    b=mat('b','#7fb2e6',.2,.6)
-    for x,z in((-.45,-.05),(.05,-.2),(.5,-.05)): add('sph',(x,-.15,z),(.1,.1,.17),m=b,b=0)
+    # nuage gris ardoise, en l'air, gouttes dessous : il pleut, il n'est pas posé
+    n=mat('n','#95a7bb',.5,.3); dessous=mat('nd','#63778f',.55,.2); h=.7
+    for x,y,z,r in((0,0,1.0,.62),(-.62,.1,.78,.45),(.62,0,.8,.48),(.05,.25,1.2,.4)): add('sph',(x,y,z+h),(r,r,r),m=n,b=0,segments=48,ring_count=24)
+    for x,z,r in((-.3,.62,.48),(.3,.62,.5)): add('sph',(x,-.05,z+h),(r,r,r*.75),m=dessous,b=0,segments=48,ring_count=24)
+    b=mat('b','#2f7fd0',.15,.6)
+    for x,z in((-.5,.55),(0,.25),(.5,.5),(-.22,-.05),(.3,.0)):
+        add('sph',(x,-.15,z),(.09,.09,.1),m=b,b=0); add('cone',(x,-.15,z+.11),(1,1,1),m=b,b=0,radius1=.078,radius2=0,depth=.15,vertices=32)
 @ic
 def neige():
-    g=mat('i','#c6dcf2',.22,.9)
+    g=mat('i','#9fc0e3',.22,.9)
     add('cyl',(0,0,1),(.2,.2,.1),(math.pi/2,0,0),g,.03,vertices=6)
     for i in range(3):
         a=math.radians(60*i)
@@ -171,9 +174,10 @@ def animal():
     add('cyl',(.72,0,1.38),(.12,.12,.38),(0,math.radians(32),0),b,0)
     add('sph',(.98,0,1.72),(.26,.14,.15),(0,math.radians(-20),0),b,0)
     add('sph',(.78,0,1.86),(.06,.12,.04),m=b,b=0)
-    for y in(-.08,.08):
-        add('cyl',(.86,y,2.05),(.025,.025,.22),(math.radians(-18 if y<0 else 18),math.radians(-12),0),k,0)
-        add('cyl',(.8,y*1.9,2.18),(.02,.02,.12),(math.radians(-50 if y<0 else 50),0,0),k,0)
+    for sg in(-1,1):
+        add('cyl',(.86,sg*.16,2.08),(.028,.028,.24),(sg*math.radians(-32),math.radians(-18),0),k,0)
+        add('cyl',(.8,sg*.29,2.32),(.022,.022,.14),(sg*math.radians(-55),math.radians(-35),0),k,0)
+        add('cyl',(.98,sg*.2,2.18),(.02,.02,.11),(sg*math.radians(-20),math.radians(25),0),k,0)
     add('sph',(-.76,0,1.12),(.08,.06,.1),m=c,b=0)
 @ic
 def feu():
@@ -193,15 +197,14 @@ def route_fermee():
     for x in(-1.0,1.0): add('cube',(x,0,1.33),(.07,.07,.08),m=k,b=.02); add('cyl',(x,0,1.5),(.13,.13,.1),(math.pi/2,0,0),o,.02)
 @ic
 def voie():
-    slab(2.6,3.0,False)
-    l=mat('li','#f2f2ea',.55,0); k=mat('vk','#2a2c31',.45,.4); g=mat('vg','#8a8f98',.4,.3,metal=.6); a=mat('va','#ffb020',.3,.2,emit='#ffa000')
-    for y in(-1.2,-.6,0,.6,1.2): add('cube',(0,y,.245),(.04,.18,.005),m=l,b=0)
-    # flèche lumineuse de rabattement sur la voie de droite
-    for x in(.2,1.15): add('cyl',(x,-.2,.6),(.05,.05,.38),m=g,b=0)
-    add('cube',(.68,-.2,1.3),(.7,.09,.55),m=k,b=.08)
-    pts=[(1.05,0),(.85,0),(.65,0),(.45,0),(.3,0),(.45,.18),(.6,.34),(.45,-.18),(.6,-.34)]
-    for x,dz in pts: add('sph',(x,-.3,1.3+dz),(.07,.025,.07),m=a,b=0)
-
+    # cadré sur le panneau : la flèche de rabattement doit se lire à 68 px
+    a=mat('as','#55585e',.88,0); l=mat('li','#f2f2ea',.55,0); k=mat('vk','#2a2c31',.45,.4); g=mat('vg','#8a8f98',.4,.3,metal=.6); o=mat('va','#ffb020',.3,.2,emit='#ffa000')
+    add('cube',(0,-.2,.08),(1.3,.55,.08),m=a,b=.04)
+    for x in(-.9,-.3,.3,.9): add('cube',(x,-.45,.165),(.18,.035,.004),m=l,b=0)
+    for x in(-.75,.75): add('cyl',(x,0,.5),(.06,.06,.42),m=g,b=0)
+    add('cube',(0,0,1.45),(1.05,.1,.68),m=k,b=.1)
+    pts=[(.62,0),(.36,0),(.1,0),(-.16,0),(-.4,0),(-.18,.22),(.02,.42),(-.18,-.22),(.02,-.42)]
+    for x,dz in pts: add('sph',(x,-.11,1.45+dz),(.1,.03,.1),m=o,b=0)
 @ic
 def verglas():
     slab()
@@ -221,7 +224,7 @@ def inondation():
     add('sph',(.0,.0,1.25),(.32,.32,.4),m=w,b=0); add('cone',(0,0,1.65),(1,1,1),m=w,b=0,radius1=.24,radius2=0,depth=.5,vertices=48)
 @ic
 def brouillard():
-    f=mat('br','#c4ccd6',.6,.1)
+    f=mat('br','#a3aebb',.6,.1)
     for z,x,lg in((1.5,-.2,1.2),(1.05,.25,1.5),(.6,-.1,1.3),(.2,.3,.8)):
         add('cyl',(x,0,z),(.17,.17,lg),(0,math.pi/2,0),f,0); 
         for sx in(-1,1): add('sph',(x+sx*lg,0,z),(.17,.17,.17),m=f,b=0)
