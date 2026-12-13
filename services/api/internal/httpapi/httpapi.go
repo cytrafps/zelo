@@ -30,6 +30,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/live"
 	"github.com/cytrafps/zelo/services/api/internal/metrics"
 	"github.com/cytrafps/zelo/services/api/internal/route"
+	"github.com/cytrafps/zelo/services/api/internal/rrn"
 	"github.com/cytrafps/zelo/services/api/internal/store"
 	"github.com/cytrafps/zelo/services/api/internal/tarif"
 	"github.com/cytrafps/zelo/services/api/internal/toll"
@@ -96,6 +97,9 @@ type Config struct {
 	Realtime func() *transit.Realtime
 	// Closures : rues fermées publiées dans DiaLog (rechargées chaque jour) ; nil : aucune.
 	Closures func() []closure.Closure
+	// RoadEvents : événements des routes nationales publiés par Bison Futé (relus toutes les
+	// 10 min, ADR 0019) ; nil : aucun.
+	RoadEvents func() []rrn.Event
 	// Zones : zones à faibles émissions de la base nationale (rechargées chaque jour) ; nil : aucune.
 	Zones func() []zfe.Zone
 	// Zone : zone couverte (celle du graphe routier) ; la météo n'est servie que dedans. Vide : partout.
@@ -169,6 +173,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/park-ride", a.parkRide)
 	mux.HandleFunc("GET /v1/zfe", a.zfe)
 	mux.HandleFunc("GET /v1/closures", a.closures)
+	mux.HandleFunc("GET /v1/road-events", a.roadEvents)
 	mux.HandleFunc("GET /v1/weather", a.weather)
 	mux.HandleFunc("GET /v1/conditions", a.conditions)
 	mux.HandleFunc("POST /v1/route/conditions", a.routeConditions)

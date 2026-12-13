@@ -48,4 +48,8 @@ Relevé fait avec `scripts/bison-fute-couverture.py` (bibliothèque standard, à
 
 1. Le point 1 de la décision (vitesses Bison Futé dans `traffic.tar`) **ne donne rien autour de Reims** : il est reporté jusqu'à ce que Zelo couvre un territoire avec des stations, ou jusqu'à ce que la DIR Est ouvre celles de Champagne-Ardenne.
 2. On collecte à la place le **flux des événements** (`content.xml`, DATEX II, licence ouverte). Les chantiers et les fermetures des routes nationales rejoignent celles de DiaLog dans les itinéraires. Les accidents et les véhicules arrêtés alimentent l'alerte de #223, comme le prévoit sa case « sources ».
+   - **Fait le 13 décembre 2026** (`internal/rrn`) : le flux est relu toutes les 10 min, et rien n'est plus servi après 1 h sans réponse (alerte `ZeloDonneesPerimees` à 30 min).
+   - Les routes fermées excluent le début et la fin de leur tronçon des itinéraires, pas la ligne droite entre les deux, qui couperait d'autres routes dans les virages.
+   - Tous les événements en cours sont servis par `GET /v1/road-events`.
+   - Écartés, parce qu'ils ne concernent pas une voiture : limitations de vitesse temporaires, interdictions de doubler, restrictions de poids, déviations conseillées, et enregistrements suspendus.
 3. Le trafic reste absent de la carte autour de Reims, et l'app ne dessine **aucune couleur** là où rien n'est mesuré (point 2, inchangé). Les vitesses des utilisateurs (point 3) deviennent la seule voie vers un vrai trafic local.

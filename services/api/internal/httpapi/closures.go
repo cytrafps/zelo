@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/cytrafps/zelo/services/api/internal/route"
+	"github.com/cytrafps/zelo/services/api/internal/rrn"
 	"github.com/cytrafps/zelo/services/api/internal/store"
 )
 
@@ -58,6 +59,18 @@ func (a *API) exclusions(ctx context.Context, from, to route.Point, mode route.M
 				if touches(l, in) {
 					add(route.Along(l, route.ClosureWidth))
 				}
+			}
+		}
+	}
+	// Routes nationales fermées (Bison Futé) : le début et la fin du tronçon fermé sont exclus,
+	// pas la ligne droite qui les relie, qui couperait d'autres routes dans les virages.
+	if a.cfg.RoadEvents != nil {
+		for _, e := range a.cfg.RoadEvents() {
+			if e.Kind != rrn.Closed || !e.Active(at) || !touches(e.Line, in) {
+				continue
+			}
+			for _, p := range e.Line {
+				add(route.Around(route.Point{Lat: p[1], Lon: p[0]}, closedRadius))
 			}
 		}
 	}
@@ -155,4 +168,46 @@ func unix(t *time.Time) int64 {
 		return 0
 	}
 	return t.Unix()
+}
+
+// roadEventView : un événement d'une route nationale, tel que le sert /v1/road-events.
+type roadEventView struct {
+	ID      string       `json:"id"`
+	Kind    string       `json:"kind"`
+	Detail  string       `json:"detail"`
+	Road    string       `json:"road"`
+	Comment string       `json:"comment"`
+	From    time.Time    `json:"from"`
+	To      *time.Time   `json:"to"`   // null : fin non annoncée
+	Line    [][2]float64 `json:"line"` // un point, ou début et fin du tronçon, [lon, lat]
+}
+
+// roadEvents : GET /v1/road-events?bbox=… — événements des routes nationales en cours dans la
+// zone (Bison Futé), les plus récents d'abord. Source : la DIR, pas les conducteurs.
+func (a *API) roadEvents(w http.ResponseWriter, r *http.Request) {
+	b, err := parseBBox(r.URL.Query().Get("bbox"))
+	if err != nil {
+		httpError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	in := func(p [2]float64) bool {
+		return p[0] >= b.MinLon && p[0] <= b.MaxLon && p[1] >= b.MinLat && p[1] <= b.MaxLat
+	}
+	now := time.Now()
+	items := []roadEventView{}
+	if a.cfg.RoadEvents != nil {
+		for _, e := range a.cfg.RoadEvents() {
+			if !e.Active(now) || !touches(e.Line, in) {
+				continue
+			}
+			v := roadEventView{ID: e.ID, Kind: e.Kind, Detail: e.Detail, Road: e.Road, Comment: e.Comment, From: e.From, Line: e.Line}
+			if !e.To.IsZero() {
+				v.To = &e.To
+			}
+			items = append(items, v)
+		}
+	}
+	slices.SortStableFunc(items, func(x, y roadEventView) int { return y.From.Compare(x.From) })
+	w.Header().Set("Cache-Control", "public, max-age=120")
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }

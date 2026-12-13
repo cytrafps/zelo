@@ -32,6 +32,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/overpass"
 	"github.com/cytrafps/zelo/services/api/internal/parking"
 	"github.com/cytrafps/zelo/services/api/internal/route"
+	"github.com/cytrafps/zelo/services/api/internal/rrn"
 	"github.com/cytrafps/zelo/services/api/internal/servicearea"
 	"github.com/cytrafps/zelo/services/api/internal/store"
 	"github.com/cytrafps/zelo/services/api/internal/tarif"
@@ -283,6 +284,10 @@ func run(log *slog.Logger, once bool) error {
 	if bbox != (irve.BBox{}) {
 		go loadClosures(ctx, log, client, envOr("DIALOG_URL", closure.FeedURL), closure.BBox(bbox), &closures)
 	}
+	var roadEvents atomic.Pointer[roadEventSet]
+	if bbox != (irve.BBox{}) {
+		go loadRoadEvents(ctx, log, client, envOr("BISON_FUTE_URL", rrn.FeedURL), rrn.BBox(bbox), &roadEvents)
+	}
 	var zones atomic.Pointer[[]zfe.Zone]
 	if bbox != (irve.BBox{}) {
 		go loadZones(ctx, log, client, envOr("ZFE_URL", zfe.FeedURL), zfe.BBox(bbox), &zones)
@@ -343,6 +348,14 @@ func run(log *slog.Logger, once bool) error {
 		Closures: func() []closure.Closure {
 			if c := closures.Load(); c != nil {
 				return *c
+			}
+			return nil
+		},
+		RoadEvents: func() []rrn.Event {
+			// Un accident ou une fermeture d'il y a plus d'une heure sans nouvelle du flux n'est plus
+			// une information : rien plutôt qu'un événement peut-être terminé.
+			if e := roadEvents.Load(); e != nil && time.Since(e.at) < roadEventsMaxAge {
+				return e.items
 			}
 			return nil
 		},
@@ -613,6 +626,39 @@ func loadClosures(ctx context.Context, log *slog.Logger, client *http.Client, ur
 			metrics.IngestRows.WithLabelValues("fermetures").Set(float64(len(c)))
 			metrics.IngestLastSuccess.WithLabelValues("fermetures").SetToCurrentTime()
 			log.Info("fermetures de rues (DiaLog)", "fermetures", len(c), "duree", time.Since(start).Round(time.Millisecond).String())
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+	}
+}
+
+// roadEventSet : derniers événements lus et l'heure de la lecture.
+type roadEventSet struct {
+	items []rrn.Event
+	at    time.Time
+}
+
+const roadEventsMaxAge = time.Hour
+
+// loadRoadEvents relit toutes les 10 min les événements des routes nationales (Bison Futé, ADR
+// 0019). Après un échec, les précédents restent servis une heure au plus, et un nouvel essai a
+// lieu dans 2 min.
+func loadRoadEvents(ctx context.Context, log *slog.Logger, client *http.Client, url string, zone rrn.BBox, into *atomic.Pointer[roadEventSet]) {
+	for {
+		wait := 10 * time.Minute
+		e, err := rrn.Fetch(ctx, client, url, zone)
+		if err != nil {
+			log.Warn("événements des routes nationales (Bison Futé)", "err", err)
+			metrics.IngestRuns.WithLabelValues("evenements_routes", "erreur").Inc()
+			wait = 2 * time.Minute
+		} else {
+			into.Store(&roadEventSet{items: e, at: time.Now()})
+			metrics.IngestRuns.WithLabelValues("evenements_routes", "ok").Inc()
+			metrics.IngestRows.WithLabelValues("evenements_routes").Set(float64(len(e)))
+			metrics.IngestLastSuccess.WithLabelValues("evenements_routes").SetToCurrentTime()
 		}
 		select {
 		case <-ctx.Done():

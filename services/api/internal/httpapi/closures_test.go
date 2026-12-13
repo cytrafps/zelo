@@ -14,6 +14,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/closure"
 	"github.com/cytrafps/zelo/services/api/internal/live"
 	"github.com/cytrafps/zelo/services/api/internal/route"
+	"github.com/cytrafps/zelo/services/api/internal/rrn"
 	"github.com/cytrafps/zelo/services/api/internal/store"
 )
 
@@ -105,5 +106,63 @@ func TestClosuresList(t *testing.T) {
 		if c.ID == "piétonne" && (!c.Periodic || c.To != nil) {
 			t.Errorf("piétonne : %+v", c)
 		}
+	}
+}
+
+func TestRoadEvents(t *testing.T) {
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	now := time.Now()
+	// Une route nationale fermée sur le trajet, une voie réduite (pas d'exclusion), une fermeture
+	// terminée et un accident hors de la zone demandée.
+	closed := rrn.Event{ID: "f", Kind: rrn.Closed, Road: "N31", From: now.Add(-time.Hour),
+		Line: [][2]float64{{4.0272, 49.2571}, {4.0300, 49.2560}}}
+	lanes := rrn.Event{ID: "v", Kind: rrn.Lanes, Road: "N31", From: now.Add(-2 * time.Hour), To: now.Add(time.Hour),
+		Line: [][2]float64{{4.0280, 49.2565}, {4.0290, 49.2562}}}
+	ended := rrn.Event{ID: "t", Kind: rrn.Closed, From: now.Add(-48 * time.Hour), To: now.Add(-time.Hour),
+		Line: [][2]float64{{4.0275, 49.2570}}}
+	far := rrn.Event{ID: "a", Kind: rrn.Accident, Road: "N2", From: now.Add(-time.Minute), Line: [][2]float64{{3.37, 49.38}}}
+	cfg := func(r Router) Config {
+		return Config{Router: r, RoadEvents: func() []rrn.Event { return []rrn.Event{closed, lanes, ended, far} }}
+	}
+
+	r := &fakeRouter{}
+	rec := httptest.NewRecorder()
+	New(&fakeStore{}, live.NewHub(0), quiet, cfg(r)).ServeHTTP(rec, httptest.NewRequest("GET", "/v1/route?from=49.2591,4.0245&to=49.2535,4.0341&mode=car", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatal(rec.Code)
+	}
+	// Le début et la fin de la route fermée : deux petites zones, pas la ligne droite entre les deux.
+	if len(r.opts.Exclude) != 2 {
+		t.Errorf("%d zones exclues, attendu 2", len(r.opts.Exclude))
+	}
+
+	rec = httptest.NewRecorder()
+	New(&fakeStore{}, live.NewHub(0), quiet, cfg(nil)).ServeHTTP(rec, httptest.NewRequest("GET", "/v1/road-events?bbox=4.0,49.2,4.1,49.3", nil))
+	var out struct {
+		Items []struct {
+			ID, Kind, Road string
+			To             *time.Time
+			Line           [][2]float64
+		}
+	}
+	if err := json.NewDecoder(rec.Body).Decode(&out); err != nil || rec.Code != http.StatusOK {
+		t.Fatal(rec.Code, err)
+	}
+	if len(out.Items) != 2 || out.Items[0].ID != "f" || out.Items[1].ID != "v" {
+		t.Fatalf("en cours dans la zone, le plus récent d'abord : %+v", out.Items)
+	}
+	if out.Items[0].To != nil || out.Items[1].To == nil || out.Items[0].Road != "N31" || len(out.Items[0].Line) != 2 {
+		t.Errorf("champs : %+v", out.Items)
+	}
+
+	rec = httptest.NewRecorder()
+	New(&fakeStore{}, live.NewHub(0), quiet, Config{}).ServeHTTP(rec, httptest.NewRequest("GET", "/v1/road-events?bbox=4.0,49.2,4.1,49.3", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"items":[]`) {
+		t.Errorf("sans flux : liste vide, pas d'erreur (%d %s)", rec.Code, rec.Body.String())
+	}
+	rec = httptest.NewRecorder()
+	New(&fakeStore{}, live.NewHub(0), quiet, Config{}).ServeHTTP(rec, httptest.NewRequest("GET", "/v1/road-events", nil))
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("sans bbox : %d", rec.Code)
 	}
 }
