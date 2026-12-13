@@ -1,6 +1,6 @@
 import { Camera, Map, type CameraRef, type GeoJSONSourceProps, type TrackUserLocation } from '@maplibre/maplibre-react-native';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -34,6 +34,9 @@ import { targets } from '@/utils/targets';
 
 import { CarSheet, walkTo } from './car-sheet';
 import { formatHeure } from '@/utils/stationnement';
+import { PARKING_GRACE_MS, parkingLive } from '@/utils/live';
+
+import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
 import { Filters } from './filters';
 import { Guidance } from './guidance';
 import { HomePanel } from './home-panel';
@@ -100,6 +103,27 @@ export function MapScreen() {
     const time = left < 60 ? `${left} min` : `${Math.floor(left / 60)} h ${String(left % 60).padStart(2, '0')}`;
     return { label: `${time} · fin ${end}`, spoken: `Stationnement : reste ${time}, fin à ${end}`, urgent: left <= 10 };
   }, [parking.timer, now]);
+  // Live Update du stationnement (#222) : l'échéance décompte d'elle-même dans la notification.
+  useEffect(() => {
+    const t = parking.timer;
+    if (!t) return void clearLive('stationnement');
+    const live = parkingLive(t);
+    showLive({
+      kind: 'stationnement',
+      ...live,
+      timeoutAt: live.endsAt + PARKING_GRACE_MS,
+      actions: [
+        { id: 'voiture', label: 'Retour à la voiture' },
+        // Zelo ne paie pas le stationnement : « Prolonger » ouvre le minuteur (décision du 13/12).
+        { id: 'prolonger', label: 'Prolonger' },
+      ],
+    });
+  }, [parking.timer]);
+  const onParkingAction = useEffectEvent((action: string) => {
+    if (action === 'voiture' && parked.car) walkTo(parked.car);
+    else if (action === 'prolonger') setCarOpen(true);
+  });
+  useEffect(() => onLiveAction('stationnement', onParkingAction), []);
   /** Nouvelle place ou voiture repartie : l'ancien minuteur ne vaut plus. */
   const park = (at: LatLon, place?: ParkPlace) => {
     parking.stop();
