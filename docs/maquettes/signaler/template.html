@@ -148,11 +148,15 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .g-tete{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 .g-tete b{display:block;font:500 22px/28px var(--f)}.g-tete small{display:block;font:400 15px/20px var(--f);color:var(--t2)}
 .fermer{width:44px;height:44px;border-radius:22px;border:0;background:var(--surface2);color:var(--t1);display:grid;place-items:center;flex:none;cursor:pointer}
-.tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 8px}
+.tuiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 4px}.tuiles .tuile{font-size:14px;line-height:17px;text-align:center}
 .tuile{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;color:var(--t1);font:500 15px/18px var(--f);padding:4px 0;cursor:pointer;border-radius:16px}
 .tuile .r{width:72px;height:72px;border-radius:22px;display:grid;place-items:center;color:#fff;background:var(--c);transition:transform .15s cubic-bezier(.5,0,0,.75)}
 .tuile:active .r{transform:scale(.94)}
-.tuile .r svg{width:42px;height:42px}.n2-tuiles .tuile .r svg{width:38px;height:38px}.mk3 .pin svg{width:24px;height:24px}.danger .ai svg{width:22px;height:22px}.b-t svg{width:34px!important;height:34px!important}
+.tuile .r svg{width:42px;height:42px}
+.r.t3{background:color-mix(in srgb,var(--c) 13%,var(--surface,#fff));overflow:hidden;position:relative}.r.t3 img{width:118%;height:118%;margin:-9%;object-fit:contain;pointer-events:none}
+.tuiles .tuile .r{width:68px;height:68px;border-radius:21px}
+.mk3 .pin.obj{left:-42px;top:-72px;width:84px;height:84px;border-radius:0;background:none;box-shadow:none;object-fit:contain}.mk3 .pin.obj::after{display:none}
+img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}.n2-tuiles .tuile .r svg{width:38px;height:38px}.mk3 .pin svg{width:24px;height:24px}.danger .ai svg{width:22px;height:22px}.b-t svg{width:34px!important;height:34px!important}
 /* V4 : second niveau, ouvert depuis la tuile touchée */
 .grille.n2 :is(.tuiles,.micro){display:none!important}.niv2{display:none}
 .grille.n2 .niv2{display:block;animation:n2in .24s cubic-bezier(.2,.8,.2,1)}
@@ -397,8 +401,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .biblio h3{font:600 14px Inter,sans-serif;color:var(--mute);margin:18px 0 10px}
 .b-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px 10px}
 .b-i{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;position:relative}
-.b-t{width:56px;height:56px;border-radius:17px;background:var(--c);display:grid;place-items:center}.b-t svg{width:28px;height:28px}
-.b-p{position:absolute;left:calc(50% + 20px);top:-6px;width:24px;height:24px;border-radius:7px;background:var(--c);display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg)}
+.b-t{width:56px;height:56px;border-radius:17px;background:var(--c);display:grid;place-items:center}.b-t.t3{width:76px;height:76px;border-radius:23px;background:color-mix(in srgb,var(--c) 13%,#fff);overflow:hidden}.b-t.t3 img{width:118%;height:118%;margin:-9%;object-fit:contain}.b-t svg{width:28px;height:28px}
+.b-p{position:absolute;left:calc(50% + 26px);top:-6px;width:24px;height:24px;border-radius:7px;background:var(--c);display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg)}
 .b-i b{font:500 13px/16px Inter,sans-serif}.b-i small{font:400 12px/15px Inter,sans-serif;color:var(--mute)}
 .b-c{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:20px;font:400 13px Inter,sans-serif;color:var(--mute)}.b-c span{display:flex;align-items:center;gap:6px}.b-c i{width:12px;height:12px;border-radius:4px}
 </style>

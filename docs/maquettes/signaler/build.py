@@ -3,7 +3,7 @@
 import base64, pathlib, sys
 H = pathlib.Path(__file__).parent
 R = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else H.parent / 'reims-3d'
-js = (H / 'signaler.js').read_text()
+js = (H / 'icones3d.js').read_text() + (H / 'signaler.js').read_text()   # objets 3D : icones3d/objets.py dans Blender, puis icones3d.js
 for cle, f in (('ego', 'car-concept'), ('suv', 'suv'), ('utilitaire', 'utilitaire'), ('campingcar', 'camping-car'), ('camion', 'camion')):
     js = js.replace(f'/*M_{cle}*/', base64.b64encode((R / f'modeles/{f}.glb').read_bytes()).decode())
 s = (H / 'template.html').read_text()
