@@ -1002,5 +1002,10 @@ func (s *Store) Parkings(ctx context.Context, b BBox, limit int, vehicle string)
 
 func (s *Store) PurgeReports(ctx context.Context) (int64, error) {
 	tag, err := s.db.Exec(ctx, `DELETE FROM report WHERE expires_at < now() - interval '1 day'`)
+	if err != nil {
+		return 0, err
+	}
+	// Une interdiction préfectorale ne se garde pas après sa fin (ADR 0027).
+	_, err = s.db.Exec(ctx, `DELETE FROM occultation WHERE ends_at < now()`)
 	return tag.RowsAffected(), err
 }
