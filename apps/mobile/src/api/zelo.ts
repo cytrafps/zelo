@@ -2,6 +2,7 @@
 import { deviceId } from '@/utils/device';
 import { fetchWithin } from '@/utils/net';
 import type { LatLon } from '@/utils/geo';
+import type { RoadEvent, WeatherSegment } from '@/utils/dangers';
 import type { Route } from '@/utils/route';
 import type { EvModel } from '@/utils/ev';
 import type { Trust } from '@/utils/trust';
@@ -141,11 +142,11 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, anonymous = false): Promise<T> {
   // L'identifiant de l'appareil ne sert qu'aux signalements et aux votes : envoyé avec un
   // itinéraire ou une météo, il relierait départs et arrivées d'une même personne.
   const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json' };
-  if (init.method === 'POST') headers['X-Zelo-Device'] = deviceId();
+  if (init.method === 'POST' && !anonymous) headers['X-Zelo-Device'] = deviceId();
   return fetchWithin(API_URL + path, { ...init, headers }, async (res) => {
     const body = await res.json().catch(() => null);
     if (!res.ok) throw new ApiError(res.status, body?.error ?? `HTTP ${res.status}`);
@@ -157,6 +158,15 @@ const list = <T>(path: string, bbox: BBox, signal?: AbortSignal) =>
   request<{ items: T[] }>(`${path}${path.includes('?') ? '&' : '?'}bbox=${bbox.join(',')}`, { signal }).then((r) => r.items);
 
 export const getFuelStations = (b: BBox, s?: AbortSignal) => list<FuelStation>('/v1/fuel-stations', b, s);
+/** Accidents, véhicules arrêtés, chantiers… des routes nationales, publiés par la DIR (Bison Futé). */
+export const getRoadEvents = (b: BBox, s?: AbortSignal) => list<RoadEvent>('/v1/road-events', b, s);
+/** Tronçons du tracé où la météo est dangereuse ; envoyé sans l'identifiant de l'appareil. */
+export const getRouteConditions = (coordinates: [number, number][], signal?: AbortSignal) =>
+  request<{ segments: WeatherSegment[]; checkedM: number; complete: boolean }>(
+    '/v1/route/conditions',
+    { method: 'POST', body: JSON.stringify({ coordinates }), signal },
+    true,
+  );
 export const getChargeStations = (b: BBox, s?: AbortSignal) => list<ChargeStation>('/v1/charge-stations', b, s);
 export const getChargePoints = (station: string, signal?: AbortSignal) =>
   request<{ items: ChargePoint[] }>(`/v1/charge-stations/${encodeURIComponent(station)}/points`, { signal }).then((r) => r.items);
