@@ -7,7 +7,7 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 |---|---|---|
 | [0001](0001-app-expo-maplibre.md) | App en Expo + MapLibre, en development build | Acceptée |
 | [0002](0002-parkings-openstreetmap.md) | Parkings depuis OpenStreetMap, pas la base nationale | Acceptée |
-| [0003](0003-pas-de-police-ni-radar.md) | Aucun signalement de police ou de radar | Acceptée |
+| [0003](0003-pas-de-police-ni-radar.md) | Aucun signalement de police ou de radar | Remplacée par 0027 |
 | [0004](0004-gitops-k3s-argocd.md) | Déploiement K3s en GitOps avec Argo CD | Acceptée |
 | [0005](0005-voiture-sur-le-telephone.md) | Position de la voiture gardée sur le téléphone | Acceptée |
 | [0006](0006-haute-dispo-sans-redis.md) | Deux répliques, coordonnées par PostgreSQL, sans Redis | Acceptée |
@@ -31,5 +31,6 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0024](0024-dimensions-vehicules-et-sources-parkings.md) | Dimensions des véhicules depuis le registre RDW, parkings assemblés source par source | Acceptée |
 | [0025](0025-panneaux-de-vitesse.md) | Panneaux de vitesse de la Sécurité routière comme a priori de la caméra, côté de la route déduit du tracé | Proposée |
 | [0026](0026-une-voiture-une-voix.md) | Une voiture, une voix : la clé du jour attestée par Play Integrity | Proposée |
+| [0027](0027-zones-de-danger.md) | Zones de danger dans le cadre légal : sections de 300 m à 4 km, jamais de position précise, occultation préfectorale | Acceptée |
 
 Nouvelle décision : copier [le modèle](modele.md), prendre le numéro suivant, l'ajouter à ce tableau dans la même PR.

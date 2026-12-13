@@ -122,7 +122,7 @@ Reconstruire : `cd notifications && python3 build.py`.
 
 ## Signaler
 
-Un appui, ou la voix, pour prévenir ceux qui suivent. Les types sont ceux de l'API (`services/api`), jamais police ni radar (ADR 0003).
+Un appui, ou la voix, pour prévenir ceux qui suivent. Les types sont ceux de l'API (`services/api`), plus la « zone de danger » sans position précise (ADR 0027) ; jamais les mots police ou radar.
 
 - en roulant : accident, bouchon, travaux, obstacle, route fermée ; la place libérée se propose quand tu repars (PR #47) ;
 - envoi immédiat, annulable 5 s ; sans réseau, envoi au retour du réseau (PR #50) ;
