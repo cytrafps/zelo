@@ -17,6 +17,9 @@ const clair = {
   alerte: { base: '#C8361F', doux: '#FBE4DF' },
   // Borne douteuse (#161) : ambre, distinct de l'alerte.
   doute: { base: '#8F5300', doux: '#FBEEDB' },
+  // Signalements V4 (maquette Signaler) : météo sur le trajet, zone de danger (ADR 0027).
+  meteo: { base: '#4B6B8F', doux: '#E3EAF2' },
+  zone: { base: '#A3195B', doux: '#F8E1EC' },
   indisponible: '#8A857C',
 };
 
@@ -29,6 +32,8 @@ const sombre: typeof clair = {
   stationnement: { base: '#5B8DEF', doux: '#16233D', texte: '#A8C2F7' },
   alerte: { base: '#FF6B57', doux: '#3D1A15' },
   doute: { base: '#F5B041', doux: '#3A2B12' },
+  meteo: { base: '#8FA9C7', doux: '#1B2733' },
+  zone: { base: '#E35A9B', doux: '#3A1527' },
   indisponible: '#8A857D',
 };
 
@@ -61,10 +66,10 @@ export const texte = {
 
 export const REPORT_META: Record<ReportKind, { label: string; couleur: string }> = {
   accident: { label: 'Accident', couleur: '#C8361F' },
-  bouchon: { label: 'Bouchon', couleur: '#D9480F' },
+  bouchon: { label: 'Bouchon', couleur: '#E8710A' },
   travaux: { label: 'Travaux', couleur: '#E8A10C' },
   obstacle: { label: 'Obstacle sur la route', couleur: '#B35C00' },
-  route_fermee: { label: 'Route fermée', couleur: '#7A1E12' },
+  route_fermee: { label: 'Route fermée', couleur: '#6D1F3A' },
   place_liberee: { label: 'Place libérée', couleur: '#1D5FD1' },
   borne_hs: { label: 'Borne hors service', couleur: '#5F5B54' },
 };
