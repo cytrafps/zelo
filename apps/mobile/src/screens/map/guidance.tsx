@@ -6,8 +6,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useNow } from '@/hooks/use-now';
+import { useRouteDangers } from '@/hooks/use-route-dangers';
 import { useStored } from '@/hooks/use-stored';
+import { avancer, CONSIGNE, DEBUT, type Etat } from '@/utils/annonces';
 import { stationName } from '@/utils/charge';
+import { incidentsOn, nextIncident, roadKindOf, weatherAlert, type Incident, type WeatherSegment } from '@/utils/dangers';
 import { areaFuel, areaName, nextArea } from '@/utils/areas';
 import type { TripTarget } from '@/hooks/use-trip';
 import { espace, police, rayon, type Couleurs } from '@/theme';
@@ -119,6 +122,18 @@ export function Guidance(props: Props) {
   const length = cum.at(-1) ?? 0;
   const traveled = length - (p?.remaining ?? length);
 
+  // Dangers du trajet (#223, #209) : accidents publiés par la DIR, météo du tracé.
+  const drive = phase === 'drive';
+  const { segments, events } = useRouteDangers(route, fix, drive);
+  const incidents = useMemo(() => incidentsOn(route, cum, events), [route, cum, events]);
+  // La route sous la voiture : la rue de la manœuvre précédente.
+  const roadKind = roadKindOf(route.steps[Math.max(0, (p?.next ?? 0) - 1)]?.street);
+  const incident = useRef<{ id: string | null; etat: Etat }>({ id: null, etat: DEBUT });
+  const [incidentShown, setIncidentShown] = useState<{ kind: Incident['kind']; reste: number } | null>(null);
+  const meteo = drive && !rerouting ? weatherAlert(segments, traveled, roadKind) : null;
+  const [alertHeight, setAlertHeight] = useState(0);
+  const alertShown = incidentShown != null || meteo != null;
+
   /** Hauteur du bandeau (il grandit avec les voies) : « Puis » se place juste dessous. */
   const [bannerHeight, setBannerHeight] = useState(110);
   const offSince = useRef<number | null>(null);
@@ -146,6 +161,21 @@ export function Guidance(props: Props) {
         void Speech.stop();
         Speech.speak(v.text, { language: 'fr-FR' });
       }
+    }
+    // Accident devant : annonces aux seuils de l'arrêté, prioritaires sur la manœuvre.
+    const inc = rerouting ? null : nextIncident(incidents, traveled);
+    if (!inc) {
+      if (incidentShown) setIncidentShown(null);
+    } else {
+      const etat = incident.current.id === inc.id ? incident.current.etat : DEBUT;
+      const r = avancer(etat, inc.at - traveled, roadKind);
+      incident.current = { id: inc.id, etat: r.etat };
+      if (r.annonce && voiceOn) {
+        void Speech.stop();
+        // La consigne à la première annonce ; à la dernière, la voix de guidage tient lieu de son.
+        Speech.speak(`${TITRE[inc.kind]}, à ${spokenDistance(r.annonce.seuil)}. ${r.annonce.consigne ? CONSIGNE : 'Ralentis'}.`, { language: 'fr-FR' });
+      }
+      setIncidentShown(r.visible ? { kind: inc.kind, reste: inc.at - traveled } : null);
     }
     const bearing = traveled > WRONG_WAY_AFTER_M ? segmentBearing(route.coordinates, p.segment) : null;
     const d = deviation(offSince.current, p.offRoute, fix, bearing, Date.now());
@@ -190,8 +220,46 @@ export function Guidance(props: Props) {
         </View>
         {!rerouting && step?.lanes && <Lanes lanes={step.lanes} type={step.type} />}
       </View>
+      {alertShown && (
+        <View
+          style={[styles.alert, { top: top + bannerHeight + espace[2], backgroundColor: incidentShown ? ALERT_RED : 'rgba(28,27,25,0.92)' }]}
+          onLayout={(e) => setAlertHeight(e.nativeEvent.layout.height)}
+          accessible
+          accessibilityLiveRegion={incidentShown ? 'assertive' : 'polite'}
+        >
+          {incidentShown ? (
+            <>
+              <SymbolView name={{ ios: 'exclamationmark.triangle.fill', android: 'warning' }} tintColor="#FFFFFF" size={26} />
+              <View style={styles.flex}>
+                <Text style={styles.alertTitle}>{`${TITRE[incidentShown.kind]} · ${formatDistance(incidentShown.reste)}`}</Text>
+                <Text style={styles.alertText}>{CONSIGNE}</Text>
+              </View>
+            </>
+          ) : (
+            meteo && (
+              <>
+                <SymbolView name={WEATHER_ICON[meteo.hazard]} tintColor="#FFFFFF" size={26} />
+                <View style={styles.flex}>
+                  <Text style={styles.alertTitle}>
+                    {meteo.phase === 'avant'
+                      ? `${WEATHER_NAME[meteo.hazard]} dans ${formatDistance(meteo.dans)}`
+                      : `${WEATHER_NAME[meteo.hazard]} · encore ${formatDistance(meteo.reste)}`}
+                  </Text>
+                  {meteo.phase === 'avant' ? (
+                    <Text style={styles.alertText}>{`sur ${formatDistance(meteo.sur)}`}</Text>
+                  ) : (
+                    <View style={styles.track}>
+                      <View style={[styles.trackDone, { width: `${Math.round(100 * Math.min(1, meteo.fait))}%` }]} />
+                    </View>
+                  )}
+                </View>
+              </>
+            )
+          )}
+        </View>
+      )}
       {then && !rerouting && (
-        <View style={[styles.then, { top: top + bannerHeight + espace[2] }]}>
+        <View style={[styles.then, { top: top + bannerHeight + espace[2] + (alertShown ? alertHeight + espace[2] : 0) }]}>
           <Text style={styles.thenLabel}>Puis</Text>
           <SymbolView name={maneuverIcon(then.type)} tintColor="#FFFFFF" size={16} />
           <Text numberOfLines={1} style={styles.thenStreet}>
@@ -201,7 +269,13 @@ export function Guidance(props: Props) {
       )}
 
       {!background && (
-        <View style={[styles.then, styles.warning, { top: top + bannerHeight + espace[2] + (then && !rerouting ? 40 : 0) }]}>
+        <View
+          style={[
+            styles.then,
+            styles.warning,
+            { top: top + bannerHeight + espace[2] + (alertShown ? alertHeight + espace[2] : 0) + (then && !rerouting ? 40 : 0) },
+          ]}
+        >
           <Text style={styles.thenStreet}>Garde Zelo à l’écran : en arrière-plan, le guidage s’arrête.</Text>
         </View>
       )}
@@ -326,6 +400,22 @@ const shadow = { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 14, sha
 
 const CONTROL = { feu: 'au feu', stop: 'au stop', cédez: 'au cédez-le-passage' } as const;
 
+const TITRE: Record<Incident['kind'], string> = { accident: 'Accident sur la voie', vehicule_arrete: 'Véhicule arrêté sur la voie' };
+/** Rouge de l'alerte (thème clair) : 5:1 avec le blanc, dans les deux apparences. */
+const ALERT_RED = '#C8361F';
+const WEATHER_NAME: Record<WeatherSegment['hazard'], string> = { brouillard: 'Brouillard', neige: 'Neige', verglas: 'Verglas', 'pluie forte': 'Pluie forte' };
+const WEATHER_ICON = {
+  brouillard: { ios: 'cloud.fog.fill', android: 'foggy' },
+  neige: { ios: 'snowflake', android: 'ac_unit' },
+  verglas: { ios: 'thermometer.snowflake', android: 'ac_unit' },
+  'pluie forte': { ios: 'cloud.heavyrain.fill', android: 'rainy' },
+} as const;
+
+/** « 1 kilomètre », « 400 mètres » : à lire, pas à afficher. */
+function spokenDistance(m: number) {
+  return m >= 1000 ? `${m / 1000} kilomètre${m >= 2000 ? 's' : ''}` : `${m} mètres`;
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   banner: {
@@ -377,6 +467,22 @@ const styles = StyleSheet.create({
   areaName: { fontFamily: police, fontSize: 15, fontWeight: '600' },
   areaFacts: { fontFamily: police, fontSize: 13, fontVariant: ['tabular-nums'] },
   warning: { backgroundColor: 'rgba(160,82,0,0.95)' },
+  alert: {
+    position: 'absolute',
+    left: espace[2],
+    right: espace[2],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espace[3],
+    borderRadius: rayon.m,
+    paddingHorizontal: espace[4],
+    paddingVertical: espace[3],
+    ...shadow,
+  },
+  alertTitle: { color: '#FFFFFF', fontFamily: police, fontSize: 20, lineHeight: 26, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  alertText: { color: '#FFFFFF', fontFamily: police, fontSize: 16, lineHeight: 21 },
+  track: { height: 6, borderRadius: 3, marginTop: espace[2], backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
+  trackDone: { height: 6, backgroundColor: '#FFFFFF' },
   thenLabel: { color: 'rgba(255,255,255,0.7)', fontFamily: police, fontSize: 14 },
   thenStreet: { color: '#FFFFFF', fontFamily: police, fontSize: 14, fontWeight: '600', flexShrink: 1 },
   bar: {
