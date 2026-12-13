@@ -1,0 +1,97 @@
+package weather
+
+import (
+	"context"
+	"errors"
+	"math"
+	"testing"
+)
+
+// line : un tracé droit vers l'est à la latitude de Reims, de lon0 à lon1, un point tous les 0,01°.
+func line(lon0, lon1 float64) [][2]float64 {
+	var out [][2]float64
+	for lon := lon0; lon <= lon1+1e-9; lon += 0.01 {
+		out = append(out, [2]float64{lon, 49.25})
+	}
+	return out
+}
+
+func everywhere(float64, float64) bool { return true }
+
+func TestAlongRouteFogPatch(t *testing.T) {
+	coords := line(4.00, 4.30) // ≈ 21,8 km
+	get := func(_ context.Context, lat, lon float64) (Conditions, error) {
+		if lon >= 4.10 && lon <= 4.15 {
+			return Conditions{WeatherCode: 45, Labels: []string{Fog}}, nil
+		}
+		return Conditions{WeatherCode: 1, Labels: []string{}}, nil
+	}
+	got := AlongRoute(context.Background(), coords, 2000, 400_000, everywhere, get)
+	if !got.Complete || math.Abs(got.CheckedM-meters(coords[0], coords[len(coords)-1])) > 0.5 {
+		t.Fatalf("lecture : %+v", got)
+	}
+	if len(got.Segments) != 1 {
+		t.Fatalf("un seul tronçon attendu : %+v", got.Segments)
+	}
+	s := got.Segments[0]
+	// 4,10° est à ≈ 7,27 km du départ, 4,15° à ≈ 10,9 km : les points à 8, 10 km sont dans le
+	// brouillard, chacun vaut 1 km de part et d'autre.
+	if s.Hazard != Fog || s.Source != "meteo" || s.FromM != 7000 || s.ToM != 11000 {
+		t.Errorf("tronçon : %+v", s)
+	}
+	if s.From[0] < 4.09 || s.From[0] > 4.10 || s.To[0] < 4.15 || s.To[0] > 4.16 {
+		t.Errorf("points du tronçon : %v → %v", s.From, s.To)
+	}
+}
+
+func TestAlongRouteNothingInvented(t *testing.T) {
+	down := func(context.Context, float64, float64) (Conditions, error) {
+		return Conditions{}, errors.New("hors service")
+	}
+	got := AlongRoute(context.Background(), line(4.00, 4.30), 2000, 400_000, everywhere, down)
+	if got.Complete || len(got.Segments) != 0 {
+		t.Errorf("Open-Meteo muet : %+v", got)
+	}
+	outside := func(lat, lon float64) bool { return lon < 4.10 }
+	calls := 0
+	ice := func(context.Context, float64, float64) (Conditions, error) {
+		calls++
+		return Conditions{WeatherCode: 66}, nil
+	}
+	got = AlongRoute(context.Background(), line(4.00, 4.30), 2000, 400_000, outside, ice)
+	if got.Complete || len(got.Segments) != 1 || got.Segments[0].Hazard != Ice || got.Segments[0].ToM > 8000 {
+		t.Errorf("hors zone : %+v", got)
+	}
+	if calls != 4 { // 0, 2, 4, 6 km : 4,10° est à 7,27 km
+		t.Errorf("%d lectures hors zone comprises, 4 attendues", calls)
+	}
+}
+
+func TestAlongRouteCap(t *testing.T) {
+	n := 0
+	get := func(context.Context, float64, float64) (Conditions, error) { n++; return Conditions{}, nil }
+	got := AlongRoute(context.Background(), line(4.00, 5.00), 2000, 10_000, everywhere, get)
+	if got.CheckedM != 10_000 || n != 6 {
+		t.Errorf("plafond de 10 km : %v m lus en %d points", got.CheckedM, n)
+	}
+}
+
+func TestHazards(t *testing.T) {
+	for _, c := range []struct {
+		in   Conditions
+		want string
+	}{
+		{Conditions{WeatherCode: 61, PrecipMM: 0.4, TempC: 0.5}, Ice},
+		{Conditions{WeatherCode: 61, PrecipMM: 0.4, TempC: 6}, ""},
+		{Conditions{WeatherCode: 67, TempC: 3}, Ice},
+		{Conditions{WeatherCode: 65, PrecipMM: 6, TempC: 9}, HeavyRain},
+		{Conditions{WeatherCode: 95, TempC: 20}, HeavyRain},
+		{Conditions{WeatherCode: 73, SnowfallCm: 1, TempC: -1, PrecipMM: 1, Labels: []string{Snow}}, Snow},
+		{Conditions{WeatherCode: 2, TempC: -5, Labels: []string{"nuit"}}, ""},
+	} {
+		got := Hazards(c.in)
+		if c.want == "" && len(got) != 0 || c.want != "" && (len(got) != 1 || got[0] != c.want) {
+			t.Errorf("%+v : %v, attendu %q", c.in, got, c.want)
+		}
+	}
+}

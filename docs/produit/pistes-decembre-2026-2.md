@@ -41,7 +41,7 @@ Sources : [Valhalla](https://github.com/valhalla/valhalla/releases), [Go 1.27](h
 
 **Roole Map** est le vrai rival français ([comparatif](comparatif.md)) :
 - 1,5 million de téléchargements et 500 000 utilisateurs par mois (L'Automobile Magazine, 30/11/2026) ;
-- signalements des conducteurs depuis avril 2026, contrôles compris. Zelo ne suivra pas sur les contrôles ([ADR 0003](../adr/0003-pas-de-police-ni-radar.md)) ;
+- signalements des conducteurs depuis avril 2026, contrôles compris. Zelo les propose en « zone de danger » sans position précise ([ADR 0027](../adr/0027-zones-de-danger.md)) ;
 - planificateur pour voitures électriques qui tient compte du relief et de la météo ;
 - promet que la position reste sur le téléphone, sans publicité ;
 - **ne recale pas l'état des bornes en temps réel**.

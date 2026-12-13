@@ -131,7 +131,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .nuit .cp-alert .nb button{background:#3a3a3c;color:#fff}.nuit .cp-alert .nb button.p{background:#0060df}
 .aa-alert .d,.cp-alert .d{display:block;height:3px;border-radius:2px;background:#ffffff26;margin-top:10px;overflow:hidden}.cp-alert .d{background:#0001}
 .aa-alert .d i,.cp-alert .d i{display:block;height:100%;background:currentColor;transform-origin:left;animation:delai 8s linear forwards;opacity:.6}
-[data-support=aa][data-etat=parking] .aa-alert,[data-support=aa][data-etat=confirme] .aa-alert,[data-support=aa][data-etat=danger] .aa-alert,[data-support=carplay][data-etat=parking] .cp-alert,[data-support=carplay][data-etat=confirme] .cp-alert,[data-support=carplay][data-etat=danger] .cp-alert{display:block}
+[data-support=aa][data-etat=parking] .aa-alert,[data-support=aa][data-etat=confirme] .aa-alert,[data-support=aa][data-etat=danger] .aa-alert,[data-support=aa][data-etat=secours] .aa-alert,[data-support=aa][data-etat=meteo] .aa-alert,[data-support=carplay][data-etat=parking] .cp-alert,[data-support=carplay][data-etat=confirme] .cp-alert,[data-support=carplay][data-etat=danger] .cp-alert,[data-support=carplay][data-etat=secours] .cp-alert,[data-support=carplay][data-etat=meteo] .cp-alert{display:block}
 [hidden]{display:none!important}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sb{position:absolute;inset:0 0 auto;height:48px;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);color:var(--t1)}
@@ -216,6 +216,11 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .danger .ai{width:30px;height:30px;border-radius:9px;background:#f59e0b;color:#171a20;display:grid;place-items:center}
 .danger b{display:block;font:600 14px/18px var(--f)}.danger small{display:block;font:400 12px/16px var(--f);color:var(--t2)}
 .danger:not([hidden]){display:flex;animation:monte .45s cubic-bezier(.5,0,0,.75)}
+/* secours (#223) et brouillard (#209) : texte à 16 px au moins en roulant ; la seule alerte rouge est celle des secours */
+.danger:is(.secours,.meteo){padding:10px 16px 10px 10px;max-width:100%}.danger:is(.secours,.meteo) .ai{width:36px;height:36px;border-radius:11px;flex:none}
+.danger:is(.secours,.meteo) b{font:600 17px/22px var(--f)}.danger:is(.secours,.meteo) small{font:400 16px/20px var(--f)}
+.danger.secours .ai{background:#e5484d;color:#fff}.danger.meteo .ai{background:#64748b;color:#fff}.danger.meteo .zp{background:#64748b40}.danger.meteo .zp i{background:#64748b}
+[data-etat=secours] .vitesse .v{box-shadow:0 0 0 4px #e5484d}
 #sousT{position:absolute;left:84px;right:84px;bottom:206px;margin:0;text-align:center;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,var(--surface) 92%,transparent);font:500 13px/18px var(--f);color:var(--t2);box-shadow:0 0 0 1px var(--line)}
 .tel{transition:width .4s cubic-bezier(.5,0,0,.75),height .4s cubic-bezier(.5,0,0,.75)}
 
@@ -289,6 +294,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
       <div id="lab" class="lab"></div>
       <div class="feu" aria-hidden="true"><i></i><i></i><i></i></div><div class="feu" aria-hidden="true"><i></i><i></i><i></i></div>
       <div id="repT" class="repT" role="img" aria-label="Travaux signalés"><svg width="30" height="38" viewBox="-15 -34 30 38"><path d="M-5-7 0 2 5-7z" fill="#f59e0b" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="-33" width="28" height="28" rx="8" fill="#f59e0b" stroke="var(--surface)" stroke-width="2"/><path d="M-8-11h16M-6-11l3-13h6l3 13M-4.5-18h9" fill="none" stroke="#171a20" stroke-width="2" stroke-linejoin="round"/></svg></div>
+      <div id="repS" class="repT" role="img" aria-label="Secours sur la voie" style="opacity:0"><svg width="30" height="38" viewBox="-15 -34 30 38"><path d="M-5-7 0 2 5-7z" fill="#e5484d" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="-33" width="28" height="28" rx="8" fill="#e5484d" stroke="var(--surface)" stroke-width="2"/><path d="M-6-11v-6a6 6 0 0 1 12 0v6M-8-11h16M0-28v2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div id="repM" class="repT" role="img" aria-label="Brouillard" style="opacity:0"><svg width="30" height="38" viewBox="-15 -34 30 38"><path d="M-5-7 0 2 5-7z" fill="#64748b" stroke="var(--surface)" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="-33" width="28" height="28" rx="8" fill="#64748b" stroke="var(--surface)" stroke-width="2"/><path d="M-8-25h16M-9-20h18M-7-15h14M-4-10h8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
       <div class="vitesse"><div class="v"><span id="vit">27</span><small>km/h</small></div><div class="lim" id="lim" hidden>30</div></div>
       <button class="recentrer" aria-label="Vue d'ensemble"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <div class="propo" id="carteN" role="alertdialog" aria-labelledby="nT" aria-describedby="nS">
@@ -332,7 +339,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
   </div>
   <div class="panel">
     <div class="ctl">
-      <div><label>Situation</label><div class="seg" data-k="etat"><button data-v="parking" aria-pressed="true">Parking complet</button><button data-v="danger">Zone de danger</button><button data-v="confirme">Toujours là ?</button><button data-v="autre">Autre app ouverte</button><button data-v="verrouP">Complet, écran verrouillé</button><button data-v="verrou">Écran verrouillé</button></div></div>
+      <div><label>Situation</label><div class="seg" data-k="etat"><button data-v="parking" aria-pressed="true">Parking complet</button><button data-v="danger">Zone de danger</button><button data-v="secours">Secours sur la voie</button><button data-v="meteo">Brouillard sur le trajet</button><button data-v="confirme">Toujours là ?</button><button data-v="autre">Autre app ouverte</button><button data-v="verrouP">Complet, écran verrouillé</button><button data-v="verrou">Écran verrouillé</button></div></div>
       <div><label>Ton véhicule</label><div class="seg" data-k="vehicule"><button data-v="voiture" aria-pressed="true">Voiture</button><button data-v="suv">SUV haut</button><button data-v="utilitaire">Utilitaire</button><button data-v="campingcar">Camping-car</button><button data-v="camion">Camion</button></div></div>
       <div><label>Sur le toit</label><div class="seg" data-k="toit"><button data-v="non" aria-pressed="true">Rien</button><button data-v="oui">Coffre ou vélos (+45 cm)</button></div></div>
       <div><label>Profil</label><div class="seg" data-k="profil"><button data-v="standard" aria-pressed="true">Standard</button><button data-v="fauteuil">Fauteuil roulant</button></div></div>

@@ -52,7 +52,7 @@ S : usurpation · T : altération · R : répudiation · I : fuite d'information
 | S | Se faire passer pour plusieurs conducteurs (Sybil) | Un vote par appareil, et surtout **une voix par réseau** (/24 en IPv4, /64 en IPv6) : inventer des identifiants ne donne pas plus de voix (`store/reports.go`) | Voir **M1** : changer de réseau suffit |
 | S | Confirmer son propre signalement | Le réseau de l'auteur ne compte pas dans les confirmations ; son appareil ne peut pas voter (`ErrOwnReport`) | Un autre réseau (4G puis Wi-Fi) le peut |
 | T | Faire disparaître un vrai signalement | Retrait seulement si **au moins 2 réseaux** l'infirment et sont plus nombreux que ceux qui le confirment | Voir **M2** |
-| T | Signaler un radar ou la police | Types fermés, `police` et `radar` refusés (ADR 0003, test `TestAddReportRejects`) | — |
+| T | Signaler un radar ou la police avec précision | Types fermés : `police` et `radar` refusés (`TestAddReportRejects`) ; `zone_danger` affichée en section d'au moins 300 m, point placé au hasard (ADR 0027) | Interdictions préfectorales à appliquer (L130-11, ADR 0027) |
 | R | Nier avoir signalé | Volontairement impossible à prouver : pas de compte, empreintes HMAC seulement (ADR 0023) | Choix assumé |
 | I | Relier les signalements d'un même téléphone | Empreintes HMAC sous une clé hors base (ADR 0023), identifiant tourné tous les 30 jours (#287), signalement effacé avec ses votes 1 jour après expiration | Pendant 30 jours, les signalements d'un appareil restent reliables pour qui a la clé |
 | D | Inonder de signalements | 5 d'un coup puis 1 toutes les 12 s par réseau ; doublons à moins de 150 m fusionnés | Voir **M3** pour les réseaux partagés |
