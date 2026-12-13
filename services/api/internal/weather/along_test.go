@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"sync/atomic"
 	"testing"
 )
 
@@ -53,25 +54,25 @@ func TestAlongRouteNothingInvented(t *testing.T) {
 		t.Errorf("Open-Meteo muet : %+v", got)
 	}
 	outside := func(lat, lon float64) bool { return lon < 4.10 }
-	calls := 0
+	var calls atomic.Int32 // AlongRoute lit les points en parallèle
 	ice := func(context.Context, float64, float64) (Conditions, error) {
-		calls++
+		calls.Add(1)
 		return Conditions{WeatherCode: 66}, nil
 	}
 	got = AlongRoute(context.Background(), line(4.00, 4.30), 2000, 400_000, outside, ice)
 	if got.Complete || len(got.Segments) != 1 || got.Segments[0].Hazard != Ice || got.Segments[0].ToM > 8000 {
 		t.Errorf("hors zone : %+v", got)
 	}
-	if calls != 4 { // 0, 2, 4, 6 km : 4,10° est à 7,27 km
+	if calls := calls.Load(); calls != 4 { // 0, 2, 4, 6 km : 4,10° est à 7,27 km
 		t.Errorf("%d lectures hors zone comprises, 4 attendues", calls)
 	}
 }
 
 func TestAlongRouteCap(t *testing.T) {
-	n := 0
-	get := func(context.Context, float64, float64) (Conditions, error) { n++; return Conditions{}, nil }
+	var reads atomic.Int32
+	get := func(context.Context, float64, float64) (Conditions, error) { reads.Add(1); return Conditions{}, nil }
 	got := AlongRoute(context.Background(), line(4.00, 5.00), 2000, 10_000, everywhere, get)
-	if got.CheckedM != 10_000 || n != 6 {
+	if n := reads.Load(); got.CheckedM != 10_000 || n != 6 {
 		t.Errorf("plafond de 10 km : %v m lus en %d points", got.CheckedM, n)
 	}
 }
