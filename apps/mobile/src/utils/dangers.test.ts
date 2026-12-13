@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { incidentsOn, INCIDENT_RANGE_M, nextIncident, roadKindOf, weatherAlert, type RoadEvent, type WeatherSegment } from './dangers.ts';
+import { incidentsOn, INCIDENT_RANGE_M, nextIncident, roadKindOf, sliceRoute, weatherAlert, zoneAlert, zonesOn, type RoadEvent, type WeatherSegment } from './dangers.ts';
 import { cumulative, type Route } from './route.ts';
 
 // Vraie réponse de GET /v1/route : gare de Reims → cathédrale, 1 875 m.
@@ -49,4 +49,34 @@ test('weatherAlert : 3 km avant sur route, 300 m en ville, puis la part déjà f
 
 test('INCIDENT_RANGE_M : le premier seuil de l\'autoroute, 1 km', () => {
   assert.equal(INCIDENT_RANGE_M, 1000);
+});
+
+test('zonesOn : la section de zoneM centrée sur le point, bornée au tracé ; rien hors de la route', () => {
+  const mid = Math.floor(route.coordinates.length / 2);
+  const z = (id: number, at: [number, number], zoneM?: number, kind = 'zone_danger') => ({ id, kind, lon: at[0], lat: at[1], zoneM });
+  const got = zonesOn(route, cum, [
+    z(1, on(mid), 300),
+    z(2, on(mid), 4000), // déborde avant le départ et après l'arrivée
+    z(3, [3.37, 49.38], 300), // autre route
+    z(4, on(mid), 300, 'bouchon'),
+    z(5, on(mid)), // sans longueur : pas une zone
+  ]);
+  assert.deepEqual(got.map((s) => s.id), [2, 1]);
+  assert.equal(got[0].fromM, 0);
+  assert.equal(got[0].toM, cum.at(-1));
+  assert.ok(Math.abs(got[1].fromM - (cum[mid] - 150)) < 1 && Math.abs(got[1].toM - (cum[mid] + 150)) < 1);
+});
+
+test('zoneAlert : seulement dans la section, avec ce qui reste et la part faite', () => {
+  const zones = [{ id: 7, fromM: 1000, toM: 1300 }];
+  assert.equal(zoneAlert(zones, 999), null);
+  assert.deepEqual(zoneAlert(zones, 1150), { id: 7, reste: 150, fait: 0.5 });
+  assert.equal(zoneAlert(zones, 1300), null);
+});
+
+test('sliceRoute : la section commence et finit aux bonnes distances, en suivant le tracé', () => {
+  const part = sliceRoute(route.coordinates, cum, 200, 700);
+  const len = cumulative(part).at(-1)!;
+  assert.ok(Math.abs(len - 500) < 2, `longueur ${len}`);
+  assert.equal(sliceRoute(route.coordinates, cum, 0, cum.at(-1)!).length, route.coordinates.length);
 });

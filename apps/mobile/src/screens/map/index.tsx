@@ -47,7 +47,7 @@ import { PlaceSheet, type Selection } from './place-sheet';
 import { ReportDetailSheet } from './report-detail-sheet';
 import { ReportSheet } from './report-sheet';
 import { TransitCard } from './transit-card';
-import { ControlLayer, DrivingPuck, HomePuck, RouteLayer } from './route-layer';
+import { ControlLayer, DrivingPuck, HomePuck, RouteLayer, ZoneLayer } from './route-layer';
 import { TripPanel, type PanelSize } from './trip-panel';
 
 const REIMS: [number, number] = [4.0317, 49.2583];
@@ -378,6 +378,7 @@ export function MapScreen() {
           />
         )}
         {trip && route?.controls && (trip.phase === 'preview' || trip.phase === 'drive') && <ControlLayer controls={route.controls} />}
+        {trip && route && (trip.phase === 'preview' || trip.phase === 'drive') && <ZoneLayer route={route} reports={data.reports} />}
         <ReportLayer
           reports={data.reports}
           onPress={(e) => {
@@ -451,6 +452,7 @@ export function MapScreen() {
       {guiding && route && trip ? (
         <Guidance
           route={route}
+          reports={data.reports}
           phase={trip.phase === 'walk' ? 'walk' : 'drive'}
           target={trip.target}
           c={c}

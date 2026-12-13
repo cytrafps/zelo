@@ -70,3 +70,43 @@ export function weatherAlert(segments: readonly WeatherSegment[], traveled: numb
 
 /** Plus grand seuil d'annonce d'un accident, toutes routes confondues : au-delà, rien à faire. */
 export const INCIDENT_RANGE_M = Math.max(...Object.values(SEUILS).map((s) => s[0]));
+
+/** Section de zone de danger sur le tracé (ADR 0027), en mètres depuis le départ. */
+export type DangerZone = { id: number; fromM: number; toM: number };
+
+/**
+ * Le point montré d'une zone est déjà tiré au hasard le long du cap par l'API : il tombe sur la route,
+ * à l'erreur du GPS près. Plus loin, la zone est sur une autre route.
+ */
+const ZONE_ON_ROUTE_M = 60;
+
+/** Zones de danger sur le tracé : la section de `zoneM` centrée sur le point montré. */
+export function zonesOn(
+  route: Route,
+  cum: readonly number[],
+  reports: readonly { id: number; kind: string; lat: number; lon: number; zoneM?: number }[],
+): DangerZone[] {
+  const length = cum.at(-1) ?? 0;
+  return along(route, cum, reports.filter((r) => r.kind === 'zone_danger' && r.zoneM), ZONE_ON_ROUTE_M)
+    .map(({ item, along: at }) => ({ id: item.id, fromM: Math.max(0, at - item.zoneM! / 2), toM: Math.min(length, at + item.zoneM! / 2) }))
+    .sort((a, b) => a.fromM - b.fromM);
+}
+
+/** Dans une zone : ce qui reste et la part faite. Visuel seulement, sans voix (maquette notifications). */
+export function zoneAlert(zones: readonly DangerZone[], traveled: number) {
+  const z = zones.find((s) => traveled >= s.fromM && traveled < s.toM);
+  return z ? { id: z.id, reste: z.toM - traveled, fait: (traveled - z.fromM) / (z.toM - z.fromM) } : null;
+}
+
+/** Les coordonnées du tracé entre deux distances depuis le départ, pour dessiner une section. */
+export function sliceRoute(coords: readonly [number, number][], cum: readonly number[], fromM: number, toM: number): [number, number][] {
+  const at = (m: number): [number, number] => {
+    const found = cum.findIndex((d) => d >= m);
+    const i = found < 0 ? cum.length - 1 : Math.max(1, found);
+    const [a, b] = [coords[i - 1], coords[i]];
+    const t = cum[i] > cum[i - 1] ? (m - cum[i - 1]) / (cum[i] - cum[i - 1]) : 0;
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  };
+  const inner = coords.filter((_, i) => cum[i] > fromM && cum[i] < toM);
+  return [at(fromM), ...inner, at(toM)];
+}
