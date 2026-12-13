@@ -1,6 +1,6 @@
 # 0003. Aucun signalement de police ou de radar
 
-Statut : Acceptée
+Statut : Remplacée par [0027](0027-zones-de-danger.md) le 13 décembre 2026
 Date : 2026-10-26
 
 ## Contexte
