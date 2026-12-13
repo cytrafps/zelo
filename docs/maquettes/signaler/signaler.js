@@ -496,31 +496,31 @@ const GL = {
   vehicule: voit(9.2, 12.5, .92) + iF('M19.2 10.8l3.9 6.8h-7.8z', 'stroke="var(--c)" stroke-width="1.6" paint-order="stroke"'),
   vehicule_bascote: voit(14.8, 12, .9) + iT('M3.8 3v3.2M3.8 10.4v3.2M3.8 17.8V21', 2.4),
   nid: iF('M12 7.5c5.2 0 9.5 2.4 9.5 5.3S17.2 18 12 18s-9.5-2.4-9.5-5.2S6.8 7.5 12 7.5z') + iC('M12 9.3 10.6 12l2.2 1.6-1.2 2.6M6.4 12.6l2.6.4M17.6 12.6l-2.6.4', 1.6),
-  animal: iF('M12 11.8c3 0 6 3 6 5.8 0 1.9-1.5 2.8-3 2.8-1.3 0-1.8-.7-3-.7s-1.7.7-3 .7c-1.5 0-3-.9-3-2.8 0-2.8 3-5.8 6-5.8z') + '<g fill="currentColor"><ellipse cx="4.6" cy="9.6" rx="2.1" ry="2.7" transform="rotate(-22 4.6 9.6)"/><ellipse cx="9.2" cy="4.8" rx="2.1" ry="2.8" transform="rotate(-6 9.2 4.8)"/><ellipse cx="14.8" cy="4.8" rx="2.1" ry="2.8" transform="rotate(6 14.8 4.8)"/><ellipse cx="19.4" cy="9.6" rx="2.1" ry="2.7" transform="rotate(22 19.4 9.6)"/></g>',
+  animal: '<g fill="currentColor"><rect x="4.2" y="11.2" width="11.6" height="5" rx="2.5"/><rect x="5.2" y="14.5" width="1.7" height="6.5" rx=".85"/><rect x="8" y="14.5" width="1.7" height="6.5" rx=".85"/><rect x="11.6" y="14.5" width="1.7" height="6.5" rx=".85"/><rect x="14" y="14.5" width="1.7" height="6.5" rx=".85"/><path d="M13.2 12.6l2.3-5.6 2.4.8-1.6 5.6z"/><ellipse cx="18.4" cy="7.4" rx="2.6" ry="1.5" transform="rotate(-18 18.4 7.4)"/></g>' + iT('M16.6 6.3 15.4 2.6M15.8 4.1l-1.8-.4M17.6 6 18.6 2.4M18.3 3.6l1.6-.9', 1.3),
   feu: iF('M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zm4 2.6a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm0 5a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm0 5a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8z') + iC('M3.5 3.5l17 17', 4.6) + iT('M3.5 3.5l17 17', 2.2),
   travaux: iF('M10.2 3h3.6l5.2 15H5z') + iC('M7.9 10h8.2M6.6 14h10.8', 2) + iF('M3 18h18v2.2a.8.8 0 0 1-.8.8H3.8a.8.8 0 0 1-.8-.8z'),
   route: iF('M3.5 6h17a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 12.5v-5A1.5 1.5 0 0 1 3.5 6z') + iC('M7.5 6 4 14M13.5 6 10 14M19.5 6 16 14', 2.2) + iT('M5.5 14v6M18.5 14v6', 2.4),
   route_fermee: iF('M3.5 6h17a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 12.5v-5A1.5 1.5 0 0 1 3.5 6z') + iC('M7.5 6 4 14M13.5 6 10 14M19.5 6 16 14', 2.2) + iT('M5.5 14v6M18.5 14v6', 2.4),
-  voie: iT('M8 21V4.5M4.5 8 8 4.5 11.5 8', 2.6) + iT('M16 21v-8.5', 2.6) + iT('M12.5 9.5h7', 3.2),
+  voie: iF('M3.5 5h17a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 14.5v-8A1.5 1.5 0 0 1 3.5 5z') + iC('M15.5 7.5 9.5 10.5l6 3M11.5 7.5l-6 3 6 3', 2) + iT('M7 16v5M17 16v5', 2.4),
   meteo: iF('M7 19a4.6 4.6 0 0 1-.7-9.2A6.2 6.2 0 0 1 18.2 9.4 4.8 4.8 0 0 1 17.6 19z'),
   verglas: voit(12, 7.8, .74) + iT('M7.3 14.4c2.3 1.6 2.3 3.3 0 4.9M16.7 14.4c2.3 1.6 2.3 3.3 0 4.9', 2.3),
   inondation: iF('M12 2.5c3 3.5 4.4 5.9 4.4 7.6a4.4 4.4 0 0 1-8.8 0c0-1.7 1.4-4.1 4.4-7.6z') + iT('M2.5 17c2.4 0 2.4-1.5 4.75-1.5S9.6 17 12 17s2.4-1.5 4.75-1.5S19.1 17 21.5 17M2.5 21c2.4 0 2.4-1.5 4.75-1.5S9.6 21 12 21s2.4-1.5 4.75-1.5S19.1 21 21.5 21', 2),
   neige: iT('M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5M9.5 4 12 6.5 14.5 4M9.5 20l2.5-2.5 2.5 2.5M3.6 10.7l3.4-.9-.9-3.4M20.4 13.3l-3.4.9.9 3.4M3.6 13.3l3.4.9-.9 3.4M20.4 10.7l-3.4-.9.9-3.4', 2),
   brouillard: iT('M4 7h16M2 11.5h20M4 16h16M8 20.5h8', 2.4),
-  zone_danger: iF('M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zm0 3a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z') + iF('M11 7.6h2v5.6h-2zm0 7.2h2v2h-2z'),
+  zone_danger: iF('M3.5 4.5h3v15h-3zM17.5 4.5h3v15h-3z') + iC('M3.5 8.5h3M17.5 8.5h3M3.5 12h3M17.5 12h3', 1.4) + iT('M8.5 15.5h7', 3) + iF('M11 5h2v5.2h-2zm0 6.2h2v1.8h-2z'),
   place_liberee: '<path d="M8.8 18.4V5.6h4.1a3.8 3.8 0 0 1 0 7.7H8.8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>',
   borne_hs: iF('M13.4 2 5.2 13.4h6.1L10.2 22l8.4-11.6h-6.1z') + iC('M3.5 3.5l17 17', 4.6) + iT('M3.5 3.5l17 17', 2.2),
   borne_bloquee: iF('M9.4 1.8 3.2 10.6h4.5l-.9 7 6.3-8.8H8.6z') + voit(15.4, 15, .8, 0, 'stroke="var(--c)" stroke-width="1.8" paint-order="stroke"'),
   station_sec: iF('M4 4.5a2 2 0 0 1 2-2h6.5a2 2 0 0 1 2 2V20h1v2H3v-2h1zM6.8 5.2v4.6h5V5.2z') + iT('M14.5 8h1.8a1.7 1.7 0 0 1 1.7 1.7v6.6a1.6 1.6 0 0 0 3.2 0V8.5L18.5 6', 1.8) + iC('M2.5 3.5l14 15', 4.4) + iT('M2.5 3.5l14 15', 2.1),
 };
-const CAT = { rouge: '#c8361f', bouchon: '#d9480f', ambre: '#b35c00', travaux: '#e8a10c', ferme: '#7a1e12', meteo: '#4b6b8f', parking: '#1d5fd1', recharge: '#0b7a61', carburant: '#c2570c', gris: '#5f5b54' };
+const CAT = { rouge: '#c8361f', bouchon: '#e8710a', ambre: '#b35c00', travaux: '#e8a10c', ferme: '#6d1f3a', zone: '#a3195b', meteo: '#4b6b8f', parking: '#1d5fd1', recharge: '#0b7a61', carburant: '#c2570c', gris: '#5f5b54' };
 // k : couleur ; g : couleur du pictogramme (noir sur le jaune des travaux, le blanc n'y atteint pas 3:1) ; ttl : durée de vie proposée ; f : nom féminin
 const KDEF = {
   accident: [CAT.rouge, '1 h'], bouchon: [CAT.bouchon, '30 min'], danger: [CAT.ambre, '30 min'], travaux: [CAT.travaux, '24 h', '#1c1b19'], route: [CAT.ferme, '2 h', 0, 1], meteo: [CAT.meteo, '2 h', 0, 1],
   objet: [CAT.ambre, '30 min'], vehicule: [CAT.ambre, '30 min'], vehicule_bascote: [CAT.ambre, '30 min'], nid: [CAT.ambre, '7 j · 2 confirmations'], animal: [CAT.ambre, '20 min'], feu: [CAT.ambre, '4 h'],
   route_fermee: [CAT.ferme, '6 h', 0, 1], voie: [CAT.ferme, '2 h', 0, 1],
   verglas: [CAT.meteo, '3 h'], inondation: [CAT.meteo, '12 h', 0, 1], neige: [CAT.meteo, '6 h', 0, 1], brouillard: [CAT.meteo, '2 h'],
-  zone_danger: [CAT.rouge, '1 h · prolongée par chaque confirmation', 0, 1],
+  zone_danger: [CAT.zone, '1 h · prolongée par chaque confirmation', 0, 1],
   place_liberee: [CAT.parking, '10 min', 0, 1], borne_hs: [CAT.gris, '48 h', 0, 1], borne_bloquee: [CAT.recharge, '1 h', 0, 1], station_sec: [CAT.carburant, '6 h', 0, 1],
 };
 const KIND = Object.fromEntries(Object.entries(KDEF).map(([k, [c, ttl, g, f]]) => [k, { c, ttl, g: g || '#fff', f: !!f, ic: svg(GL[k]) }]));
@@ -574,7 +574,7 @@ function reperes(pill, W, H) {
   let alerte = null;
   REP.forEach((r, i) => {
     let el = document.getElementById('mk' + i);
-    if (!el) { el = document.createElement('div'); el.id = 'mk' + i; el.className = 'mk3'; el.innerHTML = `<img class="pin obj" src="${IC3D[r.k]}" alt="">`; document.getElementById('repT').parentNode.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.id = 'mk' + i; el.className = 'mk3'; el.innerHTML = `<img class="pin obj" src="${IC3D[r.k]}" alt="" style="--c:${KIND[r.k].c}">`; document.getElementById('repT').parentNode.appendChild(el); }
     const d = r.s - sCar, c = cap(r.s), p = a(r.s);
     if (r.cote) { p.x -= Math.cos(c) * 5.5; p.z += Math.sin(c) * 5.5; }   // sur le bas-côté, à droite
     const q = p.project(cam), X = (q.x + 1) / 2 * W, Y = (1 - q.y) / 2 * H;
