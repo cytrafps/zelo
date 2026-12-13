@@ -121,7 +121,7 @@ func TestReportReachesEveryInstance(t *testing.T) {
 	// Position propre à chaque exécution : sinon le signalement d'un essai précédent (base réutilisée
 	// en local) serait confirmé au lieu d'être créé.
 	lat := 49.2 + float64(time.Now().UnixNano()%1000)/10_000
-	r, _, err := a.AddReport(ctx, "bouchon", lat, 4.03, time.Minute, Voter{"test-a", "net-a"})
+	r, _, err := a.AddReport(ctx, NewReport{Kind: "bouchon", Lat: lat, Lon: 4.03, TTL: time.Minute}, Voter{"test-a", "net-a"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,18 +205,18 @@ func TestReportReliability(t *testing.T) {
 	accident, travaux := "accident-"+run, "travaux-"+run
 	v := func(name string) Voter { return Voter{Device: name, Net: "net-" + name} } // chacun chez soi
 
-	r, created, err := s.AddReport(ctx, accident, lat, lon, time.Hour, v("alice"))
+	r, created, err := s.AddReport(ctx, NewReport{Kind: accident, Lat: lat, Lon: lon, TTL: time.Hour}, v("alice"))
 	if err != nil || !created {
 		t.Fatalf("création : %v (created=%v)", err, created)
 	}
 
 	// Doublon à ~50 m : c'est une confirmation, pas un nouveau signalement.
-	dup, created, err := s.AddReport(ctx, accident, lat+0.0004, lon, time.Hour, v("bob"))
+	dup, created, err := s.AddReport(ctx, NewReport{Kind: accident, Lat: lat+0.0004, Lon: lon, TTL: time.Hour}, v("bob"))
 	if err != nil || created || dup.ID != r.ID || dup.Confirmations != 1 {
 		t.Fatalf("doublon : %+v created=%v err=%v", dup, created, err)
 	}
 	// Autre type au même endroit : signalement distinct.
-	if other, created, err := s.AddReport(ctx, travaux, lat, lon, time.Hour, v("bob")); err != nil || !created || other.ID == r.ID {
+	if other, created, err := s.AddReport(ctx, NewReport{Kind: travaux, Lat: lat, Lon: lon, TTL: time.Hour}, v("bob")); err != nil || !created || other.ID == r.ID {
 		t.Fatalf("autre type : %+v created=%v err=%v", other, created, err)
 	}
 
@@ -243,7 +243,7 @@ func TestReportReliability(t *testing.T) {
 	}
 
 	// Un seul réseau, plusieurs identifiants inventés : une seule voix, le signalement reste.
-	r2, _, err := s.AddReport(ctx, accident, lat+0.01, lon, time.Hour, v("alice"))
+	r2, _, err := s.AddReport(ctx, NewReport{Kind: accident, Lat: lat+0.01, Lon: lon, TTL: time.Hour}, v("alice"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +267,7 @@ func TestSafetyReportNeedsThreeNetworks(t *testing.T) {
 	ttl := func(string) time.Duration { return time.Hour }
 	// Position propre à cette exécution : aucun signalement d'une exécution précédente à fusionner.
 	lat := 48.0 + float64(time.Now().UnixNano()%100000)/1e6
-	acc, _, err := s.AddReport(ctx, "accident", lat, 3.0, time.Hour, Voter{Device: "alice", Net: "net-alice"})
+	acc, _, err := s.AddReport(ctx, NewReport{Kind: "accident", Lat: lat, Lon: 3.0, TTL: time.Hour}, Voter{Device: "alice", Net: "net-alice"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +281,7 @@ func TestSafetyReportNeedsThreeNetworks(t *testing.T) {
 		t.Fatalf("3 réseaux : aurait dû être retiré (err=%v)", err)
 	}
 
-	jam, _, err := s.AddReport(ctx, "bouchon", lat, 3.0, time.Hour, Voter{Device: "alice", Net: "net-alice"})
+	jam, _, err := s.AddReport(ctx, NewReport{Kind: "bouchon", Lat: lat, Lon: 3.0, TTL: time.Hour}, Voter{Device: "alice", Net: "net-alice"})
 	if err != nil {
 		t.Fatal(err)
 	}

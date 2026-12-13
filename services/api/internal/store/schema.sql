@@ -239,3 +239,25 @@ CREATE TABLE IF NOT EXISTS toll_point (
     geom  geography(Point, 4326) NOT NULL
 );
 CREATE INDEX IF NOT EXISTS toll_point_geom ON toll_point USING gist ((geom::geometry));
+
+-- Signalements V4 (ADR 0027). shown : le point montré aux autres. Pour une zone de danger, il est
+-- tiré au hasard dans la section (zone_m) ; on ne cherche, ne fusionne et ne découpe la carte que
+-- sur lui, jamais sur geom, pour qu'aucune requête ne permette de retrouver la position réelle.
+ALTER TABLE report ADD COLUMN IF NOT EXISTS shown geography(Point, 4326);
+UPDATE report SET shown = geom WHERE shown IS NULL;
+ALTER TABLE report ALTER COLUMN shown SET NOT NULL;
+ALTER TABLE report ADD COLUMN IF NOT EXISTS zone_m integer NOT NULL DEFAULT 0;
+-- shown_from : confirmations à atteindre avant d'être montré (un nid-de-poule : 2).
+ALTER TABLE report ADD COLUMN IF NOT EXISTS shown_from integer NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS report_shown ON report USING gist (shown);
+
+-- Interdictions de rediffusion décidées par le préfet (L130-11, décret 2021-468) : dans le cercle,
+-- aucun signalement ne sort tant qu'elles durent. 12 h et 10 km au plus ; effacées à leur fin.
+CREATE TABLE IF NOT EXISTS occultation (
+    id          bigserial PRIMARY KEY,
+    center      geography(Point, 4326) NOT NULL,
+    radius_m    integer NOT NULL CHECK (radius_m > 0 AND radius_m <= 10000),
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    ends_at     timestamptz NOT NULL CHECK (ends_at > created_at AND ends_at <= created_at + interval '12 hours')
+);
+CREATE INDEX IF NOT EXISTS occultation_ends ON occultation (ends_at);

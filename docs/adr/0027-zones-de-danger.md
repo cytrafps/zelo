@@ -27,6 +27,13 @@ L'ADR 0003 refusait tout signalement lié aux radars et aux contrôles, en lisan
 - L'app ajoute la tuile, l'alerte « Zone de danger » sur le tracé (déjà dans la maquette des notifications) et l'icône.
 - Responsabilité : Zelo devient un « service électronique d'aide à la conduite » au sens de L130-11. Avant une mise en ligne publique, il faut faire relire ce point par l'école ou par un juriste.
 
+## Mise en œuvre dans l'API (14 décembre 2026)
+
+- `POST /v1/reports` accepte `zone_danger` avec `road` (`autoroute`, `horsAgglo`, `agglo`, lu par l'app avec `POST /v1/road`) et `heading`, le cap de la voiture. Si la route n'est pas connue, la section fait 2 km.
+- La position signalée reste dans la base (colonne `geom`). Le serveur tire au hasard le point montré (colonne `shown`), en avant ou en arrière le long du cap, jusqu'à 40 % de la section. La position signalée est donc toujours dans la section que l'app trace autour de ce point. La carte (`/v1/reports`) et la recherche de doublons ne lisent que `shown` : un rectangle de carte très petit ou une fusion ne permettent pas de retrouver la position réelle. La réponse porte `zoneM`, la longueur de la section.
+- Interdictions : `POST /v1/admin/occultations` `{"lat", "lon", "radiusM", "minutes"}`, avec `Authorization: Bearer <ADMIN_TOKEN>`. Le rayon va jusqu'à 10 km et la durée jusqu'à 12 h. Sans jeton configuré, le point d'entrée répond 404. Quand une interdiction est saisie, les signalements déjà diffusés dans le cercle reçoivent `report_removed`. Ensuite, rien de ce qui est dans le cercle ne sort, ni sur la carte ni sur le flux, même mis à jour par un vote. Une interdiction est effacée par la purge horaire après sa fin.
+- `/v1/road` ne renvoie que la route sous la voiture et ne transporte aucun message d'utilisateur : il n'a rien à filtrer.
+
 ## Sources
 
 - Code de la route, art. R413-15 (décret n° 2012-3 du 3 janvier 2012).
