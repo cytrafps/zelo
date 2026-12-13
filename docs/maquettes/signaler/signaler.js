@@ -218,7 +218,7 @@ halo.position.set(0, .12, 11); ego.add(halo);
 // ——— états
 const MAN = D.man.filter(m => m.sens !== 'tout droit');
 const S = { etape2: false, mode: 'toucher', texte: 'normal', signal: 'non', etat: 'guidage', kind: 'accident', energie: 'essence', vehicule: 'voiture', toit: 'non', profil: 'standard', ov: 'animee', langue: 'fr', moment: 'jour', os: 'android', support: 'tel' };
-const POS = { avant: 515, silence: 515, mainsLibres: 515, pasCompris: 515, guidage: 515, depart: 515, grille: 515, envoye: 515, voix: 515, horsReseau: 515, surRoute: 470 };
+const POS = { avant: 515, silence: 515, mainsLibres: 515, pasCompris: 515, guidage: 515, depart: 515, grille: 515, envoye: 515, voix: 515, horsReseau: 515, surRoute: 470, reperes: 330 };
 const ZONE = [440, 740];   // zone de danger d'exemple (environ 300 m), jamais un point précis
 let recul = 0, tangLisse = 30, sCar = POS.parking, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.jour }, palFrom = null, palT0 = 0;
 const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;   // départ 19:57, 8 min de route, 1 min à pied (aperçu)
@@ -315,7 +315,8 @@ const mix = (x, y, k) => { const o = {}; for (const key in y) o[key] = typeof y[
 const ease = x => 1 - Math.pow(1 - x, 3);
 let dernierTrajet = -99;
 function rendre(now) {
-  if (roule) { sCar = Math.min(LONG, sCar + (now - tRoule) / 1000 * 26); tRoule = now; if (sCar >= LONG) { roule = false; majBoutonRouler(); } }
+  if (roule) { const rp = S.etat === 'reperes'; sCar = Math.min(LONG, sCar + (now - tRoule) / 1000 * (rp ? 11 : 26)); tRoule = now;
+    if (rp && sCar >= REP_FIN) { sCar = POS.reperes; yawLisse = null; REP.forEach(r => { r.vole = r.fini = false; }); } else if (!rp && sCar >= LONG) { roule = false; majBoutonRouler(); } }
   if (palFrom) { const k = Math.min(1, (now - palT0) / (reduce ? 1 : 700)); palCur = mix(palFrom, PAL[S.moment], ease(k)); appliquerPal(palCur); if (k >= 1) palFrom = null; }
   if (Math.abs(sCar - dernierTrajet) > 2) { majTrajet(sCar); dernierTrajet = sCar; bandeau(); feuilleBas(); }
   poser(); r.render(scene, cam);
@@ -330,9 +331,10 @@ function rendre(now) {
     r.setScissorTest(false); r.setViewport(0, 0, r.domElement.width / r.getPixelRatio(), r.domElement.height / r.getPixelRatio()); scene.fog.near = fn; scene.fog.far = ff; }
   { const dT = TRAVAUX - sCar, rt = document.getElementById('repT'), q = a(TRAVAUX).project(cam), W = tel.offsetWidth, H = tel.offsetHeight, X = (q.x + 1) / 2 * W, Y = (1 - q.y) / 2 * H;
     rt.style.left = X + 'px'; rt.style.top = Y + 'px'; rt.style.opacity = dT > 0 && q.z < 1 && X > 0 && X < W && Y > 0 && Y < H - 160 ? 1 : 0;
-    const pill = document.getElementById('danger'); pill.hidden = S.etat !== 'surRoute' || S.support === 'aa' || S.support === 'carplay'; pill.classList.add('acc'); rt.classList.toggle('acc', S.etat === 'surRoute'); rt.setAttribute('aria-label', S.etat === 'surRoute' ? SG().accR : 'Travaux signalés');
+    const pill = document.getElementById('danger'); if (S.etat !== 'reperes') { pill.hidden = S.etat !== 'surRoute' || S.support === 'aa' || S.support === 'carplay'; pill.classList.add('acc'); rt.classList.toggle('acc', S.etat === 'surRoute'); rt.setAttribute('aria-label', S.etat === 'surRoute' ? SG().accR : 'Travaux signalés');
     if (!pill.hidden) { const reste = Math.max(0, ZONE[1] - sCar), k = Math.min(1, Math.max(0, (sCar - ZONE[0]) / (ZONE[1] - ZONE[0])));
-      pill.innerHTML = `<span class="ai">${KIND.accident.ic}</span><span><b>${SG().k.accident} · ${distTxt(Math.max(0, TRAVAUX - sCar))}</b><small>${SG().vu}</small></span>`; }
+      pill.innerHTML = `<span class="ai">${KIND.accident.ic}</span><span><b>${SG().k.accident} · ${distTxt(Math.max(0, TRAVAUX - sCar))}</b><small>${SG().vu}</small></span>`; } }
+    else reperes(pill, W, H);
     if (S.etat === 'verrou' || S.etat === 'verrouP') majVerrou();
     { const enc = encartActif(), e = document.getElementById('encart'), t0 = tel.getBoundingClientRect(), er = e.getBoundingClientRect();
       for (const [id, q0] of [['mkE', ERL], ['mkB', ALTP], ['mkV', aV(sCar)]]) { const el = document.getElementById(id), q = q0.clone().project(enc ? camOv : cam);
@@ -371,9 +373,11 @@ const WHY = {
     ['La place libérée, au bon moment', 'Elle ne sert à rien en roulant : Zelo la propose quand tu repars de ta place (déconnexion puis reconnexion de la voiture, PR #47), pendant 20 min, en un appui. Jamais automatiquement.'],
   ],
   grille: [
-    ['Un appui, un signalement', 'En roulant, cinq types, ceux de l\'API : accident, bouchon, travaux, obstacle, route fermée (la place libérée se propose quand tu repars). Gros ronds de 72 px, couleur par gravité (rouge, orange, bleu pour le parking). Jamais « police » ni « radar » (décret 2012-3).'],
-    ['Le bouton reste à portée', 'Le bouton Signaler est au-dessus de « recentrer », côté droit, à la place du pouce. La consigne reste visible en haut ; la feuille se ferme seule au bout de 8 s si rien n\'est touché.'],
-    ['Le lieu, c\'est l\'endroit de l\'appui', 'La position est prise au moment où tu ouvres la feuille, pas quand tu choisis : le signalement tombe là où tu as vu l\'événement.'],
+    ['Sept tuiles, un appui', 'En roulant : accident, bouchon, danger, travaux, route, météo et zone de danger. Chaque tuile montre un objet en 3D, rendu dans Blender, sur un fond teinté de la couleur de sa catégorie. Accident, bouchon, travaux et zone de danger partent dès l\'appui.'],
+    ['Zone de danger, jamais un radar', 'Pour un radar mobile ou un contrôle, sans dire lequel : les autres voient « Zone de danger » sur une section d\'au moins 300 m en ville, 2 km sur route, 4 km sur autoroute, où le point signalé est placé au hasard. Pas de position précise, pas le mot « radar » (art. R413-15). Dans une zone d\'interdiction préfectorale, plus rien ne s\'affiche (L130-11, ADR 0027).'],
+    ['Préciser sans s\'arrêter', 'Danger, route et météo ouvrent un second niveau depuis la tuile touchée : objet, véhicule arrêté, véhicule sur le bas-côté, nid-de-poule, animal, feu en panne ; route fermée ou voie bloquée ; verglas, inondation, neige, brouillard. Sans choix au bout de 4 s, le type général part tel quel : un appui suffit toujours. Sur l\'écran de la voiture et à la voix, le second niveau n\'existe pas.'],
+    ['Ce qui ne se signale pas en roulant', 'La place libérée se propose quand tu repars. Une borne hors service ou bloquée par une voiture thermique, une station à sec : depuis leur fiche, à l\'arrêt. La grille reste à six tuiles.'],
+    ['Le lieu, c\'est l\'endroit de l\'appui', 'La position est prise au moment où tu ouvres la feuille, pas quand tu choisis : le signalement tombe là où tu as vu l\'événement. La feuille se ferme seule au bout de 8 s si rien n\'est touché.'],
   ],
   envoye: [
     ['Envoyé tout de suite, annulable 5 s', 'Pas d\'écran de confirmation : le signalement part dès l\'appui. Le bouton « Annuler » se vide en 5 s, puis la carte dit merci et se range.'],
@@ -399,6 +403,12 @@ const WHY = {
   ],
   horsReseau: [
     ['Le parking souterrain n\'a pas de réseau', 'Le signalement reste sur le téléphone et repart dès que le réseau revient, de plus en plus espacé (5 s à 2 min). Au bout de 15 min, il est abandonné : il ne décrirait plus la route (PR #50).'],
+  ],
+  reperes: [
+    ['À leur vraie place', 'Chaque signalement est posé sur la route en 3D : au milieu de la voie pour un nid-de-poule, sur le bas-côté pour un véhicule arrêté. Le repère est un carré arrondi avec une pointe et une ombre au sol, toujours de face et de taille constante à l\'écran.'],
+    ['Il arrive, il ne clignote pas', 'Le repère apparaît dès qu\'il est en vue (600 m sur route) avec un léger rebond, 260 ms, puis ne bouge plus. Aucune pulsation permanente : rien ne bouge en conduite sans raison. Avec « Réduire les animations », il apparaît sans rebond.'],
+    ['Du repère à l\'alerte, la même icône', 'À 45 m en ville (300 m sur route), une copie de l\'icône glisse du repère jusque sous le bandeau, où elle devient l\'alerte ; le repère reste sur la route jusqu\'au passage : le type, la distance qui décompte, depuis quand c\'est signalé et combien l\'ont confirmé. L\'œil suit une seule forme, il n\'en découvre pas une deuxième.'],
+    ['« Toujours là ? » une fois passé', 'Deux grands boutons, « Plus là » et « Oui », à la place de la feuille du bas ; sans réponse, la carte se range au bout de 8 s. Deux « Plus là » de suite effacent le signalement ; chaque type a sa durée de vie (bibliothèque ci-dessous).'],
   ],
   surRoute: [
     ['Ce que voient les conducteurs derrière', 'Un repère rouge sur la route et, à l\'approche, une pastille sous la consigne : le type, la distance, et depuis quand c\'est confirmé. La consigne n\'est jamais cachée.'],
@@ -469,32 +479,144 @@ const NOTIF = () => { const c = SCN(), l = L();
   return ({ parking: { ic: c.ic, cls: c.cls, t: c.t, s: c.s, b: c.un ? [l.ok] : [l.garder, l.ok], car: [c.t, c.s] },
     confirme: { ic: ICON_TRAV, cls: '', t: l.trav, s: l.travS, b: [l.non, l.oui], deux: true, voix: l.travV, car: [l.trav, 'Rue Jeanne-d\'Arc'] },
     danger: { car: [l.zone, '300 m'] } })[{ autre: 'parking', verrouP: 'parking' }[S.etat] || S.etat]; };
-// ——— signaler : six types, ceux de l'API (services/api : ReportTTL), jamais police ni radar (ADR 0003)
-const svg = p => `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const KIND = {
-  accident: { c: '#d93025', ic: svg('<path d="M5 15l1.5-4.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 15M4 15h16v3H4zM7 18v2M17 18v2M12 3v3M7 4.5l1.5 2M17 4.5l-1.5 2"/>') },
-  bouchon: { c: '#c2570c', ic: svg('<rect x="3" y="11" width="7" height="6" rx="1.5"/><rect x="14" y="11" width="7" height="6" rx="1.5"/><path d="M5 17v2M8 17v2M16 17v2M19 17v2M3 7h18"/>') },
-  travaux: { c: '#c2570c', ic: svg('<path d="M4 20h16M6 20l3-12h6l3 12M9.5 12h5M8.7 16h6.6"/>') },
-  obstacle: { c: '#c2570c', ic: svg('<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>') },
-  route_fermee: { c: '#d93025', ic: svg('<circle cx="12" cy="12" r="9"/><path d="M7 12h10"/>') },
-  place_liberee: { c: '#1d5fd1', ic: '<svg width="30" height="30" viewBox="-12 -12 24 24"><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>' } };
+// ——— signaler V4 : six tuiles en roulant, un second niveau pour préciser, jamais police ni radar (ADR 0003, R413-15)
+// Famille d'icônes Zelo : pictogramme plein sur une grille de 24, dans un carré arrondi de la couleur de la catégorie.
+// Couleurs de l'app (src/theme.ts) ; « météo » est une couleur nouvelle, à ajouter au thème.
+const iF = (d, x = '') => `<path d="${d}" fill="currentColor" fill-rule="evenodd" ${x}/>`;
+const iT = (d, w = 2.2) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const iC = (d, w = 1.8) => `<path d="${d}" fill="none" stroke="var(--c)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;   // découpe couleur du fond
+const svg = p => `<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const VOIT = 'M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11a2 2 0 0 1 2 2v4.5a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1V17H6.2v.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V13a2 2 0 0 1 2-2zm2.2 0h9.6l-1-3a1 1 0 0 0-.9-.7H9.1a1 1 0 0 0-.9.7zM6.6 15.2a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8zm10.8 0a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8z';
+const voit = (x, y, k, r = 0, extra = '') => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k}) translate(-12 -12)">${iF(VOIT, extra)}</g>`;
+const GL = {
+  accident: voit(12, 15, 1.02, -12) + iT('M12 1.6v2.6M5.8 3.2l1.4 2.1M18.2 3.2l-1.4 2.1'),
+  bouchon: voit(7.2, 8.2, .62) + voit(16.8, 8.2, .62) + voit(12, 15.2, .95, 0, 'stroke="var(--c)" stroke-width="1.8" paint-order="stroke"'),
+  danger: iF('M10.3 3.5a2 2 0 0 1 3.4 0l8.2 14a2 2 0 0 1-1.7 3H3.8a2 2 0 0 1-1.7-3zM11 9h2v5.2h-2zm0 7h2v2h-2z'),
+  objet: iF('M12 2.8l8.2 4.1v9.6L12 20.6 3.8 16.5V6.9z') + iC('M4.4 7.2 12 11l7.6-3.8M12 11v9', 1.7),
+  vehicule: voit(9.2, 12.5, .92) + iF('M19.2 10.8l3.9 6.8h-7.8z', 'stroke="var(--c)" stroke-width="1.6" paint-order="stroke"'),
+  vehicule_bascote: voit(14.8, 12, .9) + iT('M3.8 3v3.2M3.8 10.4v3.2M3.8 17.8V21', 2.4),
+  nid: iF('M12 7.5c5.2 0 9.5 2.4 9.5 5.3S17.2 18 12 18s-9.5-2.4-9.5-5.2S6.8 7.5 12 7.5z') + iC('M12 9.3 10.6 12l2.2 1.6-1.2 2.6M6.4 12.6l2.6.4M17.6 12.6l-2.6.4', 1.6),
+  animal: iF('M12 11.8c3 0 6 3 6 5.8 0 1.9-1.5 2.8-3 2.8-1.3 0-1.8-.7-3-.7s-1.7.7-3 .7c-1.5 0-3-.9-3-2.8 0-2.8 3-5.8 6-5.8z') + '<g fill="currentColor"><ellipse cx="4.6" cy="9.6" rx="2.1" ry="2.7" transform="rotate(-22 4.6 9.6)"/><ellipse cx="9.2" cy="4.8" rx="2.1" ry="2.8" transform="rotate(-6 9.2 4.8)"/><ellipse cx="14.8" cy="4.8" rx="2.1" ry="2.8" transform="rotate(6 14.8 4.8)"/><ellipse cx="19.4" cy="9.6" rx="2.1" ry="2.7" transform="rotate(22 19.4 9.6)"/></g>',
+  feu: iF('M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zm4 2.6a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm0 5a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm0 5a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8z') + iC('M3.5 3.5l17 17', 4.6) + iT('M3.5 3.5l17 17', 2.2),
+  travaux: iF('M10.2 3h3.6l5.2 15H5z') + iC('M7.9 10h8.2M6.6 14h10.8', 2) + iF('M3 18h18v2.2a.8.8 0 0 1-.8.8H3.8a.8.8 0 0 1-.8-.8z'),
+  route: iF('M3.5 6h17a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 12.5v-5A1.5 1.5 0 0 1 3.5 6z') + iC('M7.5 6 4 14M13.5 6 10 14M19.5 6 16 14', 2.2) + iT('M5.5 14v6M18.5 14v6', 2.4),
+  route_fermee: iF('M3.5 6h17a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 12.5v-5A1.5 1.5 0 0 1 3.5 6z') + iC('M7.5 6 4 14M13.5 6 10 14M19.5 6 16 14', 2.2) + iT('M5.5 14v6M18.5 14v6', 2.4),
+  voie: iT('M8 21V4.5M4.5 8 8 4.5 11.5 8', 2.6) + iT('M16 21v-8.5', 2.6) + iT('M12.5 9.5h7', 3.2),
+  meteo: iF('M7 19a4.6 4.6 0 0 1-.7-9.2A6.2 6.2 0 0 1 18.2 9.4 4.8 4.8 0 0 1 17.6 19z'),
+  verglas: voit(12, 7.8, .74) + iT('M7.3 14.4c2.3 1.6 2.3 3.3 0 4.9M16.7 14.4c2.3 1.6 2.3 3.3 0 4.9', 2.3),
+  inondation: iF('M12 2.5c3 3.5 4.4 5.9 4.4 7.6a4.4 4.4 0 0 1-8.8 0c0-1.7 1.4-4.1 4.4-7.6z') + iT('M2.5 17c2.4 0 2.4-1.5 4.75-1.5S9.6 17 12 17s2.4-1.5 4.75-1.5S19.1 17 21.5 17M2.5 21c2.4 0 2.4-1.5 4.75-1.5S9.6 21 12 21s2.4-1.5 4.75-1.5S19.1 21 21.5 21', 2),
+  neige: iT('M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5M9.5 4 12 6.5 14.5 4M9.5 20l2.5-2.5 2.5 2.5M3.6 10.7l3.4-.9-.9-3.4M20.4 13.3l-3.4.9.9 3.4M3.6 13.3l3.4.9-.9 3.4M20.4 10.7l-3.4-.9.9-3.4', 2),
+  brouillard: iT('M4 7h16M2 11.5h20M4 16h16M8 20.5h8', 2.4),
+  zone_danger: iF('M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zm0 3a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z') + iF('M11 7.6h2v5.6h-2zm0 7.2h2v2h-2z'),
+  place_liberee: '<path d="M8.8 18.4V5.6h4.1a3.8 3.8 0 0 1 0 7.7H8.8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>',
+  borne_hs: iF('M13.4 2 5.2 13.4h6.1L10.2 22l8.4-11.6h-6.1z') + iC('M3.5 3.5l17 17', 4.6) + iT('M3.5 3.5l17 17', 2.2),
+  borne_bloquee: iF('M9.4 1.8 3.2 10.6h4.5l-.9 7 6.3-8.8H8.6z') + voit(15.4, 15, .8, 0, 'stroke="var(--c)" stroke-width="1.8" paint-order="stroke"'),
+  station_sec: iF('M4 4.5a2 2 0 0 1 2-2h6.5a2 2 0 0 1 2 2V20h1v2H3v-2h1zM6.8 5.2v4.6h5V5.2z') + iT('M14.5 8h1.8a1.7 1.7 0 0 1 1.7 1.7v6.6a1.6 1.6 0 0 0 3.2 0V8.5L18.5 6', 1.8) + iC('M2.5 3.5l14 15', 4.4) + iT('M2.5 3.5l14 15', 2.1),
+};
+const CAT = { rouge: '#c8361f', bouchon: '#d9480f', ambre: '#b35c00', travaux: '#e8a10c', ferme: '#7a1e12', meteo: '#4b6b8f', parking: '#1d5fd1', recharge: '#0b7a61', carburant: '#c2570c', gris: '#5f5b54' };
+// k : couleur ; g : couleur du pictogramme (noir sur le jaune des travaux, le blanc n'y atteint pas 3:1) ; ttl : durée de vie proposée ; f : nom féminin
+const KDEF = {
+  accident: [CAT.rouge, '1 h'], bouchon: [CAT.bouchon, '30 min'], danger: [CAT.ambre, '30 min'], travaux: [CAT.travaux, '24 h', '#1c1b19'], route: [CAT.ferme, '2 h', 0, 1], meteo: [CAT.meteo, '2 h', 0, 1],
+  objet: [CAT.ambre, '30 min'], vehicule: [CAT.ambre, '30 min'], vehicule_bascote: [CAT.ambre, '30 min'], nid: [CAT.ambre, '7 j · 2 confirmations'], animal: [CAT.ambre, '20 min'], feu: [CAT.ambre, '4 h'],
+  route_fermee: [CAT.ferme, '6 h', 0, 1], voie: [CAT.ferme, '2 h', 0, 1],
+  verglas: [CAT.meteo, '3 h'], inondation: [CAT.meteo, '12 h', 0, 1], neige: [CAT.meteo, '6 h', 0, 1], brouillard: [CAT.meteo, '2 h'],
+  zone_danger: [CAT.rouge, '1 h · prolongée par chaque confirmation', 0, 1],
+  place_liberee: [CAT.parking, '10 min', 0, 1], borne_hs: [CAT.gris, '48 h', 0, 1], borne_bloquee: [CAT.recharge, '1 h', 0, 1], station_sec: [CAT.carburant, '6 h', 0, 1],
+};
+const KIND = Object.fromEntries(Object.entries(KDEF).map(([k, [c, ttl, g, f]]) => [k, { c, ttl, g: g || '#fff', f: !!f, ic: svg(GL[k]) }]));
+// en roulant : six tuiles ; trois ouvrent un second niveau (sans choix au bout de 4 s, le type général part tel quel)
+const TOP = ['accident', 'bouchon', 'danger', 'travaux', 'route', 'meteo', 'zone_danger'];   // zone de danger : ADR 0027, jamais une position précise
+const SUB = { danger: ['objet', 'vehicule', 'vehicule_bascote', 'nid', 'animal', 'feu'], route: ['route_fermee', 'voie'], meteo: ['verglas', 'inondation', 'neige', 'brouillard'] };
+const DEFAUT = { danger: 'danger', route: 'voie', meteo: 'meteo' };   // « route » sans précision : voie bloquée, la moins radicale (l'itinéraire ne l'évite pas)
+// signalés depuis une fiche, à l'arrêt, ou quand tu repars
+const FICHE = ['place_liberee', 'borne_hs', 'borne_bloquee', 'station_sec'];
+const KL = {
+  fr: { zone_danger: 'Zone de danger', accident: 'Accident', bouchon: 'Bouchon', danger: 'Danger', travaux: 'Travaux', route: 'Route', meteo: 'Météo', objet: 'Objet sur la voie', vehicule: 'Véhicule arrêté', vehicule_bascote: 'Véhicule sur le bas-côté', nid: 'Nid-de-poule', animal: 'Animal', feu: 'Feu en panne', route_fermee: 'Route fermée', voie: 'Voie bloquée', verglas: 'Verglas', inondation: 'Inondation', neige: 'Neige non déneigée', brouillard: 'Brouillard', place_liberee: 'Place libérée', borne_hs: 'Borne hors service', borne_bloquee: 'Borne bloquée par un thermique', station_sec: 'Station à sec', obstacle: 'Obstacle' },
+  en: { zone_danger: 'Danger zone', accident: 'Crash', bouchon: 'Traffic jam', danger: 'Hazard', travaux: 'Roadworks', route: 'Road', meteo: 'Weather', objet: 'Object on road', vehicule: 'Stopped vehicle', vehicule_bascote: 'Vehicle on shoulder', nid: 'Pothole', animal: 'Animal', feu: 'Traffic light out', route_fermee: 'Road closed', voie: 'Lane blocked', verglas: 'Black ice', inondation: 'Flooding', neige: 'Unplowed snow', brouillard: 'Fog', place_liberee: 'Free space', borne_hs: 'Charger out of order', borne_bloquee: 'Charger blocked by a petrol car', station_sec: 'Station out of fuel', obstacle: 'Hazard' },
+  de: { zone_danger: 'Gefahrenzone', accident: 'Unfall', bouchon: 'Stau', danger: 'Gefahr', travaux: 'Baustelle', route: 'Straße', meteo: 'Wetter', objet: 'Gegenstand auf der Fahrbahn', vehicule: 'Liegengebliebenes Fahrzeug', vehicule_bascote: 'Fahrzeug auf dem Seitenstreifen', nid: 'Schlagloch', animal: 'Tier', feu: 'Ampel ausgefallen', route_fermee: 'Straße gesperrt', voie: 'Spur gesperrt', verglas: 'Glatteis', inondation: 'Überflutung', neige: 'Schnee nicht geräumt', brouillard: 'Nebel', place_liberee: 'Freier Platz', borne_hs: 'Ladesäule defekt', borne_bloquee: 'Ladesäule von Verbrenner blockiert', station_sec: 'Tankstelle leer', obstacle: 'Hindernis' },
+};
 const SG = () => ({
-  fr: { titre: 'Signaler', lieu: 'Ici · Rue Buirette', k: { accident: 'Accident', bouchon: 'Bouchon', travaux: 'Travaux', obstacle: 'Obstacle', route_fermee: 'Route fermée', place_liberee: 'Place libérée' },
+  fr: { titre: 'Signaler', lieu: 'Ici · Rue Buirette', k: KL.fr, auto: n => `Sans choix, « ${n} » part dans 4 s`, retour: 'Retour', tjl: 'Toujours là ?', oui: 'Oui', non: 'Plus là', depuis: (m, n) => `Il y a ${m} min · ${n} confirmation${n > 1 ? 's' : ''}`,
     dis: 'Ou dis « Signale un accident »', envoye: n => `${n} signalé`, envoyeF: n => `${n} signalée`, apres: 'Visible pour ceux qui te suivent', hors: 'Envoyé dès que le réseau revient', merci: 'Merci', annuler: 'Annuler',
-    ecoute: 'accident, bouchon, travaux, obstacle, route fermée', dit: 'Dis ce que tu vois', entendu: '« Bouchon »', redit: '« Bouchon, ici. Je l\'envoie. »', ecran: 'Choisir à l\'écran', parler: 'Parler pour signaler', prive: 'Reconnu sur le téléphone · rien n\'est enregistré', rien: 'Je n\'ai rien entendu', qT: 'Préfères-tu signaler en parlant ?', qS: 'Un appui sur le micro, puis un mot. Tu pourras changer dans Réglages.', qN: 'Non, toucher', qO: 'Oui, parler', assistA: '« Ok Google, signale un bouchon avec Zelo »', assistI: '« Dis Siri, signale un bouchon avec Zelo »', carS: 'Dis « annuler » pour retirer', carE: 'J\'écoute', q2T: 'Sans toucher le téléphone', q2A: 'Dis simplement : « Ok Google, signale un bouchon avec Zelo »', q2I: 'Dis simplement : « Dis Siri, signale un bouchon avec Zelo »', q2O: 'Compris', reste: 'Ou touche le micro, en voiture comme sur le téléphone', rate: 'Je n\'ai pas compris', rateS: 'Touche ce que tu vois, ou réessaie', reessayer: 'Réessayer à la voix', zeloDit: 'Dis « annuler » pour retirer', vu: 'confirmé il y a 3 min', accR: 'Accident signalé' },
-  en: { titre: 'Report', lieu: 'Here · Rue Buirette', k: { accident: 'Crash', bouchon: 'Traffic jam', travaux: 'Roadworks', obstacle: 'Hazard', route_fermee: 'Road closed', place_liberee: 'Free space' },
+    ecoute: 'accident, bouchon, zone de danger, nid-de-poule, objet, animal, verglas, voie bloquée…', dit: 'Dis ce que tu vois', entendu: '« Bouchon »', redit: '« Bouchon, ici. Je l\'envoie. »', ecran: 'Choisir à l\'écran', parler: 'Parler pour signaler', prive: 'Reconnu sur le téléphone · rien n\'est enregistré', rien: 'Je n\'ai rien entendu', qT: 'Préfères-tu signaler en parlant ?', qS: 'Un appui sur le micro, puis un mot. Tu pourras changer dans Réglages.', qN: 'Non, toucher', qO: 'Oui, parler', assistA: '« Ok Google, signale un bouchon avec Zelo »', assistI: '« Dis Siri, signale un bouchon avec Zelo »', carS: 'Dis « annuler » pour retirer', carE: 'J\'écoute', q2T: 'Sans toucher le téléphone', q2A: 'Dis simplement : « Ok Google, signale un bouchon avec Zelo »', q2I: 'Dis simplement : « Dis Siri, signale un bouchon avec Zelo »', q2O: 'Compris', reste: 'Ou touche le micro, en voiture comme sur le téléphone', rate: 'Je n\'ai pas compris', rateS: 'Touche ce que tu vois, ou réessaie', reessayer: 'Réessayer à la voix', zeloDit: 'Dis « annuler » pour retirer', vu: 'confirmé il y a 3 min', accR: 'Accident signalé' },
+  en: { titre: 'Report', lieu: 'Here · Rue Buirette', k: KL.en, auto: n => `No choice: "${n}" is sent in 4 s`, retour: 'Back', tjl: 'Still there?', oui: 'Yes', non: 'Gone', depuis: (m, n) => `${m} min ago · ${n} confirmation${n > 1 ? 's' : ''}`,
     dis: 'Or say "Report a crash"', envoye: n => `${n} reported`, envoyeF: n => `${n} reported`, apres: 'Visible to drivers behind you', hors: 'Sent when you\'re back online', merci: 'Thanks', annuler: 'Undo',
-    ecoute: 'crash, traffic jam, roadworks, hazard, road closed', dit: 'Say what you see', entendu: '"Traffic jam"', redit: '"Traffic jam, here. Sending it."', ecran: 'Choose on screen', parler: 'Speak to report', prive: 'Recognised on the phone · nothing is recorded', rien: 'I didn\'t hear anything', qT: 'Would you rather report by speaking?', qS: 'One tap on the mic, then one word. You can change this in Settings.', qN: 'No, tap', qO: 'Yes, speak', assistA: '"Hey Google, report a traffic jam with Zelo"', assistI: '"Hey Siri, report a traffic jam with Zelo"', carS: 'Say "undo" to remove it', carE: 'Listening', q2T: 'Without touching the phone', q2A: 'Just say: "Hey Google, report a traffic jam with Zelo"', q2I: 'Just say: "Hey Siri, report a traffic jam with Zelo"', q2O: 'Got it', reste: 'Or tap the mic, in the car or on the phone', rate: 'I didn\'t catch that', rateS: 'Tap what you see, or try again', reessayer: 'Try again by voice', zeloDit: 'Say "undo" to remove it', vu: 'confirmed 3 min ago', accR: 'Crash reported' },
-  de: { titre: 'Melden', lieu: 'Hier · Rue Buirette', k: { accident: 'Unfall', bouchon: 'Stau', travaux: 'Baustelle', obstacle: 'Hindernis', route_fermee: 'Straße gesperrt', place_liberee: 'Freier Platz' },
+    ecoute: 'crash, traffic jam, danger zone, pothole, object, animal, black ice, lane blocked…', dit: 'Say what you see', entendu: '"Traffic jam"', redit: '"Traffic jam, here. Sending it."', ecran: 'Choose on screen', parler: 'Speak to report', prive: 'Recognised on the phone · nothing is recorded', rien: 'I didn\'t hear anything', qT: 'Would you rather report by speaking?', qS: 'One tap on the mic, then one word. You can change this in Settings.', qN: 'No, tap', qO: 'Yes, speak', assistA: '"Hey Google, report a traffic jam with Zelo"', assistI: '"Hey Siri, report a traffic jam with Zelo"', carS: 'Say "undo" to remove it', carE: 'Listening', q2T: 'Without touching the phone', q2A: 'Just say: "Hey Google, report a traffic jam with Zelo"', q2I: 'Just say: "Hey Siri, report a traffic jam with Zelo"', q2O: 'Got it', reste: 'Or tap the mic, in the car or on the phone', rate: 'I didn\'t catch that', rateS: 'Tap what you see, or try again', reessayer: 'Try again by voice', zeloDit: 'Say "undo" to remove it', vu: 'confirmed 3 min ago', accR: 'Crash reported' },
+  de: { titre: 'Melden', lieu: 'Hier · Rue Buirette', k: KL.de, auto: n => `Ohne Auswahl wird „${n}“ in 4 s gesendet`, retour: 'Zurück', tjl: 'Noch da?', oui: 'Ja', non: 'Weg', depuis: (m, n) => `Vor ${m} Min. · ${n}× bestätigt`,
     dis: 'Oder sag „Melde einen Unfall“', envoye: n => `${n} gemeldet`, envoyeF: n => `${n} gemeldet`, apres: 'Sichtbar für Fahrer hinter dir', hors: 'Wird gesendet, sobald du wieder Netz hast', merci: 'Danke', annuler: 'Rückgängig',
-    ecoute: 'Unfall, Stau, Baustelle, Hindernis, Straße gesperrt', dit: 'Sag, was du siehst', entendu: '„Stau“', redit: '„Stau, hier. Ich sende es.“', ecran: 'Auf dem Bildschirm wählen', parler: 'Sprechen zum Melden', prive: 'Auf dem Handy erkannt · nichts wird gespeichert', rien: 'Ich habe nichts gehört', qT: 'Lieber per Sprache melden?', qS: 'Einmal aufs Mikro tippen, dann ein Wort. Änderbar in den Einstellungen.', qN: 'Nein, tippen', qO: 'Ja, sprechen', assistA: '„Hey Google, melde einen Stau mit Zelo“', assistI: '„Hey Siri, melde einen Stau mit Zelo“', carS: 'Sag „rückgängig“ zum Entfernen', carE: 'Ich höre zu', q2T: 'Ohne das Handy zu berühren', q2A: 'Sag einfach: „Hey Google, melde einen Stau mit Zelo“', q2I: 'Sag einfach: „Hey Siri, melde einen Stau mit Zelo“', q2O: 'Verstanden', reste: 'Oder tippe aufs Mikro, im Auto wie am Handy', rate: 'Ich habe dich nicht verstanden', rateS: 'Tippe, was du siehst, oder versuch es noch mal', reessayer: 'Noch mal sprechen', zeloDit: 'Sag „rückgängig“ zum Entfernen', vu: 'vor 3 Min. bestätigt', accR: 'Unfall gemeldet' } })[S.langue];
-let minuteurEnvoi = null;
+    ecoute: 'Unfall, Stau, Gefahrenzone, Schlagloch, Gegenstand, Tier, Glatteis, Spur gesperrt…', dit: 'Sag, was du siehst', entendu: '„Stau“', redit: '„Stau, hier. Ich sende es.“', ecran: 'Auf dem Bildschirm wählen', parler: 'Sprechen zum Melden', prive: 'Auf dem Handy erkannt · nichts wird gespeichert', rien: 'Ich habe nichts gehört', qT: 'Lieber per Sprache melden?', qS: 'Einmal aufs Mikro tippen, dann ein Wort. Änderbar in den Einstellungen.', qN: 'Nein, tippen', qO: 'Ja, sprechen', assistA: '„Hey Google, melde einen Stau mit Zelo“', assistI: '„Hey Siri, melde einen Stau mit Zelo“', carS: 'Sag „rückgängig“ zum Entfernen', carE: 'Ich höre zu', q2T: 'Ohne das Handy zu berühren', q2A: 'Sag einfach: „Hey Google, melde einen Stau mit Zelo“', q2I: 'Sag einfach: „Hey Siri, melde einen Stau mit Zelo“', q2O: 'Verstanden', reste: 'Oder tippe aufs Mikro, im Auto wie am Handy', rate: 'Ich habe dich nicht verstanden', rateS: 'Tippe, was du siehst, oder versuch es noch mal', reessayer: 'Noch mal sprechen', zeloDit: 'Sag „rückgängig“ zum Entfernen', vu: 'vor 3 Min. bestätigt', accR: 'Unfall gemeldet' } })[S.langue];
+let minuteurEnvoi = null, minuteurNiv2 = null;
+// objet 3D (Blender) sur un fond teinté de la couleur de sa catégorie : grands formats seulement
+const obj3d = k => `<span class="r t3" style="--c:${KIND[k].c}"><img src="${IC3D[k]}" alt="" draggable="false"></span>`;
+const pict = (k, t) => KIND[k].ic.replace('width="30" height="30"', `width="${t}" height="${t}"`);
+// second niveau : il s'ouvre depuis la tuile touchée ; sans choix au bout de 4 s, le type général part
+function ouvrirNiv2(k, t) {
+  clearTimeout(minuteurEnvoi); clearTimeout(minuteurNiv2);
+  const g = SG(), gr = document.querySelector('.grille'), n2 = document.getElementById('niv2'), r = t.querySelector('.r').getBoundingClientRect(), b = gr.getBoundingClientRect();
+  n2.style.transformOrigin = `${(r.left + r.width / 2 - b.left).toFixed(0)}px ${(r.top + r.height / 2 - b.top).toFixed(0)}px`;
+  const st = x => `--c:${KIND[x].c};color:${KIND[x].g}`;
+  n2.innerHTML = `<div class="n2-tete"><button class="n2-ret" id="n2R" aria-label="${g.retour}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+    <span class="r" style="${st(k)}">${pict(k, 22)}</span><b>${g.k[k]}</b></div>
+    <div class="n2-tuiles">${SUB[k].map((x, i) => `<button class="tuile" data-kind="${x}" style="--i:${i}">${obj3d(x)}${g.k[x]}</button>`).join('')}</div>
+    <div class="n2-auto"><span>${g.auto(g.k[DEFAUT[k]])}</span><i></i></div>`;
+  gr.classList.add('n2');
+  minuteurNiv2 = setTimeout(() => { S.kind = DEFAUT[k]; setEtat('envoye'); }, 4000);
+}
+function fermerNiv2() { clearTimeout(minuteurNiv2); document.querySelector('.grille').classList.remove('n2'); minuteurEnvoi = setTimeout(() => setEtat('guidage'), 8000); }
+
+// ——— repères sur la route : posés à leur vraie place, ils apparaissent à 250 m avec un rebond, l'icône rejoint l'alerte
+// sous le bandeau à 45 m, puis « Toujours là ? » une fois passés. Sur route, mêmes gestes à 600 m et 300 m.
+const REP_FIN = 790;
+const REP = [{ k: 'nid', s: 470, cote: 0, m: 12, n: 3 }, { k: 'vehicule_bascote', s: 585, cote: 1, m: 4, n: 1 }, { k: 'feu', s: 0, cote: 0, m: 25, n: 6 }];
+function reperes(pill, W, H) {
+  const on = S.etat === 'reperes' && S.support !== 'aa' && S.support !== 'carplay';
+  if (!REP[2].s) REP[2].s = D.feux.find(u => u > 640 && u < 770) || 700;
+  let alerte = null;
+  REP.forEach((r, i) => {
+    let el = document.getElementById('mk' + i);
+    if (!el) { el = document.createElement('div'); el.id = 'mk' + i; el.className = 'mk3'; el.innerHTML = `<img class="pin obj" src="${IC3D[r.k]}" alt="">`; document.getElementById('repT').parentNode.appendChild(el); }
+    const d = r.s - sCar, c = cap(r.s), p = a(r.s);
+    if (r.cote) { p.x -= Math.cos(c) * 5.5; p.z += Math.sin(c) * 5.5; }   // sur le bas-côté, à droite
+    const q = p.project(cam), X = (q.x + 1) / 2 * W, Y = (1 - q.y) / 2 * H;
+    el.style.left = X.toFixed(1) + 'px'; el.style.top = Y.toFixed(1) + 'px';
+    const bd = document.querySelector('.bandeau'), haut = bd.offsetTop + bd.offsetHeight + 56;   // jamais sous le bandeau
+    const vu = on && d > 0 && d < 250 && q.z < 1 && Y > haut && Y < H - 170;
+    el.classList.toggle('vu', vu); el.style.zIndex = Math.round(1000 - d);
+    if (on && d > 0 && d < 45 && !r.vole) { r.vole = true; voler(el.querySelector('.pin'), r); }
+    if (on && r.vole && !r.fini && d > -12) alerte = r;
+    if (on && r.vole && !r.fini && d <= -12) { r.fini = true; r.tjl = true; toujoursLa(r); }
+  });
+  pill.hidden = !on || !alerte || !alerte.pose;
+  if (!pill.hidden) { pill.classList.remove('acc'); const g = SG(), d = Math.max(0, alerte.s - sCar);
+    const h = `<span class="ai" style="background:${KIND[alerte.k].c};color:${KIND[alerte.k].g}">${pict(alerte.k, 20)}</span><span><b>${g.k[alerte.k]} · ${distTxt(d)}</b><small>${g.depuis(alerte.m, alerte.n)}</small></span>`;
+    if (pill.dataset.h !== h) { pill.innerHTML = h; pill.dataset.h = h; }
+    const bd = document.querySelector('.bandeau'); document.querySelector('.sous-bandeau').style.top = (bd.offsetTop + bd.offsetHeight + 10) + 'px'; }
+}
+// l'icône du repère glisse jusqu'à sa place dans l'alerte (360 ms) : la même forme, d'un endroit à l'autre
+function voler(pin, r) {
+  const pill = document.getElementById('danger'), t0 = tel.getBoundingClientRect(), a0 = pin.getBoundingClientRect();
+  r.pose = false; const bd = document.querySelector('.bandeau'), sb = document.querySelector('.sous-bandeau');
+  sb.style.top = (bd.offsetTop + bd.offsetHeight + 10) + 'px';
+  const x1 = sb.getBoundingClientRect().left - t0.left + 8, y1 = bd.offsetTop + bd.offsetHeight + 10 + 8;
+  const c = pin.cloneNode(true); c.classList.add('vol'); c.style.left = (a0.left - t0.left) + 'px'; c.style.top = (a0.top - t0.top) + 'px'; tel.appendChild(c);
+  const dx = x1 - (a0.left - t0.left), dy = y1 - (a0.top - t0.top), k = 30 / a0.width;
+  const fin = () => { c.remove(); r.pose = true; };
+  if (reduce) { fin(); return; }
+  c.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx * .55}px,${dy * .45 - 14}px) scale(${(1 + k) / 2 * 1.08})`, offset: .55 }, { transform: `translate(${dx}px,${dy}px) scale(${k})` }],
+    { duration: 360, easing: 'cubic-bezier(.3,0,.2,1)' }).onfinish = fin;
+}
+function toujoursLa(r) {
+  const g = SG(), el = document.getElementById('tjl');
+  el.innerHTML = `<div class="tj-l"><span class="r" style="--c:${KIND[r.k].c};color:${KIND[r.k].g}">${pict(r.k, 24)}</span><div><b>${g.k[r.k]}</b><small>${g.tjl}</small></div></div><div class="tj-b"><button>${g.non}</button><button class="oui">${g.oui}</button></div><i class="tj-d"></i>`;
+  el.classList.add('on'); tel.classList.add('tjl-on');
+  clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('on'); tel.classList.remove('tjl-on'); r.tjl = false; }, 8000);
+}
 function majSignal() {
-  const g = SG(), kinds = Object.keys(KIND).filter(k => k !== 'place_liberee');   // en roulant : cinq types ; la place libérée se propose quand tu repars
+  const g = SG(), kinds = TOP;   // en roulant : six tuiles ; la place libérée se propose quand tu repars, les bornes et stations depuis leur fiche
   document.getElementById('gT').textContent = g.titre; document.getElementById('gLieu').textContent = g.lieu; document.getElementById('mT').textContent = g.dis;
   document.querySelector('.btn-sig').setAttribute('aria-label', g.titre); premiere();
   if (S.etat === 'depart') document.getElementById('vit').textContent = '0'; document.getElementById('eA').textContent = g.annuler;
-  const tuile = (k, cls) => `<button class="${cls}" data-kind="${k}"><span class="r" style="--c:${KIND[k].c}">${KIND[k].ic}</span>${g.k[k]}</button>`;
+  const tuile = (k, cls) => `<button class="${cls}" data-kind="${k}"${SUB[k] ? ' aria-haspopup="true"' : ''}>${cls === 'tuile' ? obj3d(k) : `<span class="r" style="--c:${KIND[k].c};color:${KIND[k].g}">${KIND[k].ic}</span>`}${g.k[k]}</button>`;
   document.getElementById('tuiles').innerHTML = kinds.map(k => tuile(k, 'tuile')).join('');
   document.getElementById('aaG').innerHTML = document.getElementById('cpG').innerHTML = `<button class="g-ret" aria-label="${{ fr: 'Retour', en: 'Back', de: 'Zurück' }[S.langue]}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>` + kinds.map(k => tuile(k, '')).join('');
   for (const id of ['aaG', 'cpG']) document.getElementById(id).dataset.titre = g.titre;
@@ -513,21 +635,21 @@ function majSignal() {
   document.getElementById('cvS').textContent = ecouteCar ? g.ecoute : g.carS;
   document.getElementById('pT').textContent = S.rien ? g.rien : g.rate; document.getElementById('pS').textContent = g.rateS;
   document.getElementById('pR').innerHTML = MIC + g.reessayer;
-  document.getElementById('pL').innerHTML = kinds.map(k => `<button data-kind="${k}"><span class="r" style="--c:${KIND[k].c}">${KIND[k].ic}</span>${g.k[k]}</button>`).join('');
+  document.getElementById('pL').innerHTML = kinds.map(k => `<button data-kind="${k}"><span class="r" style="--c:${KIND[k].c};color:${KIND[k].g}">${KIND[k].ic}</span>${g.k[k]}</button>`).join('');
   const mb = document.querySelector('.micro button'); mb.dataset.l = g.parler; mb.setAttribute('aria-label', g.parler);
   tel.classList.toggle('parler', S.mode === 'parler');
   const bs = document.querySelector('.btn-sig'); if (!bs.dataset.sig) bs.dataset.sig = bs.innerHTML;
   bs.innerHTML = S.mode === 'parler' ? MIC.replace(/20/g, '28') : bs.dataset.sig;
   document.querySelector('.btn-sig').setAttribute('aria-label', S.mode === 'parler' ? g.parler + ' · ' + g.titre : g.titre);
-  clearTimeout(minuteurEnvoi); const env = document.getElementById('envoi'); env.classList.remove('fini');
+  clearTimeout(minuteurEnvoi); clearTimeout(minuteurNiv2); document.querySelector('.grille').classList.remove('n2'); const env = document.getElementById('envoi'); env.classList.remove('fini');
   if (S.etat === 'grille' && S.support !== 'aa' && S.support !== 'carplay') minuteurEnvoi = setTimeout(() => setEtat('guidage'), 8000);
   if (S.etat === 'depart') { document.getElementById('dT').textContent = { fr: 'Tu libères ta place ?', en: 'Leaving your space?', de: 'Gibst du deinen Platz frei?' }[S.langue]; document.getElementById('dS').textContent = { fr: 'Rue Buirette · ceux qui cherchent la verront', en: 'Rue Buirette · drivers looking will see it', de: 'Rue Buirette · Suchende sehen ihn' }[S.langue]; document.getElementById('dN').textContent = { fr: 'Non', en: 'No', de: 'Nein' }[S.langue]; document.getElementById('dO').textContent = g.titre; minuteurEnvoi = setTimeout(() => setEtat('guidage'), 20000); }
   if (S.etat === 'silence') minuteurEnvoi = setTimeout(() => { S.rien = true; setEtat('pasCompris'); }, 6000);
   if (S.etat === 'mainsLibres') { S.kind = 'bouchon'; S.parVoix = true; }
   if (S.etat === 'voix') minuteurEnvoi = setTimeout(() => { document.getElementById('vE').textContent = g.redit; if (S.support === 'aa' || S.support === 'carplay') document.getElementById('cvS').textContent = g.redit; minuteurEnvoi = setTimeout(() => { S.kind = 'bouchon'; S.parVoix = true; setEtat('envoye'); }, 1800); }, 2200);
   if (S.etat === 'envoye' || S.etat === 'horsReseau' || S.etat === 'mainsLibres') {
-    const k = S.kind, fem = k === 'route_fermee' || k === 'place_liberee';
-    document.getElementById('eI').style.setProperty('--c', KIND[k].c); document.getElementById('eI').innerHTML = KIND[k].ic.replace(/width="30" height="30"/, 'width="24" height="24"');
+    const k = S.kind, fem = KIND[k].f;
+    document.getElementById('eI').style.setProperty('--c', KIND[k].c); document.getElementById('eI').style.color = KIND[k].g; document.getElementById('eI').innerHTML = KIND[k].ic.replace(/width="30" height="30"/, 'width="24" height="24"');
     document.getElementById('eT').textContent = (fem ? g.envoyeF : g.envoye)(g.k[k]);
     document.getElementById('eS').textContent = S.etat === 'horsReseau' ? g.hors : S.parVoix ? g.zeloDit : g.apres;
     const b = document.getElementById('eA'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
@@ -538,7 +660,12 @@ function premiere() { document.querySelector('.etiq-sig').textContent = S.mode =
 const MIC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 function setEtat(v) { if (v !== 'envoye') S.parVoix = false; if (v !== 'pasCompris') S.rien = false; S.etat = v; document.querySelectorAll('[data-k=etat] button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); sCar = POS[v]; majUI(); }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-kind]'); if (t) { S.kind = t.dataset.kind; setEtat('envoye'); return; }
+  const t = e.target.closest('[data-kind]');
+  if (t) { const k = t.dataset.kind;
+    if (SUB[k] && t.closest('#tuiles')) { ouvrirNiv2(k, t); return; }   // téléphone : on précise ; écran de la voiture et voix : le type général part en un appui
+    clearTimeout(minuteurNiv2); S.kind = SUB[k] ? DEFAUT[k] : k; setEtat('envoye'); return; }
+  if (e.target.closest('#n2R')) { fermerNiv2(); return; }
+  const tj = e.target.closest('.tjl button'); if (tj) { const r = REP.find(x => x.tjl); if (r) r.tjl = false; document.getElementById('tjl').classList.remove('on'); tel.classList.remove('tjl-on'); return; }
   if (e.target.closest('.btn-sig')) setEtat(S.mode === 'parler' ? 'voix' : 'grille'); else if (e.target.closest('.micro button') || e.target.closest('#pR')) setEtat('voix');
   else if (e.target.closest('#qO') && S.etape2) { S.etape2 = false; setEtat('guidage'); }
   else if (e.target.closest('#qO')) { S.mode = 'parler'; S.etape2 = true; majUI(); }
@@ -623,7 +750,7 @@ document.querySelectorAll('.seg[data-k]').forEach(g => g.addEventListener('click
   if (k === 'etat' && v === 'avant') S.etape2 = false;
   if (k === 'etat') { S.parVoix = false; S.rien = false; }
   if (k === 'moment') { palFrom = { ...palCur }; palT0 = performance.now(); }
-    if (k === 'etat') { roule = false; sCar = POS[v]; yawLisse = null; if (v === 'verrou' && S.support !== 'tel') S.support = 'tel'; }
+    if (k === 'etat') { roule = v === 'reperes'; tRoule = performance.now(); REP.forEach(r => { r.vole = r.fini = false; }); document.getElementById('tjl').classList.remove('on'); tel.classList.remove('tjl-on'); sCar = POS[v]; yawLisse = null; if (v === 'verrou' && S.support !== 'tel') S.support = 'tel'; }
   if (k === 'support' && v !== 'tel' && S.etat === 'verrou') S.etat = 'parking', sCar = POS.parking;
   majUI();
 }));
@@ -640,4 +767,13 @@ Promise.all(Object.entries(MODELES).map(([k, m]) => charger(m).then(g => { g.tra
   scene.add(...ville());
   appliquerPal(palCur); majUI(); majBoutonRouler(); requestAnimationFrame(rendre);
 });
+
+// ——— bibliothèque des icônes, hors du téléphone
+(function () {
+  const L = KL.fr, groupe = (t, ks) => `<h3>${t}</h3><div class="b-g">${ks.map(k => `<div class="b-i">${obj3d(k).replace('class="r t3"', 'class="b-t t3"')}
+    <span class="b-p" style="--c:${KIND[k].c};color:${KIND[k].g}">${pict(k, 16)}</span><b>${L[k]}</b><small>${KIND[k].ttl}</small></div>`).join('')}</div>`;
+  document.getElementById('biblio').innerHTML = `<h2>Les icônes</h2><p>Deux niveaux de détail, une seule famille. Les objets 3D, rendus dans Blender (script versionné, <code>icones3d/objets.py</code>), servent aux grands formats : tuiles, repères proches sur la route. Le pictogramme plein, en coin, sert aux petites tailles : alerte sous le bandeau, écran de la voiture, liste vocale. Sous chaque nom, la durée de vie proposée.</p>`
+    + groupe('En roulant', TOP) + groupe('Danger', SUB.danger) + groupe('Route', SUB.route) + groupe('Météo', SUB.meteo) + groupe('Depuis une fiche ou en repartant', FICHE)
+    + `<div class="b-c">${[['Accident', CAT.rouge], ['Bouchon', CAT.bouchon], ['Attention', CAT.ambre], ['Travaux', CAT.travaux], ['Route', CAT.ferme], ['Météo (nouvelle)', CAT.meteo], ['Stationnement', CAT.parking], ['Recharge', CAT.recharge], ['Carburant', CAT.carburant], ['Hors service', CAT.gris]].map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}</div>`;
+})();
 }
