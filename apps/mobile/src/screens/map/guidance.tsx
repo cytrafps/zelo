@@ -8,7 +8,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNow } from '@/hooks/use-now';
 import { useRouteDangers } from '@/hooks/use-route-dangers';
 import { useStored } from '@/hooks/use-stored';
-import { avancer, CONSIGNE, DEBUT, type Etat } from '@/utils/annonces';
+import { avancer, CONSIGNE, DEBUT, type Annonce, type Etat } from '@/utils/annonces';
 import { stationName } from '@/utils/charge';
 import { incidentsOn, nextIncident, roadKindOf, weatherAlert, type Incident, type WeatherSegment } from '@/utils/dangers';
 import { areaFuel, areaName, nextArea } from '@/utils/areas';
@@ -128,8 +128,19 @@ export function Guidance(props: Props) {
   const incidents = useMemo(() => incidentsOn(route, cum, events), [route, cum, events]);
   // La route sous la voiture : la rue de la manœuvre précédente.
   const roadKind = roadKindOf(route.steps[Math.max(0, (p?.next ?? 0) - 1)]?.street);
-  const incident = useRef<{ id: string | null; etat: Etat }>({ id: null, etat: DEBUT });
-  const [incidentShown, setIncidentShown] = useState<{ kind: Incident['kind']; reste: number } | null>(null);
+  // Accident devant : état des annonces avancé à chaque position, pendant le rendu (comme `last`).
+  const [suivi, setSuivi] = useState<{ fix: Fix | null; id: string | null; etat: Etat; annonce: Annonce | null; kind: Incident['kind'] | null; reste: number; visible: boolean }>(
+    { fix: null, id: null, etat: DEBUT, annonce: null, kind: null, reste: 0, visible: false },
+  );
+  if (fix && p && suivi.fix !== fix) {
+    const inc = rerouting ? null : nextIncident(incidents, traveled);
+    if (!inc) setSuivi({ fix, id: null, etat: DEBUT, annonce: null, kind: null, reste: 0, visible: false });
+    else {
+      const r = avancer(suivi.id === inc.id ? suivi.etat : DEBUT, inc.at - traveled, roadKind);
+      setSuivi({ fix, id: inc.id, etat: r.etat, annonce: r.annonce, kind: inc.kind, reste: inc.at - traveled, visible: r.visible });
+    }
+  }
+  const incidentShown = suivi.visible && suivi.kind ? { kind: suivi.kind, reste: suivi.reste } : null;
   const meteo = drive && !rerouting ? weatherAlert(segments, traveled, roadKind) : null;
   const [alertHeight, setAlertHeight] = useState(0);
   const alertShown = incidentShown != null || meteo != null;
@@ -163,19 +174,10 @@ export function Guidance(props: Props) {
       }
     }
     // Accident devant : annonces aux seuils de l'arrêté, prioritaires sur la manœuvre.
-    const inc = rerouting ? null : nextIncident(incidents, traveled);
-    if (!inc) {
-      if (incidentShown) setIncidentShown(null);
-    } else {
-      const etat = incident.current.id === inc.id ? incident.current.etat : DEBUT;
-      const r = avancer(etat, inc.at - traveled, roadKind);
-      incident.current = { id: inc.id, etat: r.etat };
-      if (r.annonce && voiceOn) {
-        void Speech.stop();
-        // La consigne à la première annonce ; à la dernière, la voix de guidage tient lieu de son.
-        Speech.speak(`${TITRE[inc.kind]}, à ${spokenDistance(r.annonce.seuil)}. ${r.annonce.consigne ? CONSIGNE : 'Ralentis'}.`, { language: 'fr-FR' });
-      }
-      setIncidentShown(r.visible ? { kind: inc.kind, reste: inc.at - traveled } : null);
+    if (suivi.fix === fix && suivi.annonce && suivi.kind && voiceOn) {
+      void Speech.stop();
+      // La consigne à la première annonce ; à la dernière, la voix de guidage tient lieu de son.
+      Speech.speak(`${TITRE[suivi.kind]}, à ${spokenDistance(suivi.annonce.seuil)}. ${suivi.annonce.consigne ? CONSIGNE : 'Ralentis'}.`, { language: 'fr-FR' });
     }
     const bearing = traveled > WRONG_WAY_AFTER_M ? segmentBearing(route.coordinates, p.segment) : null;
     const d = deviation(offSince.current, p.offRoute, fix, bearing, Date.now());
