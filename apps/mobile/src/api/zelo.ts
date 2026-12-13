@@ -102,14 +102,31 @@ export type Tariff = {
   checked: string;
 };
 
+/** Types acceptés par l'API (V4, ADR 0027). `obstacle` : ancien type, encore affiché. */
 export const REPORT_KINDS = [
   'accident',
   'bouchon',
   'travaux',
-  'obstacle',
+  'zone_danger',
+  'danger',
+  'objet',
+  'vehicule',
+  'vehicule_bascote',
+  'nid',
+  'animal',
+  'feu',
   'route_fermee',
+  'voie',
+  'meteo',
+  'verglas',
+  'inondation',
+  'neige',
+  'brouillard',
   'place_liberee',
   'borne_hs',
+  'borne_bloquee',
+  'station_sec',
+  'obstacle',
 ] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
@@ -123,6 +140,8 @@ export type Report = {
   /** Votes « toujours là » (le signalement initial n'en fait pas partie). */
   confirmations: number;
   denials: number;
+  /** Zone de danger : longueur de la section autour du point (lui-même tiré au hasard), en mètres. */
+  zoneM?: number;
 };
 
 /** « report » : nouveau ou mis à jour (votes) ; « report_removed » : retiré après des « plus là ». */
@@ -198,8 +217,14 @@ export const getEvModels = () => request<{ updated: string; models: EvModel[] }>
 export const getZones = (b: BBox, s?: AbortSignal) => list<Zone>('/v1/zfe', b, s);
 
 /** Un signalement du même type à moins de 150 m n'est pas dupliqué : il est confirmé et renvoyé. */
-export const postReport = (kind: ReportKind, lat: number, lon: number) =>
-  request<Report>('/v1/reports', { method: 'POST', body: JSON.stringify({ kind, lat, lon }) });
+/** Zone de danger : la route sous la voiture fixe la longueur de la section, le cap la place. */
+export type ReportContext = { road?: 'autoroute' | 'horsAgglo' | 'agglo'; heading?: number };
+
+export const postReport = (kind: ReportKind, lat: number, lon: number, ctx: ReportContext = {}) =>
+  request<Report>('/v1/reports', {
+    method: 'POST',
+    body: JSON.stringify(kind === 'zone_danger' ? { kind, lat, lon, ...ctx } : { kind, lat, lon }),
+  });
 
 /** Réponse à « elle marche ? » (#160) : ce qu'un conducteur constate sur un point de charge. */
 export type ConfirmationKind = 'marche' | 'en_panne' | 'paiement_refuse' | 'libre' | 'occupee';

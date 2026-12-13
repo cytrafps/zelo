@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { AppState } from 'react-native';
 
-import { ApiError, postConfirmation, postReport, type ChargePoint, type ConfirmationKind, type Report, type ReportKind } from '@/api/zelo';
+import { ApiError, postConfirmation, postReport, type ChargePoint, type ConfirmationKind, type Report, type ReportContext, type ReportKind } from '@/api/zelo';
 import { useStored } from '@/hooks/use-stored';
 import { enqueue, MAX_AGE_MS, nextAttempt, retryable, retryLater, split, type Queued } from '@/utils/outbox';
 
@@ -61,13 +61,16 @@ function useSendQueue<T, R>(key: string, post: (item: T) => Promise<R>, onSent: 
   return { send, pending: queue.length };
 }
 
-type ReportItem = { kind: ReportKind; lat: number; lon: number };
-const sendReport = (r: ReportItem) => postReport(r.kind, r.lat, r.lon);
+type ReportItem = { kind: ReportKind; lat: number; lon: number; ctx?: ReportContext };
+const sendReport = (r: ReportItem) => postReport(r.kind, r.lat, r.lon, r.ctx);
 
 /** Signalements. */
 export function useOutbox(onSent: (r: Report) => void) {
   const q = useSendQueue<ReportItem, Report>('zelo.signalements-en-attente', sendReport, onSent);
-  return { send: (kind: ReportKind, lat: number, lon: number) => q.send({ kind, lat, lon }), pending: q.pending };
+  return {
+    send: (kind: ReportKind, lat: number, lon: number, ctx?: ReportContext) => q.send({ kind, lat, lon, ctx }),
+    pending: q.pending,
+  };
 }
 
 type Confirmation = { pointId: string; kind: ConfirmationKind };

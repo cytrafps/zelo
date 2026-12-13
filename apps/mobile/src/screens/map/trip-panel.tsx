@@ -25,7 +25,7 @@ import { CRITAIR, critairLabel, paris, refused, ruleActive, zoneAt, zoneCrossed,
 const ios = Platform.OS === 'ios';
 
 /** Signalements qui comptent pour choisir un itinéraire. */
-const BLOCKING = new Set<Report['kind']>(['accident', 'bouchon', 'travaux', 'obstacle', 'route_fermee']);
+const BLOCKING = new Set<Report['kind']>(['accident', 'bouchon', 'travaux', 'obstacle', 'route_fermee', 'voie', 'objet', 'vehicule', 'inondation']);
 
 type Props = {
   trip: Trip;

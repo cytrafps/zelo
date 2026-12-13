@@ -45,4 +45,4 @@ Docs: https://docs.expo.dev/eas/index.md
 - App UI : cartes blanches, bleu système (`c.action`), couleurs de catégorie (`src/theme.ts`). La palette de marque (encre + vert) est réservée au logo et aux stores.
 - Composants natifs `@expo/ui` d'abord (feuilles, listes) ; RN seulement pour ce qui flotte sur la carte.
 - L'API (`services/api`) est la seule source de données : formes dans `src/api/zelo.ts`.
-- Jamais de signalement de police ou de radar (article R413-15 du code de la route).
+- Jamais une position précise de contrôle ni les mots « radar », « police », « contrôle » : seulement une « zone de danger », une section tirée par l'API (R413-15, ADR 0027).

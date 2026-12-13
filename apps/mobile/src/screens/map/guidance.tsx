@@ -8,7 +8,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNow } from '@/hooks/use-now';
 import { useRouteDangers } from '@/hooks/use-route-dangers';
 import { useStored } from '@/hooks/use-stored';
-import { avancer, CONSIGNE, DEBUT, type Annonce, type Etat } from '@/utils/annonces';
+import { avancer, CONSIGNE, DEBUT, type Annonce, type Etat, type RoadKind } from '@/utils/annonces';
 import { stationName } from '@/utils/charge';
 import { incidentsOn, nextIncident, roadKindOf, weatherAlert, type Incident, type WeatherSegment } from '@/utils/dangers';
 import { areaFuel, areaName, nextArea } from '@/utils/areas';
@@ -96,7 +96,7 @@ type Props = {
   stale: boolean;
   onReroute: (from: Fix) => void;
   /** Chaque position retenue : les signalements partent d'ici, pas d'une position d'avant le départ. */
-  onFix: (at: Fix) => void;
+  onFix: (at: Fix, road: RoadKind) => void;
   onArrive: (at: LatLon) => void;
   onClose: () => void;
 };
@@ -157,7 +157,7 @@ export function Guidance(props: Props) {
 
   useEffect(() => {
     if (!fix || !p) return;
-    onFix(fix);
+    onFix(fix, roadKindOf(route.steps[Math.max(0, p.next - 1)]?.street));
     if (where === 'arrived' && arrived.current !== route) {
       arrived.current = route;
       onArrive(fix);

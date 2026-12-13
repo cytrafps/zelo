@@ -77,7 +77,7 @@ var ReportTTL = map[string]time.Duration{
 }
 
 // zoneLength : longueur minimale d'une section de zone de danger selon la route (protocole AFFTAC
-// 2011). Route inconnue : hors agglomération, plutôt trop long que trop précis.
+// 2011). Route inconnue : celle de l'autoroute, la seule qui respecte le protocole partout.
 var zoneLength = map[string]int{"autoroute": 4000, "horsAgglo": 2000, "agglo": 300}
 
 type Store interface {
@@ -550,7 +550,7 @@ func (a *API) addReport(w http.ResponseWriter, r *http.Request) {
 	}
 	nr := store.NewReport{Kind: in.Kind, Lat: in.Lat, Lon: in.Lon, TTL: ttl}
 	if in.Kind == "zone_danger" {
-		nr.ZoneM, nr.Heading = zoneLength["horsAgglo"], in.Heading
+		nr.ZoneM, nr.Heading = zoneLength["autoroute"], in.Heading
 		if l, ok := zoneLength[in.Road]; ok {
 			nr.ZoneM = l
 		}
