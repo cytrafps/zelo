@@ -779,6 +779,10 @@ func TestFuelOutages(t *testing.T) {
 	if len(f.Prices) != 1 || f.Prices["E10"] != 1.849 {
 		t.Errorf("prix : %v, attendu E10 seul", f.Prices)
 	}
+	// La date suit le prix : rien pour un carburant en rupture.
+	if len(f.PricedAt) != 1 || !f.PricedAt["E10"].Equal(now.Truncate(time.Microsecond)) {
+		t.Errorf("dates des prix : %v, attendu E10 à %v", f.PricedAt, now)
+	}
 	if len(f.OutOfStock) != 2 || !f.OutOfStock["Gazole"].Equal(since) || f.OutOfStock["E85"].IsZero() {
 		t.Errorf("ruptures : %v", f.OutOfStock)
 	}
@@ -824,12 +828,14 @@ func TestChargeStationAccess(t *testing.T) {
 		return irve.ChargePoint{ID: id, StationID: station, StationName: station, Lat: 49.2601, Lon: 4.0401, PowerKW: 22,
 			Reserved: reserved, PMR: pmr, MaxHeight: height, TwoWheels: twoWheels, Placement: "parking"}
 	}
-	if err := s.SaveChargePoints(ctx, []irve.ChargePoint{
+	points := []irve.ChargePoint{
 		pt("T-ACC-1", "T-ACC-HOTEL", true, "non", h(2.1), false),
 		pt("T-ACC-2", "T-ACC-HOTEL", true, "non", h(1.9), false),
 		pt("T-ACC-3", "T-ACC-PUBLIC", false, "accessible", nil, true),
 		pt("T-ACC-4", "T-ACC-PUBLIC", true, "", nil, false),
-	}); err != nil {
+	}
+	points[2].CardPayment = true // un seul point de la station suffit
+	if err := s.SaveChargePoints(ctx, points); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.ChargeStations(ctx, BBox{4.04, 49.26, 4.0402, 49.2602}, 50)
@@ -843,6 +849,9 @@ func TestChargeStationAccess(t *testing.T) {
 	hotel, public := by["T-ACC-HOTEL"], by["T-ACC-PUBLIC"]
 	if !hotel.Reserved || hotel.PMR == nil || *hotel.PMR || hotel.MaxHeight == nil || *hotel.MaxHeight < 1.89 || *hotel.MaxHeight > 1.91 {
 		t.Errorf("hôtel : %+v", hotel)
+	}
+	if hotel.Card || !public.Card {
+		t.Errorf("carte bancaire : hôtel %v, publique %v", hotel.Card, public.Card)
 	}
 	if public.Reserved || public.PMR == nil || !*public.PMR || !public.TwoWheels || public.Placement != "parking" {
 		t.Errorf("publique : %+v", public)

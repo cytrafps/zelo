@@ -96,7 +96,7 @@ func TestCompute(t *testing.T) {
 		{"gare d'une ancienne grille", pass("GARE DISPARUE"), 0, false},
 	} {
 		f := Compute(Car, c.passed)
-		if f == nil || f.Complete != c.complete || f.Price < c.price-1e-9 || f.Price > c.price+1e-9 {
+		if f == nil || f.Complete != c.complete || f.Price < c.price-1e-9 || f.Price > c.price+1e-9 || f.AsOf != GridDate {
 			t.Errorf("%s : %+v, attendu %.2f complet=%v", c.name, f, c.price, c.complete)
 		}
 	}

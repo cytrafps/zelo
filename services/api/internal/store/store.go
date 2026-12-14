@@ -837,6 +837,9 @@ type FuelStation struct {
 	Prices map[string]float64 `json:"prices"`
 	// OutOfStock : carburants en rupture de stock, avec le début de la rupture.
 	OutOfStock map[string]time.Time `json:"outOfStock"`
+	// PricedAt : date de chaque prix de Prices. Le flux date chaque carburant à part : le gazole
+	// peut dater du matin et le SP98 de dix jours.
+	PricedAt map[string]time.Time `json:"pricedAt"`
 	// UpdatedAt est la mise à jour de prix la plus récente de la station.
 	UpdatedAt time.Time `json:"updatedAt"`
 }
@@ -845,6 +848,8 @@ func (s *Store) FuelStations(ctx context.Context, b BBox, limit int) ([]FuelStat
 	rows, err := s.db.Query(ctx, `
 		SELECT s.id, ST_Y(s.geom::geometry), ST_X(s.geom::geometry), s.address, s.city,
 			coalesce((SELECT jsonb_object_agg(p.fuel, p.price) FROM fuel_price p WHERE p.station_id = s.id
+				AND NOT EXISTS (SELECT 1 FROM fuel_outage o WHERE o.station_id = s.id AND o.fuel = p.fuel)), '{}'),
+			coalesce((SELECT jsonb_object_agg(p.fuel, p.updated_at) FROM fuel_price p WHERE p.station_id = s.id
 				AND NOT EXISTS (SELECT 1 FROM fuel_outage o WHERE o.station_id = s.id AND o.fuel = p.fuel)), '{}'),
 			coalesce((SELECT jsonb_object_agg(o.fuel, o.since) FROM fuel_outage o WHERE o.station_id = s.id), '{}'),
 			coalesce((SELECT max(p.updated_at) FROM fuel_price p WHERE p.station_id = s.id), s.seen_at)
@@ -857,7 +862,7 @@ func (s *Store) FuelStations(ctx context.Context, b BBox, limit int) ([]FuelStat
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (FuelStation, error) {
 		var f FuelStation
-		err := r.Scan(&f.ID, &f.Lat, &f.Lon, &f.Address, &f.City, &f.Prices, &f.OutOfStock, &f.UpdatedAt)
+		err := r.Scan(&f.ID, &f.Lat, &f.Lon, &f.Address, &f.City, &f.Prices, &f.PricedAt, &f.OutOfStock, &f.UpdatedAt)
 		return f, err
 	})
 }
@@ -880,6 +885,8 @@ type ChargeStation struct {
 	ObservedAt *time.Time `json:"observedAt"`
 	// Price : prix au kWh annoncé par l'opérateur, nil s'il n'est pas publié lisiblement.
 	Price *ChargePrice `json:"price"`
+	// Card : au moins un point se paie par carte bancaire à la borne, sans abonnement.
+	Card bool `json:"card"`
 	// Reserved : tous les points sont en « accès réservé » (clients, flotte…).
 	Reserved bool `json:"reserved"`
 	// PMR : au moins un point accessible en fauteuil ; false : aucun ; nil : inconnu.
@@ -913,7 +920,7 @@ func (s *Store) ChargeStations(ctx context.Context, b BBox, limit int) ([]Charge
 			count(st.id) FILTER (WHERE st.observed_at > now() - interval '24 hours'),
 			max(st.observed_at),
 			bool_and(c.free), min(c.price_kwh), bool_or(c.price_from) OR count(DISTINCT c.price_kwh) > 1,
-			bool_and(c.reserved),
+			bool_or(c.card_payment), bool_and(c.reserved),
 			CASE WHEN bool_or(c.pmr IN ('accessible', 'réservé')) THEN true WHEN bool_and(c.pmr = 'non') THEN false END,
 			min(c.max_height), bool_or(c.two_wheels), max(c.placement), bool_or(c.bookable)
 		FROM charge_point c
@@ -931,7 +938,7 @@ func (s *Store) ChargeStations(ctx context.Context, b BBox, limit int) ([]Charge
 		var allFree, priceFrom bool
 		var price *float32
 		err := r.Scan(&c.ID, &c.Name, &c.Operator, &c.Lat, &c.Lon, &c.MaxPowerKW, &c.Sockets, &c.Total, &free, &broken, &withStatus, &c.ObservedAt,
-			&allFree, &price, &priceFrom, &c.Reserved, &c.PMR, &c.MaxHeight, &c.TwoWheels, &c.Placement, &c.Bookable)
+			&allFree, &price, &priceFrom, &c.Card, &c.Reserved, &c.PMR, &c.MaxHeight, &c.TwoWheels, &c.Placement, &c.Bookable)
 		if withStatus > 0 {
 			c.Available, c.OutOfOrder = &free, &broken
 		}

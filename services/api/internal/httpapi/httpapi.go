@@ -1029,7 +1029,7 @@ func (a *API) tolls(ctx context.Context, routes []route.Route, mode route.Mode) 
 		}
 		r.Toll = toll.Compute(class, route.TollPassages(r, points))
 		if r.Toll == nil || err != nil {
-			r.Toll = &toll.Fare{Gares: []string{}}
+			r.Toll = &toll.Fare{Gares: []string{}, AsOf: toll.GridDate}
 		}
 	}
 }
