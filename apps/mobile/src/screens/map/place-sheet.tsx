@@ -8,6 +8,7 @@ import type { EvModel } from '@/utils/ev';
 import { useChargePoints } from '@/hooks/use-charge-points';
 import { useNow } from '@/hooks/use-now';
 import { useStored } from '@/hooks/use-stored';
+import { CLE_PROFIL, ligneHauteur, type ProfilVehicule } from '@/utils/vehicules';
 import { distance, formatDistance } from '@/utils/geo';
 import { badge, BADGE_LABEL, headline, RELIABILITY_MIN_CHECKS, POINT_STATE, proofLine, reliabilityLine, type Badge } from '@/utils/trust';
 import { formatAgo, formatCents, formatChargePrice, formatPrice, formatStay, FUEL_ORDER, SOCKET_LABEL } from '@/utils/format';
@@ -109,6 +110,7 @@ function ChargeDetails({
   onPick: (s: ChargeStation) => void;
 }) {
   const [ev] = useStored<EvModel | null>('zelo.ve', null);
+  const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
   const points = useChargePoints(s.id);
   const now = useNow();
   const b = badge(s.trust, now);
@@ -184,8 +186,8 @@ function ChargeDetails({
         >
           <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Prises</Text>
         </ListItem>
-        {chargeFacts(s).map(([label, value]) => (
-          <ListItem key={label} trailing={<Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>{value}</Text>}>
+        {chargeFacts(s, profil).map(([label, value, bas]) => (
+          <ListItem key={label} trailing={<Text textStyle={{ ...texte.corps, color: bas ? c.alerte.base : c.texte.secondaire }}>{value}</Text>}>
             <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{label}</Text>
           </ListItem>
         ))}
@@ -217,11 +219,11 @@ const PLACEMENT = {
 } as const;
 
 /** Ce qui décide si l'on peut s'y arrêter : accès, emplacement, hauteur, PMR, deux-roues, réservation. */
-function chargeFacts(s: ChargeStation): [string, string][] {
-  const rows: [string, string][] = [];
+function chargeFacts(s: ChargeStation, profil: ProfilVehicule | null): Fact[] {
+  const rows: Fact[] = [];
   if (s.reserved) rows.push(['Accès', 'Réservé (clients, flotte)']);
   if (s.placement) rows.push(['Emplacement', PLACEMENT[s.placement]]);
-  if (s.maxHeight !== null) rows.push(['Hauteur max.', `${meters.format(s.maxHeight)} m`]);
+  if (s.maxHeight !== null) rows.push(heightFact(profil, s.maxHeight));
   if (s.pmr !== null) rows.push(['Accès PMR', s.pmr ? 'Oui' : 'Non']);
   if (s.twoWheels) rows.push(['Deux-roues', 'Adaptée']);
   if (s.bookable) rows.push(['Réservation', 'Possible']);
@@ -235,17 +237,25 @@ const PARKING_KIND = {
   street: 'Stationnement le long de la voie',
 } as const;
 
-const meters = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Libellé, valeur, et vrai quand la valeur doit ressortir (« Trop bas »). */
+type Fact = [label: string, value: string, alert?: boolean];
+
+const heightFact = (profil: ProfilVehicule | null, limit: number): Fact => {
+  const { valeur, bas } = ligneHauteur(profil, limit);
+  return ['Hauteur max.', valeur, bas];
+};
 
 function ParkingDetails({ p, c, onGo }: { p: Parking; c: Couleurs; onGo: () => void }) {
-  const rows: [label: string, value: string][] = [
+  const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
+  const rows: Fact[] = [
     ['Places', p.capacity === null ? 'Non renseigné' : String(p.capacity)],
   ];
   if (p.tariff) {
     if (p.tariff.free > 0) rows.push([formatStay(p.tariff.free), 'Offertes']);
     for (const { minutes, cents } of p.tariff.prices) rows.push([formatStay(minutes), formatCents(cents)]);
   } else rows.push(['Tarif', p.fee === null ? 'Non renseigné' : p.fee ? 'Payant' : 'Gratuit']);
-  if (p.maxHeight !== null) rows.push(['Hauteur max.', `${meters.format(p.maxHeight)} m`]);
+  if (p.maxHeight !== null) rows.push(heightFact(profil, p.maxHeight));
   if (p.disabled !== null) rows.push(['Places PMR', String(p.disabled)]);
   if (p.charging !== null) rows.push(['Places avec recharge', String(p.charging)]);
   if (p.openingHours) rows.push(['Horaires', p.openingHours === '24/7' ? '24 h/24, 7 j/7' : p.openingHours]);
@@ -257,8 +267,8 @@ function ParkingDetails({ p, c, onGo }: { p: Parking; c: Couleurs; onGo: () => v
     <>
       <Header title={p.name || PARKING_KIND[p.kind]} subtitle={subtitle || 'Parking public'} c={c} onGo={onGo} />
       <List>
-        {rows.map(([label, value]) => (
-          <ListItem key={label} trailing={<Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>{value}</Text>}>
+        {rows.map(([label, value, alert]) => (
+          <ListItem key={label} trailing={<Text textStyle={{ ...texte.corps, color: alert ? c.alerte.base : c.texte.secondaire }}>{value}</Text>}>
             <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{label}</Text>
           </ListItem>
         ))}
