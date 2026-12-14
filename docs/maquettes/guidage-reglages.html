@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo réglages du guidage V2</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* Étude « Autres concurrents de Zelo », n° 6 et 7 : couper une alerte qu'on ne veut pas (Coyote,
+   faux positifs à Nice), et une voix qui baisse la musique au lieu de la couper (rien à régler). */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.stage{position:sticky;top:24px;grid-row:1/3}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:56ch}
+.ctl{display:grid;gap:14px;margin-bottom:28px}
+.ctl .t{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.why{border-top:1px solid var(--line);padding-top:18px}
+.why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
+.why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
+.why p b{color:var(--ink);font-weight:600}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage{position:static;grid-row:auto;order:2;justify-self:center}}
+@media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
+
+.tel{--k:1;--surface:#f2f2f4;--carte:#fff;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;
+  --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+  position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
+.tel.grand{--k:1.35}
+.tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
+.tel.sombre{--surface:#0f1114;--carte:#1c1d21;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#8fb0ff}
+.sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative}
+.sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
+.ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
+.barre{display:flex;align-items:center;gap:8px;padding:6px 8px 10px;flex:none}
+.barre button{width:48px;height:48px;border:0;background:none;color:var(--t1);border-radius:24px;display:grid;place-items:center}
+.barre h2{margin:0;font:500 calc(22px*var(--k))/1.27 var(--f)}
+.ios .barre h2{font-weight:600;font-size:calc(17px*var(--k));flex:1;text-align:center;margin-right:48px}
+.defile{flex:1;overflow:auto;padding:0 16px 24px}
+.sect{margin-top:18px}
+.sect h3{margin:0 4px 8px;font:500 calc(14px*var(--k))/1.4 var(--f);color:var(--t2)}
+.grp{list-style:none;margin:0;padding:0;background:var(--carte);border-radius:20px;overflow:hidden}
+.ios .grp{border-radius:12px}
+.grp li+li{border-top:1px solid var(--line)}
+.li{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;width:100%;background:none;border:0;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.li .txt{flex:1;display:flex;flex-direction:column}
+.li b{font:400 calc(17px*var(--k))/1.35 var(--f)}
+.li small{font-size:calc(14px*var(--k));line-height:1.4;color:var(--t2)}
+.li .val{font-size:calc(15px*var(--k));color:var(--t2)}
+.li .chev{color:var(--t2);flex:none}
+.pied{margin:8px 4px 0;font-size:calc(13px*var(--k));line-height:1.45;color:var(--t2)}
+.sw{width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s}
+[aria-checked=true] .sw{background:var(--action)}[aria-checked=true] .sw::after{left:24px}
+</style>
+</head>
+<body>
+<main>
+  <div class="stage"><div class="tel" id="tel"></div></div>
+  <div>
+    <h1>Ce qu’on entend et voit en roulant</h1>
+    <p class="lead">Un écran Guidage dans les Réglages : la voix, et chaque alerte qui peut se couper. Les accidents et les secours restent toujours affichés.</p>
+    <div class="ctl">
+      <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="e">
+        <button data-v="guidage" aria-pressed="true">Réglages › Guidage</button>
+        <button data-v="index">Réglages</button>
+      </div></div>
+      <div><span class="t" id="l-o">Téléphone</span><div class="seg" role="group" aria-labelledby="l-o" data-k="o"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iPhone</button></div></div>
+      <div><span class="t" id="l-x">Texte</span><div class="seg" role="group" aria-labelledby="l-x" data-k="x"><button data-v="normal" aria-pressed="true">Normal</button><button data-v="grand">Très grand</button></div></div>
+      <div><span class="t" id="l-t">Thème</span><div class="seg" role="group" aria-labelledby="l-t" data-k="t"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
+    </div>
+    <div class="why">
+      <h2>Règles</h2>
+      <p><b>Quatre interrupteurs, tous allumés au départ.</b> La voix (le même réglage que le bouton du guidage), les zones de danger, la météo et la question « Toujours là ? ».</p>
+      <p><b>Accidents et secours : toujours.</b> L'arrêté du 24 mars 2026 rend cette information prioritaire. Pas d'interrupteur, une ligne le dit. « Affichés » et non « annoncés » : la voix coupée, ils restent à l'écran.</p>
+      <p><b>La voix baisse la musique.</b> Pendant une consigne, Spotify ou la radio baissent puis reprennent, au lieu de couvrir la voix ou de s'arrêter. Rien à régler.</p>
+      <p><b>Pas de repère « 0,20 €/km » du covoiturage.</b> La part par passager affichée par Zelo est toujours sous ce plafond : le montrer n'aide pas à décider.</p>
+    </div>
+  </div>
+</main>
+<script>
+const S = { e: 'guidage', o: 'android', x: 'normal', t: 'clair', voix: true, zones: true, meteo: true, question: true };
+const chev = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const retour = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const inter = (k, titre, sous = '') => `<li><button class="li" role="switch" aria-checked="${S[k]}" data-sw="${k}"><span class="txt"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}</span><span class="sw" aria-hidden="true"></span></button></li>`;
+const lien = (titre, val = '') => `<li><button class="li"><span class="txt"><b>${titre}</b></span>${val ? `<span class="val">${val}</span>` : ''}${chev}</button></li>`;
+function ecran() {
+  if (S.e === 'index') return `<div class="barre"><button aria-label="Retour">${retour}</button><h2>Réglages</h2></div><div class="defile">
+    <div class="sect"><ul class="grp">${lien('Ton véhicule', 'Volkswagen Polo')}</ul></div>
+    <div class="sect"><ul class="grp">${lien('Guidage')}${lien('Stationnement', 'EasyPark')}${lien('Vie privée')}</ul></div></div>`;
+  return `<div class="barre"><button aria-label="Retour">${retour}</button><h2>Guidage</h2></div><div class="defile">
+    <div class="sect"><ul class="grp">${inter('voix', 'Voix')}</ul></div>
+    <div class="sect"><h3>Alertes</h3><ul class="grp">${inter('zones', 'Zones de danger')}${inter('meteo', 'Météo sur la route')}${inter('question', '« Toujours là ? »', 'Quand tu passes un signalement')}</ul>
+    <p class="pied">Accidents et secours : toujours affichés.</p></div></div>`;
+}
+function maj() {
+  const tel = document.getElementById('tel');
+  tel.className = 'tel' + (S.o === 'ios' ? ' ios' : '') + (S.x === 'grand' ? ' grand' : '') + (S.t === 'sombre' ? ' sombre' : '');
+  tel.innerHTML = `<div class="sb"><span>9:41</span><span class="cam"></span><span>5G</span></div>${ecran()}`;
+}
+document.addEventListener('click', (ev) => {
+  const sw = ev.target.closest('[data-sw]'); if (sw) { S[sw.dataset.sw] = !S[sw.dataset.sw]; maj(); return; }
+  const b = ev.target.closest('.seg button'); if (!b) return;
+  S[b.parentElement.dataset.k] = b.dataset.v;
+  document.querySelectorAll('.seg').forEach((g) => g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', S[g.dataset.k] === x.dataset.v)));
+  maj();
+});
+maj();
+</script>
+</body>
+</html>
