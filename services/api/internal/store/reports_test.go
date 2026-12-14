@@ -40,8 +40,9 @@ func TestZoneDangerNeverShowsThePoint(t *testing.T) {
 	ctx := context.Background()
 	heading := 90.0
 	kind := fmt.Sprint("zone_danger-", time.Now().UnixNano()) // rien à fusionner avec un essai précédent
+	base := uniqueLat(45.0)                                   // une fois : tirée à chaque tour, deux tours pouvaient tomber à 100 m et fusionner
 	for i := range 20 {
-		lat, lon := uniqueLat(45.0)+float64(i)*0.1, 5.0
+		lat, lon := base+float64(i)*0.1, 5.0
 		r, created, err := s.AddReport(ctx, NewReport{Kind: kind, Lat: lat, Lon: lon, TTL: time.Hour, ZoneM: 2000, Heading: &heading}, Voter{Device: "alice", Net: "net-alice"})
 		if err != nil || !created {
 			t.Fatalf("création : %v", err)
@@ -54,11 +55,13 @@ func TestZoneDangerNeverShowsThePoint(t *testing.T) {
 			t.Fatalf("le point aurait dû glisser le long du cap : %.6f → %.6f", lat, r.Lat)
 		}
 		// Une carte de 10 m autour de la position réelle ne la contient que si le hasard l'y a mis.
-		got, err := s.Reports(ctx, box(lat, lon, 10), 50)
+		b := box(lat, lon, 10)
+		got, err := s.Reports(ctx, b, 50)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if has(got, r.ID) != (d < 10) {
+		inside := r.Lat >= b.MinLat && r.Lat <= b.MaxLat && r.Lon >= b.MinLon && r.Lon <= b.MaxLon
+		if has(got, r.ID) != inside {
 			t.Fatalf("la carte autour de la position réelle trahit la zone (point montré à %.0f m)", d)
 		}
 		// Un second signalement près du point montré confirme la zone au lieu d'en ouvrir une autre.
