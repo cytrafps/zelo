@@ -1,0 +1,56 @@
+import { FieldGroup, Host, ListItem, Switch, Text } from '@expo/ui';
+import { Stack } from 'expo-router';
+
+import { useStored } from '@/hooks/use-stored';
+import { texte, useTheme } from '@/theme';
+import { ALERTES, CLE_ALERTES, type Alertes } from '@/utils/dangers';
+import { taire } from '@/utils/dire';
+
+/**
+ * Réglages › Guidage (maquette guidage-reglages.html, V2) : la voix, et les alertes qui se coupent.
+ * Accidents et secours restent affichés (arrêté du 24 mars 2026).
+ */
+export default function Guidage() {
+  const { c, dark } = useTheme();
+  // Le même réglage que le bouton haut-parleur du guidage.
+  const [voix, setVoix] = useStored('zelo.voix', true);
+  const [alertes, setAlertes] = useStored<Alertes>(CLE_ALERTES, ALERTES);
+  const titre = (t: string) => <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{t}</Text>;
+  const alerte = (k: keyof Alertes, nom: string, sous?: string) => (
+    <ListItem supportingText={sous} trailing={<Switch value={alertes[k]} onValueChange={(v) => setAlertes((a) => ({ ...a, [k]: v }))} />}>
+      {titre(nom)}
+    </ListItem>
+  );
+  return (
+    <>
+      <Stack.Screen options={{ headerShown: true, title: 'Guidage', headerBackTitle: 'Réglages' }} />
+      <Host style={{ flex: 1 }} colorScheme={dark ? 'dark' : 'light'} seedColor={c.action}>
+        <FieldGroup>
+          <FieldGroup.Section>
+            <ListItem
+              trailing={
+                <Switch
+                  value={voix}
+                  onValueChange={(v) => {
+                    if (!v) taire();
+                    setVoix(v);
+                  }}
+                />
+              }
+            >
+              {titre('Voix')}
+            </ListItem>
+          </FieldGroup.Section>
+          <FieldGroup.Section title="Alertes">
+            {alerte('zones', 'Zones de danger')}
+            {alerte('meteo', 'Météo sur la route')}
+            {alerte('question', '« Toujours là ? »', 'Quand tu passes un signalement')}
+            <FieldGroup.SectionFooter>
+              <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Accidents et secours : toujours affichés.</Text>
+            </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
+        </FieldGroup>
+      </Host>
+    </>
+  );
+}

@@ -1,6 +1,5 @@
 import * as Location from 'expo-location';
 import { useKeepAwake } from 'expo-keep-awake';
-import * as Speech from 'expo-speech';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,7 +10,8 @@ import { useRouteDangers } from '@/hooks/use-route-dangers';
 import { useStored } from '@/hooks/use-stored';
 import { avancer, CONSIGNE, DEBUT, type Annonce, type Etat, type RoadKind } from '@/utils/annonces';
 import { stationName } from '@/utils/charge';
-import { incidentsOn, nextIncident, roadKindOf, weatherAlert, zoneAlert, zonesOn, type Incident, type WeatherSegment } from '@/utils/dangers';
+import { ALERTES, CLE_ALERTES, incidentsOn, nextIncident, roadKindOf, weatherAlert, zoneAlert, zonesOn, type Alertes, type Incident, type WeatherSegment } from '@/utils/dangers';
+import { dire, taire } from '@/utils/dire';
 import { tripLive } from '@/utils/live';
 import { areaFuel, areaName, nextArea } from '@/utils/areas';
 import type { TripTarget } from '@/hooks/use-trip';
@@ -152,18 +152,20 @@ export function Guidance(props: Props) {
     }
   }
   const incidentShown = suivi.visible && suivi.kind ? { kind: suivi.kind, reste: suivi.reste } : null;
-  const meteo = drive && !rerouting ? weatherAlert(segments, traveled, roadKind) : null;
+  // Réglages › Guidage : zones, météo et « Toujours là ? » se coupent ; les accidents, jamais.
+  const [alertes] = useStored<Alertes>(CLE_ALERTES, ALERTES);
+  const meteo = drive && !rerouting && alertes.meteo ? weatherAlert(segments, traveled, roadKind) : null;
   const [alertHeight, setAlertHeight] = useState(0);
   // Zone de danger : la pastille dit ce qui reste, sans voix (maquette notifications).
   const zones = useMemo(() => zonesOn(route, cum, reports), [route, cum, reports]);
-  const zone = drive && !rerouting ? zoneAlert(zones, traveled) : null;
+  const zone = drive && !rerouting && alertes.zones ? zoneAlert(zones, traveled) : null;
   const alertShown = incidentShown != null || zone != null || meteo != null;
 
   // « Toujours là ? » : un signalement passé, une question, au calme (pas d'alerte, pas de manœuvre proche).
   const passed = useMemo(() => passedOn(route, cum, reports, mine), [route, cum, reports, mine]);
   const [asked, setAsked] = useState<ReadonlySet<number>>(new Set());
   const [question, setQuestion] = useState<Passed | null>(null);
-  const candidate = drive && !rerouting && !question && p && !incidentShown && !zone ? toAsk(passed, asked, traveled, p.toNext) : null;
+  const candidate = drive && !rerouting && alertes.question && !question && p && !incidentShown && !zone ? toAsk(passed, asked, traveled, p.toNext) : null;
   if (candidate) {
     setQuestion(candidate);
     setAsked(new Set(asked).add(candidate.id));
@@ -188,7 +190,7 @@ export function Guidance(props: Props) {
   const [voiceOn, setVoiceOn] = useStored('zelo.voix', true);
   /** Annonces déjà traitées pour la manœuvre en cours. */
   const spoken = useRef({ route: null as Route | null, step: -1, done: 0 });
-  useEffect(() => () => void Speech.stop(), []);
+  useEffect(() => () => taire(), []);
 
   useEffect(() => {
     if (!fix || !p) return;
@@ -204,15 +206,13 @@ export function Guidance(props: Props) {
     if (v) {
       spoken.current = { route, step: p.next, done: v.next };
       if (v.text && voiceOn) {
-        void Speech.stop();
-        Speech.speak(v.text, { language: 'fr-FR' });
+        dire(v.text);
       }
     }
     // Accident devant : annonces aux seuils de l'arrêté, prioritaires sur la manœuvre.
     if (suivi.fix === fix && suivi.annonce && suivi.kind && voiceOn) {
-      void Speech.stop();
       // La consigne à la première annonce ; à la dernière, la voix de guidage tient lieu de son.
-      Speech.speak(`${TITRE[suivi.kind]}, à ${spokenDistance(suivi.annonce.seuil)}. ${suivi.annonce.consigne ? CONSIGNE : 'Ralentis'}.`, { language: 'fr-FR' });
+      dire(`${TITRE[suivi.kind]}, à ${spokenDistance(suivi.annonce.seuil)}. ${suivi.annonce.consigne ? CONSIGNE : 'Ralentis'}.`);
     }
     const bearing = traveled > WRONG_WAY_AFTER_M ? segmentBearing(route.coordinates, p.segment) : null;
     const d = deviation(offSince.current, p.offRoute, fix, bearing, Date.now());
@@ -253,7 +253,7 @@ export function Guidance(props: Props) {
   useEffect(() => () => void clearLive('trajet'), []);
   const onTripAction = useEffectEvent((action: string) => {
     if (action === 'voix') {
-      if (voiceOn) void Speech.stop();
+      if (voiceOn) taire();
       setVoiceOn(!voiceOn);
     } else if (action === 'arreter') onClose();
   });
@@ -418,7 +418,7 @@ export function Guidance(props: Props) {
         <Stop phase={phase} target={target} c={c} />
         <Pressable
           onPress={() => {
-            if (voiceOn) void Speech.stop();
+            if (voiceOn) taire();
             setVoiceOn(!voiceOn);
           }}
           accessibilityRole="switch"
