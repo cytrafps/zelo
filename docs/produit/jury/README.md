@@ -14,5 +14,6 @@ Chaque maquette passe devant un jury de 1 000 profils : c'est une **simulation**
 - [`guidage.md`](guidage.md) : repères du guidage (feux, noms de rue, itinéraire bis).
 - [`signaler.md`](signaler.md) : Signaler, « parler d'abord ».
 - [`contributions.md`](contributions.md) : Mes contributions.
+- [`reserver.md`](reserver.md) : Réserver, V1 à V3 (`docs/maquettes/reserver.html`), 18 / 20.
 
 État des maquettes au moment de chaque compte rendu ; la vérité est dans `docs/maquettes` et l'historique des PR.
