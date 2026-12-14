@@ -45,7 +45,7 @@ La base légale de ces traitements est notre **intérêt légitime** à fournir 
 
 Notre serveur est hébergé en France, sur une machine gérée par l'équipe. Les connexions passent par Cloudflare, qui voit votre adresse IP pour acheminer la requête. Cloudflare est une entreprise américaine ; ce transfert est encadré par le Data Privacy Framework UE–États-Unis.
 
-Une sauvegarde chiffrée de la base est faite chaque nuit vers [service de stockage, pays]. Elle est gardée 14 jours.
+Une sauvegarde chiffrée de la base est faite chaque nuit vers Google Drive (Google, États-Unis, transfert encadré par le Data Privacy Framework). Elle est chiffrée avant l'envoi : Google ne peut pas la lire. Elle est gardée 14 jours.
 
 ## Vos droits
 

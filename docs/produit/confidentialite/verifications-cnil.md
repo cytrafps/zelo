@@ -25,6 +25,6 @@ La recommandation du 30 juin 2026 sur les véhicules connectés vise les constru
 ## Ce qui reste pour fermer #246
 
 1. Une adresse e-mail de contact pour les demandes d'accès et d'effacement (à créer par l'équipe).
-2. Le service et le pays des sauvegardes distantes, d'après le `RCLONE_REMOTE` réellement configuré sur la VM.
+2. Sauvegardes distantes : Google Drive d'après Luka, écrit dans la politique. Il faut vérifier sur la VM que le remote rclone est bien de type `crypt` (chiffré avant l'envoi), sinon corriger la phrase ou la configuration.
 3. Publier la politique sur le site, puis la lier depuis Réglages › Vie privée (maquette avant le code) et depuis la fiche du Play Store.
 4. AIPD : pas requise tant que rien ne relie des positions dans le temps (ADR 0030). À revoir avec les vitesses anonymes (#172) et les événements de la caméra (#164).
