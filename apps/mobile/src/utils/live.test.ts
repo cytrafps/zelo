@@ -8,7 +8,7 @@ import { formatHeure } from './stationnement.ts';
 test('parkingLive : titre selon la cause, échéance en ms', () => {
   const end = '2026-12-13T14:30:00.000Z';
   const h = formatHeure(new Date(end));
-  assert.deepEqual(parkingLive({ zone: null, cause: 'ticket', end }), { title: `Payé jusqu'à ${h}`, text: 'Stationnement en voirie', endsAt: Date.parse(end) });
+  assert.deepEqual(parkingLive({ zone: null, cause: 'ticket', end }), { title: `Ticket jusqu'à ${h}`, text: 'Stationnement en voirie', endsAt: Date.parse(end) });
   assert.equal(parkingLive({ zone: null, cause: 'max', end }).title, `À déplacer avant ${h}`);
   assert.equal(parkingLive({ zone: null, cause: 'gratuit', end }).title, `Payant à partir de ${h}`);
   assert.equal(parkingLive({ zone: null, cause: 'offert', end }).title, `15 min offertes, jusqu'à ${h}`);

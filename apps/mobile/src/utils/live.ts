@@ -5,7 +5,10 @@ import { formatHeure, ZONES, type Alerte, type ZoneVoirie } from './stationnemen
 /** La notification disparaît 2 h après la fin, comme le rappel de l'accueil. */
 export const PARKING_GRACE_MS = 2 * 3600_000;
 
-/** Titre et texte du stationnement en cours ; l'échéance décompte d'elle-même dans la notification. */
+/**
+ * Titre et texte du stationnement en cours ; l'échéance décompte d'elle-même dans la notification.
+ * « Ticket », pas « Payé » : Zelo ne sait pas si le paiement a eu lieu.
+ */
 export function parkingLive(t: { zone: ZoneVoirie | null; cause: Alerte['cause']; end: string }) {
   const end = formatHeure(new Date(t.end));
   const title =
@@ -15,7 +18,7 @@ export function parkingLive(t: { zone: ZoneVoirie | null; cause: Alerte['cause']
         ? `Payant à partir de ${end}`
         : t.cause === 'offert'
           ? `15 min offertes, jusqu'à ${end}`
-          : `Payé jusqu'à ${end}`;
+          : `Ticket jusqu'à ${end}`;
   const text = t.zone ? `Zone ${ZONES[t.zone].nom.toLowerCase()}` : 'Stationnement en voirie';
   return { title, text, endsAt: new Date(t.end).getTime() };
 }
