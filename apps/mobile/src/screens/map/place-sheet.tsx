@@ -1,7 +1,8 @@
 import { BottomSheet, Button, Column, Host, List, ListItem, Row, Text } from '@expo/ui';
 import { useState } from 'react';
+import { Linking } from 'react-native';
 
-import { type ChargePoint, type ChargeStation, type FuelStation, type Parking } from '@/api/zelo';
+import { type Booking, type ChargePoint, type ChargeStation, type FuelStation, type Parking } from '@/api/zelo';
 import { texte, useTheme, type Couleurs } from '@/theme';
 import { fitsCar, stationName } from '@/utils/charge';
 import type { EvModel } from '@/utils/ev';
@@ -9,6 +10,8 @@ import { useChargePoints } from '@/hooks/use-charge-points';
 import { useNow } from '@/hooks/use-now';
 import { useStored } from '@/hooks/use-stored';
 import { CLE_PROFIL, ligneHauteur, type ProfilVehicule } from '@/utils/vehicules';
+import { acces, guichet } from '@/utils/reserver';
+import { CLE_DUREE } from '@/utils/stationnement';
 import { distance, formatDistance } from '@/utils/geo';
 import { badge, BADGE_LABEL, headline, RELIABILITY_MIN_CHECKS, POINT_STATE, proofLine, reliabilityLine, type Badge } from '@/utils/trust';
 import { formatAgo, formatCents, formatChargePrice, formatPrice, formatStay, FUEL_ORDER, SOCKET_LABEL } from '@/utils/format';
@@ -237,6 +240,33 @@ const PARKING_KIND = {
   street: 'Stationnement le long de la voie',
 } as const;
 
+/**
+ * « Place garantie à l'avance » (maquette reserver.html, V3), après les tarifs : de quoi comparer et
+ * entrer, puis la page de la plateforme. Zelo ne réserve pas et n'encaisse rien.
+ */
+function BookingBlock({ b, tariff, c }: { b: Booking; tariff: Parking['tariff']; c: Couleurs }) {
+  const [stay] = useStored<number>(CLE_DUREE, 120);
+  const compare = guichet(tariff, stay, b.platform);
+  const lignes = [b.entrance, ...acces(b.platform), b.night].filter((l): l is string => !!l);
+  return (
+    // Pas de marge dans les styles d'@expo/ui : la colonne extérieure fait l'écart, l'intérieure le fond.
+    <Column style={{ paddingHorizontal: 20, paddingTop: 16 }}>
+      <Column spacing={10} style={{ padding: 16, borderRadius: 16, backgroundColor: c.fond.attenue }}>
+        <Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>Place garantie à l’avance</Text>
+        <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
+          {`Réservation, paiement et annulation sur ${b.platform}. Zelo ne touche rien sur cette réservation.`}
+        </Text>
+        {compare && <Text textStyle={{ ...texte.secondaire, color: c.texte.principal }}>{compare}</Text>}
+        {lignes.map((l) => (
+          <Text key={l} textStyle={{ ...texte.secondaire, color: c.texte.principal }}>
+            {l}
+          </Text>
+        ))}
+        <Button label={`Réserver sur ${b.platform}`} variant="outlined" onPress={() => void Linking.openURL(b.url)} />
+      </Column>
+    </Column>
+  );
+}
 
 /** Libellé, valeur, et vrai quand la valeur doit ressortir (« Trop bas »). */
 type Fact = [label: string, value: string, alert?: boolean];
@@ -259,6 +289,7 @@ function ParkingDetails({ p, c, onGo }: { p: Parking; c: Couleurs; onGo: () => v
   if (p.disabled !== null) rows.push(['Places PMR', String(p.disabled)]);
   if (p.charging !== null) rows.push(['Places avec recharge', String(p.charging)]);
   if (p.openingHours) rows.push(['Horaires', p.openingHours === '24/7' ? '24 h/24, 7 j/7' : p.openingHours]);
+  else if (p.booking?.hours) rows.push(['Horaires', p.booking.hours]);
 
   const subtitle = [p.operator || null, p.parkRide ? 'Parc relais' : null, p.name ? PARKING_KIND[p.kind] : null]
     .filter(Boolean)
@@ -273,6 +304,7 @@ function ParkingDetails({ p, c, onGo }: { p: Parking; c: Couleurs; onGo: () => v
           </ListItem>
         ))}
       </List>
+      {p.booking && <BookingBlock b={p.booking} tariff={p.tariff} c={c} />}
       <Column style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
         <Text textStyle={{ ...texte.petit, color: c.texte.tertiaire }}>
           {p.tariff
