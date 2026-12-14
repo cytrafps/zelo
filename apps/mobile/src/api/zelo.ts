@@ -90,6 +90,21 @@ export type Parking = {
   covered: boolean;
   /** Tarifs relevés sur le site de l'exploitant ; null si non relevés. */
   tariff: Tariff | null;
+  /** Plateforme où le parking se réserve à l'avance ; null sinon, absent d'une API plus ancienne. */
+  booking?: Booking | null;
+};
+
+/** Réservation à l'avance (maquette reserver.html) : Zelo ouvre la page, il ne réserve ni n'encaisse. */
+export type Booking = {
+  platform: string;
+  url: string;
+  /** Horaires, quand OpenStreetMap ne les donne pas. */
+  hours?: string;
+  /** Fermeture de nuit : la voiture reste enfermée. */
+  night?: string;
+  /** Entrée, quand l'adresse de la plateforme trompe. */
+  entrance?: string;
+  checked: string;
 };
 
 export type Tariff = {

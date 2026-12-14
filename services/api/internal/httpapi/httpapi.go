@@ -30,6 +30,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/junction"
 	"github.com/cytrafps/zelo/services/api/internal/live"
 	"github.com/cytrafps/zelo/services/api/internal/metrics"
+	"github.com/cytrafps/zelo/services/api/internal/reserve"
 	"github.com/cytrafps/zelo/services/api/internal/route"
 	"github.com/cytrafps/zelo/services/api/internal/rrn"
 	"github.com/cytrafps/zelo/services/api/internal/store"
@@ -301,11 +302,15 @@ func (a *API) chargePoints(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"items": points})
 }
 
-// parking : un parking OSM, avec ses tarifs quand ils ont été relevés.
+// parking : un parking OSM, avec ses tarifs quand ils ont été relevés, et la plateforme où il se
+// réserve à l'avance s'il y en a une.
 type parking struct {
 	store.Parking
-	Tariff *tarif.Summary `json:"tariff"`
+	Tariff  *tarif.Summary   `json:"tariff"`
+	Booking *reserve.Booking `json:"booking"`
 }
+
+func withExtras(p store.Parking) parking { return parking{p, tarif.For(p.ID), reserve.For(p.ID)} }
 
 // parkings : GET /v1/parkings?bbox=…[&vehicle=car|moto|bike] (voiture par défaut).
 func (a *API) parkings(w http.ResponseWriter, r *http.Request) {
@@ -318,7 +323,7 @@ func (a *API) parkings(w http.ResponseWriter, r *http.Request) {
 		ps, err := a.store.Parkings(ctx, b, limit, vehicle)
 		out := make([]parking, len(ps))
 		for i, p := range ps {
-			out[i] = parking{p, tarif.For(p.ID)}
+			out[i] = withExtras(p)
 		}
 		return out, err
 	}, 300) // données OSM rafraîchies une fois par jour

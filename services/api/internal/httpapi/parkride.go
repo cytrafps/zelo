@@ -10,7 +10,6 @@ import (
 
 	"github.com/cytrafps/zelo/services/api/internal/route"
 	"github.com/cytrafps/zelo/services/api/internal/store"
-	"github.com/cytrafps/zelo/services/api/internal/tarif"
 	"github.com/cytrafps/zelo/services/api/internal/transit"
 )
 
@@ -102,7 +101,7 @@ func (a *API) parkRide(w http.ResponseWriter, r *http.Request) {
 			js = append(js, journeyJSON{Journey: j, BoardWalk: originDist[j.Legs[0].From.ID], FinalWalk: targetDist[j.Legs[len(j.Legs)-1].To.ID]})
 		}
 		if len(js) > 0 {
-			options = append(options, parkRideJSON{Parking: parking{p, tarif.For(p.ID)}, Journeys: js})
+			options = append(options, parkRideJSON{Parking: withExtras(p), Journeys: js})
 		}
 	}
 	slices.SortFunc(options, func(x, y parkRideJSON) int { return x.Journeys[0].Arrive.Compare(y.Journeys[0].Arrive) })

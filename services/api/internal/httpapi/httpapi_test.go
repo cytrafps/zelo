@@ -82,7 +82,7 @@ func (f *fakeStore) Parkings(_ context.Context, _ store.BBox, _ int, vehicle str
 	if f.parkings != nil {
 		return f.parkings, nil
 	}
-	return []store.Parking{{ID: "way/31432939", Name: "Erlon"}, {ID: "way/1", Name: "Sans relevé"}}, nil
+	return []store.Parking{{ID: "way/31432939", Name: "Erlon"}, {ID: "way/1", Name: "Sans relevé"}, {ID: "way/87834494", Name: "Gare P1"}}, nil
 }
 func (f *fakeStore) ControlsAlong(context.Context, [][2]float64, float64) ([]junction.Control, error) {
 	return f.controls, nil
@@ -524,8 +524,12 @@ func TestParkingsTariff(t *testing.T) {
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	New(&fakeStore{}, live.NewHub(0), quiet, Config{}).ServeHTTP(rec, httptest.NewRequest("GET", "/v1/parkings?bbox=4,49,4.1,49.3", nil))
 	body := rec.Body.String()
-	if rec.Code != http.StatusOK || !strings.Contains(body, `"name":"Erlon"`) || !strings.Contains(body, `"tariff":{"free":30,"prices":[{"minutes":60,"cents":120}`) || !strings.Contains(body, `"name":"Sans relevé","operator":"","kind":"","lat":0,"lon":0,"capacity":null,"disabled":null,"charging":null,"fee":null,"maxHeight":null,"openingHours":"","parkRide":false,"vehicle":"","covered":false,"tariff":null`) {
+	if rec.Code != http.StatusOK || !strings.Contains(body, `"name":"Erlon"`) || !strings.Contains(body, `"tariff":{"free":30,"prices":[{"minutes":60,"cents":120}`) || !strings.Contains(body, `"name":"Sans relevé","operator":"","kind":"","lat":0,"lon":0,"capacity":null,"disabled":null,"charging":null,"fee":null,"maxHeight":null,"openingHours":"","parkRide":false,"vehicle":"","covered":false,"tariff":null,"booking":null`) {
 		t.Fatalf("%d %s", rec.Code, body)
+	}
+	// Gare de Reims Clairmarais P1 : réservable sur Onepark (internal/reserve).
+	if !strings.Contains(body, `"booking":{"platform":"Onepark","url":"https://www.onepark.co/parkings/2876-`) {
+		t.Fatalf("réservation absente : %s", body)
 	}
 }
 
