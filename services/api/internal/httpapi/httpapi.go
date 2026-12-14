@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -47,17 +48,37 @@ const (
 	maxSpanDeg = 1.0 // une requête couvre au plus ~110 km de côté
 )
 
-// ReportTTL fixe la durée de vie de chaque type de signalement.
-// Volontairement aucun type « police » ou « radar » (décret 2012-3, art. R413-15).
+// ReportTTL fixe la durée de vie de chaque type de signalement (V4, maquette signaler).
+// Jamais le mot « radar » ni « police » : un contrôle se signale en zone de danger (ADR 0027).
 var ReportTTL = map[string]time.Duration{
-	"accident":      time.Hour,
-	"travaux":       24 * time.Hour,
-	"bouchon":       30 * time.Minute,
-	"obstacle":      time.Hour,
-	"route_fermee":  12 * time.Hour,
-	"place_liberee": 10 * time.Minute,
-	"borne_hs":      6 * time.Hour,
+	"accident":         time.Hour,
+	"bouchon":          30 * time.Minute,
+	"travaux":          24 * time.Hour,
+	"zone_danger":      time.Hour, // chaque confirmation la prolonge
+	"danger":           30 * time.Minute,
+	"objet":            30 * time.Minute,
+	"vehicule":         30 * time.Minute,
+	"vehicule_bascote": 30 * time.Minute,
+	"nid":              7 * 24 * time.Hour, // montré après 2 confirmations
+	"animal":           20 * time.Minute,
+	"feu":              4 * time.Hour,
+	"route_fermee":     6 * time.Hour,
+	"voie":             2 * time.Hour,
+	"meteo":            2 * time.Hour,
+	"verglas":          3 * time.Hour,
+	"inondation":       12 * time.Hour,
+	"neige":            6 * time.Hour,
+	"brouillard":       2 * time.Hour,
+	"place_liberee":    10 * time.Minute,
+	"borne_hs":         48 * time.Hour,
+	"borne_bloquee":    time.Hour,
+	"station_sec":      6 * time.Hour,
+	"obstacle":         time.Hour, // V3 : les apps déjà installées l'envoient encore
 }
+
+// zoneLength : longueur minimale d'une section de zone de danger selon la route (protocole AFFTAC
+// 2011). Route inconnue : celle de l'autoroute, la seule qui respecte le protocole partout.
+var zoneLength = map[string]int{"autoroute": 4000, "horsAgglo": 2000, "agglo": 300}
 
 type Store interface {
 	Ping(context.Context) error
@@ -72,7 +93,8 @@ type Store interface {
 	AreasAlong(ctx context.Context, line [][2]float64, within float64) ([]store.AreaOnRoute, error)
 	SpeedSignsAlong(ctx context.Context, line [][2]float64, within float64) ([]vma.Sign, error)
 	Reports(context.Context, store.BBox, int) ([]store.Report, error)
-	AddReport(ctx context.Context, kind string, lat, lon float64, ttl time.Duration, voter store.Voter) (store.Report, bool, error)
+	AddReport(ctx context.Context, in store.NewReport, voter store.Voter) (store.Report, bool, error)
+	AddOccultation(ctx context.Context, o store.Occultation) (int64, error)
 	Vote(ctx context.Context, id int64, voter store.Voter, up bool, ttl func(kind string) time.Duration) (store.Report, bool, error)
 }
 
@@ -104,6 +126,9 @@ type Config struct {
 	Zones func() []zfe.Zone
 	// Zone : zone couverte (celle du graphe routier) ; la météo n'est servie que dedans. Vide : partout.
 	Zone store.BBox
+	// AdminToken : jeton des points d'entrée d'administration (Authorization: Bearer) ; vide : ils
+	// n'existent pas (404).
+	AdminToken string
 	// VoterKey : clé des empreintes d'appareil et de réseau (ADR 0023) ; vide : SHA-256 sans clé.
 	VoterKey []byte
 	// Weather : prévision au quart d'heure (Open-Meteo, en cache) ; nil : pas de météo.
@@ -168,6 +193,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("POST /v1/reports", a.addReport)
 	mux.HandleFunc("POST /v1/reports/{id}/votes", a.vote)
 	mux.HandleFunc("GET /v1/live", a.liveFeed)
+	mux.HandleFunc("POST /v1/admin/occultations", a.addOccultation)
 	mux.HandleFunc("GET /v1/route", a.route)
 	mux.HandleFunc("POST /v1/road", a.road)
 	mux.HandleFunc("GET /v1/park-ride", a.parkRide)
@@ -496,6 +522,9 @@ type reportInput struct {
 	Kind string  `json:"kind"`
 	Lat  float64 `json:"lat"`
 	Lon  float64 `json:"lon"`
+	// Zone de danger seulement : la route (autoroute, horsAgglo, agglo) et le cap de la voiture.
+	Road    string   `json:"road,omitempty"`
+	Heading *float64 `json:"heading,omitempty"`
 }
 
 func (a *API) addReport(w http.ResponseWriter, r *http.Request) {
@@ -515,11 +544,18 @@ func (a *API) addReport(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusBadRequest, "type de signalement inconnu")
 		return
 	}
-	if !validLatLon(in.Lat, in.Lon) {
+	if !validLatLon(in.Lat, in.Lon) || in.Heading != nil && (*in.Heading < 0 || *in.Heading >= 360) {
 		httpError(w, http.StatusBadRequest, "position invalide")
 		return
 	}
-	rep, created, err := a.store.AddReport(r.Context(), in.Kind, in.Lat, in.Lon, ttl, a.voter(r))
+	nr := store.NewReport{Kind: in.Kind, Lat: in.Lat, Lon: in.Lon, TTL: ttl}
+	if in.Kind == "zone_danger" {
+		nr.ZoneM, nr.Heading = zoneLength["autoroute"], in.Heading
+		if l, ok := zoneLength[in.Road]; ok {
+			nr.ZoneM = l
+		}
+	}
+	rep, created, err := a.store.AddReport(r.Context(), nr, a.voter(r))
 	if err != nil {
 		a.serverError(w, r, err)
 		return
@@ -563,6 +599,39 @@ func (a *API) vote(w http.ResponseWriter, r *http.Request) {
 	default:
 		metrics.Votes.WithLabelValues(strconv.FormatBool(*in.Up)).Inc()
 		writeJSON(w, http.StatusOK, map[string]any{"report": rep, "removed": removed})
+	}
+}
+
+// addOccultation : POST /v1/admin/occultations {"lat", "lon", "radiusM", "minutes"} — une
+// interdiction de rediffusion reçue de la préfecture (L130-11), saisie à la main en attendant le
+// canal officiel (ADR 0027). Elle commence à la saisie.
+func (a *API) addOccultation(w http.ResponseWriter, r *http.Request) {
+	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if a.cfg.AdminToken == "" || !ok || subtle.ConstantTimeCompare([]byte(token), []byte(a.cfg.AdminToken)) != 1 {
+		http.NotFound(w, r) // sans jeton, le point d'entrée n'existe pas
+		return
+	}
+	var in struct {
+		Lat     float64 `json:"lat"`
+		Lon     float64 `json:"lon"`
+		RadiusM int     `json:"radiusM"`
+		Minutes int     `json:"minutes"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&in); err != nil || !validLatLon(in.Lat, in.Lon) {
+		httpError(w, http.StatusBadRequest, `JSON attendu : {"lat", "lon", "radiusM", "minutes"}`)
+		return
+	}
+	id, err := a.store.AddOccultation(r.Context(), store.Occultation{Lat: in.Lat, Lon: in.Lon, RadiusM: in.RadiusM, For: time.Duration(in.Minutes) * time.Minute})
+	switch {
+	case errors.Is(err, store.ErrOccultation):
+		httpError(w, http.StatusBadRequest, err.Error())
+	case err != nil:
+		a.serverError(w, r, err)
+	default:
+		a.log.Info("interdiction préfectorale", "id", id, "rayon_m", in.RadiusM, "minutes", in.Minutes)
+		writeJSON(w, http.StatusCreated, map[string]int64{"id": id})
 	}
 }
 

@@ -2,7 +2,9 @@ import { GeoJSONSource, Layer, LayerAnnotation, useCurrentPosition, ViewAnnotati
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { police, type Couleurs } from '@/theme';
+import type { Report } from '@/api/zelo';
+import { police, REPORT_META, type Couleurs } from '@/theme';
+import { sliceRoute, zonesOn } from '@/utils/dangers';
 import { cumulative, formatDuration, pointAt, type Control, type Route } from '@/utils/route';
 
 const line = (coords: [number, number][], props: Record<string, unknown>): GeoJSON.Feature => ({
@@ -242,4 +244,25 @@ function usePulse(on: boolean) {
     return () => clearInterval(id);
   }, [on]);
   return on ? t : 0;
+}
+
+/** Zones de danger (ADR 0027) : seulement la section, du début à la fin, posée sur le tracé. Jamais un point. */
+export function ZoneLayer({ route, reports }: { route: Route; reports: readonly Report[] }) {
+  const data = useMemo<GeoJSON.FeatureCollection>(() => {
+    const cum = cumulative(route.coordinates);
+    return {
+      type: 'FeatureCollection',
+      features: zonesOn(route, cum, reports).map((z) => line(sliceRoute(route.coordinates, cum, z.fromM, z.toM), {})),
+    };
+  }, [route, reports]);
+  return (
+    <GeoJSONSource id="zones-danger" data={data}>
+      <Layer
+        id="zones-danger-ligne"
+        type="line"
+        layout={{ 'line-cap': 'butt', 'line-join': 'round' }}
+        paint={{ 'line-color': REPORT_META.zone_danger.couleur, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 4, 17, 9] as never }}
+      />
+    </GeoJSONSource>
+  );
 }

@@ -5,12 +5,13 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import type { Report } from '@/api/zelo';
 import { useNow } from '@/hooks/use-now';
 import { useRouteDangers } from '@/hooks/use-route-dangers';
 import { useStored } from '@/hooks/use-stored';
-import { avancer, CONSIGNE, DEBUT, type Annonce, type Etat } from '@/utils/annonces';
+import { avancer, CONSIGNE, DEBUT, type Annonce, type Etat, type RoadKind } from '@/utils/annonces';
 import { stationName } from '@/utils/charge';
-import { incidentsOn, nextIncident, roadKindOf, weatherAlert, type Incident, type WeatherSegment } from '@/utils/dangers';
+import { incidentsOn, nextIncident, roadKindOf, weatherAlert, zoneAlert, zonesOn, type Incident, type WeatherSegment } from '@/utils/dangers';
 import { tripLive } from '@/utils/live';
 import { areaFuel, areaName, nextArea } from '@/utils/areas';
 import type { TripTarget } from '@/hooks/use-trip';
@@ -89,6 +90,8 @@ function useNavigationFix() {
 
 type Props = {
   route: Route;
+  /** Signalements chargés : les zones de danger du tracé en sortent (ADR 0027). */
+  reports: readonly Report[];
   phase: 'drive' | 'walk';
   target: TripTarget;
   c: Couleurs;
@@ -99,14 +102,14 @@ type Props = {
   stale: boolean;
   onReroute: (from: Fix) => void;
   /** Chaque position retenue : les signalements partent d'ici, pas d'une position d'avant le départ. */
-  onFix: (at: Fix) => void;
+  onFix: (at: Fix, road: RoadKind) => void;
   onArrive: (at: LatLon) => void;
   onClose: () => void;
 };
 
 /** Guidage (maquettes 04 et 05c) : prochaine manœuvre en haut, temps restant en bas. */
 export function Guidance(props: Props) {
-  const { route, phase, target, c, top, bottomInset, rerouting, stale, onReroute, onFix, onArrive, onClose } = props;
+  const { route, reports, phase, target, c, top, bottomInset, rerouting, stale, onReroute, onFix, onArrive, onClose } = props;
   useKeepAwake();
   const { fix, background } = useNavigationFix();
   const now = useNow(10_000);
@@ -146,7 +149,10 @@ export function Guidance(props: Props) {
   const incidentShown = suivi.visible && suivi.kind ? { kind: suivi.kind, reste: suivi.reste } : null;
   const meteo = drive && !rerouting ? weatherAlert(segments, traveled, roadKind) : null;
   const [alertHeight, setAlertHeight] = useState(0);
-  const alertShown = incidentShown != null || meteo != null;
+  // Zone de danger : la pastille dit ce qui reste, sans voix (maquette notifications).
+  const zones = useMemo(() => zonesOn(route, cum, reports), [route, cum, reports]);
+  const zone = drive && !rerouting ? zoneAlert(zones, traveled) : null;
+  const alertShown = incidentShown != null || zone != null || meteo != null;
 
   /** Hauteur du bandeau (il grandit avec les voies) : « Puis » se place juste dessous. */
   const [bannerHeight, setBannerHeight] = useState(110);
@@ -160,7 +166,7 @@ export function Guidance(props: Props) {
 
   useEffect(() => {
     if (!fix || !p) return;
-    onFix(fix);
+    onFix(fix, roadKindOf(route.steps[Math.max(0, p.next - 1)]?.street));
     if (where === 'arrived' && arrived.current !== route) {
       arrived.current = route;
       onArrive(fix);
@@ -264,6 +270,16 @@ export function Guidance(props: Props) {
               <View style={styles.flex}>
                 <Text style={styles.alertTitle}>{`${TITRE[incidentShown.kind]} · ${formatDistance(incidentShown.reste)}`}</Text>
                 <Text style={styles.alertText}>{CONSIGNE}</Text>
+              </View>
+            </>
+          ) : zone ? (
+            <>
+              <SymbolView name={{ ios: 'exclamationmark.triangle.fill', android: 'warning' }} tintColor={ZONE_PINK} size={26} />
+              <View style={styles.flex}>
+                <Text style={styles.alertTitle}>{`Zone de danger · ${formatDistance(zone.reste)}`}</Text>
+                <View style={styles.track}>
+                  <View style={[styles.trackDone, { width: `${Math.round(100 * Math.min(1, zone.fait))}%` }]} />
+                </View>
               </View>
             </>
           ) : (
@@ -434,6 +450,8 @@ const CONTROL = { feu: 'au feu', stop: 'au stop', cédez: 'au cédez-le-passage'
 const TITRE: Record<Incident['kind'], string> = { accident: 'Accident sur la voie', vehicule_arrete: 'Véhicule arrêté sur la voie' };
 /** Rouge de l'alerte (thème clair) : 5:1 avec le blanc, dans les deux apparences. */
 const ALERT_RED = '#C8361F';
+/** Couleur de la zone de danger (thème sombre de la catégorie) : lisible sur la pastille foncée. */
+const ZONE_PINK = '#E35A9B';
 const WEATHER_NAME: Record<WeatherSegment['hazard'], string> = { brouillard: 'Brouillard', neige: 'Neige', verglas: 'Verglas', 'pluie forte': 'Pluie forte' };
 const WEATHER_ICON = {
   brouillard: { ios: 'cloud.fog.fill', android: 'foggy' },

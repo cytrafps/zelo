@@ -3,6 +3,8 @@ package store
 import (
 	"context"
 	"errors"
+	"math"
+	"math/rand/v2"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -17,6 +19,21 @@ type Report struct {
 	ExpiresAt     time.Time `json:"expiresAt"`
 	Confirmations int       `json:"confirmations"`
 	Denials       int       `json:"denials"`
+	// ZoneM : longueur de la section à montrer autour du point (zone de danger, ADR 0027), 0 sinon.
+	// Lat/Lon sont alors un point tiré au hasard dans la section, jamais la position signalée.
+	ZoneM int `json:"zoneM,omitempty"`
+}
+
+// NewReport : un signalement tel qu'il arrive de l'app.
+type NewReport struct {
+	Kind     string
+	Lat, Lon float64
+	TTL      time.Duration
+	// ZoneM : section à montrer au lieu du point (zone de danger), 0 sinon.
+	ZoneM int
+	// Heading : cap de la voiture (degrés), s'il est connu. Le point montré glisse le long de la
+	// route plutôt que dans un champ voisin.
+	Heading *float64
 }
 
 // Voter : qui signale ou vote, sans compte. Device : l'appareil (un vote par appareil). Net : son
@@ -43,7 +60,34 @@ const (
 )
 
 // safetyKinds : signalements dont la disparition à tort met quelqu'un en danger.
-var safetyKinds = map[string]bool{"accident": true, "obstacle": true, "route_fermee": true}
+var safetyKinds = map[string]bool{
+	"accident": true, "obstacle": true, "route_fermee": true,
+	"danger": true, "objet": true, "vehicule": true, "animal": true, "voie": true, "verglas": true, "inondation": true,
+}
+
+// confirmationsToShow : un nid-de-poule dure 7 jours ; il n'est montré qu'une fois vu par 2 autres réseaux.
+var confirmationsToShow = map[string]int{"nid": 2}
+
+// visible : le signalement r peut sortir, hors des zones où le préfet interdit la rediffusion
+// (L130-11). Une section de zone de danger qui déborde dans l'interdiction est cachée aussi.
+const visible = `r.confirmations >= r.shown_from AND NOT EXISTS (
+	SELECT 1 FROM occultation o WHERE o.ends_at > now()
+	  AND (ST_DWithin(r.geom, o.center, o.radius_m) OR ST_DWithin(r.shown, o.center, o.radius_m + r.zone_m / 2.0)))`
+
+// shownPoint : le point montré. Pour une zone de danger, à une distance tirée au hasard jusqu'à 40 %
+// de la section, le long du cap s'il est connu : la position réelle reste dans la section montrée.
+func shownPoint(in NewReport) (lat, lon float64) {
+	if in.ZoneM <= 0 {
+		return in.Lat, in.Lon
+	}
+	d := (rand.Float64()*2 - 1) * 0.4 * float64(in.ZoneM) // mètres, en avant ou en arrière
+	bearing := rand.Float64() * 2 * math.Pi
+	if in.Heading != nil {
+		bearing = *in.Heading * math.Pi / 180
+	}
+	const m = 111_320.0 // mètres par degré de latitude
+	return in.Lat + d*math.Cos(bearing)/m, in.Lon + d*math.Sin(bearing)/(m*math.Cos(in.Lat*math.Pi/180))
+}
 
 func denialsNeeded(kind string) int {
 	if safetyKinds[kind] {
@@ -52,11 +96,15 @@ func denialsNeeded(kind string) int {
 	return minDenials
 }
 
-const reportColumns = `id, kind, ST_Y(geom::geometry), ST_X(geom::geometry), created_at, expires_at, confirmations, denials`
+const reportColumns = `id, kind, ST_Y(shown::geometry), ST_X(shown::geometry), created_at, expires_at, confirmations, denials, zone_m`
 
 // AddReport enregistre un signalement, ou confirme le doublon proche s'il en existe un
-// (created = false). L'événement part à toutes les instances (NOTIFY) dans la même transaction.
-func (s *Store) AddReport(ctx context.Context, kind string, lat, lon float64, ttl time.Duration, voter Voter) (r Report, created bool, err error) {
+// (created = false). L'événement part à toutes les instances (NOTIFY) dans la même transaction,
+// sauf si le signalement est caché (zone interdite par le préfet, confirmations attendues).
+func (s *Store) AddReport(ctx context.Context, in NewReport, voter Voter) (r Report, created bool, err error) {
+	// Doublon : même type à moins de 150 m, ou dans la demi-section d'une zone de danger. Mesuré
+	// sur le point montré, pour qu'une fusion n'en dise pas plus que la carte.
+	radius := max(MergeRadius, float64(in.ZoneM)/2)
 	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		// Recherche puis verrouillage en deux temps : FOR UPDATE ne se combine pas au tri KNN (<->).
 		var dup int64
@@ -64,15 +112,15 @@ func (s *Store) AddReport(ctx context.Context, kind string, lat, lon float64, tt
 			WITH near AS (
 				SELECT id FROM report
 				WHERE kind = $1 AND expires_at > now()
-				  AND ST_DWithin(geom, ST_SetSRID(ST_MakePoint($3, $2), 4326)::geography, $4)
-				ORDER BY geom <-> ST_SetSRID(ST_MakePoint($3, $2), 4326)::geography
+				  AND ST_DWithin(shown, ST_SetSRID(ST_MakePoint($3, $2), 4326)::geography, $4)
+				ORDER BY shown <-> ST_SetSRID(ST_MakePoint($3, $2), 4326)::geography
 				LIMIT 1
 			)
 			SELECT r.id FROM report r JOIN near USING (id) WHERE r.expires_at > now() FOR UPDATE OF r`,
-			kind, lat, lon, MergeRadius).Scan(&dup)
+			in.Kind, in.Lat, in.Lon, radius).Scan(&dup)
 		switch {
 		case err == nil:
-			r, _, err = vote(ctx, tx, dup, voter, true, ttl)
+			r, _, err = vote(ctx, tx, dup, voter, true, in.TTL)
 			if errors.Is(err, ErrOwnReport) { // le même appareil re-signale : rien de neuf
 				r, err = getReport(ctx, tx, dup)
 				return err
@@ -82,15 +130,27 @@ func (s *Store) AddReport(ctx context.Context, kind string, lat, lon float64, tt
 			return err
 		}
 		created = true
+		slat, slon := shownPoint(in)
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO report (kind, geom, expires_at, reporter, reporter_net)
-			VALUES ($1, ST_SetSRID(ST_MakePoint($3, $2), 4326)::geography, now() + make_interval(secs => $4), $5, $6)
-			RETURNING `+reportColumns, kind, lat, lon, ttl.Seconds(), voter.Device, voter.Net).Scan(reportFields(&r)...); err != nil {
+			INSERT INTO report (kind, geom, shown, zone_m, shown_from, expires_at, reporter, reporter_net)
+			VALUES ($1, ST_SetSRID(ST_MakePoint($3, $2), 4326)::geography, ST_SetSRID(ST_MakePoint($5, $4), 4326)::geography,
+			        $6, $7, now() + make_interval(secs => $8), $9, $10)
+			RETURNING `+reportColumns, in.Kind, in.Lat, in.Lon, slat, slon, in.ZoneM, confirmationsToShow[in.Kind],
+			in.TTL.Seconds(), voter.Device, voter.Net).Scan(reportFields(&r)...); err != nil {
 			return err
 		}
-		return notify(ctx, tx, LiveEvent{Type: "report", Report: &r})
+		return notifyReport(ctx, tx, r)
 	})
 	return r, created, err
+}
+
+// notifyReport diffuse le signalement s'il est visible.
+func notifyReport(ctx context.Context, tx pgx.Tx, r Report) error {
+	var ok bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM report r WHERE r.id = $1 AND `+visible+`)`, r.ID).Scan(&ok); err != nil || !ok {
+		return err
+	}
+	return notify(ctx, tx, LiveEvent{Type: "report", Report: &r})
 }
 
 // Vote enregistre « toujours là » (up) ou « plus là » pour un appareil ; un nouveau vote du
@@ -148,11 +208,10 @@ func vote(ctx context.Context, tx pgx.Tx, id int64, voter Voter, up bool, ttl ti
 		return Report{}, false, err
 	}
 	removed := r.Denials >= denialsNeeded(kind) && r.Denials > r.Confirmations
-	ev := LiveEvent{Type: "report", Report: &r}
 	if removed {
-		ev = LiveEvent{Type: "report_removed", ID: r.ID}
+		return r, true, notify(ctx, tx, LiveEvent{Type: "report_removed", ID: r.ID})
 	}
-	return r, removed, notify(ctx, tx, ev)
+	return r, false, notifyReport(ctx, tx, r)
 }
 
 func getReport(ctx context.Context, tx pgx.Tx, id int64) (Report, error) {
@@ -162,17 +221,61 @@ func getReport(ctx context.Context, tx pgx.Tx, id int64) (Report, error) {
 }
 
 func reportFields(r *Report) []any {
-	return []any{&r.ID, &r.Kind, &r.Lat, &r.Lon, &r.CreatedAt, &r.ExpiresAt, &r.Confirmations, &r.Denials}
+	return []any{&r.ID, &r.Kind, &r.Lat, &r.Lon, &r.CreatedAt, &r.ExpiresAt, &r.Confirmations, &r.Denials, &r.ZoneM}
 }
 
 func (s *Store) Reports(ctx context.Context, b BBox, limit int) ([]Report, error) {
 	rows, err := s.db.Query(ctx, `
 		SELECT `+reportColumns+`
-		FROM report
-		WHERE expires_at > now() AND ST_Intersects(geom, `+envelope+`)
+		FROM report r
+		WHERE expires_at > now() AND ST_Intersects(shown, `+envelope+`) AND `+visible+`
 		ORDER BY created_at DESC LIMIT $5`, b.MinLon, b.MinLat, b.MaxLon, b.MaxLat, limit)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Report])
+}
+
+// Occultation : interdiction de rediffusion décidée par le préfet (L130-11, ADR 0027).
+type Occultation struct {
+	Lat, Lon float64
+	RadiusM  int
+	For      time.Duration
+}
+
+// ErrOccultation : cercle ou durée hors des bornes du décret 2021-468.
+var ErrOccultation = errors.New("interdiction invalide : rayon de 1 m à 10 km, durée jusqu'à 12 h")
+
+// AddOccultation enregistre une interdiction qui commence maintenant. Les signalements déjà
+// diffusés dans le cercle sont retirés des cartes (report_removed), sans dire pourquoi.
+func (s *Store) AddOccultation(ctx context.Context, o Occultation) (id int64, err error) {
+	if o.RadiusM <= 0 || o.RadiusM > 10_000 || o.For <= 0 || o.For > 12*time.Hour {
+		return 0, ErrOccultation
+	}
+	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `
+			INSERT INTO occultation (center, radius_m, ends_at)
+			VALUES (ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography, $3, now() + make_interval(secs => $4))
+			RETURNING id`, o.Lat, o.Lon, o.RadiusM, o.For.Seconds()).Scan(&id); err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, `
+			SELECT r.id FROM report r, occultation o
+			WHERE o.id = $1 AND r.expires_at > now()
+			  AND (ST_DWithin(r.geom, o.center, o.radius_m) OR ST_DWithin(r.shown, o.center, o.radius_m + r.zone_m / 2.0))`, id)
+		if err != nil {
+			return err
+		}
+		hidden, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+		if err != nil {
+			return err
+		}
+		for _, rid := range hidden {
+			if err := notify(ctx, tx, LiveEvent{Type: "report_removed", ID: rid}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return id, err
 }

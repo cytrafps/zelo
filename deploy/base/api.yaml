@@ -73,6 +73,14 @@ spec:
                   name: zelo-voter
                   key: key
                   optional: true
+            # Jeton des interdictions préfectorales (ADR 0027) ; sans lui, /v1/admin répond 404.
+            # kubectl -n zelo create secret generic zelo-admin --from-literal=token=$(openssl rand -hex 32)
+            - name: ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: zelo-admin
+                  key: token
+                  optional: true
             - name: TRUST_PROXY
               value: "false"
             - name: VALHALLA_URL

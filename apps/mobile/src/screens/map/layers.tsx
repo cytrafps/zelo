@@ -261,7 +261,8 @@ export function ReportLayer({ reports, onPress }: { reports: Report[]; onPress: 
   const data = useMemo(
     () =>
       collection(
-        reports.map((r) =>
+        // Une zone de danger n'a pas de repère : seulement une section sur le tracé (ADR 0027).
+        reports.filter((r) => r.kind !== 'zone_danger').map((r) =>
           point(r.lon, r.lat, {
             id: r.id,
             color: REPORT_META[r.kind]?.couleur ?? '#5F5B54',

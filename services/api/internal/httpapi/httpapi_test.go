@@ -40,6 +40,8 @@ type fakeStore struct {
 	trend     string // dernier appel à FuelTrend : « carburant/jours »
 	tolls     []store.TollPoint
 	checks    []string // preuves terrain reçues : type + appareil
+	last      store.NewReport
+	occ       []store.Occultation
 }
 
 func (f *fakeStore) Ping(context.Context) error { return nil }
@@ -94,8 +96,13 @@ func (f *fakeStore) SpeedSignsAlong(context.Context, [][2]float64, float64) ([]v
 func (f *fakeStore) Reports(context.Context, store.BBox, int) ([]store.Report, error) {
 	return f.added, nil
 }
-func (f *fakeStore) AddReport(_ context.Context, kind string, lat, lon float64, ttl time.Duration, voter store.Voter) (store.Report, bool, error) {
-	r := store.Report{ID: int64(len(f.added) + 1), Kind: kind, Lat: lat, Lon: lon, ExpiresAt: time.Now().Add(ttl)}
+func (f *fakeStore) AddOccultation(_ context.Context, o store.Occultation) (int64, error) {
+	f.occ = append(f.occ, o)
+	return int64(len(f.occ)), nil
+}
+func (f *fakeStore) AddReport(_ context.Context, in store.NewReport, voter store.Voter) (store.Report, bool, error) {
+	f.last = in
+	r := store.Report{ID: int64(len(f.added) + 1), Kind: in.Kind, Lat: in.Lat, Lon: in.Lon, ExpiresAt: time.Now().Add(in.TTL), ZoneM: in.ZoneM}
 	f.added = append(f.added, r)
 	f.reporters = append(f.reporters, voter)
 	msg, _ := json.Marshal(store.LiveEvent{Type: "report", Report: &r})
@@ -168,22 +175,79 @@ func TestAddReportBroadcasts(t *testing.T) {
 }
 
 func TestAddReportRejects(t *testing.T) {
-	h, s, _ := newTestAPI()
 	for _, body := range []string{
 		`{"kind":"police","lat":49.25,"lon":4.03}`, // jamais de contrôles de police
 		`{"kind":"radar","lat":49.25,"lon":4.03}`,
+		`{"kind":"controle","lat":49.25,"lon":4.03}`,
 		`{"kind":"accident","lat":95,"lon":4.03}`,
+		`{"kind":"zone_danger","lat":49.25,"lon":4.03,"heading":360}`,
 		`{"kind":"accident","lat":49.25,"lon":4.03,"user":"x"}`,
 		`pas du json`,
 	} {
+		h, s, _ := newTestAPI() // une API par cas : la limite de 5 par minute ne s'en mêle pas
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/reports", strings.NewReader(body)))
-		if rec.Code != http.StatusBadRequest {
-			t.Errorf("%s : code %d, want 400", body, rec.Code)
+		if rec.Code != http.StatusBadRequest || len(s.added) != 0 {
+			t.Errorf("%s : code %d, want 400 (%d enregistré)", body, rec.Code, len(s.added))
 		}
 	}
-	if len(s.added) != 0 {
-		t.Fatalf("aucun signalement ne devait passer : %+v", s.added)
+}
+
+// Zone de danger (ADR 0027) : la section suit la route (AFFTAC), celle de l'autoroute si on ne sait pas.
+func TestZoneDangerLength(t *testing.T) {
+	for _, c := range []struct {
+		body string
+		want int
+	}{
+		{`{"kind":"zone_danger","lat":49.25,"lon":4.03,"road":"autoroute","heading":90}`, 4000},
+		{`{"kind":"zone_danger","lat":49.25,"lon":4.03,"road":"agglo"}`, 300},
+		{`{"kind":"zone_danger","lat":49.25,"lon":4.03}`, 4000},
+		{`{"kind":"zone_danger","lat":49.25,"lon":4.03,"road":"horsAgglo"}`, 2000},
+		{`{"kind":"nid","lat":49.25,"lon":4.03,"road":"autoroute"}`, 0},
+	} {
+		h, s, _ := newTestAPI()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/reports", strings.NewReader(c.body)))
+		if rec.Code != http.StatusCreated || s.last.ZoneM != c.want {
+			t.Errorf("%s : code %d, zone %d m, want %d", c.body, rec.Code, s.last.ZoneM, c.want)
+		}
+	}
+}
+
+// Sans jeton configuré, ou avec un mauvais jeton, le point d'entrée n'existe pas.
+func TestOccultationNeedsToken(t *testing.T) {
+	body := `{"lat":49.25,"lon":4.03,"radiusM":2000,"minutes":120}`
+	s := &fakeStore{hub: live.NewHub(0)}
+	h := New(s, s.hub, slog.New(slog.NewTextHandler(io.Discard, nil)), Config{AdminToken: "secret"})
+	for _, c := range []struct {
+		api  http.Handler
+		auth string
+		want int
+	}{
+		{h, "", http.StatusNotFound},
+		{h, "Bearer faux", http.StatusNotFound},
+		{h, "Bearer secret", http.StatusCreated},
+	} {
+		req := httptest.NewRequest(http.MethodPost, "/v1/admin/occultations", strings.NewReader(body))
+		if c.auth != "" {
+			req.Header.Set("Authorization", c.auth)
+		}
+		rec := httptest.NewRecorder()
+		c.api.ServeHTTP(rec, req)
+		if rec.Code != c.want {
+			t.Errorf("%q : code %d, want %d", c.auth, rec.Code, c.want)
+		}
+	}
+	if len(s.occ) != 1 || s.occ[0].For != 2*time.Hour || s.occ[0].RadiusM != 2000 {
+		t.Fatalf("interdiction enregistrée : %+v", s.occ)
+	}
+	noToken, _, _ := newTestAPI()
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/v1/admin/occultations", strings.NewReader(body))
+	req.Header.Set("Authorization", "Bearer ")
+	noToken.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("sans jeton configuré : code %d, want 404", rec.Code)
 	}
 }
 

@@ -44,6 +44,8 @@ services:
       # Clé des empreintes d'appareil et de réseau (ADR 0023) : VOTER_KEY=… (openssl rand -hex 32) dans
       # infra/.env. Sans elle, SHA-256 sans clé. Ne plus la changer ensuite.
       VOTER_KEY: ${VOTER_KEY:-}
+      # Jeton des interdictions préfectorales (ADR 0027) : ADMIN_TOKEN=… dans infra/.env. Sans lui, /v1/admin répond 404.
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
     ports: ["8080:8080"]
     networks: [default, proxys]
     restart: unless-stopped

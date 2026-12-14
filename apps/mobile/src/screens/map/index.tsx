@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Place } from '@/api/geocode';
-import { getChargeStations, getParkings, getParkRides, getZones, type BBox, type ChargeStation, type ReportKind } from '@/api/zelo';
+import { getChargeStations, getParkings, getParkRides, getZones, type BBox, type ChargeStation, type ReportContext, type ReportKind } from '@/api/zelo';
 import { Glass } from '@/components/glass';
 import { useLive } from '@/hooks/use-live';
 import { useMapData, type DataStatus, type Place as DataPlace } from '@/hooks/use-map-data';
@@ -27,7 +27,8 @@ import { pointToConfirm } from '@/utils/trust';
 import type { Combustion } from '@/utils/cost';
 import type { EvModel } from '@/utils/ev';
 import type { Zone } from '@/utils/zfe';
-import { distance, type LatLon } from '@/utils/geo';
+import { distance, type Fix, type LatLon } from '@/utils/geo';
+import type { RoadKind } from '@/utils/annonces';
 import { pushRecent } from '@/utils/recents';
 import { bounds, segmentBearing } from '@/utils/route';
 import { targets } from '@/utils/targets';
@@ -49,7 +50,7 @@ import { PlaceSheet, type Selection } from './place-sheet';
 import { ReportDetailSheet } from './report-detail-sheet';
 import { ReportSheet } from './report-sheet';
 import { TransitCard } from './transit-card';
-import { ControlLayer, DrivingPuck, HomePuck, RouteLayer } from './route-layer';
+import { ControlLayer, DrivingPuck, HomePuck, RouteLayer, ZoneLayer } from './route-layer';
 import { TripPanel, type PanelSize } from './trip-panel';
 
 const REIMS: [number, number] = [4.0317, 49.2583];
@@ -168,9 +169,11 @@ export function MapScreen() {
   // Boussole pour le faisceau de la position, hors guidage seulement (le guidage suit le cap GPS).
   const compass = useCompass(location.granted && !guiding);
   /** Dernière position du guidage (un ref : la carte ne se redessine pas à chaque position). */
-  const guideFix = useRef<LatLon | null>(null);
+  const guideFix = useRef<{ at: Fix; road: RoadKind } | null>(null);
   /** Position figée à l'ouverture de la feuille de signalement, prise du guidage s'il est en cours. */
   const [reportFrom, setReportFrom] = useState<LatLon | null>(null);
+  /** Route et cap au moment de signaler : ils placent une zone de danger (ADR 0027). */
+  const [reportCtx, setReportCtx] = useState<ReportContext>({});
 
   const select =
     (kind: Selection['kind']): NonNullable<GeoJSONSourceProps['onPress']> =>
@@ -232,8 +235,8 @@ export function MapScreen() {
   // départ, pour pouvoir répondre sans réseau (parking souterrain).
   const [ask, setAsk] = useState<ChargeStation | null>(null);
   /** Signalement envoyé, ou gardé jusqu'au retour du réseau. */
-  const sendReport = async (kind: ReportKind, lat: number, lon: number) => {
-    const r = await outbox.send(kind, lat, lon);
+  const sendReport = async (kind: ReportKind, lat: number, lon: number, ctx?: ReportContext) => {
+    const r = await outbox.send(kind, lat, lon, ctx);
     if (r) data.upsertReport(r);
     else flash('Envoi impossible pour l’instant : ton signalement partira dès que possible.');
     return r;
@@ -399,6 +402,7 @@ export function MapScreen() {
           />
         )}
         {trip && route?.controls && (trip.phase === 'preview' || trip.phase === 'drive') && <ControlLayer controls={route.controls} />}
+        {trip && route && (trip.phase === 'preview' || trip.phase === 'drive') && <ZoneLayer route={route} reports={data.reports} />}
         <ReportLayer
           reports={data.reports}
           onPress={(e) => {
@@ -432,8 +436,10 @@ export function MapScreen() {
             label="Signaler un événement"
             onPress={async () => {
               // Sans autorisation, signaler est le geste qui la justifie : on la demande ici, pas au lancement.
-              const from = guiding ? guideFix.current : location.granted ? null : await location.locate().catch(() => null);
+              const g = guiding ? guideFix.current : null;
+              const from = guiding ? (g && { lat: g.at.lat, lon: g.at.lon }) : location.granted ? null : await location.locate().catch(() => null);
               setReportFrom(from);
+              setReportCtx(g ? { road: g.road, heading: g.at.heading != null ? Math.round(g.at.heading) % 360 : undefined } : {});
               setReporting(true);
             }}
           >
@@ -470,6 +476,7 @@ export function MapScreen() {
       {guiding && route && trip ? (
         <Guidance
           route={route}
+          reports={data.reports}
           phase={trip.phase === 'walk' ? 'walk' : 'drive'}
           target={trip.target}
           c={c}
@@ -478,7 +485,7 @@ export function MapScreen() {
           rerouting={trip.loading}
           stale={trip.stale}
           onReroute={trips.reroute}
-          onFix={(f) => (guideFix.current = f)}
+          onFix={(at, road) => (guideFix.current = { at, road })}
           onArrive={arrive}
           onClose={trips.end}
         />
@@ -567,7 +574,7 @@ export function MapScreen() {
         isPresented={reporting}
         onDismiss={() => setReporting(false)}
         position={reportFrom ? { ...reportFrom, source: 'gps' } : here}
-        send={sendReport}
+        send={(kind, lat, lon) => sendReport(kind, lat, lon, reportCtx)}
       />
       <ReportDetailSheet
         report={openReport}

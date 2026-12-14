@@ -64,14 +64,46 @@ export const texte = {
   petit: { fontFamily: police, fontSize: ios ? 13 : 12, lineHeight: ios ? 18 : 16, fontWeight: '500' },
 } as const satisfies Record<string, TextStyle>;
 
-export const REPORT_META: Record<ReportKind, { label: string; couleur: string }> = {
-  accident: { label: 'Accident', couleur: '#C8361F' },
-  bouchon: { label: 'Bouchon', couleur: '#E8710A' },
-  travaux: { label: 'Travaux', couleur: '#E8A10C' },
-  obstacle: { label: 'Obstacle sur la route', couleur: '#B35C00' },
-  route_fermee: { label: 'Route fermée', couleur: '#6D1F3A' },
-  place_liberee: { label: 'Place libérée', couleur: '#1D5FD1' },
-  borne_hs: { label: 'Borne hors service', couleur: '#5F5B54' },
+/** Couleurs de catégorie de la maquette Signaler V4 : des teintes bien séparées. */
+const CAT = {
+  rouge: '#C8361F',
+  bouchon: '#E8710A',
+  ambre: '#B35C00',
+  travaux: '#E8A10C',
+  ferme: '#6D1F3A',
+  meteo: '#4B6B8F',
+  zone: '#A3195B',
+  parking: '#1D5FD1',
+  recharge: '#0B7A61',
+  carburant: '#C2570C',
+  gris: '#5F5B54',
+};
+
+/** feminin : « signalée » plutôt que « signalé ». */
+export const REPORT_META: Record<ReportKind, { label: string; couleur: string; feminin?: boolean }> = {
+  accident: { label: 'Accident', couleur: CAT.rouge },
+  bouchon: { label: 'Bouchon', couleur: CAT.bouchon },
+  travaux: { label: 'Travaux', couleur: CAT.travaux },
+  zone_danger: { label: 'Zone de danger', couleur: CAT.zone, feminin: true },
+  danger: { label: 'Danger', couleur: CAT.ambre },
+  objet: { label: 'Objet sur la voie', couleur: CAT.ambre },
+  vehicule: { label: 'Véhicule arrêté', couleur: CAT.ambre },
+  vehicule_bascote: { label: 'Véhicule sur le bas-côté', couleur: CAT.ambre },
+  nid: { label: 'Nid-de-poule', couleur: CAT.ambre },
+  animal: { label: 'Animal', couleur: CAT.ambre },
+  feu: { label: 'Feu en panne', couleur: CAT.ambre },
+  route_fermee: { label: 'Route fermée', couleur: CAT.ferme, feminin: true },
+  voie: { label: 'Voie bloquée', couleur: CAT.ferme, feminin: true },
+  meteo: { label: 'Météo', couleur: CAT.meteo, feminin: true },
+  verglas: { label: 'Verglas', couleur: CAT.meteo },
+  inondation: { label: 'Inondation', couleur: CAT.meteo, feminin: true },
+  neige: { label: 'Neige non déneigée', couleur: CAT.meteo, feminin: true },
+  brouillard: { label: 'Brouillard', couleur: CAT.meteo },
+  place_liberee: { label: 'Place libérée', couleur: CAT.parking, feminin: true },
+  borne_hs: { label: 'Borne hors service', couleur: CAT.gris, feminin: true },
+  borne_bloquee: { label: 'Borne bloquée par un thermique', couleur: CAT.recharge, feminin: true },
+  station_sec: { label: 'Station à sec', couleur: CAT.carburant, feminin: true },
+  obstacle: { label: 'Obstacle sur la route', couleur: CAT.ambre },
 };
 
 export function useTheme() {

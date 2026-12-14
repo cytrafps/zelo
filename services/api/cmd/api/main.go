@@ -325,6 +325,7 @@ func run(log *slog.Logger, once bool) error {
 	}
 	cfg := httpapi.Config{
 		VoterKey:            voterKey,
+		AdminToken:          os.Getenv("ADMIN_TOKEN"),
 		TrustProxy:          os.Getenv("TRUST_PROXY") == "true",
 		TrustedProxies:      trusted,
 		Transit:             timetable.Load,
