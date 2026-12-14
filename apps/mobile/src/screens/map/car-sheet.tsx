@@ -25,6 +25,9 @@ import {
   type ZoneVoirie,
 } from '@/utils/stationnement';
 import { useParkingMemory } from '@/hooks/use-parking-memory';
+import { APPLIS, codeZone, type Appli } from '@/utils/paiement';
+
+import { openApp } from '../../../modules/zelo-auto';
 import { texte, useTheme } from '@/theme';
 import { formatAgo } from '@/utils/format';
 import { distance, formatDistance, walkingMinutes, type LatLon } from '@/utils/geo';
@@ -332,6 +335,7 @@ function StreetParking({ car, spot, parking, now }: { car: ParkedCar; spot: stri
       {zone && (
         <>
           <Text textStyle={{ ...texte.petit, color: c.texte.tertiaire }}>{`Durée maximale ${dureeMax(zone)}, en temps payant`}</Text>
+          <PayWith zone={zone} />
           <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{"Fin de ton ticket, comme sur l'horodateur ou ton appli"}</Text>
           <Row spacing={12} alignment="center">
             <Button label="−" variant="outlined" onPress={() => step(-1)} />
@@ -350,6 +354,56 @@ function StreetParking({ car, spot, parking, now }: { car: ParkedCar; spot: stri
       <Button label="Rue gratuite" variant="text" onPress={() => parking.remember(spot, 'gratuite')} />
     </Column>
   );
+}
+
+/**
+ * « Payer avec » : Zelo ne paie pas. Il ouvre l'appli choisie, avec le code de zone à saisir,
+ * toujours accompagné du nom de l'appli (le même numéro désigne autre chose dans l'autre).
+ */
+function PayWith({ zone }: { zone: ZoneVoirie }) {
+  const { c } = useTheme();
+  const [appli, setAppli] = useStored<Appli | null>('zelo.appli-paiement', null);
+
+  if (!appli)
+    return (
+      <Column spacing={8}>
+        <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Payer avec</Text>
+        <Row spacing={8}>
+          <Button label="EasyPark" variant="outlined" onPress={() => setAppli('easypark')} />
+          <Button label="PayByPhone" variant="outlined" onPress={() => setAppli('paybyphone')} />
+          <Button label="Horodateur" variant="outlined" onPress={() => setAppli('horodateur')} />
+        </Row>
+      </Column>
+    );
+
+  if (appli === 'horodateur')
+    return (
+      <Column spacing={4}>
+        <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{"Ticket à l'horodateur, puis reporte ici l'heure de fin."}</Text>
+        <Button label="Payer avec une appli" variant="text" onPress={() => setAppli(null)} />
+      </Column>
+    );
+
+  const app = APPLIS[appli];
+  const code = codeZone(appli, zone);
+  return (
+    <Column spacing={4}>
+      <Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>
+        {code ? `Code ${app.nom} : ${code}` : `Code ${app.nom} : celui du secteur, affiché sur l'horodateur`}
+      </Text>
+      <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
+        {`Zone ${ZONES[zone].nom.toLowerCase()} · tarif de l'horodateur, plus les frais de l'appli`}
+      </Text>
+      {Platform.OS === 'android' && <Button label={`Payer avec ${app.nom}`} onPress={() => openPaymentApp(app.paquet)} />}
+      <Button label="Changer d'appli" variant="text" onPress={() => setAppli(null)} />
+    </Column>
+  );
+}
+
+/** L'appli si elle est installée, sinon sa fiche sur le Play Store. */
+function openPaymentApp(pkg: string) {
+  if (openApp(pkg)) return;
+  void Linking.openURL(`market://details?id=${pkg}`).catch(() => Linking.openURL(`https://play.google.com/store/apps/details?id=${pkg}`));
 }
 
 /** Au-delà, la flèche à vol d'oiseau n'aide plus : l'itinéraire à pied prend le relais. */

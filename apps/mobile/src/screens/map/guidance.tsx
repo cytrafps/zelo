@@ -2,7 +2,7 @@ import * as Location from 'expo-location';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Speech from 'expo-speech';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { voteReport, type Report, type ReportKind } from '@/api/zelo';
@@ -12,6 +12,7 @@ import { useStored } from '@/hooks/use-stored';
 import { avancer, CONSIGNE, DEBUT, type Annonce, type Etat, type RoadKind } from '@/utils/annonces';
 import { stationName } from '@/utils/charge';
 import { incidentsOn, nextIncident, roadKindOf, weatherAlert, zoneAlert, zonesOn, type Incident, type WeatherSegment } from '@/utils/dangers';
+import { tripLive } from '@/utils/live';
 import { areaFuel, areaName, nextArea } from '@/utils/areas';
 import type { TripTarget } from '@/hooks/use-trip';
 import { espace, police, rayon, REPORT_META, type Couleurs } from '@/theme';
@@ -35,6 +36,8 @@ import { onNavigationFix, startNavigationUpdates, stopNavigationUpdates } from '
 
 import { laneIcon, maneuverIcon, maneuverSide } from './maneuver';
 import { ICON } from './report-icons';
+
+import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
 
 const ios = Platform.OS === 'ios';
 
@@ -230,6 +233,32 @@ export function Guidance(props: Props) {
   const remaining = p?.remainingTime ?? route.duration;
   const eta = formatClock(new Date(now + remaining * 1000));
   const km = formatDistance(p?.remaining ?? route.distance);
+  // Live Update du trajet (#222) : puce = distance de la prochaine manœuvre, volet = heure d'arrivée.
+  const live = tripLive(p?.toNext ?? step?.distance ?? 0, step?.street || step?.instruction, eta, targetName(target));
+  useEffect(() => {
+    if (rerouting) return;
+    const total = Math.max(1, Math.round(length));
+    showLive({
+      kind: 'trajet',
+      ...live,
+      progress: { max: total, value: Math.round(traveled), points: [total] },
+      actions: [
+        { id: 'voix', label: voiceOn ? 'Couper la voix' : 'Rétablir la voix' },
+        { id: 'arreter', label: 'Arrêter' },
+      ],
+    });
+    // Mise à jour quand la puce, la rue ou l'heure d'arrivée changent, pas à chaque position.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live.chip, live.title, live.text, voiceOn, rerouting]);
+  useEffect(() => () => void clearLive('trajet'), []);
+  const onTripAction = useEffectEvent((action: string) => {
+    if (action === 'voix') {
+      if (voiceOn) void Speech.stop();
+      setVoiceOn(!voiceOn);
+    } else if (action === 'arreter') onClose();
+  });
+  useEffect(() => onLiveAction('trajet', onTripAction), []);
+
   // Prochaine aire d'autoroute, à moins de 50 km : de quoi décider où s'arrêter.
   const area = phase === 'drive' ? nextArea(route.areas, traveled) : undefined;
 
@@ -481,6 +510,12 @@ const WEATHER_ICON = {
   verglas: { ios: 'thermometer.snowflake', android: 'ac_unit' },
   'pluie forte': { ios: 'cloud.heavyrain.fill', android: 'rainy' },
 } as const;
+
+/** Nom du stationnement ou de la borne visés, pour le volet de la notification. */
+function targetName(target: TripTarget) {
+  if (target.kind === 'dropoff') return undefined;
+  return target.kind === 'charge' ? stationName(target.item.name, target.item.operator) : target.item.name || 'Parking';
+}
 
 /** « 1 kilomètre », « 400 mètres » : à lire, pas à afficher. */
 function spokenDistance(m: number) {

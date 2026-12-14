@@ -59,7 +59,7 @@ jobs:
       - run: npx expo prebuild --platform android --no-install
         env:
           CI: 1
-      - run: ./gradlew :zelo-auto:compileDebugKotlin :zelo-vision:compileDebugKotlin :zelo-vision:testDebugUnitTest --no-daemon
+      - run: ./gradlew :zelo-auto:compileDebugKotlin :zelo-live:compileDebugKotlin :zelo-vision:compileDebugKotlin :zelo-vision:testDebugUnitTest --no-daemon
         working-directory: apps/mobile/android
 
   # Taille de l'APK de release (#258) : celle que le conducteur télécharge, arm64 seulement comme le profil

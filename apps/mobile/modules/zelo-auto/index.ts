@@ -13,6 +13,7 @@ type Native = {
   pairedDevices(): PairedDevice[];
   carDevice(): string | null;
   setCarDevice(address: string | null): void;
+  openApp(pkg: string): boolean;
   takeCarEvents(): CarEvent[];
   addListener(event: 'onCarEvent', listener: (e: CarEvent) => void): EventSubscription;
 };
@@ -39,3 +40,6 @@ export const pairedDevices = (): PairedDevice[] => native?.pairedDevices() ?? []
 export const carDevice = (): string | null => native?.carDevice() ?? null;
 
 export const setCarDevice = (address: string | null) => native?.setCarDevice(address);
+
+/** Ouvre une appli installée par son nom de paquet ; false si elle n'est pas là (ou hors Android). */
+export const openApp = (pkg: string): boolean => native?.openApp(pkg) ?? false;
