@@ -1,9 +1,10 @@
 // Où se garer pour une destination (maquette 03b) : sans dépendance, testé avec `npm test`.
 import { distance, type LatLon } from './geo.ts';
+import { passeSous } from './vehicules.ts';
 
 type TwoOrFour = 'car' | 'moto' | 'bike';
 /** `vehicle` absent : parking voiture. */
-type Parking = LatLon & { id: string; name: string; fee: boolean | null; vehicle?: TwoOrFour; kind?: string; covered?: boolean };
+type Parking = LatLon & { id: string; name: string; fee: boolean | null; vehicle?: TwoOrFour; kind?: string; covered?: boolean; maxHeight?: number | null };
 type Charge = LatLon & { id: string; name: string; maxPowerKw: number; available: number | null; twoWheels?: boolean };
 /** Parking relais et ses trajets en tram ou bus (voir l'API /v1/park-ride). */
 type Relay<P> = { parking: P; journeys: readonly { finalWalk: number }[] };
@@ -21,16 +22,25 @@ const PARKINGS_SHOWN = { car: 2, moto: 1, bike: 2 } as const;
 const MAX_WALK_CHARGE = 500;
 
 /**
+ * Le véhicule (hauteur en mètres, « Mon véhicule ») ne passe pas sous la barre de ce parking ;
+ * faux si l'une des deux hauteurs est inconnue (Zelo demande, il ne suppose pas).
+ */
+export const tooLow = (t: Target, hauteur: number | null) =>
+  (t.kind === 'parking' || t.kind === 'parkride') && hauteur !== null && t.item.maxHeight != null && passeSous({ hauteur }, t.item.maxHeight) === false;
+
+/**
  * Choix proposés à l'arrivée, tous véhicules confondus (`forVehicle` trie ensuite) : les deux
- * parkings les plus proches, la place moto et les deux arceaux vélo les plus proches, le meilleur
- * parking relais (l'API les classe par heure d'arrivée), la borne libre la plus proche, puis
- * « Me déposer à l'entrée ».
+ * parkings où la voiture passe les plus proches, puis ceux, plus proches encore, où elle ne passe
+ * pas (montrés « Trop bas », jamais proposés par défaut), la place moto et les deux arceaux vélo les
+ * plus proches, le meilleur parking relais (l'API les classe par heure d'arrivée), la borne libre la
+ * plus proche, puis « Me déposer à l'entrée ».
  */
 export function targets<P extends Parking, C extends Charge, R extends Relay<P>>(
   dest: LatLon,
   parkings: readonly P[],
   charge: readonly C[],
   relays: readonly R[] = [],
+  hauteur: number | null = null,
 ) {
   const byWalk = <T extends LatLon>(list: readonly T[], max: number) =>
     list
@@ -38,14 +48,16 @@ export function targets<P extends Parking, C extends Charge, R extends Relay<P>>
       .filter((x) => x.walk <= max)
       .sort((a, b) => a.walk - b.walk);
 
-  const out: Target<P, C, R>[] = (['car', 'moto', 'bike'] as const).flatMap((v) =>
-    byWalk(
+  const out: Target<P, C, R>[] = (['car', 'moto', 'bike'] as const).flatMap((v) => {
+    const near = byWalk(
       parkings.filter((p) => (p.vehicle ?? 'car') === v),
       MAX_WALK_PARKING[v],
-    )
-      .slice(0, PARKINGS_SHOWN[v])
-      .map((x) => ({ kind: 'parking' as const, ...x })),
-  );
+    ).map((x) => ({ kind: 'parking' as const, ...x }));
+    if (v !== 'car') return near.slice(0, PARKINGS_SHOWN[v]);
+    const passe = near.filter((t) => !tooLow(t, hauteur)).slice(0, PARKINGS_SHOWN.car);
+    const bas = near.slice(0, PARKINGS_SHOWN.car).filter((t) => tooLow(t, hauteur));
+    return [...passe, ...bas];
+  });
   const relay = relays[0];
   if (relay?.journeys[0]) out.push({ kind: 'parkride', item: relay.parking, walk: relay.journeys[0].finalWalk, relay });
   const borne = byWalk(
