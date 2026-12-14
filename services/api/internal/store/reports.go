@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math"
 	"math/rand/v2"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -39,7 +40,25 @@ type NewReport struct {
 // Voter : qui signale ou vote, sans compte. Device : l'appareil (un vote par appareil). Net : son
 // réseau (/24 IPv4, /64 IPv6), qui ne compte qu'une fois : inventer des identifiants d'appareil ne
 // donne pas plus de voix. Deux empreintes, jamais l'adresse elle-même.
-type Voter struct{ Device, Net string }
+// Voter : qui signale, vote ou répond à « elle marche ? », sans compte. Les empreintes sont propres
+// à chaque objet (un signalement, un point de charge, ADR 0030) : deux lieux visités par un même
+// téléphone ne se relient pas, même avec la base et la clé.
+type Voter struct {
+	// Device et Net : empreintes fixes (tests), utilisées quand scoped est nil.
+	Device, Net string
+	scoped      func(scope string) (device, net string)
+}
+
+// NewVoter : empreintes calculées pour chaque objet par f.
+func NewVoter(f func(scope string) (device, net string)) Voter { return Voter{scoped: f} }
+
+// For donne les empreintes de l'appareil et du réseau pour un objet (« report:42 », « point:FR… »).
+func (v Voter) For(scope string) (device, net string) {
+	if v.scoped == nil {
+		return v.Device, v.Net
+	}
+	return v.scoped(scope)
+}
 
 var (
 	ErrReportNotFound = errors.New("signalement introuvable ou expiré")
@@ -131,12 +150,18 @@ func (s *Store) AddReport(ctx context.Context, in NewReport, voter Voter) (r Rep
 		}
 		created = true
 		slat, slon := shownPoint(in)
+		// L'identifiant d'abord : les empreintes de l'auteur sont propres à ce signalement.
+		var id int64
+		if err := tx.QueryRow(ctx, `SELECT nextval(pg_get_serial_sequence('report', 'id'))`).Scan(&id); err != nil {
+			return err
+		}
+		device, net := voter.For(reportScope(id))
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO report (kind, geom, shown, zone_m, shown_from, expires_at, reporter, reporter_net)
-			VALUES ($1, ST_SetSRID(ST_MakePoint($3, $2), 4326)::geography, ST_SetSRID(ST_MakePoint($5, $4), 4326)::geography,
+			INSERT INTO report (id, kind, geom, shown, zone_m, shown_from, expires_at, reporter, reporter_net)
+			VALUES ($11, $1, ST_SetSRID(ST_MakePoint($3, $2), 4326)::geography, ST_SetSRID(ST_MakePoint($5, $4), 4326)::geography,
 			        $6, $7, now() + make_interval(secs => $8), $9, $10)
 			RETURNING `+reportColumns, in.Kind, in.Lat, in.Lon, slat, slon, in.ZoneM, confirmationsToShow[in.Kind],
-			in.TTL.Seconds(), voter.Device, voter.Net).Scan(reportFields(&r)...); err != nil {
+			in.TTL.Seconds(), device, net, id).Scan(reportFields(&r)...); err != nil {
 			return err
 		}
 		return notifyReport(ctx, tx, r)
@@ -177,12 +202,13 @@ func vote(ctx context.Context, tx pgx.Tx, id int64, voter Voter, up bool, ttl ti
 	if err := tx.QueryRow(ctx, `SELECT reporter, kind FROM report WHERE id = $1`, id).Scan(&reporter, &kind); err != nil {
 		return Report{}, false, err
 	}
-	if reporter != "" && reporter == voter.Device {
+	device, net := voter.For(reportScope(id))
+	if reporter != "" && reporter == device {
 		return Report{}, false, ErrOwnReport
 	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO report_vote (report_id, voter, up, net) VALUES ($1, $2, $3, $4)
-		ON CONFLICT (report_id, voter) DO UPDATE SET up = EXCLUDED.up, net = EXCLUDED.net, voted_at = now()`, id, voter.Device, up, voter.Net); err != nil {
+		ON CONFLICT (report_id, voter) DO UPDATE SET up = EXCLUDED.up, net = EXCLUDED.net, voted_at = now()`, id, device, up, net); err != nil {
 		return Report{}, false, err
 	}
 	var r Report
@@ -279,3 +305,5 @@ func (s *Store) AddOccultation(ctx context.Context, o Occultation) (id int64, er
 	})
 	return id, err
 }
+
+func reportScope(id int64) string { return "report:" + strconv.FormatInt(id, 10) }

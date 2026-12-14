@@ -39,6 +39,7 @@ func (s *Store) AddCheck(ctx context.Context, pointID string, kind trust.Kind, v
 	if !kind.Valid() {
 		return "", false, fmt.Errorf("preuve inconnue : %q", kind)
 	}
+	device, net := v.For("point:" + pointID) // propres à ce point (ADR 0030)
 	// Une seule requête : le point doit exister, et l'insertion n'a lieu que sans renvoi récent.
 	err = s.db.QueryRow(ctx, `
 		WITH p AS (
@@ -55,7 +56,7 @@ func (s *Store) AddCheck(ctx context.Context, pointID string, kind trust.Kind, v
 			RETURNING 1
 		)
 		SELECT station_id, EXISTS (SELECT 1 FROM ins) FROM p`,
-		pointID, string(kind), v.Device, v.Net, checkRepeat.Seconds()).Scan(&station, &created)
+		pointID, string(kind), device, net, checkRepeat.Seconds()).Scan(&station, &created)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrUnknownPoint
 	}

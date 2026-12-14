@@ -10,6 +10,7 @@
 - **Pas de publicité, pas de pisteur.** Aucun outil de publicité ou de mesure d'audience n'est intégré à l'application.
 - **Votre voiture reste sur votre téléphone.** L'endroit où vous êtes garé, le niveau, la place, votre minuteur de stationnement et votre profil de véhicule ne sont jamais envoyés.
 - **Ce que vous partagez est anonyme pour les autres conducteurs.** Un signalement montre son type et son lieu, jamais qui l'a fait.
+- **Rien ne relie deux lieux.** Ce que Zelo garde pour éviter les abus est différent pour chaque signalement et chaque borne : on ne peut pas reconstituer vos trajets, même avec notre base.
 
 ## Qui sommes-nous
 
@@ -38,6 +39,7 @@ La base légale de ces traitements est notre **intérêt légitime** à fournir 
 - **Le fond de carte** vient d'OpenFreeMap. Votre téléphone lui demande les morceaux de carte de la zone que vous regardez, avec son adresse IP.
 - **La recherche d'adresse** passe par la Géoplateforme de l'IGN, un service public. Elle reçoit le texte tapé et une position arrondie à environ 1 km.
 - **« Y aller à pied »** ouvre Google Maps ou Plans avec l'emplacement de votre voiture, seulement quand vous touchez le bouton.
+- **« Réserver », « Payer avec » et « Signaler un prix faux »** ouvrent la page ou l'appli d'Onepark, d'EasyPark, de PayByPhone ou de SignalConso. Zelo ne leur transmet rien.
 
 ## Où sont les données
 

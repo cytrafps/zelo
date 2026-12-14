@@ -42,7 +42,7 @@ func TestZoneDangerNeverShowsThePoint(t *testing.T) {
 	kind := fmt.Sprint("zone_danger-", time.Now().UnixNano()) // rien à fusionner avec un essai précédent
 	for i := range 20 {
 		lat, lon := uniqueLat(45.0)+float64(i)*0.1, 5.0
-		r, created, err := s.AddReport(ctx, NewReport{Kind: kind, Lat: lat, Lon: lon, TTL: time.Hour, ZoneM: 2000, Heading: &heading}, Voter{"alice", "net-alice"})
+		r, created, err := s.AddReport(ctx, NewReport{Kind: kind, Lat: lat, Lon: lon, TTL: time.Hour, ZoneM: 2000, Heading: &heading}, Voter{Device: "alice", Net: "net-alice"})
 		if err != nil || !created {
 			t.Fatalf("création : %v", err)
 		}
@@ -62,7 +62,7 @@ func TestZoneDangerNeverShowsThePoint(t *testing.T) {
 			t.Fatalf("la carte autour de la position réelle trahit la zone (point montré à %.0f m)", d)
 		}
 		// Un second signalement près du point montré confirme la zone au lieu d'en ouvrir une autre.
-		dup, created, err := s.AddReport(ctx, NewReport{Kind: kind, Lat: r.Lat, Lon: r.Lon, TTL: time.Hour, ZoneM: 2000}, Voter{"bob", "net-bob"})
+		dup, created, err := s.AddReport(ctx, NewReport{Kind: kind, Lat: r.Lat, Lon: r.Lon, TTL: time.Hour, ZoneM: 2000}, Voter{Device: "bob", Net: "net-bob"})
 		if err != nil || created || dup.ID != r.ID || dup.Confirmations != 1 {
 			t.Fatalf("doublon : %+v created=%v err=%v", dup, created, err)
 		}
@@ -75,13 +75,13 @@ func TestPotholeNeedsTwoConfirmations(t *testing.T) {
 	ctx := context.Background()
 	lat, lon := uniqueLat(46.0), 4.5
 	ttl := func(string) time.Duration { return 7 * 24 * time.Hour }
-	r, _, err := s.AddReport(ctx, NewReport{Kind: "nid", Lat: lat, Lon: lon, TTL: 7 * 24 * time.Hour}, Voter{"alice", "net-alice"})
+	r, _, err := s.AddReport(ctx, NewReport{Kind: "nid", Lat: lat, Lon: lon, TTL: 7 * 24 * time.Hour}, Voter{Device: "alice", Net: "net-alice"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i, who := range []string{"", "bob", "carol"} {
 		if who != "" {
-			if _, _, err := s.Vote(ctx, r.ID, Voter{who, "net-" + who}, true, ttl); err != nil {
+			if _, _, err := s.Vote(ctx, r.ID, Voter{Device: who, Net: "net-" + who}, true, ttl); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -120,14 +120,14 @@ func TestOccultationHidesEverything(t *testing.T) {
 
 	lat, lon := uniqueLat(44.0), 3.5
 	run := fmt.Sprint(time.Now().UnixNano())
-	before, _, err := s.AddReport(ctx, NewReport{Kind: "accident", Lat: lat, Lon: lon, TTL: time.Hour}, Voter{"alice-" + run, "net-a"})
+	before, _, err := s.AddReport(ctx, NewReport{Kind: "accident", Lat: lat, Lon: lon, TTL: time.Hour}, Voter{Device: "alice-" + run, Net: "net-a"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if ev, ok := next(); !ok || ev.Report == nil || ev.Report.ID != before.ID {
 		t.Fatalf("avant l'interdiction, le signalement est diffusé : %+v", ev)
 	}
-	outside, _, err := s.AddReport(ctx, NewReport{Kind: "bouchon", Lat: lat + 0.05, Lon: lon, TTL: time.Hour}, Voter{"alice-" + run, "net-a"}) // ~5,5 km
+	outside, _, err := s.AddReport(ctx, NewReport{Kind: "bouchon", Lat: lat + 0.05, Lon: lon, TTL: time.Hour}, Voter{Device: "alice-" + run, Net: "net-a"}) // ~5,5 km
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,11 +146,11 @@ func TestOccultationHidesEverything(t *testing.T) {
 	}
 
 	// Accepté sans être rediffusé, y compris quand un vote le met à jour.
-	during, created, err := s.AddReport(ctx, NewReport{Kind: "travaux", Lat: lat + 0.001, Lon: lon, TTL: time.Hour}, Voter{"bob-" + run, "net-b"})
+	during, created, err := s.AddReport(ctx, NewReport{Kind: "travaux", Lat: lat + 0.001, Lon: lon, TTL: time.Hour}, Voter{Device: "bob-" + run, Net: "net-b"})
 	if err != nil || !created {
 		t.Fatalf("pendant l'interdiction, le signalement est accepté : %v", err)
 	}
-	if _, _, err := s.Vote(ctx, during.ID, Voter{"carol-" + run, "net-c"}, true, func(string) time.Duration { return time.Hour }); err != nil {
+	if _, _, err := s.Vote(ctx, during.ID, Voter{Device: "carol-" + run, Net: "net-c"}, true, func(string) time.Duration { return time.Hour }); err != nil {
 		t.Fatal(err)
 	}
 	if ev, ok := next(); ok {
@@ -162,5 +162,41 @@ func TestOccultationHidesEverything(t *testing.T) {
 	}
 	if has(got, before.ID) || has(got, during.ID) || !has(got, outside.ID) {
 		t.Fatalf("carte : avant=%v pendant=%v dehors=%v", has(got, before.ID), has(got, during.ID), has(got, outside.ID))
+	}
+}
+
+// ADR 0030 : les empreintes de l'auteur et des votants sont propres à chaque signalement. Un même
+// téléphone reste reconnu sur son signalement, mais rien de gardé ne relie ses deux signalements.
+func TestVoterScopedPerReport(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	alice := NewVoter(func(scope string) (string, string) { return "alice@" + scope, "net-a@" + scope })
+	bob := NewVoter(func(scope string) (string, string) { return "bob@" + scope, "net-b@" + scope })
+	lat, lon := uniqueLat(46.0), 3.0
+	r1, _, err := s.AddReport(ctx, NewReport{Kind: "travaux", Lat: lat, Lon: lon, TTL: time.Hour}, alice)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r2, _, err := s.AddReport(ctx, NewReport{Kind: "travaux", Lat: lat + 0.05, Lon: lon, TTL: time.Hour}, alice)
+	if err != nil || r2.ID == r1.ID {
+		t.Fatalf("second signalement : %v", err)
+	}
+	if _, _, err := s.Vote(ctx, r1.ID, alice, true, func(string) time.Duration { return time.Hour }); !errors.Is(err, ErrOwnReport) {
+		t.Fatalf("vote sur son propre signalement : %v", err)
+	}
+	for _, id := range []int64{r1.ID, r2.ID} {
+		if _, _, err := s.Vote(ctx, id, bob, true, func(string) time.Duration { return time.Hour }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var reporters, voters int
+	if err := s.db.QueryRow(ctx, `SELECT count(DISTINCT reporter) FROM report WHERE id = ANY($1)`, []int64{r1.ID, r2.ID}).Scan(&reporters); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.db.QueryRow(ctx, `SELECT count(DISTINCT voter) FROM report_vote WHERE report_id = ANY($1)`, []int64{r1.ID, r2.ID}).Scan(&voters); err != nil {
+		t.Fatal(err)
+	}
+	if reporters != 2 || voters != 2 {
+		t.Fatalf("empreintes partagées entre deux signalements : %d auteurs, %d votants distincts", reporters, voters)
 	}
 }
