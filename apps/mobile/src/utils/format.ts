@@ -9,8 +9,12 @@ const cents = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximum
 /** Prix en centimes : « 1,20 € », « Gratuit ». */
 export const formatCents = (c: number) => (c === 0 ? 'Gratuit' : `${cents.format(c / 100)} €`);
 
-/** Durée de stationnement : « 30 min », « 1 h », « 24 h ». */
-export const formatStay = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${minutes / 60} h`);
+/** Durée de stationnement : « 30 min », « 1 h », « 2 h 30 », « 24 h ». */
+export function formatStay(minutes: number) {
+  if (minutes < 60) return `${minutes} min`;
+  const m = minutes % 60;
+  return m ? `${Math.floor(minutes / 60)} h ${String(m).padStart(2, '0')}` : `${minutes / 60} h`;
+}
 
 const kwh = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 

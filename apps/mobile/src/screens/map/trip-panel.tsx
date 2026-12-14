@@ -17,6 +17,7 @@ import { linesLabel, relayDuration, stopName } from '@/utils/transit';
 import { formatCents, formatStay } from '@/utils/format';
 import { formatDistance, walkingMinutes } from '@/utils/geo';
 import { along, cumulative, formatClock, formatDuration, type Area, type Route } from '@/utils/route';
+import { CLE_DUREE, DUREES_SUR_PLACE, prixSurPlace } from '@/utils/stationnement';
 import { forVehicle, sameTarget, sheltered, targetPoint } from '@/utils/targets';
 import { cheapestRoute, FUELS, fuelLabel, HOME_KWH, LITRE_STEPS, routeCost, tripCost, type ChargeAt, type Combustion, type Fuel } from '@/utils/cost';
 import { arrivalPercent, LOW_PERCENT, type EvModel } from '@/utils/ev';
@@ -88,6 +89,11 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
   const [combustion, setCombustion] = useStored<Combustion | null>('zelo.carburant', null);
   const [chargeAt, setChargeAt] = useStored<ChargeAt>('zelo.recharge', 'base');
   const [people, setPeople] = useState(1);
+  // Durée sur place : le prix du parking pour ce temps-là, pas seulement pour 1 h.
+  const [stay, setStay] = useStored<number>(CLE_DUREE, 120);
+  const target = trip.target;
+  // Puce seulement pour un parking dont les tarifs sont relevés : sinon il n'y a rien à chiffrer.
+  const stayPrice = target.kind === 'parking' && target.item.vehicle === 'car' && target.item.tariff ? prixSurPlace(target.item.tariff, stay) : undefined;
   const car = vehicle === 'car';
   const source: EnergySource | null = !car ? null : ev ? { kind: 'electric', at: chargeAt } : combustion ? { kind: 'fuel', fuel: combustion.fuel } : null;
   const origin = trip.routes[0]?.coordinates[0];
@@ -233,6 +239,21 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
           </Pressable>
         )}
 
+        {car && stayPrice !== undefined && (
+          <MenuView
+            title="Sur place"
+            actions={DUREES_SUR_PLACE.map((m) => ({ id: String(m), title: `${formatStay(m)} sur place`, state: m === stay ? 'on' : 'off' }))}
+            onPressAction={(e) => setStay(Number(e.nativeEvent.event))}
+          >
+            <View style={[styles.chip, { borderColor: c.fond.separateur }]} accessibilityRole="button" accessibilityLabel="Durée sur place">
+              <Text style={[texte.corpsFort, { color: c.texte.principal, fontVariant: ['tabular-nums'] }]}>
+                {stayPrice === null ? `${formatStay(stay)} sur place` : `${formatCents(stayPrice)} pour ${formatStay(stay)}`}
+              </Text>
+              <Chevron c={c} />
+            </View>
+          </MenuView>
+        )}
+
         <MenuView
           title="Départ"
           actions={DEPARTS.map((m) => ({
@@ -338,7 +359,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
                     {title(t)}
                   </Text>
                   <Text numberOfLines={1} style={[texte.secondaire, { color: c.texte.secondaire }]}>
-                    {detail(t)}
+                    {detail(t, stay)}
                   </Text>
                 </View>
                 {on && <SymbolView name={{ ios: 'checkmark', android: 'check' }} tintColor={c.texte.principal} size={18} />}
@@ -854,7 +875,7 @@ const title = (t: TripTarget) =>
         ? `${t.item.name || 'Parking relais'} + ${t.relay.journeys[0] ? linesLabel(t.relay.journeys[0]).toLowerCase() : 'transports'}`
         : `${stationName(t.item.name, t.item.operator)} · ${Math.round(t.item.maxPowerKw)} kW`;
 
-function detail(t: TripTarget) {
+function detail(t: TripTarget, stay: number) {
   if (t.kind === 'dropoff') return 'Pas de stationnement';
   const walk = `${walkingMinutes(t.walk)} min à pied`;
   if (t.kind === 'parkride') {
@@ -866,6 +887,8 @@ function detail(t: TripTarget) {
     const places = t.item.capacity ? `${t.item.capacity} places` : null;
     return [places, t.item.covered ? 'Abrité' : null, walk].filter(Boolean).join(' · ');
   }
+  const price = prixSurPlace(t.item.tariff, stay);
+  if (price !== null) return `${formatStay(stay)} : ${formatCents(price)} · ${walk}`;
   const first = t.item.tariff?.prices[0];
   if (first) return `${formatStay(first.minutes)} : ${formatCents(first.cents)} · ${walk}`;
   return t.item.fee === false ? `Gratuit · ${walk}` : walk;

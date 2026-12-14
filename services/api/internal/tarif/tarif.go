@@ -14,6 +14,10 @@ import (
 // Durées affichées (min) : publiées par tous les exploitants, donc jamais interpolées.
 var Durations = []int{60, 180, 1440}
 
+// Stays : durées sur place proposées dans l'aperçu du trajet (maquette apercu.html). Calculées sur la
+// grille même (quart d'heure commencé, ou palier « jusqu'à »), jamais interpolées.
+var Stays = []int{60, 120, 150, 180, 240}
+
 // Price : prix (centimes) d'un stationnement de Minutes minutes.
 type Price struct {
 	Minutes int `json:"minutes"`
@@ -24,6 +28,7 @@ type Price struct {
 type Summary struct {
 	Free    int     `json:"free"` // minutes offertes
 	Prices  []Price `json:"prices"`
+	Stays   []Price `json:"stays"` // prix pour chaque durée de Stays
 	Source  string  `json:"source"`
 	Checked string  `json:"checked"` // date du relevé, AAAA-MM-JJ
 }
@@ -96,10 +101,17 @@ func For(id string) *Summary {
 		return nil
 	}
 	s := &Summary{Free: g.Free, Source: g.Source, Checked: cmp.Or(g.Checked, table.Checked)}
-	for _, m := range Durations {
+	s.Prices = prices(g, Durations)
+	s.Stays = prices(g, Stays)
+	return s
+}
+
+func prices(g grid, durations []int) []Price {
+	var out []Price
+	for _, m := range durations {
 		if c := g.price(m); c >= 0 {
-			s.Prices = append(s.Prices, Price{m, c})
+			out = append(out, Price{m, c})
 		}
 	}
-	return s
+	return out
 }

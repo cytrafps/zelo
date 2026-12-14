@@ -29,6 +29,8 @@ test('formatCents et formatStay', () => {
   assert.equal(formatCents(0), 'Gratuit');
   assert.equal(formatStay(30), '30 min');
   assert.equal(formatStay(1440), '24 h');
+  assert.equal(formatStay(150), '2 h 30');
+  assert.equal(formatStay(65), '1 h 05');
 });
 
 test('formatChargePrice', () => {
