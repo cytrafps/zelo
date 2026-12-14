@@ -20,6 +20,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 | [`parcours-android.html`](parcours-android.html) | Le parcours Android de la version 1 : premier lancement (autorisations, réglage du support), conduite de jour et de nuit, les quatre alertes par priorité, signalement partagé puis confirmé, vie privée, Android Auto |
 | [`reims-3d.html`](reims-3d.html) | La vue « Tesla » à Reims : rue Libergier jusqu'à la cathédrale, vraies données IGN, véhicules détectés, place libre, arrivée à pied |
 | [`mode-camera.html`](mode-camera.html) | Le mode caméra : route en direct, borne bloquée détectée, fiche borne chez un autre conducteur |
+| [`reserver.html`](reserver.html) | Réserver (V1, étude des huit applis n° 4) : la fiche d'un parking qui se réserve aussi à l'avance (Effia Gare Clairmarais P1 sur Onepark) ajoute un bloc « Place garantie à l'avance » qui ouvre la page de l'exploitant, sans que Zelo réserve ni encaisse ; rien sur un parking qui ne se réserve pas ; clair et sombre |
 | [`borne.html`](borne.html) | Borne de recharge (V2) : badges de confiance sur la carte (vérifiée, douteuse, inconnue, seuils écrits), fiche vérifiée, douteuse avec borne de secours, inconnue ; « Elle marche ? » à l'arrêt, panne ou paiement refusé, merci annulable, réponse gardée sans réseau ; tout vient des champs de l'API ; Android et iOS, clair et sombre, très grand texte |
 | [`ecrans-cles.html`](ecrans-cles.html) | Zelo V2 : carte avec badges de confiance, fiche borne, arrivée |
 

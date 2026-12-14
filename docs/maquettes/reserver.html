@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo réserver V1</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* Fiche d'un parking réservable (étude des huit applis, n° 4) : Zelo ne réserve pas et n'encaisse rien,
+   il dit qu'une place peut être garantie à l'avance et ouvre la fiche de l'exploitant.
+   Mêmes jetons que borne.html : un seul bleu #3E6AE1, gris carbone, filets. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.stage{position:sticky;top:24px;grid-row:1/3}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:56ch}
+.ctl{display:grid;gap:14px;margin-bottom:28px}
+.ctl .t{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.why{border-top:1px solid var(--line);padding-top:18px}
+.why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
+.why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
+.why p b{color:var(--ink);font-weight:600}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage{position:static;grid-row:auto;order:2;justify-self:center}}
+@media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
+
+/* ——— téléphone ——— */
+.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--ok:#0b7a61;
+  --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+  position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:#d9dee4;box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1)}
+.tel.sombre{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#8fb0ff;--ok:#5fd3b0;background:#20242b}
+.sb{position:absolute;inset:0 0 auto;height:48px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);z-index:3}
+.sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
+.rail{position:absolute;left:-40px;right:-40px;top:250px;height:26px;background:#bfc6cf;transform:rotate(-8deg)}
+.sombre .rail{background:#2c323b}
+.pinp{position:absolute;left:214px;top:212px;width:36px;height:36px;border-radius:10px;background:var(--action);color:#fff;display:grid;place-items:center;font:700 18px var(--f);box-shadow:0 2px 10px #0004}
+.sombre .pinp{color:#171a20}
+.feuille{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;padding:8px 0 28px;box-shadow:0 -2px 20px #0002;max-height:640px;overflow:auto}
+.poignee{width:32px;height:4px;border-radius:2px;background:var(--t2);opacity:.4;margin:6px auto 14px}
+.tete{display:flex;gap:12px;align-items:flex-start;padding:0 20px 14px}
+.tete h2{margin:0;font:600 22px/28px var(--f);letter-spacing:-.2px}
+.tete p{margin:2px 0 0;color:var(--t2);font-size:15px}
+.tete .go{margin-left:auto;flex:none;height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--action);color:#fff;font:600 15px var(--f)}
+.sombre .tete .go{color:#171a20}
+.lignes{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.lignes li{display:flex;justify-content:space-between;gap:12px;min-height:52px;align-items:center;padding:0 20px;border-bottom:1px solid var(--line);font-size:16px}
+.lignes li span:last-child{color:var(--t2);font-variant-numeric:tabular-nums}
+.resa{margin:16px 20px 0;padding:16px;border-radius:16px;background:var(--surface2)}
+.resa b{display:block;font:600 16px/22px var(--f)}
+.resa small{display:block;color:var(--t2);font-size:14px;line-height:20px;margin-top:2px}
+.resa a{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:24px;border:1px solid var(--line);color:var(--t1);text-decoration:none;font:600 15px var(--f);background:var(--surface)}
+.source{margin:14px 20px 0;color:var(--t2);font-size:12px;line-height:17px}
+</style>
+</head>
+<body>
+<main>
+  <div class="stage"><div class="tel" id="tel"></div></div>
+  <div>
+    <h1>Réserver sa place, sans que Zelo encaisse</h1>
+    <p class="lead">Quand un parking affiché par Zelo se réserve aussi à l'avance, la fiche le dit et ouvre la page de l'exploitant. Zelo ne réserve pas, ne paie pas et ne garde rien.</p>
+    <div class="ctl">
+      <div><span class="t" id="l-p">Parking</span><div class="seg" role="group" aria-labelledby="l-p" data-k="p"><button data-v="gare" aria-pressed="true">Gare Clairmarais P1, réservable</button><button data-v="erlon">Erlon, pas réservable</button></div></div>
+      <div><span class="t" id="l-t">Thème</span><div class="seg" role="group" aria-labelledby="l-t" data-k="t"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
+    </div>
+    <div class="why">
+      <h2>Pourquoi</h2>
+      <p><b>Une place garantie avant de partir.</b> À la gare, un jour de départ en week-end, le parking peut être complet. Onepark vend des places des deux parkings Effia de la gare de Reims Clairmarais. C'est la seule offre réservable trouvée parmi les parkings publics que Zelo affiche (relevé du 13/12/2026).</p>
+      <p><b>Un bloc, pas un bouton de plus en haut.</b> « Y aller » reste l'action de la fiche. La réservation vient après les tarifs, avec ce qu'elle implique : paiement et annulation chez l'exploitant, prix qui peut différer du tarif au guichet.</p>
+      <p><b>Rien quand ce n'est pas réservable.</b> Erlon, Cathédrale ou République ne se réservent pas : la fiche ne change pas, pas de bouton grisé.</p>
+      <p><b>Pas Yespark ni Zenpark pour l'instant.</b> Leurs 12 parkings de Reims sont des places privées de résidences, absentes de la carte de Zelo (OpenStreetMap). Il faudrait leur API (docs.yespark.com, pas encore lue) pour les montrer.</p>
+    </div>
+  </div>
+</main>
+<script>
+const S = { p: 'gare', t: 'clair' };
+const FICHES = {
+  gare: { nom: 'Gare de Reims Clairmarais P1', sous: 'Effia', lignes: [['30 min', 'Offertes'], ['1 h', '1,80 €'], ['3 h', '4,10 €'], ['24 h', '12,90 €']], resa: true, source: 'Tarifs relevés le 28 octobre 2026 sur le site de l\'exploitant ; seuls ceux affichés sur place font foi.' },
+  erlon: { nom: 'Erlon', sous: 'Champagne Parc Auto', lignes: [['Places', '643'], ['30 min', 'Offertes'], ['1 h', '1,20 €'], ['3 h', '5,60 €'], ['24 h', '17,00 €']], resa: false, source: 'Tarifs relevés le 28 octobre 2026 sur le site de l\'exploitant ; seuls ceux affichés sur place font foi.' },
+};
+const sortie = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+function maj() {
+  const f = FICHES[S.p], tel = document.getElementById('tel');
+  tel.className = 'tel' + (S.t === 'sombre' ? ' sombre' : '');
+  tel.innerHTML = `<div class="sb"><span>14:20</span><span class="cam"></span><span>5G</span></div><div class="rail"></div><div class="pinp" aria-hidden="true">P</div>
+  <div class="feuille" role="dialog" aria-label="${f.nom}"><div class="poignee"></div>
+    <div class="tete"><div><h2>${f.nom}</h2><p>${f.sous}</p></div><button class="go">Y aller</button></div>
+    <ul class="lignes">${f.lignes.map(([a, b]) => `<li><span>${a}</span><span>${b}</span></li>`).join('')}</ul>
+    ${f.resa ? `<div class="resa"><b>Place garantie à l'avance</b><small>Réservation, paiement et annulation sur Onepark. Son prix peut différer du tarif au guichet.</small><a href="https://onepark.co/parkings/2876-effia-gare-de-reims-clairmarais-p1-official-car-park-covered" target="_blank" rel="noopener">Réserver sur Onepark ${sortie}</a></div>` : ''}
+    <p class="source">${f.source} Données © contributeurs OpenStreetMap</p>
+  </div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.seg button'); if (!b) return;
+  const g = b.parentElement; S[g.dataset.k] = b.dataset.v;
+  g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  maj();
+});
+maj();
+</script>
+</body>
+</html>
