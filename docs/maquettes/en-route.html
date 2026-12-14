@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo — En route (V2)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* En route (analyse Waze, n° 5, 7, 8, 10, 11) : limitation de vitesse et excès, distance qui reste
+   jusqu'au signalement, le trajet en une frise, quatre niveaux de voix, le rappel à l'arrivée.
+   Mêmes jetons que partir.html et entretien.html : un seul bleu #3E6AE1, gris carbone, filets. */
+
+/* Quand partir (analyse Waze, n° 1) : l'heure de départ tirée de l'agenda, le rappel, partir plus tôt
+   quand une fermeture ou une alerte météo est sur la route, prévoir un trajet, les réglages.
+   Mêmes jetons que entretien.html et prix-justes.html : un seul bleu #3E6AE1, gris carbone, filets. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.stage{position:sticky;top:24px;grid-row:1/3}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:56ch}
+.ctl{display:grid;gap:14px;margin-bottom:28px}
+.ctl .t{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.why{border-top:1px solid var(--line);padding-top:18px}
+.why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
+.why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
+.why p b{color:var(--ink);font-weight:600}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage{position:static;grid-row:auto;order:2;justify-self:center}}
+@media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
+
+/* ——— téléphone ——— */
+.tel{--k:1;--surface:#f2f2f4;--carte:#fff;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--alerte:#b4541a;--ok:#0b7a61;
+  --sol:#e9e8e4;--rue:#ffffff;--bat:#d9d8d3;--trace:#3e6ae1;
+  --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+  position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
+.tel.grand{--k:1.35}
+.tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
+.tel.sombre{--surface:#0f1114;--carte:#1c1d21;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#8fb0ff;--alerte:#ffb37a;--ok:#5fd3b0;--sol:#16181c;--rue:#2a2d33;--bat:#202328;--trace:#8fb0ff}
+.sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative;z-index:3}
+.sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
+.ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
+.barre{display:flex;align-items:center;gap:8px;padding:6px 8px 10px;flex:none}
+.barre button{width:48px;height:48px;border:0;background:none;color:var(--t1);border-radius:24px;display:grid;place-items:center;cursor:pointer}
+.barre h2{margin:0;font:500 calc(22px*var(--k))/1.27 var(--f)}
+.ios .barre h2{font-weight:600;font-size:calc(17px*var(--k));flex:1;text-align:center;margin-right:48px}
+.defile{flex:1;overflow:auto;padding:0 16px 24px}
+.sect{margin-top:18px}
+.sect h3{margin:0 4px 8px;font:500 calc(14px*var(--k))/1.4 var(--f);color:var(--t2)}
+.grp{list-style:none;margin:0;padding:0;background:var(--carte);border-radius:20px;overflow:hidden}
+.ios .grp{border-radius:12px}
+.grp li+li{border-top:1px solid var(--line)}
+.li{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;width:100%;background:none;border:0;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.li .txt{flex:1;display:flex;flex-direction:column}
+.li b{font:500 calc(16px*var(--k))/1.35 var(--f)}
+.li small{font-size:calc(14px*var(--k));line-height:1.4;color:var(--t2)}
+.li .val{font-size:calc(15px*var(--k));color:var(--t2);text-align:right;font-variant-numeric:tabular-nums}
+.li .chev{color:var(--t2);flex:none}
+.pied{margin:8px 4px 0;font-size:calc(13px*var(--k));line-height:1.45;color:var(--t2)}
+.sw{width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s}
+[aria-checked=true] .sw{background:var(--action)}[aria-checked=true] .sw::after{left:24px}
+
+
+/* carte */
+.carte{position:absolute;inset:0;background:var(--sol);overflow:hidden}
+.carte svg{position:absolute;inset:0;width:100%;height:100%}
+.tel{--sol:#e9e8e4;--rue:#ffffff;--bat:#d9d8d3;--trace:#3e6ae1;--danger:#b4541a}
+.tel.sombre{--sol:#16181c;--rue:#2a2d33;--bat:#202328;--trace:#8fb0ff;--danger:#ffb37a}
+/* bandeau de consigne */
+.consigne{position:absolute;top:56px;left:12px;right:12px;z-index:3;background:#171a20;color:#fff;border-radius:24px;padding:14px 18px;display:flex;gap:14px;align-items:center}
+.ios .consigne{top:62px;border-radius:26px;background:#171a20e6;backdrop-filter:blur(20px)}
+.consigne .d{font:600 calc(30px*var(--k))/1 var(--f);font-variant-numeric:tabular-nums}
+.consigne .r{font:500 calc(18px*var(--k))/1.25 var(--f);opacity:.92}
+/* vitesse */
+.vit{position:absolute;left:14px;bottom:150px;z-index:3;display:flex;align-items:center;gap:8px}
+.vit .v{min-width:64px;height:64px;border-radius:32px;background:var(--carte);display:grid;place-items:center;font:600 calc(24px*var(--k))/1 var(--f);font-variant-numeric:tabular-nums;box-shadow:0 1px 0 var(--line)}
+.vit .v small{display:block;font:500 calc(11px*var(--k)) var(--f);color:var(--t2);margin-top:-6px}
+.vit .pan{width:56px;height:56px;border-radius:28px;background:#fff;border:7px solid #d62b20;display:grid;place-items:center;font:700 calc(20px*var(--k))/1 Inter,sans-serif;color:#111}
+.vit.exces .v{background:#d62b20;color:#fff}.vit.exces .v small{color:#ffffffcc}
+/* bas du guidage */
+.bas{position:absolute;left:0;right:0;bottom:0;z-index:3;background:var(--carte);border-radius:28px 28px 0 0;padding:14px 20px 26px;display:flex;align-items:center;gap:12px}
+.ios .bas{left:8px;right:8px;bottom:8px;border-radius:30px;background:color-mix(in srgb,var(--carte) 86%,transparent);backdrop-filter:blur(24px)}
+.bas .eta{flex:1;display:flex;flex-direction:column}
+.bas .eta b{font:600 calc(22px*var(--k))/1.2 var(--f);font-variant-numeric:tabular-nums}
+.bas .eta small{color:var(--t2);font-size:calc(14px*var(--k))}
+.rond{width:48px;height:48px;border-radius:24px;border:0;background:var(--surface);color:var(--t1);display:grid;place-items:center;cursor:pointer;flex:none}
+/* alerte en route */
+.alerte{position:absolute;top:150px;left:12px;right:12px;z-index:3;background:var(--carte);border-radius:22px;padding:14px 16px;display:grid;grid-template-columns:44px 1fr;gap:4px 12px}
+.ios .alerte{top:156px}
+.alerte .ic{width:44px;height:44px;border-radius:14px;background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--danger);display:grid;place-items:center;grid-row:1/3}
+.alerte b{font:600 calc(17px*var(--k))/1.3 var(--f)}
+.alerte span{font-size:calc(14px*var(--k));color:var(--t2)}
+.alerte .reste{grid-column:1/3;display:flex;align-items:center;gap:10px;margin-top:8px;font:600 calc(15px*var(--k)) var(--f);font-variant-numeric:tabular-nums}
+.alerte .reste i{flex:1;height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.alerte .reste i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--p,40%);background:var(--danger);border-radius:3px}
+/* frise */
+.frise{position:relative;margin:18px 4px 6px;height:76px}
+.frise .ligne{position:absolute;left:10px;right:10px;top:38px;height:6px;border-radius:3px;background:var(--line)}
+.frise .fait{position:absolute;left:10px;top:38px;height:6px;border-radius:3px;background:var(--action);width:22%}
+.frise .zone{position:absolute;top:36px;height:10px;border-radius:5px;background:var(--danger);opacity:.85}
+.frise .rep{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;font:500 12px var(--f);color:var(--t2);white-space:nowrap}
+.frise .rep .p{width:28px;height:28px;border-radius:14px;background:var(--carte);border:2px solid var(--t2);display:grid;place-items:center;color:var(--t1)}
+.frise .rep.d .p{border-color:var(--danger);color:var(--danger)}
+.frise .bout{position:absolute;top:31px;width:20px;height:20px;border-radius:10px;border:5px solid var(--action);background:var(--carte)}
+.liste{list-style:none;margin:8px 0 0;padding:0}
+.liste li{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;min-height:52px;border-top:1px solid var(--line);font-size:calc(15px*var(--k))}
+.liste li .ic{color:var(--t2);display:grid;place-items:center}
+.liste li.d .ic{color:var(--danger)}
+.liste li span:last-child{color:var(--t2);font-variant-numeric:tabular-nums}
+.grand .liste li{grid-template-columns:28px 1fr;padding:8px 0}.grand .liste li span:last-child{grid-column:2}
+/* voix */
+.choix{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;min-height:56px}
+.opt[aria-checked=true]{border-color:var(--action);box-shadow:inset 0 0 0 1px var(--action)}
+.opt .txt{flex:1;display:flex;flex-direction:column}
+.opt b{font:500 calc(16px*var(--k))/1.35 var(--f)}
+.opt small{color:var(--t2);font-size:calc(14px*var(--k));line-height:1.4}
+.opt .ok{color:var(--action);visibility:hidden}.opt[aria-checked=true] .ok{visibility:visible}
+.voile{position:absolute;inset:0;background:#0006;z-index:4}
+.feuille{position:absolute;left:0;right:0;bottom:0;background:var(--carte);border-radius:28px 28px 0 0;padding:8px 20px 28px;max-height:88%;overflow:auto;z-index:5}
+.ios .feuille{left:8px;right:8px;bottom:8px;border-radius:34px}
+.poignee{width:32px;height:4px;border-radius:2px;background:var(--t2);opacity:.4;margin:6px auto 14px}
+.feuille h2{margin:0 0 4px;font:600 calc(22px*var(--k))/1.27 var(--f)}
+.feuille p.sous{margin:0 0 14px;color:var(--t2);font-size:calc(15px*var(--k));line-height:1.45}
+/* verrou */
+.verrou{position:absolute;inset:0;background:linear-gradient(#2b3440,#11161c);color:#fff;display:flex;flex-direction:column;align-items:center;padding-top:104px}
+.verrou .h{font:300 84px/1 var(--f);letter-spacing:-2px}
+.verrou .d{font:500 17px var(--f);opacity:.85;margin-top:8px}
+.notif{margin-top:auto;margin-bottom:110px;width:376px;background:#ffffffeb;color:#171a20;border-radius:24px;padding:14px 16px}
+.ios .notif{width:370px;border-radius:22px}
+.notif .l1{display:flex;gap:12px}
+.notif .app{width:36px;height:36px;border-radius:10px;background:#3e6ae1;color:#fff;display:grid;place-items:center;font:700 18px var(--f);flex:none}
+.notif b{display:block;font:600 calc(15px*var(--k))/1.35 var(--f)}
+.notif span{font-size:calc(14px*var(--k));line-height:1.4;color:#3c3f45}
+.notif small{float:right;color:#5c5e62;font-size:13px}
+.lien{display:block;width:100%;min-height:48px;border:0;background:none;color:var(--action);font:600 calc(15px*var(--k)) var(--f);cursor:pointer;margin-top:6px}
+.notif .acts{display:flex;gap:8px;margin-top:12px}
+.notif .acts button{flex:1;min-height:44px;border-radius:22px;border:0;background:#eceef2;color:#171a20;font:600 14px var(--f)}
+.ios .notif .acts button{border-radius:12px}
+</style>
+</head>
+<body>
+<main>
+  <div class="stage"><div class="tel" id="tel"></div></div>
+  <div>
+    <h1>En route, ce qui compte et rien de plus</h1>
+    <p class="lead">La limitation et ta vitesse, la distance qui reste jusqu'au prochain danger, tout le trajet en une ligne, une voix qui parle autant que tu veux, et un rappel quand tu coupes le moteur.</p>
+    <div class="ctl">
+      <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="e">
+        <button data-v="guidage" aria-pressed="true">Limitation</button>
+        <button data-v="exces">Au-dessus</button>
+        <button data-v="inconnue">Limite inconnue</button>
+        <button data-v="alerte">Travaux à 400 m</button>
+        <button data-v="frise">Le trajet en entier</button>
+        <button data-v="voix">La voix</button>
+        <button data-v="arrivee">Moteur coupé</button>
+        <button data-v="reglages">Réglages › Guidage</button>
+      </div></div>
+      <div><span class="t" id="l-o">Téléphone</span><div class="seg" role="group" aria-labelledby="l-o" data-k="o"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iPhone</button></div></div>
+      <div><span class="t" id="l-x">Texte</span><div class="seg" role="group" aria-labelledby="l-x" data-k="x"><button data-v="normal" aria-pressed="true">Normal</button><button data-v="grand">Très grand</button></div></div>
+      <div><span class="t" id="l-t">Thème</span><div class="seg" role="group" aria-labelledby="l-t" data-k="t"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
+    </div>
+    <div class="why" id="why"></div>
+  </div>
+</main>
+<script>
+const S = { e: 'guidage', o: 'android', x: 'normal', t: 'clair', voix: 'normal', limite: true, exces: true, rappel: false };
+const chev = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const retour = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const I = {
+  droite: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20v-7a4 4 0 0 1 4-4h9M15 5l4 4-4 4"/></svg>',
+  son: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7"/></svg>',
+  frise: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18"/><circle cx="4" cy="12" r="2"/><circle cx="20" cy="12" r="2"/><path d="M10 9v6"/></svg>',
+  travaux: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18v5H3zM6 15v5M18 15v5M7 10l3 5M13 10l3 5"/></svg>',
+  zone: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  meteo: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 15a4 4 0 0 1 .5-8 5 5 0 0 1 9.6 1.5A3.5 3.5 0 0 1 17 15zM9 19l-1 2M13 19l-1 2M17 19l-1 2"/></svg>',
+  park: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3h6a5 5 0 0 1 0 10H7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></svg>',
+  carbu: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>',
+  ok: '<svg class="ok" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>'
+};
+const carte = () => `<div class="carte" aria-hidden="true"><svg viewBox="0 0 412 917" preserveAspectRatio="xMidYMid slice">
+  <g fill="var(--bat)">${[[20,200,110,90],[160,190,60,120],[270,210,120,70],[20,330,90,140],[270,320,120,150],[30,520,80,120],[280,520,110,90]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`).join('')}</g>
+  <g stroke="var(--rue)" stroke-width="22" stroke-linecap="round" fill="none"><path d="M206 917V160M0 300H412M0 490H412"/></g>
+  <path d="M206 760V300H412" fill="none" stroke="var(--trace)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M206 300H412" fill="none" stroke="var(--danger)" stroke-width="12" stroke-dasharray="${S.e==='alerte'?'0':'0 999'}" opacity=".9"/>
+  <path d="M192 690 206 656 220 690 206 682z" fill="var(--trace)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+</svg></div>`;
+const consigne = (d, r) => `<div class="consigne">${I.droite}<div><div class="d">${d}</div><div class="r">${r}</div></div></div>`;
+const vitesse = (v, lim) => `<div class="vit ${v > lim ? 'exces' : ''}" role="group" aria-label="Vitesse ${v} km/h, limitation ${lim}"><span class="v">${v}<small>km/h</small></span><span class="pan">${lim}</span></div>`;
+const bas = (eta, sous) => `<div class="bas"><div class="eta"><b>${eta}</b><small>${sous}</small></div><button class="rond" aria-label="Voix : ${S.voix}">${I.son}</button><button class="rond" aria-label="Le trajet en entier">${I.frise}</button></div>`;
+const ligne = (titre, sous, val) => `<li><button class="li"><span class="txt"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}</span>${val ? `<span class="val">${val}</span>` : ''}${chev}</button></li>`;
+const inter = (k, titre, sous) => `<li><button class="li" role="switch" aria-checked="${S[k]}" data-sw="${k}"><span class="txt"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}</span><span class="sw" aria-hidden="true"></span></button></li>`;
+const VOIX = [['normal', 'Normale', 'Chaque consigne et chaque alerte'], ['courte', 'Moins bavarde', 'Une consigne par manœuvre, juste avant'], ['alertes', 'Alertes seulement', 'Dangers et travaux, pas les consignes'], ['coupee', 'Coupée', 'Tout reste à l\'écran']];
+
+function ecran() {
+  const e = S.e, guid = carte() + consigne('300 m', 'Rue de Cernay');
+  if (e === 'guidage') return guid + vitesse(47, 50) + bas('8:12 à la porte', '19 min · 14 km');
+  if (e === 'inconnue') return guid + `<div class="vit" role="group" aria-label="Vitesse 32 km/h, limitation inconnue"><span class="v">32<small>km/h</small></span></div>` + bas('8:12 à la porte', '19 min · 14 km');
+  if (e === 'exces') return guid + vitesse(58, 50) + bas('8:12 à la porte', '19 min · 14 km');
+  if (e === 'alerte') return guid + `<div class="alerte" role="alert"><span class="ic">${I.travaux}</span><b>Voie fermée · travaux</b><span>Route de Witry, à droite après le virage</span><div class="reste" style="--p:60%"><span>400 m</span><i></i></div></div>` + vitesse(47, 50) + bas('8:12 à la porte', '19 min · 14 km');
+  if (e === 'frise') return guid + `<div class="voile"></div><div class="feuille" role="dialog" aria-labelledby="f-t"><div class="poignee"></div>
+    <h2 id="f-t">ADM Bazancourt</h2><p class="sous">8:12 à la porte · encore 14 km</p>
+    <div class="frise" aria-hidden="true"><div class="ligne"></div><div class="fait"></div>
+      <div class="zone" style="left:46%;width:14%"></div>
+      <div class="rep d" style="left:34%"><span class="p">${I.travaux.replace('22','16').replace('22','16')}</span></div>
+      <div class="rep d" style="left:53%"><span class="p">${I.zone}</span></div>
+      <div class="rep" style="left:72%"><span class="p">${I.meteo}</span></div>
+      <div class="bout" style="left:calc(22% + 1px)"></div>
+      <div class="rep" style="left:calc(100% - 14px)"><span class="p">${I.park}</span></div></div>
+    <ul class="liste">
+      <li class="d"><span class="ic">${I.travaux.replace(/22/g,'18')}</span><span>Voie fermée · travaux</span><span>400 m</span></li>
+      <li class="d"><span class="ic">${I.zone}</span><span>Zone de danger, sur 2 km</span><span>4 km</span></li>
+      <li><span class="ic">${I.meteo}</span><span>Pluie forte vers Bazancourt</span><span>8:05</span></li>
+      <li><span class="ic">${I.park}</span><span>Parking du site, 2 min à pied</span><span>8:10</span></li>
+    </ul>
+    <button class="lien">Ajouter un arrêt</button></div>`;
+  if (e === 'voix') return guid + vitesse(47, 50) + `<div class="voile"></div><div class="feuille" role="dialog" aria-labelledby="v-t"><div class="poignee"></div>
+    <h2 id="v-t">Voix</h2><p class="sous">Accidents et secours : toujours affichés.</p>
+    <div class="choix" role="radiogroup" aria-labelledby="v-t">${VOIX.map(([v, t, s]) => `<button class="opt" role="radio" aria-checked="${S.voix === v}" data-voix="${v}"><span class="txt"><b>${t}</b><small>${s}</small></span>${I.ok}</button>`).join('')}</div></div>`;
+  if (e === 'arrivee') return `<div class="verrou"><div class="h">8:10</div><div class="d">Lundi 14 décembre</div>
+    <div class="notif" role="group" aria-label="Notification Zelo"><div class="l1"><div class="app" aria-hidden="true">Z</div><div style="flex:1"><small>8:10</small><b>Rien oublié à l'arrière&nbsp;?</b><span>Garé à ADM Bazancourt.</span></div></div></div></div>`;
+  return `<div class="barre"><button aria-label="Retour">${retour}</button><h2>Guidage</h2></div><div class="defile">
+    <div class="sect"><ul class="grp">${ligne('Voix', '', VOIX.find(([v]) => v === S.voix)[1])}</ul></div>
+    <div class="sect"><h3>Vitesse</h3><ul class="grp">
+      ${inter('limite', 'Afficher la limitation', 'Quand elle est connue')}
+      ${inter('exces', 'Prévenir au-dessus de la limite', 'Le compteur passe au rouge, un son bref')}</ul></div>
+    <div class="sect"><h3>À l'arrivée</h3><ul class="grp">
+      ${inter('rappel', 'Rien oublié à l\'arrière&nbsp;?', 'Une notification quand tu te gares. Utile avec un enfant ou un animal.')}</ul></div>
+    <div class="sect"><h3>Alertes</h3><ul class="grp">${ligne('Zones de danger, météo, « Toujours là ? »', '', '3 sur 3')}</ul></div></div>`;
+}
+const WHY = `<h2>Pourquoi</h2>
+  <p><b>La limitation, seulement quand on la connaît.</b> Waze affiche toujours un panneau ; Zelo l'affiche quand OpenStreetMap la donne (tag maxspeed) et n'en invente pas ailleurs : sans limitation connue, seule ta vitesse reste. Ta vitesse vient du GPS, plus juste que le compteur de la voiture, qui surestime toujours un peu.</p>
+  <p><b>Au-dessus : rouge fixe et un son bref.</b> Pas de clignotement (épilepsie), pas de répétition tant que la vitesse ne repasse pas sous la limite. Un seul seuil, la limite elle-même : Zelo n'aide pas à rouler « un peu » au-dessus.</p>
+  <p><b>La distance qui reste, en barre.</b> Repris de Waze : « 400 m » et une barre qui se vide, sans lire de chiffre qui change. La zone de danger reste un tronçon, jamais un point (ADR 0027).</p>
+  <p><b>Tout le trajet en une ligne.</b> Une frise avec ce qui t'attend, dans l'ordre : travaux, zone de danger sur sa longueur, météo, et le parking à la fin. La liste dessous donne les distances ; on lit l'une ou l'autre.</p>
+  <p><b>Une voix à quatre niveaux.</b> Waze propose Normal, Moins bavard, Alertes seulement et Désactivé (capture 225455). Zelo reprend les quatre, depuis le bouton du guidage. La voix baisse toujours la musique au lieu de la couper.</p>
+  <p><b>Le rappel à l'arrivée.</b> Inspiré du « Rappel enfant » de Waze, déclenché quand le téléphone quitte le Bluetooth de la voiture (déjà détecté par zelo-auto) : il marche aussi sans trajet lancé. Sans Bluetooth, à la fin du guidage. Désactivé par défaut : une notification à chaque arrêt lasse ceux qui n'en ont pas besoin. Il se propose quand on ajoute un siège enfant dans Ton véhicule (à faire).</p>`;
+function maj() {
+  const tel = document.getElementById('tel');
+  tel.className = 'tel' + (S.o === 'ios' ? ' ios' : '') + (S.x === 'grand' ? ' grand' : '') + (S.t === 'sombre' ? ' sombre' : '');
+  tel.innerHTML = `<div class="sb"><span>${S.e === 'arrivee' ? '8:10' : '7:53'}</span><span class="cam"></span><span>5G</span></div>${ecran()}`;
+  if (S.e === 'arrivee') tel.querySelector('.sb').style.color = '#fff';
+  document.getElementById('why').innerHTML = WHY;
+}
+document.addEventListener('click', (ev) => {
+  const sw = ev.target.closest('[data-sw]'); if (sw) { S[sw.dataset.sw] = !S[sw.dataset.sw]; maj(); return; }
+  const vx = ev.target.closest('[data-voix]'); if (vx) { S.voix = vx.dataset.voix; maj(); return; }
+  const b = ev.target.closest('.seg button'); if (!b) return;
+  const g = b.parentElement; S[g.dataset.k] = b.dataset.v;
+  g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  maj();
+});
+maj();
+</script>
+</body>
+</html>
