@@ -107,3 +107,30 @@ jobs:
               END { for (d in s) printf "%d %s\n", s[d], d }' | sort -rn | head -12 |
               while read -r n d; do echo "| \`$d\` | $(numfmt --to=iec-i --suffix=o "$n") |"; done
           } | tee -a "$GITHUB_STEP_SUMMARY"
+      # Pisteurs (#246) : analyse statique d'εxodus sur le même APK. Zelo promet « sans publicité, sans
+      # pisteur » : une dépendance qui embarque un SDK de pub, de mesure d'audience ou de rapport de
+      # plantage fait échouer la CI. Le rapport (pisteurs et permissions) va dans le résumé du passage.
+      # exodus-core 1.3.14 épingle Pillow 10.4.0, sans roue au-delà de Python 3.13.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Pisteurs (εxodus)
+        run: |
+          sudo apt-get install -y --no-install-recommends dexdump
+          git clone -q https://github.com/Exodus-Privacy/exodus-standalone /tmp/exodus
+          git -C /tmp/exodus checkout -q 1c7e8ef151afa09822fc6235669c150a7da3c15f
+          python -m venv /tmp/exodus/venv
+          /tmp/exodus/venv/bin/pip install -q -r /tmp/exodus/requirements.txt
+          /tmp/exodus/venv/bin/python /tmp/exodus/exodus_analyze.py -j -o /tmp/exodus.json android/app/build/outputs/apk/release/app-release.apk || true
+          n=$(jq '.trackers | length' /tmp/exodus.json)
+          echo "::notice title=Pisteurs (εxodus)::$n pisteur, $(jq '.application.permissions | length' /tmp/exodus.json) permissions"
+          {
+            echo "### Pisteurs (εxodus)"
+            echo
+            if [ "$n" = 0 ]; then echo "**Aucun pisteur.**"; else jq -r '.trackers[] | "- **\(.name)**"' /tmp/exodus.json; fi
+            echo
+            echo "Permissions :"
+            echo
+            jq -r '.application.permissions[] | "- `\(.)`"' /tmp/exodus.json
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$n" = 0 ] || { echo "::error title=Pisteurs::$n pisteur(s) détecté(s) par εxodus"; exit 1; }
