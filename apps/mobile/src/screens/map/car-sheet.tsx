@@ -25,7 +25,7 @@ import {
   type ZoneVoirie,
 } from '@/utils/stationnement';
 import { useParkingMemory } from '@/hooks/use-parking-memory';
-import { APPLIS, codeZone, type Appli } from '@/utils/paiement';
+import { APPLIS, CLE_APPLI, codeZone, type Appli } from '@/utils/paiement';
 
 import { openApp } from '../../../modules/zelo-auto';
 import { texte, useTheme } from '@/theme';
@@ -362,7 +362,7 @@ function StreetParking({ car, spot, parking, now }: { car: ParkedCar; spot: stri
  */
 function PayWith({ zone }: { zone: ZoneVoirie }) {
   const { c } = useTheme();
-  const [appli, setAppli] = useStored<Appli | null>('zelo.appli-paiement', null);
+  const [appli, setAppli] = useStored<Appli | null>(CLE_APPLI, null);
 
   if (!appli)
     return (
