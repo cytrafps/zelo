@@ -16,6 +16,9 @@ import (
 //go:embed sanef-2026.json
 var sanef []byte
 
+// GridDate : entrée en vigueur de la grille embarquée. À changer avec sanef-AAAA.json.
+const GridDate = "2026-02-01"
+
 // Class : classe de péage (1 véhicule léger, 2 intermédiaire, 3 et 4 poids lourds, 5 moto).
 type Class int
 

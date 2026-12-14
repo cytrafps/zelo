@@ -23,6 +23,8 @@ export type FuelStation = {
   prices: Record<string, number>;
   /** Carburants en rupture de stock, avec le début de la rupture (absent sur une ancienne API). */
   outOfStock?: Record<string, string>;
+  /** Date de chaque prix de `prices` : le flux date chaque carburant à part (absent sur une ancienne API). */
+  pricedAt?: Record<string, string>;
   updatedAt: string;
 };
 
@@ -42,6 +44,8 @@ export type ChargeStation = {
   observedAt: string | null;
   /** Prix annoncé par l'opérateur ; null s'il ne le publie pas lisiblement. */
   price: { free: boolean; kwh: number; from: boolean } | null;
+  /** Au moins un point se paie par carte bancaire à la borne (absent sur une ancienne API). */
+  card?: boolean;
   /** Tous les points en « accès réservé » (clients, flotte) : pas pour le public. */
   reserved: boolean;
   /** Accessible en fauteuil ; null : inconnu. */
