@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zelo réserver V2</title>
+<title>Zelo réserver V3</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
 /* Fiche d'un parking réservable (étude des huit applis, n° 4) : Zelo ne réserve pas et n'encaisse rien,
@@ -31,9 +31,14 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
 
 /* ——— téléphone ——— */
-.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--ok:#0b7a61;
+.tel{--k:1;--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--ok:#0b7a61;
   --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:#d9dee4;box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1)}
+.tel.grand{--k:1.35}
+.tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
+.tel.ios .sb{height:54px;padding:16px 36px 0}.tel.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
+.tel.ios .feuille{left:8px;right:8px;bottom:8px;border-radius:34px}
+.tel.ios .tete .go{border-radius:12px}.tel.ios .resa a{border-radius:12px}
 .tel.sombre{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#8fb0ff;--ok:#5fd3b0;background:#20242b}
 .sb{position:absolute;inset:0 0 auto;height:48px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);z-index:3}
 .sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
@@ -44,22 +49,25 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .feuille{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;padding:8px 0 28px;box-shadow:0 -2px 20px #0002;max-height:700px;overflow:auto}
 .poignee{width:32px;height:4px;border-radius:2px;background:var(--t2);opacity:.4;margin:6px auto 14px}
 .tete{display:flex;gap:12px;align-items:flex-start;padding:0 20px 14px}
-.tete h2{margin:0;font:600 22px/28px var(--f);letter-spacing:-.2px}
-.tete p{margin:2px 0 0;color:var(--t2);font-size:15px}
-.tete .go{margin-left:auto;flex:none;height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--action);color:#fff;font:600 15px var(--f)}
+.tete h2{margin:0;font:600 calc(22px*var(--k))/1.27 var(--f);letter-spacing:-.2px}
+.tete p{margin:2px 0 0;color:var(--t2);font-size:calc(15px*var(--k))}
+.tete .go{margin-left:auto;flex:none;height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--action);color:#fff;font:600 calc(15px*var(--k)) var(--f)}
 .sombre .tete .go{color:#171a20}
 .lignes{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.lignes li{display:flex;justify-content:space-between;gap:12px;min-height:48px;align-items:center;padding:0 20px;border-bottom:1px solid var(--line);font-size:16px}
-.lignes li span:last-child{color:var(--t2);font-variant-numeric:tabular-nums;text-align:right}
+.lignes li{display:flex;justify-content:space-between;gap:12px;min-height:48px;align-items:center;padding:0 20px;border-bottom:1px solid var(--line);font-size:calc(16px*var(--k));flex-wrap:wrap;padding-block:8px}
+.lignes li span:last-child{color:var(--t2);font-variant-numeric:tabular-nums;text-align:right;margin-left:auto}
+.lignes a{color:var(--action);display:inline-flex;gap:4px;align-items:center;min-height:44px}
+.guichet{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--surface);font-size:calc(14px*var(--k));line-height:1.43}
+.resa .guichet b{display:inline;font:inherit;font-weight:600}
 .resa{margin:16px 20px 0;padding:16px;border-radius:16px;background:var(--surface2)}
-.resa b{display:block;font:600 16px/22px var(--f)}
-.resa small{display:block;color:var(--t2);font-size:14px;line-height:20px;margin-top:2px}
-.resa a{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:24px;border:1px solid var(--line);color:var(--t1);text-decoration:none;font:600 15px var(--f);background:var(--surface)}
-.acces{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;font-size:14px;line-height:20px;color:var(--t1)}
+.resa b{display:block;font:600 calc(16px*var(--k))/1.4 var(--f)}
+.resa small{display:block;color:var(--t2);font-size:calc(14px*var(--k));line-height:1.43;margin-top:2px}
+.resa a{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:24px;border:1px solid var(--line);color:var(--t1);text-decoration:none;font:600 calc(15px*var(--k)) var(--f);background:var(--surface)}
+.acces{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;font-size:calc(14px*var(--k));line-height:1.43;color:var(--t1)}
 .acces>span:first-child{flex:none;color:var(--t2);margin-top:1px}
 .acces.nuit{color:var(--t1)}
 .lien{font:inherit;color:var(--action);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;min-height:24px}
-.source{margin:14px 20px 0;color:var(--t2);font-size:12px;line-height:17px}
+.source{margin:14px 20px 0;color:var(--t2);font-size:calc(12px*var(--k));line-height:1.42}
 </style>
 </head>
 <body>
@@ -70,42 +78,51 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
     <p class="lead">Quand un parking affiché par Zelo se réserve aussi à l'avance, la fiche le dit et ouvre la page de l'exploitant. Zelo ne réserve pas, ne paie pas et ne garde rien.</p>
     <div class="ctl">
       <div><span class="t" id="l-p">Parking</span><div class="seg" role="group" aria-labelledby="l-p" data-k="p"><button data-v="gare" aria-pressed="true">Gare P1, fermé la nuit</button><button data-v="p2">Gare P2, 24 h/24</button><button data-v="tgv">Gare TGV, Bezannes</button><button data-v="erlon">Erlon, pas réservable</button></div></div>
+      <div><span class="t" id="l-o">Téléphone</span><div class="seg" role="group" aria-labelledby="l-o" data-k="o"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iPhone</button></div></div>
+      <div><span class="t" id="l-x">Texte</span><div class="seg" role="group" aria-labelledby="l-x" data-k="x"><button data-v="normal" aria-pressed="true">Normal</button><button data-v="grand">Très grand</button></div></div>
       <div><span class="t" id="l-t">Thème</span><div class="seg" role="group" aria-labelledby="l-t" data-k="t"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
     </div>
     <div class="why">
       <h2>Pourquoi</h2>
       <p><b>Une place garantie avant de partir.</b> Un jour de départ en week-end, le parking de la gare peut être complet. Onepark vend des places dans les trois parkings Effia des gares de Reims : Clairmarais P1 et P2, et Champagne-Ardenne TGV à Bezannes (fiches Onepark lues le 14/12/2026).</p>
-      <p><b>Les horaires d'abord (V2).</b> Le P1 est ouvert de 5 h à 21 h. Réserver pour un retour par le dernier train, c'est retrouver sa voiture enfermée : la fiche le dit sous le bouton et propose le P2, ouvert 24 h/24.</p>
-      <p><b>Comment entrer (V2).</b> Onepark donne un code à 6 chiffres à taper à l'entrée. Des avis sur ces parkings racontent une barrière qui ne s'ouvre pas toute seule : la fiche le dit avant qu'on réserve.</p>
-      <p><b>Neutre (V2).</b> « Zelo ne touche rien sur cette réservation. » Pas d'affiliation, pas de suivi dans le lien.</p>
-      <p><b>Un bloc, pas un bouton de plus en haut.</b> « Y aller » reste l'action de la fiche. Le bloc vient après les tarifs, dans la fiche ouverte depuis la carte ou l'aperçu ; pas pendant l'arrivée, où réserver n'a plus de sens.</p>
+      <p><b>Comparer avant de payer (V3).</b> Zelo ne connaît pas le prix Onepark, mais il connaît le tarif au guichet pour la durée prévue dans l'aperçu : il l'affiche juste au-dessus du bouton. Quand ce tarif n'est pas relevé (P2, Bezannes), la ligne « Tarifs » ouvre le site d'Effia plutôt que d'écrire « Non relevé ».</p>
+      <p><b>Entrer, et quoi faire si ça bloque (V3).</b> Code à 6 chiffres puis #, d'après l'aide d'Onepark, qui conseille aussi de réessayer. En cas de souci, le numéro du support est dans l'e-mail de confirmation, qui seul fait foi. Pour le P2, l'entrée est boulevard Joffre (SNCF Gares & Connexions) ; des avis Onepark disent que le bon de réservation donne l'adresse du P1.</p>
+      <p><b>Les horaires d'abord.</b> Le P1 ferme de 21 h à 5 h : la fiche le dit sous le bouton et propose le P2, ouvert 24 h/24.</p>
+      <p><b>Neutre.</b> « Zelo ne touche rien sur cette réservation. » Pas d'affiliation, pas de suivi dans le lien.</p>
+      <p><b>Toute la France, sans nouvelle version de l'app (V3).</b> La liste des parkings réservables vit dans l'API, à côté des tarifs relevés : un champ « réservable » sur le parking, avec la page de l'exploitant. Ajouter une gare de Lyon ou de Lille, c'est une ligne de données, pas une mise à jour de l'app. Pour la démo, la liste couvre Reims.</p>
+      <p><b>Un bloc, pas un bouton de plus en haut.</b> « Y aller » reste l'action de la fiche. Le bloc vient dans la fiche ouverte depuis la carte ou l'aperçu, pas pendant l'arrivée.</p>
       <p><b>Rien quand ce n'est pas réservable.</b> Erlon, Cathédrale ou République ne se réservent pas : la fiche ne change pas.</p>
-      <p><b>Pas encore ailleurs qu'à Reims, ni Yespark ou Zenpark.</b> La liste des parkings réservables est écrite à la main pour la démo. Pour toute la France, il faudrait le catalogue d'une plateforme ; Yespark publie une API (docs.yespark.com, pas encore lue), et ses places à Reims sont privées, hors de la carte de Zelo.</p>
     </div>
   </div>
 </main>
 <script>
-const S = { p: 'gare', t: 'clair' };
+const S = { p: 'gare', t: 'clair', o: 'android', x: 'normal' };
 const SOURCE = 'Tarifs relevés le 28 octobre 2026 sur le site de l\'exploitant ; seuls ceux affichés sur place font foi.';
 const ONEPARK = 'https://www.onepark.co/parkings/';
+const EFFIA = '<a href="https://www.effia.com" target="_blank" rel="noopener">effia.com ↗</a>';
 const FICHES = {
-  gare: { nom: 'Gare de Reims Clairmarais P1', sous: 'Effia · couvert', lignes: [['Horaires', 'Tous les jours, 5 h – 21 h'], ['30 min', 'Offertes'], ['1 h', '1,80 €'], ['3 h', '4,10 €'], ['24 h', '12,90 €']], resa: ONEPARK + '2876-effia-gare-de-reims-clairmarais-p1-official-car-park-covered', nuit: 'Fermé de 21 h à 5 h : ta voiture y reste enfermée. Pour un retour tardif, le <button class="lien" data-aller="p2">P2, ouvert 24 h/24</button>.', source: SOURCE },
-  p2: { nom: 'Gare de Reims Clairmarais P2', sous: 'Effia · en plein air', lignes: [['Horaires', '24 h/24'], ['Hauteur max.', '2,60 m · ta voiture passe'], ['Tarif', 'Non relevé']], resa: ONEPARK + '12947-effia-gare-de-reims-clairmarais-p2-official-car-park-external', source: 'Horaires et hauteur : fiche Onepark.' },
-  tgv: { nom: 'Gare Champagne-Ardenne TGV P1', sous: 'Effia · Bezannes · en plein air', lignes: [['Lundi à samedi', '6 h 30 – 21 h 30'], ['Dimanche', '6 h 30 – 22 h'], ['Tarif', 'Non relevé']], resa: 'https://www.onepark.fr/en/parkings/2743-parking-gare-tgv-de-champagne-ardenne-p1-bezannes-effia', nuit: 'Fermé la nuit : vérifie l\'heure de ton retour avant de réserver.', source: 'Horaires : fiche Onepark.' },
+  gare: { nom: 'Gare de Reims Clairmarais P1', sous: 'Effia · couvert', lignes: [['Horaires', 'Tous les jours, 5 h – 21 h'], ['30 min', 'Offertes'], ['1 h', '1,80 €'], ['3 h', '4,10 €'], ['24 h', '12,90 €']], resa: ONEPARK + '2876-effia-gare-de-reims-clairmarais-p1-official-car-park-covered', guichet: '4,10 € pour 2 h 30', nuit: 'Fermé de 21 h à 5 h : ta voiture y reste enfermée. Pour un retour tardif, le <button class="lien" data-aller="p2">P2, ouvert 24 h/24</button>.', source: SOURCE },
+  p2: { nom: 'Gare de Reims Clairmarais P2', sous: 'Effia · en plein air · entrée boulevard Joffre', lignes: [['Horaires', '24 h/24'], ['15 min', 'Offertes'], ['Hauteur max.', '2,60 m · ta voiture passe'], ['Tarifs', EFFIA]], resa: ONEPARK + '12947-effia-gare-de-reims-clairmarais-p2-official-car-park-external', entree: 'Entrée boulevard Joffre, de l\'autre côté de la gare que le P1 : l\'adresse du bon Onepark peut être celle du P1.', source: 'Horaires, hauteur, entrée et 15 min offertes : SNCF Gares & Connexions et fiche Onepark.' },
+  tgv: { nom: 'Gare Champagne-Ardenne TGV P1', sous: 'Effia · Bezannes · en plein air', lignes: [['Lundi à samedi', '6 h 30 – 21 h 30'], ['Dimanche', '6 h 30 – 22 h'], ['Hauteur max.', '4,00 m · ta voiture passe'], ['Tarifs', EFFIA]], resa: 'https://www.onepark.fr/en/parkings/2743-parking-gare-tgv-de-champagne-ardenne-p1-bezannes-effia', nuit: 'Fermé la nuit : vérifie l\'heure de ton retour avant de réserver.', source: 'Horaires et hauteur : fiche Onepark.' },
   erlon: { nom: 'Erlon', sous: 'Champagne Parc Auto', lignes: [['Horaires', '24 h/24'], ['Places', '643'], ['30 min', 'Offertes'], ['1 h', '1,20 €'], ['3 h', '5,60 €'], ['24 h', '17,00 €']], source: SOURCE },
 };
 const cle = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01M12 17h.01"/></svg>';
 const lune = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+const aide = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
+const pin = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
 const sortie = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 function maj() {
   const f = FICHES[S.p], tel = document.getElementById('tel');
-  tel.className = 'tel' + (S.t === 'sombre' ? ' sombre' : '');
+  tel.className = 'tel' + (S.t === 'sombre' ? ' sombre' : '') + (S.o === 'ios' ? ' ios' : '') + (S.x === 'grand' ? ' grand' : '');
   tel.innerHTML = `<div class="sb"><span>14:20</span><span class="cam"></span><span>5G</span></div><div class="rail"></div><div class="pinp" aria-hidden="true">P</div>
   <div class="feuille" role="dialog" aria-label="${f.nom}"><div class="poignee"></div>
     <div class="tete"><div><h2>${f.nom}</h2><p>${f.sous}</p></div><button class="go">Y aller</button></div>
     <ul class="lignes">${f.lignes.map(([a, b]) => `<li><span>${a}</span><span>${b}</span></li>`).join('')}</ul>
-    ${f.resa ? `<div class="resa"><b>Place garantie à l'avance</b><small>Réservation, paiement et annulation sur Onepark, dont le prix peut différer du tarif au guichet. Zelo ne touche rien sur cette réservation.</small>
-      <p class="acces"><span aria-hidden="true">${cle}</span>À l'entrée : le code Onepark reçu à la réservation, à taper au clavier de la barrière.</p>
+    ${f.resa ? `<div class="resa"><b>Place garantie à l'avance</b><small>Réservation, paiement et annulation sur Onepark, gratuite jusqu'à 15 min avant le début. Zelo ne touche rien sur cette réservation.</small>
+      ${f.guichet ? `<p class="guichet">Au guichet : <b>${f.guichet}</b>, ta durée prévue. Compare avec le prix Onepark avant de payer.</p>` : ''}
+      ${f.entree ? `<p class="acces"><span aria-hidden="true">${pin}</span><span>${f.entree}</span></p>` : ''}
+      <p class="acces"><span aria-hidden="true">${cle}</span><span>À l'entrée : les 6 chiffres du code Onepark, puis #, au clavier de la barrière.</span></p>
+      <p class="acces"><span aria-hidden="true">${aide}</span><span>Barrière fermée ? Réessaie, puis appelle le numéro de l'e-mail de confirmation : c'est lui qui fait foi, pas le SMS.</span></p>
       ${f.nuit ? `<p class="acces nuit"><span aria-hidden="true">${lune}</span><span>${f.nuit}</span></p>` : ''}
       <a href="${f.resa}" target="_blank" rel="noopener">Réserver sur Onepark ${sortie}</a></div>` : ''}
     <p class="source">${f.source} Données © contributeurs OpenStreetMap</p>

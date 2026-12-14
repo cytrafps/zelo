@@ -2,6 +2,25 @@
 
 Maquette : `docs/maquettes/reserver.html`. Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md). Faits vérifiés le 14/12/2026 sur les fiches publiques Onepark et Zenpark.
 
+## V3 : 18 / 20
+
+Corrige ce que la V2 laissait :
+- **Comparer** : au-dessus du bouton, le tarif au guichet pour la durée prévue dans l'aperçu (P1 : 4,10 € pour 2 h 30), « Compare avec le prix Onepark avant de payer ».
+- **Tarifs non relevés** : pour le P2 et Bezannes, la ligne « Tarifs » ouvre effia.com au lieu de dire « Non relevé ». Le P2 montre ses 15 min offertes (SNCF Gares & Connexions).
+- **Si ça bloque** : « les 6 chiffres du code Onepark, puis # », puis « Barrière fermée ? Réessaie, puis appelle le numéro de l'e-mail de confirmation : c'est lui qui fait foi, pas le SMS » (aide Onepark).
+- **Entrée du P2** : boulevard Joffre, de l'autre côté de la gare (SNCF Gares & Connexions) ; des avis Onepark disent que le bon donne l'adresse du P1.
+- **Toute la France** : la liste des parkings réservables vit dans l'API, à côté des tarifs. Ajouter une ville, c'est une ligne de données, pas une version de l'app.
+- **iPhone et très grand texte** montrés.
+- Annulation gratuite jusqu'à 15 min avant le début (FAQ Onepark).
+
+Par profil : voyageurs en train 18,5 · Reims 18,5 · petits budgets 18 · 70 ans et plus 17,5 · juristes 18 · designers 17,5 · experts accessibilité 18 · hors Grand Est 15,5.
+
+Restent (part du jury qui le cite) :
+1. Le bloc est dense : quatre lignes avant le bouton sur le P1 (6 %). Piste : replier « Barrière fermée ? » sous « Comment entrer ».
+2. La liste ne couvre que Reims pour la démo (5 %, 15 % hors Grand Est).
+3. Le lien effia.com ouvre l'accueil d'Effia, pas la page du parking (3 %) : l'adresse de la page n'a pas pu être lue (site fermé aux robots).
+4. Le prix Onepark reste inconnu de Zelo (3 %), compensé par le tarif au guichet affiché.
+
 ## V2 : 16,5 / 20
 
 Corrige les défauts 1, 2, 3 et 5 de la V1 :
