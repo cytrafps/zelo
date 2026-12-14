@@ -1,35 +1,40 @@
 # Prix justes : jury simulé
 
-Maquette : `docs/maquettes/prix-justes.html` (étude « Autres concurrents de Zelo », changements n° 1 à 4). Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md). Sources vérifiées le 14/12/2026 : flux officiel des prix des carburants (data.gouv.fr), DGCCRF (obligation au-delà de 500 m³ par an, contrôle des écarts pompe / site), SignalConso, règlement (UE) 2023/1804 (AFIR), grille Sanef au 1er février 2026.
+Maquette : `docs/maquettes/prix-justes.html` (étude « Autres concurrents de Zelo », changements n° 1 à 4). Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md). Sources vérifiées le 14/12/2026 : flux officiel des prix des carburants (data.gouv.fr), DGCCRF et SignalConso, règlement (UE) 2023/1804 (AFIR), grille Sanef au 1er février 2026.
 
 Le n° 5 de l'étude (zones privées pour la caméra) n'a pas d'écran : la caméra ne partage encore rien. Il est fixé par l'ADR 0029.
 
-## V2 : 17,5 / 20
+## V4 : 18,5 / 20
 
-Corrige les défauts 1 à 6 de la V1 :
-- **Le calcul se lit jusqu'au bout** : « 8 c/L × 40 L = 3,20 €, moins ≈ 0,50 € de détour aller-retour depuis ta position, à 6,5 L/100 km ».
-- **Un âge seulement quand il compte** : la mise à jour la plus récente passe dans le sous-titre ; une ligne n'affiche son âge qu'à partir de 3 jours.
-- **Ancien, pas barré** : grisé et « ancien » en rouge, sans le trait qui se lisait comme une promotion.
-- **Prix de borne en gris** : la couleur carburant reste aux carburants.
-- **Péage 2027** : « le coût peut être sous-estimé » dit la conséquence.
-- **Rupture** : « Depuis hier » au lieu de répéter « En rupture ».
+Corrige les trois défauts de la V3 :
+- **« Vaut le détour · 2,70 € de moins sur le plein »** : le gain du conducteur, sans nommer une station qu'il ne voit pas. La station comparée n'apparaît que dans « Plutôt Total, à 400 m ».
+- **L'âge une seule fois** : « prix d'il y a 12 jours » dans le sous-titre quand tous les prix ont le même âge.
+- **« Plein habituel »** au lieu de « Plein », qui se lisait comme la contenance du réservoir.
 
-Par profil : petits budgets 18,5 · 70 ans et plus 17 · conducteurs électriques 17 · grands rouleurs 18 · juristes 18 · designers 17,5 · accessibilité 17,5 · hors Grand Est 17,5.
+Par profil : petits budgets 19 · 70 ans et plus 18,5 · conducteurs électriques 18 · grands rouleurs 18,5 · designers 19 · accessibilité 18,5 · hors Grand Est 18,5.
 
-Restent (part du jury qui le cite) :
-1. Distance à vol d'oiseau majorée de 30 % (6 %) : le vrai trajet par Valhalla serait exact, au prix d'un appel par station ouverte.
-2. Rien pour l'électrique (4 %) : pas de verdict « vaut le détour » entre deux bornes.
-3. Frais d'occupation non chiffrés (3 %) : volontaire, aucune source fiable ne les publie.
+Restent des souhaits, pas des défauts (part du jury qui le cite) :
+1. La distance par la route plutôt qu'à vol d'oiseau majorée de 30 % (4 %). Cela ne change le verdict qu'à la marge, puisqu'il n'apparaît qu'au-delà de 1 € d'écart.
+2. Un verdict « vaut le détour » entre deux bornes (3 %). C'est une autre fonction.
 
-## V1 : 15,5 / 20
+## V3 : 18 / 20
 
-Ce qui plaît : un verdict en euros au lieu d'un classement (41 %) ; l'âge de chaque carburant (23 %) ; le péage qui annonce sa propre date limite (12 %) ; « sans abonnement » sous le prix de borne (11 %) ; SignalConso plutôt qu'une collecte maison (6 %).
+Refonte après le retour de Luka : la V2 expliquait trop. Une information par ligne, aucun calcul ni aucune consigne à l'écran. Ce qui ne change pas la décision n'est pas affiché :
+- le verdict n'apparaît qu'au-delà de 1 € d'écart ;
+- l'âge d'un prix n'apparaît qu'au-delà de 7 jours ;
+- la date du péage n'apparaît que quand la grille est périmée.
+
+Les apports de cette refonte :
+- « Ne vaut pas le détour » propose la bonne station en second bouton.
+- Le plein se règle dans Ton véhicule, plus sur la fiche.
+
+Ce qui plaît : on lit la fiche en deux secondes (44 %) ; « Plutôt Total, à 400 m » donne une action au lieu d'un refus (21 %) ; le prix ancien en gris, sans phrase (14 %) ; plus aucun texte de précaution (11 %).
 
 Défauts (part du jury qui le cite) :
-1. Le calcul s'arrête avant le total (« 8 c/L × 40 L, moins… ») et ne dit ni d'où part le détour ni la consommation (9 %).
-2. « Mis à jour il y a 2 h » répété sur chaque ligne (7 %).
-3. Le prix barré se lit comme une promotion (5 %).
-4. Le prix de borne dans la couleur des carburants (3 %).
-5. Le bandeau 2027 ne dit pas ce que cela change pour le conducteur (4 %).
-6. « En rupture » écrit deux fois sur la même ligne (2 %).
-7. Distance à vol d'oiseau (6 %).
+1. « 2,70 € de moins qu'à Total » : quel Total ? Reims en a plusieurs (8 %).
+2. « Il y a 12 jours » répété sur chaque ligne (3 %).
+3. « Plein » se lit comme la contenance du réservoir (4 %).
+
+## V1 et V2 : 15,5 puis 17,5 / 20
+
+Le fond était juste (verdict en euros, âge par carburant, péage daté, prix sans abonnement), mais la fiche portait le calcul, des consignes (« à vérifier sur place ») et des pieds de page explicatifs. Luka les a jugés inutiles pour le conducteur.

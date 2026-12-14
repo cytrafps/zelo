@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zelo prix justes V2</title>
+<title>Zelo prix justes V4</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
-/* Quatre changements tirés de l'étude « Autres concurrents de Zelo » (14/12/2026) : le détour rentable
-   (n° 1), la fraîcheur des prix (n° 2), le péage daté (n° 3), le prix de borne sans abonnement (n° 4).
-   Mêmes jetons que entretien.html et reserver.html : un seul bleu #3E6AE1, gris carbone, filets. */
+/* Étude « Autres concurrents de Zelo », n° 1 à 4. V4 : une information par ligne, aucune explication
+   à l'écran. Ce qui ne change pas la décision du conducteur n'est pas affiché. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -31,61 +30,60 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
 
 /* ——— téléphone ——— */
-.tel{--k:1;--surface:#f2f2f4;--carte:#fff;--attenue:#f3f4f6;--t1:#171a20;--t2:#5c5e62;--t3:#8a8c90;--line:#e6e6e6;--action:#3e6ae1;--alerte:#c8361f;--ok:#0b7a61;--carbu:#a35200;
+.tel{--k:1;--carte:#fff;--surface:#f2f2f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--ok:#0b7a61;--carbu:#a35200;
   --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:#dfe3e2;box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
 .tel.grand{--k:1.35}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
-.tel.sombre{--surface:#0f1114;--carte:#1c1d21;--attenue:#26282d;--t1:#f4f4f4;--t2:#a2a4a8;--t3:#7d8085;--line:#2c2f36;--action:#8fb0ff;--alerte:#ff8a80;--ok:#5fd3b0;--carbu:#ffb86b;background:#1b2124}
+.tel.sombre{--carte:#1c1d21;--surface:#0f1114;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#8fb0ff;--ok:#5fd3b0;--carbu:#ffb86b;background:#1b2124}
 .sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative;z-index:2}
 .sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
 .ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
-/* carte stylisée : quelques rues, pas de vraie géographie */
-.carte{position:absolute;inset:0;background:
-  linear-gradient(90deg,transparent 47%,#fff9 47% 53%,transparent 53%) 0 0/140px 100%,
-  linear-gradient(0deg,transparent 47%,#fff9 47% 53%,transparent 53%) 0 0/100% 160px,#dfe3e2}
+.carte{position:absolute;inset:0;background:linear-gradient(90deg,transparent 47%,#fff9 47% 53%,transparent 53%) 0 0/140px 100%,linear-gradient(0deg,transparent 47%,#fff9 47% 53%,transparent 53%) 0 0/100% 160px,#dfe3e2}
 .sombre .carte{background:linear-gradient(90deg,transparent 47%,#ffffff14 47% 53%,transparent 53%) 0 0/140px 100%,linear-gradient(0deg,transparent 47%,#ffffff14 47% 53%,transparent 53%) 0 0/100% 160px,#1b2124}
-.feuille{position:absolute;left:0;right:0;bottom:0;top:150px;background:var(--carte);border-radius:28px 28px 0 0;padding:8px 0 24px;overflow:auto;box-shadow:0 -8px 30px #0002}
+.feuille{position:absolute;left:0;right:0;bottom:0;top:230px;background:var(--carte);border-radius:28px 28px 0 0;padding:8px 0 24px;overflow:auto}
 .ios .feuille{left:8px;right:8px;bottom:8px;border-radius:34px}
 .poignee{width:32px;height:4px;border-radius:2px;background:var(--t2);opacity:.4;margin:6px auto 12px}
-.tete{padding:8px 20px 8px}
+.tete{padding:8px 20px 4px}
 .tete h2{margin:0;font:600 calc(22px*var(--k))/1.27 var(--f)}
-.tete p{margin:4px 0 12px;color:var(--t2);font-size:calc(15px*var(--k));line-height:1.4}
-.go{width:100%;min-height:48px;border:0;border-radius:24px;background:var(--action);color:#fff;font:600 calc(16px*var(--k)) var(--f)}
-.sombre .go{color:#111}.ios .go{border-radius:14px}
-.encart{margin:4px 20px 8px;padding:14px 16px;border-radius:16px;background:var(--attenue)}
-.encart b{display:block;font:600 calc(16px*var(--k))/1.35 var(--f)}
-.encart b.ok{color:var(--ok)}
-.encart p{margin:4px 0 0;font-size:calc(14px*var(--k));line-height:1.45;color:var(--t1)}
-.encart p.d{color:var(--t2)}
-.encart button{margin-top:6px;padding:0;min-height:40px;border:0;background:none;color:var(--action);font:600 calc(14px*var(--k)) var(--f);cursor:pointer}
+.tete p{margin:2px 0 0;color:var(--t2);font-size:calc(15px*var(--k));line-height:1.4}
+.verdict{margin:12px 20px 0;font:600 calc(16px*var(--k))/1.35 var(--f);color:var(--ok)}
+.verdict.non{color:var(--t2);font-weight:500}
+.actions{display:grid;gap:8px;padding:16px 20px 8px}
+.go,.alt{width:100%;min-height:48px;border-radius:24px;font:600 calc(16px*var(--k)) var(--f)}
+.go{border:0;background:var(--action);color:#fff}
+.alt{border:1px solid var(--line);background:none;color:var(--action)}
+.sombre .go{color:#111}.ios .go,.ios .alt{border-radius:14px}
 .grp{list-style:none;margin:8px 0 0;padding:0}
 .li{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 20px}
 .grp li+li .li{border-top:1px solid var(--line)}
 .li .txt{flex:1;display:flex;flex-direction:column}
-.li b{font:400 calc(16px*var(--k))/1.35 var(--f)}
-.li small{font-size:calc(13px*var(--k));line-height:1.4;color:var(--t2)}
-.li small.vieux{color:var(--alerte)}
-.li .val{font:600 calc(16px*var(--k)) var(--f);color:var(--carbu);text-align:right;font-variant-numeric:tabular-nums}
+.li b{font:400 calc(17px*var(--k))/1.35 var(--f)}
+.li small{font-size:calc(14px*var(--k));line-height:1.4;color:var(--t2)}
+.li .val{font:600 calc(17px*var(--k)) var(--f);color:var(--carbu);text-align:right;font-variant-numeric:tabular-nums}
 .li .val.n{font-weight:400;color:var(--t2)}
-.li .val.gris{color:var(--t3);font-weight:400}
-.grand .li{flex-wrap:wrap;row-gap:2px}.grand .li .txt{flex:1 1 100%}.grand .li .val{text-align:left}
-.pied{margin:12px 20px 0;font-size:calc(13px*var(--k));line-height:1.5;color:var(--t2)}
-.pied a{color:var(--action);font-weight:600;text-decoration:none}
-/* aperçu */
+.li .chev{color:var(--t2)}
+.lien{display:block;margin:8px 20px 0;padding:0;min-height:44px;border:0;background:none;color:var(--t2);font:500 calc(15px*var(--k)) var(--f);text-align:left}
 .route{display:flex;gap:12px;align-items:center;padding:14px 20px}
 .route+.route{border-top:1px solid var(--line)}
 .route .txt{flex:1;display:flex;flex-direction:column;gap:2px}
 .route .dur{font:600 calc(22px*var(--k))/1.2 var(--f);font-variant-numeric:tabular-nums}
-.route small{font-size:calc(14px*var(--k));line-height:1.4;color:var(--t2);font-variant-numeric:tabular-nums}
+.route small{font-size:calc(15px*var(--k));line-height:1.4;color:var(--t2);font-variant-numeric:tabular-nums}
 .route small.moins{color:var(--action)}
-.route .y{min-width:84px;min-height:44px;border:0;border-radius:22px;background:var(--attenue);color:var(--t1);font:600 calc(15px*var(--k)) var(--f)}
+.route .y{min-width:84px;min-height:44px;border:0;border-radius:22px;background:var(--surface);color:var(--t1);font:600 calc(15px*var(--k)) var(--f)}
 .route.sel .y{background:var(--t1);color:var(--carte)}
 .grand .route{flex-wrap:wrap}.grand .route .txt{flex:1 1 100%}
-.note{margin:12px 20px 0;font-size:calc(13px*var(--k));line-height:1.5;color:var(--t2)}
-.note.alerte{color:var(--alerte)}
-.menu{position:absolute;right:28px;bottom:176px;background:var(--carte);border-radius:12px;box-shadow:0 10px 30px #0004;padding:8px 0;min-width:180px;z-index:3}
-.menu div{padding:12px 18px;font-size:calc(15px*var(--k))}
+.page{position:absolute;inset:0;background:var(--surface);display:flex;flex-direction:column}
+.barre{display:flex;align-items:center;gap:8px;padding:54px 8px 10px}
+.barre h2{margin:0 0 0 8px;font:500 calc(22px*var(--k))/1.27 var(--f)}
+.ios .barre h2{font-weight:600;font-size:calc(17px*var(--k));flex:1;text-align:center;margin-right:48px}
+.sect{margin:18px 16px 0}
+.sect h3{margin:0 4px 8px;font:500 calc(14px*var(--k))/1.4 var(--f);color:var(--t2)}
+.sect .grp{margin:0;background:var(--carte);border-radius:20px;overflow:hidden}
+.ios .sect .grp{border-radius:12px}
+.sect .li{padding:12px 16px}
+.menu{position:absolute;right:24px;top:236px;background:var(--carte);border-radius:12px;box-shadow:0 10px 30px #0004;padding:8px 0;min-width:150px;z-index:3}
+.menu div{padding:12px 18px;font-size:calc(16px*var(--k))}
 .menu div[aria-checked=true]{font-weight:600}
 .menu div[aria-checked=true]::before{content:"✓ ";color:var(--action)}
 </style>
@@ -94,95 +92,79 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 <main>
   <div class="stage"><div class="tel" id="tel"></div></div>
   <div>
-    <h1>Des prix qui disent ce qu’ils valent</h1>
-    <p class="lead">Quatre changements tirés de l’étude des concurrents. Le détour vers une station moins chère, compté en euros nets. L’âge de chaque prix. La date des tarifs de péage. Le prix d’une borne quand on n’a pas d’abonnement.</p>
+    <h1>Des prix justes, sans explication</h1>
+    <p class="lead">Faut-il faire le détour, ce prix est-il encore vrai, combien coûte la borne sans abonnement. Une réponse par ligne, rien de plus.</p>
     <div class="ctl">
       <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="e">
         <button data-v="rentable" aria-pressed="true">Station : vaut le détour</button>
-        <button data-v="plein">Changer le plein</button>
         <button data-v="pas">Station : ne vaut pas le détour</button>
         <button data-v="ancien">Station : prix anciens</button>
-        <button data-v="peage">Aperçu : péage daté</button>
         <button data-v="peage27">Aperçu : après le 1er février 2027</button>
-        <button data-v="borne">Borne : prix sans abonnement</button>
-        <button data-v="borne-des">Borne : prix avec frais en plus</button>
+        <button data-v="borne">Borne</button>
+        <button data-v="plein">Ton véhicule : plein</button>
       </div></div>
       <div><span class="t" id="l-o">Téléphone</span><div class="seg" role="group" aria-labelledby="l-o" data-k="o"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iPhone</button></div></div>
       <div><span class="t" id="l-x">Texte</span><div class="seg" role="group" aria-labelledby="l-x" data-k="x"><button data-v="normal" aria-pressed="true">Normal</button><button data-v="grand">Très grand</button></div></div>
       <div><span class="t" id="l-t">Thème</span><div class="seg" role="group" aria-labelledby="l-t" data-k="t"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
     </div>
     <div class="why">
-      <h2>Pourquoi</h2>
-      <p><b>Un verdict, pas un classement.</b> Les applis de carburant montrent la station la moins chère, jamais ce que le détour coûte. Zelo compare avec la station la plus proche qui vend ton carburant : l’écart au litre fois ton plein, moins le carburant brûlé pour l’aller-retour en plus. Sous 50 centimes d’écart net, Zelo dit que ça revient au même.</p>
-      <p><b>Le calcul se lit.</b> Une ligne sous le verdict : écart au litre, plein, coût du détour, point de départ et consommation. Le plein (40 L par défaut) se change d’un geste, au même endroit. La consommation est celle de l’aperçu du trajet. La distance est à vol d’oiseau majorée de 30 %, d’où le « ≈ ».</p>
-      <p><b>L’âge de chaque prix.</b> Le flux officiel date chaque carburant séparément : une station peut avoir mis à jour son gazole ce matin et son SP98 il y a dix jours. Jusqu’à 2 jours, rien à signaler. De 3 à 7 jours : « à vérifier sur place ». Au-delà de 7 jours : grisé, marqué « ancien » en rouge, et jamais utilisé pour comparer (pas barré : un prix barré se lit comme une promotion). Après un mois sans aucune mise à jour, Zelo prévient que la station a peut-être fermé.</p>
-      <p><b>Un prix faux se signale à qui peut agir.</b> Afficher un prix différent de la pompe est un manquement que la DGCCRF contrôle ; le signalement des consommateurs passe par SignalConso. Zelo ouvre SignalConso plutôt que de collecter lui-même des prix.</p>
-      <p><b>Le péage porte sa date.</b> Les tarifs changent chaque 1er février. Zelo embarque la grille Sanef du 1er février 2026. À partir du 1er février 2027, tant que la nouvelle grille n’est pas intégrée, l’aperçu dit que les hausses ne sont pas comptées.</p>
-      <p><b>Le prix que paie quelqu’un sans abonnement.</b> Le prix publié dans le fichier national des bornes est celui du paiement à l’acte. Avec le règlement européen AFIR, les bornes de 50 kW et plus des grands axes devront toutes accepter la carte bancaire au 1er janvier 2027. Zelo le dit sous le prix, et indique si la borne accepte la carte.</p>
-      <p><b>Pas d’euros inventés.</b> Pas de frais d’occupation chiffrés tant qu’aucune source fiable ne les publie : « dès » et « plus des frais » le signalent sans deviner.</p>
+      <h2>Règles</h2>
+      <p><b>Le verdict ne s'affiche que s'il change quelque chose.</b> Comparé à la station la plus proche qui vend ton carburant, détour aller-retour compris. Au moins 1 € de gagné : « Vaut le détour ». Au moins 1 € de perdu : « Ne vaut pas le détour » et la station la plus proche en second bouton. Entre les deux : rien.</p>
+      <p><b>Le calcul reste dans l'app.</b> Écart au litre × plein, moins le carburant de l'aller-retour en plus (vol d'oiseau + 30 %, consommation de l'aperçu). Le plein habituel (40 L par défaut) se règle dans Ton véhicule. La station comparée n'est nommée que quand elle sert : « Plutôt Total, à 400 m ».</p>
+      <p><b>Un prix ancien se voit sans se lire.</b> Jusqu'à 7 jours : rien. Au-delà : prix en gris et son âge, une seule fois (dans le sous-titre si tous ont le même), jamais utilisé pour comparer. Le flux officiel date chaque carburant à part.</p>
+      <p><b>Le péage ne parle que s'il est faux.</b> Tant que la grille est celle de l'année, rien. À partir du 1er février 2027, sans nouvelle grille : « (tarif 2026) » dans la ligne du coût.</p>
+      <p><b>La borne : le prix sans abonnement</b>, et si la carte bancaire est acceptée. Ligne absente quand l'opérateur ne le dit pas.</p>
+      <p><b>« Signaler un prix faux »</b> ouvre SignalConso, le service de la DGCCRF qui contrôle les écarts entre la pompe et le site officiel.</p>
     </div>
   </div>
 </main>
 <script>
-const S = { e: 'rentable', o: 'android', x: 'normal', t: 'clair', plein: 40 };
-const eur = (v) => v.toFixed(2).replace('.', ',') + ' €';
-const litre = (v) => v.toFixed(3).replace('.', ',') + ' €';
-const env = (v) => '≈ ' + (Math.round(v * 10) / 10).toFixed(2).replace('.', ',') + ' €';
-// Détour aller-retour : distance en plus, à vol d'oiseau + 30 %, à 6,5 L/100 km.
-const detour = (km) => (2 * km * 1.3 * 6.5 / 100);
-function verdict(prixIci, kmIci, prixRef, kmRef, ref) {
-  const gain = (prixRef - prixIci) * S.plein;
-  const cout = detour(kmIci - kmRef) * prixIci;
-  const net = gain - cout;
-  const calc = `${String(Math.round((prixRef - prixIci) * 100))} c/L × ${S.plein} L = ${eur(gain)}, moins ${env(cout)} de détour aller-retour depuis ta position, à 6,5 L/100 km.`;
-  const plein = `<button data-plein>Plein de ${S.plein} L · Changer</button>`;
-  if (net >= 0.5) return `<div class="encart"><b class="ok">Vaut le détour : ${env(net)} de moins</b><p>Qu’à ${ref}, la plus proche avec du SP95-E10.</p><p class="d">${calc}</p>${plein}</div>`;
-  if (net <= -0.5) return `<div class="encart"><b>Ne vaut pas le détour</b><p>${eur(gain)} de moins sur le plein qu’à ${ref}, mais ${env(cout)} de carburant pour y aller et revenir.</p>${plein}</div>`;
-  return `<div class="encart"><b>Revient au même qu’à ${ref}</b><p class="d">${calc}</p>${plein}</div>`;
-}
-const ligne = (carbu, quand, prix, etat = '') => `<li><div class="li"><span class="txt"><b>${carbu}</b>${quand ? `<small class="${etat === 'vieux' ? 'vieux' : ''}">${quand}</small>` : ''}</span><span class="val ${etat === 'vieux' ? 'gris' : etat ? 'n' : ''}">${prix}</span></div></li>`;
-const tete = (titre, sous) => `<div class="tete"><h2>${titre}</h2><p>${sous}</p><button class="go">Y aller</button></div>`;
-const piedCarbu = `<p class="pied">Prix déclarés par la station sur le site officiel prix-carburants.gouv.fr. Un autre prix à la pompe ? <a href="#">Le signaler sur SignalConso</a></p>`;
+const S = { e: 'rentable', o: 'android', x: 'normal', t: 'clair' };
+const chev = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const retour = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const ligne = (nom, prix, { sous = '', gris = false } = {}) => `<li><div class="li"><span class="txt"><b>${nom}</b>${sous ? `<small>${sous}</small>` : ''}</span><span class="val${gris ? ' n' : ''}">${prix}</span></div></li>`;
+const tete = (titre, sous) => `<div class="tete"><h2>${titre}</h2><p>${sous}</p></div>`;
+const signaler = '<button class="lien">Signaler un prix faux</button>';
 
-function ecran() {
+function feuille() {
   const e = S.e;
-  if (e === 'rentable' || e === 'plein') return tete('Intermarché, 12 avenue de Laon', 'Reims · à 2,1 km · prix mis à jour il y a 2 h') + verdict(1.839, 2.1, 1.919, 0.4, 'Total Clairmarais (0,4 km)') + `<ul class="grp">
-      ${ligne('SP95-E10', '', litre(1.839))}
-      ${ligne('Gazole', '', litre(1.749))}
-      ${ligne('SP98', 'Il y a 4 jours · à vérifier sur place', litre(1.929))}
-      ${ligne('E85', 'Depuis hier', 'En rupture', 'rupture')}</ul>${piedCarbu}`
-      + (e === 'plein' ? `<div class="menu" role="menu">${[20, 30, 40, 50, 60].map((l) => `<div role="menuitemradio" aria-checked="${l === S.plein}">${l} L</div>`).join('')}</div>` : '');
-  if (e === 'pas') return tete('Leclerc, route de Witry', 'Saint-Brice-Courcelles · à 4,8 km · prix mis à jour il y a 1 h') + verdict(1.899, 4.8, 1.919, 0.4, 'Total Clairmarais (0,4 km)') + `<ul class="grp">
-      ${ligne('SP95-E10', '', litre(1.899))}
-      ${ligne('Gazole', '', litre(1.769))}</ul>${piedCarbu}`;
-  if (e === 'ancien') return tete('Station du Pont, rue de Vesle', 'Reims · à 1,3 km · prix mis à jour il y a 12 jours') + `<div class="encart"><b>Prix trop anciens pour comparer</b><p class="d">Aucune mise à jour depuis 12 jours. Le prix à la pompe peut être différent.</p></div><ul class="grp">
-      ${ligne('SP95-E10', 'Il y a 12 jours · ancien', litre(1.789), 'vieux')}
-      ${ligne('Gazole', 'Il y a 12 jours · ancien', litre(1.699), 'vieux')}</ul>
-      <p class="pied">Sans mise à jour pendant un mois, Zelo préviendra que la station a peut-être fermé. Les stations qui vendent moins de 500 m³ par an ne sont pas tenues de déclarer leurs prix.</p>${piedCarbu}`;
-  if (e === 'peage' || e === 'peage27') return `<div class="tete"><h2>Lille, Grand-Place</h2><p>Depuis ta position · Voiture · 1 personne</p></div>
-      <div class="route sel"><div class="txt"><span class="dur">2 h 05</span><small>Arrivée vers 11:46 · 205 km</small><small>≈ 32,90 € dont 14,60 € de péage</small><small>2 aires · première à 38 km</small></div><button class="y">Y aller</button></div>
-      <div class="route"><div class="txt"><span class="dur">2 h 31</span><small>Arrivée vers 12:12 · 196 km</small><small class="moins">Le moins cher · ≈ 17,50 €</small></div><button class="y">Y aller</button></div>`
-      + (e === 'peage' ? `<p class="note">Péages au tarif Sanef du 1er février 2026.</p>` : `<p class="note alerte">Péages au tarif du 1er février 2026 : ceux du 1er février 2027 ne sont pas encore intégrés, le coût peut être sous-estimé.</p>`);
-  const des = e === 'borne-des';
-  return tete('Electra, Thillois', 'Electra · 150 kW') + `<div class="encart"><b class="ok">3 sur 4 libres</b><p class="d">État publié par l’opérateur il y a 4 min</p></div><ul class="grp">
-      ${ligne('Prix', des ? 'Sans abonnement, plus des frais à la minute ou par session' : 'Sans abonnement, payé à la borne', des ? 'dès 0,390 €/kWh' : '0,590 €/kWh', 'n')}
-      ${ligne('Carte bancaire à la borne', '', des ? 'Non annoncée' : 'Acceptée', 'n')}
-      ${ligne('Prises', '', 'CCS', 'n')}</ul>
-      <p class="pied">Prix annoncé par l’opérateur dans le fichier national des bornes. Avec un abonnement ou l’appli de l’opérateur, il peut être plus bas.</p>`;
+  if (e === 'rentable') return tete('Intermarché', 'Avenue de Laon · 2,1 km')
+    + '<p class="verdict">Vaut le détour · 2,70 € de moins sur le plein</p>'
+    + '<div class="actions"><button class="go">Y aller</button></div>'
+    + `<ul class="grp">${ligne('SP95-E10', '1,839 €')}${ligne('Gazole', '1,749 €')}${ligne('SP98', '1,929 €')}${ligne('E85', 'En rupture', { gris: true })}</ul>${signaler}`;
+  if (e === 'pas') return tete('Leclerc', 'Saint-Brice-Courcelles · 4,8 km')
+    + '<p class="verdict non">Ne vaut pas le détour</p>'
+    + '<div class="actions"><button class="go">Y aller</button><button class="alt">Plutôt Total, à 400 m</button></div>'
+    + `<ul class="grp">${ligne('SP95-E10', '1,899 €')}${ligne('Gazole', '1,769 €')}</ul>${signaler}`;
+  if (e === 'ancien') return tete('Station du Pont', 'Rue de Vesle · 1,3 km · prix d’il y a 12 jours')
+    + '<div class="actions"><button class="go">Y aller</button></div>'
+    + `<ul class="grp">${ligne('SP95-E10', '1,789 €', { gris: true })}${ligne('Gazole', '1,699 €', { gris: true })}</ul>${signaler}`;
+  if (e === 'peage27') return '<div class="tete"><h2>Lille</h2><p>Voiture · 1 personne</p></div>'
+    + '<div class="route sel"><div class="txt"><span class="dur">2 h 05</span><small>Arrivée vers 11:46 · 205 km</small><small>≈ 32,90 € dont 14,60 € de péage (tarif 2026)</small></div><button class="y">Y aller</button></div>'
+    + '<div class="route"><div class="txt"><span class="dur">2 h 31</span><small>Arrivée vers 12:12 · 196 km</small><small class="moins">Le moins cher · ≈ 17,50 €</small></div><button class="y">Y aller</button></div>';
+  return tete('Electra Thillois', '150 kW · 3 libres sur 4')
+    + '<div class="actions"><button class="go">Y aller</button></div>'
+    + `<ul class="grp">${ligne('Prix', '0,59 €/kWh', { sous: 'Sans abonnement', gris: true })}${ligne('Carte bancaire', 'Acceptée', { gris: true })}${ligne('Prises', 'CCS', { gris: true })}</ul>`;
+}
+function vehicule() {
+  return `<div class="page"><div class="barre"><button aria-label="Retour" style="width:48px;height:48px;border:0;background:none;color:var(--t1)">${retour}</button><h2>Ton véhicule</h2></div>
+    <div class="sect"><h3>Pour ce trajet</h3><ul class="grp">
+      <li><div class="li"><span class="txt"><b>Volkswagen Polo</b><small>1,46 m · Crit’Air 1 · essence · 2016</small></span>${chev}</div></li>
+      <li><div class="li"><span class="txt"><b>Plein habituel</b></span><span class="val n">40 L</span>${chev}</div></li></ul></div>
+    <div class="menu" role="menu">${[20, 30, 40, 50, 60, 70].map((l) => `<div role="menuitemradio" aria-checked="${l === 40}">${l} L</div>`).join('')}</div></div>`;
 }
 function maj() {
   const tel = document.getElementById('tel');
   tel.className = 'tel' + (S.o === 'ios' ? ' ios' : '') + (S.x === 'grand' ? ' grand' : '') + (S.t === 'sombre' ? ' sombre' : '');
-  tel.innerHTML = `<div class="carte" aria-hidden="true"></div><div class="sb"><span>9:41</span><span class="cam"></span><span>5G</span></div><div class="feuille" role="dialog" aria-label="Fiche"><div class="poignee"></div>${ecran()}</div>`;
+  const corps = S.e === 'plein' ? vehicule() : `<div class="carte" aria-hidden="true"></div><div class="feuille" role="dialog" aria-label="Fiche"><div class="poignee"></div>${feuille()}</div>`;
+  tel.innerHTML = `${corps}<div class="sb"><span>9:41</span><span class="cam"></span><span>5G</span></div>`;
 }
 document.addEventListener('click', (ev) => {
-  if (ev.target.closest('[data-plein]')) { S.e = S.e === 'plein' ? 'rentable' : 'plein'; sync(); maj(); return; }
-  const m = ev.target.closest('.menu [role=menuitemradio]');
-  if (m) { S.plein = parseInt(m.textContent, 10); S.e = 'rentable'; sync(); maj(); return; }
   const b = ev.target.closest('.seg button'); if (!b) return;
-  S[b.parentElement.dataset.k] = b.dataset.v; sync(); maj();
+  S[b.parentElement.dataset.k] = b.dataset.v;
+  document.querySelectorAll('.seg').forEach((g) => g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', S[g.dataset.k] === x.dataset.v)));
+  maj();
 });
-function sync() { document.querySelectorAll('.seg').forEach((g) => g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', S[g.dataset.k] === x.dataset.v))); }
 maj();
 </script>
 </body>

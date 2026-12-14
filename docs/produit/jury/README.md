@@ -16,6 +16,6 @@ Chaque maquette passe devant un jury de 1 000 profils : c'est une **simulation**
 - [`contributions.md`](contributions.md) : Mes contributions.
 - [`reserver.md`](reserver.md) : Réserver, V1 à V3 (`docs/maquettes/reserver.html`), 18 / 20.
 - [`entretien.md`](entretien.md) : Entretien, V1 et V2 (`docs/maquettes/entretien.html`), 17,5 / 20.
-- [`prix-justes.md`](prix-justes.md) : Prix justes, V1 et V2 (`docs/maquettes/prix-justes.html`), 17,5 / 20.
+- [`prix-justes.md`](prix-justes.md) : Prix justes, V1 à V4 (`docs/maquettes/prix-justes.html`), 18,5 / 20.
 
 État des maquettes au moment de chaque compte rendu ; la vérité est dans `docs/maquettes` et l'historique des PR.
