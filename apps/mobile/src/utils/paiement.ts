@@ -5,6 +5,11 @@ import type { ZoneVoirie } from './stationnement.ts';
 
 export type Appli = 'easypark' | 'paybyphone' | 'horodateur';
 
+/** Choix retenu sur le téléphone (fiche voiture et Réglages › Stationnement). */
+export const CLE_APPLI = 'zelo.appli-paiement';
+
+export const NOM_APPLI: Record<Appli, string> = { easypark: 'EasyPark', paybyphone: 'PayByPhone', horodateur: 'Horodateur' };
+
 export const APPLIS: Record<Exclude<Appli, 'horodateur'>, { nom: string; paquet: string }> = {
   easypark: { nom: 'EasyPark', paquet: 'net.easypark.android' },
   paybyphone: { nom: 'PayByPhone', paquet: 'com.paybyphone' },
