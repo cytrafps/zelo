@@ -1,14 +1,15 @@
-import { BottomSheet, Button, Column, FieldGroup, Host, ListItem, Row, Switch, Text, TextInput, useNativeState } from '@expo/ui';
+import { BottomSheet, Button, Column, FieldGroup, Host, List, ListItem, Row, Switch, Text, TextInput, useNativeState } from '@expo/ui';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 
 import { useEntretien } from '@/hooks/use-entretien';
 import { useStored } from '@/hooks/use-stored';
 import { texte, useTheme, type Couleurs } from '@/theme';
+import { CLE_PLEIN, PLEIN_DEFAUT, PLEINS } from '@/utils/detour';
 import { formatJour, formatKm, formatMois, jour, ligneCT, lireJour, lireMois, type Entretien, type Resultat } from '@/utils/entretien';
 import { CLE_PROFIL, critair, formatMetres, type Carburant, type ProfilVehicule } from '@/utils/vehicules';
 
-type Saisie = 'ct' | 'revision' | 'km';
+type Saisie = 'ct' | 'revision' | 'km' | 'plein';
 
 const RESULTATS: [Resultat, string, string][] = [
   ['favorable', 'Favorable', 'Prochain contrôle dans 2 ans'],
@@ -36,6 +37,8 @@ export default function Vehicule() {
   const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
   const [entretien, setEntretien] = useEntretien();
   const [saisie, setSaisie] = useState<Saisie | null>(null);
+  // Plein habituel : la fiche station dit si un détour vaut le coup sur ce volume (prix-justes.html, V4).
+  const [plein, setPlein] = useStored<number>(CLE_PLEIN, PLEIN_DEFAUT);
   const ct = ligneCT(entretien);
 
   const titre = (t: string, couleur = c.texte.principal) => <Text textStyle={{ ...texte.corps, color: couleur }}>{t}</Text>;
@@ -54,6 +57,11 @@ export default function Vehicule() {
             <ListItem onPress={() => router.push('/reglages/modele')} supportingText={profil ? resume(profil) : 'Sa hauteur choisit les parkings où tu passes'}>
               {titre(profil?.nom ?? 'Choisir ton véhicule')}
             </ListItem>
+            {profil?.carburant !== 'electrique' && (
+              <ListItem onPress={() => setSaisie('plein')} trailing={valeur(`${plein} L`)}>
+                {titre('Plein habituel')}
+              </ListItem>
+            )}
           </FieldGroup.Section>
 
           <FieldGroup.Section title="Entretien">
@@ -95,7 +103,24 @@ export default function Vehicule() {
             {saisie === 'ct' && <SaisieCT e={entretien} c={c} onSave={enregistrer} />}
             {saisie === 'revision' && <SaisieRevision e={entretien} c={c} onSave={enregistrer} />}
             {saisie === 'km' && <SaisieKm e={entretien} c={c} onSave={enregistrer} />}
+            {saisie === 'plein' && <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Plein habituel</Text>}
           </Column>
+          {saisie === 'plein' && (
+            <List>
+              {PLEINS.map((l) => (
+                <ListItem
+                  key={l}
+                  onPress={() => {
+                    setPlein(l);
+                    setSaisie(null);
+                  }}
+                  trailing={l === plein ? <Text textStyle={{ ...texte.corpsFort, color: c.action }}>✓</Text> : undefined}
+                >
+                  {titre(`${l} L`)}
+                </ListItem>
+              ))}
+            </List>
+          )}
         </BottomSheet>
       </Host>
     </>

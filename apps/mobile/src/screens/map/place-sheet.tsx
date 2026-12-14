@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Linking } from 'react-native';
 
 import { type Booking, type ChargePoint, type ChargeStation, type FuelStation, type Parking } from '@/api/zelo';
+import { fuelLabel, type Combustion, type Fuel } from '@/utils/cost';
+import { ageJours, ancien, CLE_PLEIN, datePrix, PLEIN_DEFAUT, verdictDetour } from '@/utils/detour';
 import { texte, useTheme, type Couleurs } from '@/theme';
 import { fitsCar, stationName } from '@/utils/charge';
 import type { EvModel } from '@/utils/ev';
@@ -12,9 +14,9 @@ import { useStored } from '@/hooks/use-stored';
 import { CLE_PROFIL, ligneHauteur, type ProfilVehicule } from '@/utils/vehicules';
 import { acces, guichet } from '@/utils/reserver';
 import { CLE_DUREE } from '@/utils/stationnement';
-import { distance, formatDistance } from '@/utils/geo';
+import { distance, formatDistance, type LatLon } from '@/utils/geo';
 import { badge, BADGE_LABEL, headline, RELIABILITY_MIN_CHECKS, POINT_STATE, proofLine, reliabilityLine, type Badge } from '@/utils/trust';
-import { formatAgo, formatCents, formatChargePrice, formatPrice, formatStay, FUEL_ORDER, SOCKET_LABEL } from '@/utils/format';
+import { formatCents, formatChargePrice, formatPrice, formatStay, FUEL_ORDER, SOCKET_LABEL } from '@/utils/format';
 
 export type Selection =
   | { kind: 'fuel'; item: FuelStation }
@@ -25,11 +27,15 @@ type Props = {
   selection: Selection | null;
   /** Bornes chargées autour : la plus proche vérifiée est proposée quand celle-ci est douteuse. */
   nearby?: readonly ChargeStation[];
+  /** Stations chargées autour : la plus proche sert de référence au verdict « vaut le détour ». */
+  fuelNearby?: readonly FuelStation[];
+  /** Position GPS ; sans elle, pas de verdict (le détour part de là où l'on est). */
+  from?: LatLon | null;
   onDismiss: () => void;
   onGo: (s: Selection) => void;
 };
 
-export function PlaceSheet({ selection, nearby = [], onDismiss, onGo }: Props) {
+export function PlaceSheet({ selection, nearby = [], fuelNearby = [], from = null, onDismiss, onGo }: Props) {
   const { c, dark } = useTheme();
   // On garde le dernier contenu affiché pendant l'animation de fermeture.
   const [shown, setShown] = useState(selection);
@@ -37,7 +43,16 @@ export function PlaceSheet({ selection, nearby = [], onDismiss, onGo }: Props) {
   return (
     <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.action}>
       <BottomSheet isPresented={selection !== null} onDismiss={onDismiss} snapPoints={['half', 'full']}>
-        {shown?.kind === 'fuel' && <FuelDetails s={shown.item} c={c} onGo={() => onGo(shown)} />}
+        {shown?.kind === 'fuel' && (
+          <FuelDetails
+            s={shown.item}
+            nearby={fuelNearby}
+            from={from}
+            c={c}
+            onGo={() => onGo(shown)}
+            onPick={(item) => onGo({ kind: 'fuel', item })}
+          />
+        )}
         {shown?.kind === 'charge' && (
           <ChargeDetails
             s={shown.item}
@@ -67,37 +82,101 @@ function Header({ title, subtitle, c, onGo }: { title: string; subtitle: string;
   );
 }
 
-function FuelDetails({ s, c, onGo }: { s: FuelStation; c: Couleurs; onGo: () => void }) {
+/**
+ * Fiche station (maquette prix-justes.html, V4) : une information par ligne. Le verdict ne s'affiche
+ * que s'il change la décision ; un prix de plus de 7 jours est en gris, avec son âge une seule fois.
+ */
+function FuelDetails({
+  s,
+  nearby,
+  from,
+  c,
+  onGo,
+  onPick,
+}: {
+  s: FuelStation;
+  nearby: readonly FuelStation[];
+  from: LatLon | null;
+  c: Couleurs;
+  onGo: () => void;
+  onPick: (s: FuelStation) => void;
+}) {
+  const [combustion] = useStored<Combustion | null>('zelo.carburant', null);
+  const [plein] = useStored<number>(CLE_PLEIN, PLEIN_DEFAUT);
+  const now = useNow();
   const out = s.outOfStock ?? {};
   const fuels = [...Object.keys(s.prices), ...Object.keys(out)].sort((a, b) => rank(a) - rank(b));
+  const age = (fuel: string) => (fuel in s.prices && ancien(datePrix(s, fuel), now) ? ageJours(datePrix(s, fuel), now) : null);
+  const ages = Object.keys(s.prices).map(age);
+  // Tous anciens et du même âge : une fois, dans le sous-titre.
+  const ageCommun = ages.length > 0 && ages.every((a) => a !== null && a === ages[0]) ? ages[0] : null;
+  const verdict =
+    combustion && from ? verdictDetour(s, nearby, { fuel: combustion.fuel, litresPer100: combustion.litresPer100, plein, depuis: from, now }) : null;
+  const subtitle = [s.city || null, from ? formatDistance(distance(from, s)) : null, ageCommun !== null ? `prix d’il y a ${ageCommun} jours` : null]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <>
-      <Header title={s.address || 'Station-service'} subtitle={`${s.city} · prix mis à jour ${formatAgo(s.updatedAt)}`} c={c} onGo={onGo} />
+      <Column spacing={12} style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 }}>
+        <Column spacing={4}>
+          <Text numberOfLines={2} textStyle={{ ...texte.titre, color: c.texte.principal }}>
+            {s.address || 'Station-service'}
+          </Text>
+          {!!subtitle && <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{subtitle}</Text>}
+        </Column>
+        {verdict && (
+          <Text textStyle={{ ...texte.corpsFort, color: verdict.vaut ? c.recharge.texte : c.texte.secondaire }}>
+            {verdict.vaut ? `Vaut le détour · ${euros.format(Math.round(verdict.gain * 10) / 10)} € de moins sur le plein` : 'Ne vaut pas le détour'}
+          </Text>
+        )}
+        <Button label="Y aller" onPress={onGo} />
+        {verdict && !verdict.vaut && (
+          <Button
+            variant="outlined"
+            label={`Plutôt ${verdict.plutot.address || 'la plus proche'}, à ${formatDistance(verdict.metres)}`}
+            onPress={() => onPick(verdict.plutot)}
+          />
+        )}
+      </Column>
       <List>
         {fuels.length === 0 ? (
           <ListItem>
             <Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>Aucun prix publié</Text>
           </ListItem>
         ) : (
-          fuels.map((fuel) => (
-            <ListItem
-              key={fuel}
-              trailing={
-                fuel in out ? (
-                  <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>En rupture</Text>
-                ) : (
-                  <Text textStyle={{ ...texte.corpsFort, color: c.carburant.texte }}>{formatPrice(s.prices[fuel])}</Text>
-                )
-              }
-            >
-              <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{fuel}</Text>
-            </ListItem>
-          ))
+          fuels.map((fuel) => {
+            const jours = age(fuel);
+            return (
+              <ListItem
+                key={fuel}
+                supportingText={jours !== null && ageCommun === null ? `Il y a ${jours} jours` : undefined}
+                trailing={
+                  fuel in out ? (
+                    <Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>En rupture</Text>
+                  ) : (
+                    <Text textStyle={{ ...(jours === null ? texte.corpsFort : texte.corps), color: jours === null ? c.carburant.texte : c.texte.secondaire }}>
+                      {formatPrice(s.prices[fuel])}
+                    </Text>
+                  )
+                }
+              >
+                <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{fuelLabel(fuel as Fuel)}</Text>
+              </ListItem>
+            );
+          })
         )}
       </List>
+      <Column style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
+        <Button variant="text" label="Signaler un prix faux" onPress={() => void Linking.openURL(SIGNAL_CONSO)} />
+      </Column>
     </>
   );
 }
+
+/** Service de la DGCCRF, qui contrôle les écarts entre la pompe et le site officiel des prix. */
+const SIGNAL_CONSO = 'https://signal.conso.gouv.fr/';
+
+const euros = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function ChargeDetails({
   s,
@@ -174,10 +253,15 @@ function ChargeDetails({
         ))}
         {s.price && (
           <ListItem
-            supportingText="Annoncé par l'opérateur, hors abonnement"
+            supportingText={s.price.free ? undefined : 'Sans abonnement'}
             trailing={<Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>{formatChargePrice(s.price)}</Text>}
           >
             <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Prix</Text>
+          </ListItem>
+        )}
+        {s.card && (
+          <ListItem trailing={<Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>Acceptée</Text>}>
+            <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Carte bancaire</Text>
           </ListItem>
         )}
         <ListItem
