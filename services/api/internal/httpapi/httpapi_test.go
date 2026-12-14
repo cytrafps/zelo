@@ -113,7 +113,9 @@ func (f *fakeStore) Vote(_ context.Context, id int64, voter store.Voter, up bool
 	if id < 1 || int(id) > len(f.added) {
 		return store.Report{}, false, store.ErrReportNotFound
 	}
-	if f.reporters[id-1].Device == voter.Device {
+	scope := "report:" + strconv.FormatInt(id, 10)
+	author, _ := f.reporters[id-1].For(scope)
+	if device, _ := voter.For(scope); author == device {
 		return store.Report{}, false, store.ErrOwnReport
 	}
 	r := f.added[id-1]
@@ -740,12 +742,17 @@ func TestVoterNetwork(t *testing.T) {
 		r.Header.Set("X-Zelo-Device", device)
 		return r
 	}
-	v1, v2 := a.voter(req("aaaaaaaaaaaaaaaa1", "2001:db8::1")), a.voter(req("bbbbbbbbbbbbbbbb2", "2001:db8::ffff"))
-	if v1.Device == v2.Device || v1.Net != v2.Net {
-		t.Fatalf("%+v %+v", v1, v2)
+	d1, n1 := a.voter(req("aaaaaaaaaaaaaaaa1", "2001:db8::1")).For("report:1")
+	d2, n2 := a.voter(req("bbbbbbbbbbbbbbbb2", "2001:db8::ffff")).For("report:1")
+	if d1 == d2 || n1 != n2 {
+		t.Fatalf("%s %s / %s %s", d1, n1, d2, n2)
 	}
-	if v3 := a.voter(req("aaaaaaaaaaaaaaaa1", "2001:db9::1")); v3.Net == v1.Net {
+	if _, n3 := a.voter(req("aaaaaaaaaaaaaaaa1", "2001:db9::1")).For("report:1"); n3 == n1 {
 		t.Fatal("deux /64 différents : deux réseaux")
+	}
+	// ADR 0030 : le même téléphone, sur deux objets, n'a pas les mêmes empreintes.
+	if d, n := a.voter(req("aaaaaaaaaaaaaaaa1", "2001:db8::1")).For("point:FR*ABC"); d == d1 || n == n1 {
+		t.Fatal("empreintes communes à deux objets : deux lieux se relient")
 	}
 }
 
@@ -754,14 +761,16 @@ func TestVoterNetwork(t *testing.T) {
 func TestVoterKey(t *testing.T) {
 	r := httptest.NewRequest("POST", "/v1/reports/1/votes", nil)
 	r.RemoteAddr = "203.0.113.7:1234"
-	plain := (&API{}).voter(r)
+	type prints struct{ device, net string }
+	of := func(a *API) prints { d, n := a.voter(r).For("report:1"); return prints{d, n} }
+	plain := of(&API{})
 	key := []byte("0123456789abcdef0123456789abcdef")
-	k1, k1bis := (&API{cfg: Config{VoterKey: key}}).voter(r), (&API{cfg: Config{VoterKey: key}}).voter(r)
-	other := (&API{cfg: Config{VoterKey: []byte("fedcba9876543210fedcba9876543210")}}).voter(r)
+	k1, k1bis := of(&API{cfg: Config{VoterKey: key}}), of(&API{cfg: Config{VoterKey: key}})
+	other := of(&API{cfg: Config{VoterKey: []byte("fedcba9876543210fedcba9876543210")}})
 	if k1 != k1bis {
 		t.Fatalf("même clé, empreintes différentes : %+v %+v", k1, k1bis)
 	}
-	if k1.Device == plain.Device || k1.Net == plain.Net || k1.Net == other.Net || len(k1.Net) != 32 {
+	if k1.device == plain.device || k1.net == plain.net || k1.net == other.net || len(k1.net) != 32 {
 		t.Fatalf("sans clé %+v, clé 1 %+v, clé 2 %+v", plain, k1, other)
 	}
 }

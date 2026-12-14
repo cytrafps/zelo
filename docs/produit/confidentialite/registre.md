@@ -1,6 +1,6 @@
 # Registre des traitements de Zelo (brouillon)
 
-Premier point de #246 : pour chaque donnée, à quoi elle sert, sur quelle base, combien de temps elle est gardée, où elle est rangée et qui la voit. Le registre est tiré du code au 10 décembre 2026, et chaque ligne renvoie au fichier qui le prouve. **À relire par l'équipe avant publication.** Il faudra le tenir à jour à chaque nouvelle donnée, en particulier pour les événements de la caméra (#164) et les vitesses anonymes (#172).
+Premier point de #246 : pour chaque donnée, à quoi elle sert, sur quelle base, combien de temps elle est gardée, où elle est rangée et qui la voit. Le registre est tiré du code au 10 décembre 2026, mis à jour le 14 décembre, et chaque ligne renvoie au fichier qui le prouve. **À relire par l'équipe avant publication.** Il faudra le tenir à jour à chaque nouvelle donnée, en particulier pour les événements de la caméra (#164) et les vitesses anonymes (#172).
 
 ## Ce qui ne quitte jamais le téléphone
 
@@ -13,6 +13,7 @@ Stocké en SQLite local (`expo-sqlite/kv-store`). Tout est effacé en désinstal
 | Profil du véhicule, modèle électrique | Hauteur des parkings, autonomie | `screens/map/car-sheet.tsx`, `useStored('zelo.ve')` |
 | Profil d'accessibilité | Places adaptées | `docs/produit/accessibilite-vie-privee.md` |
 | Mémoire de la route, images de la caméra | Guidage par mauvaise visibilité | ADR 0013, ADR 0018 |
+| Carnet d'entretien, plein habituel, alertes du guidage, appli de paiement, durée sur place | Rappels du contrôle technique, verdict « vaut le détour », réglages | `utils/entretien.ts` (rappels en notifications **locales**), `utils/detour.ts`, `utils/dangers.ts`, `utils/paiement.ts` |
 | Identifiant d'appareil (32 caractères tirés au hasard) | Limiter les abus sans compte | `utils/device.ts`. Il est envoyé avec les signalements et les réponses, voir plus bas |
 
 ## Ce qui passe par le serveur de Zelo
@@ -27,7 +28,7 @@ Stocké en SQLite local (`expo-sqlite/kv-store`). Tout est effacé en désinstal
 | Réponse « elle marche ? » sur une borne, avec empreintes | Moteur de confiance, fiabilité des opérateurs | Intérêt légitime | 400 jours. Empreinte de l'appareil effacée à 4 jours et celle du réseau à 90 jours (après #277) | PostgreSQL | Agrégée seulement : probabilité, nombre de preuves |
 | Adresse IP | Limite de débit, empreinte du réseau (/24 ou /64) | Intérêt légitime (sécurité) | En mémoire le temps de la limite. Seule l'empreinte HMAC du réseau est écrite | API | Cloudflare (tunnel) voit l'IP |
 
-L'empreinte HMAC utilise une clé rangée hors de la base (ADR 0023). Pour qui a la clé, ce sont des **données pseudonymes**, pas anonymes : le RGPD s'applique.
+L'empreinte HMAC utilise une clé rangée hors de la base (ADR 0023). Pour qui a la clé, ce sont des **données pseudonymes**, pas anonymes : le RGPD s'applique. Depuis l'ADR 0030, chaque empreinte est propre à un signalement ou à un point de charge : deux lieux visités par un même téléphone ne se relient pas, même avec la base et la clé (`httpapi.voter`, `store.Voter.For`).
 
 ## Appels directs du téléphone à des tiers
 
@@ -36,6 +37,7 @@ L'empreinte HMAC utilise une clé rangée hors de la base (ADR 0023). Pour qui a
 | OpenFreeMap (`tiles.openfreemap.org`) | IP, tuiles demandées (donc la zone regardée) | Fond de carte | Les tuiles sont en cache sur le téléphone |
 | Géoplateforme IGN (`data.geopf.fr`) | IP, texte tapé, position arrondie à environ 1 km (après #281) | Recherche d'adresse | Service public, sans clé |
 | Google Maps ou Plans | Position de la voiture | « Y aller à pied », seulement sur action du conducteur | Ouvre l'app de cartes du système |
+| Onepark, EasyPark, PayByPhone, SignalConso | Rien de plus que l'ouverture de leur page ou de leur appli | « Réserver », « Payer avec », « Signaler un prix faux », seulement sur action du conducteur | Zelo ne leur transmet ni position ni identifiant |
 
 ## Sous-traitants et hébergement
 
@@ -50,4 +52,4 @@ Réglés depuis : la rotation de l'identifiant d'appareil tous les 30 jours (#28
 
 2. **Sauvegardes distantes** : le fournisseur de stockage et sa localisation sont à écrire dans la politique. Un dump vieux de 14 jours contient encore des empreintes que la base a déjà effacées.
 3. **Cloudflare** : c'est un sous-traitant américain (transfert hors UE, couvert par le Data Privacy Framework). À mentionner dans la politique.
-4. **AIPD** : les critères de la CNIL (données de localisation, échelle) sont à revoir quand la caméra (#164) et les vitesses (#172) arriveront. Pour l'instant, rien de ce qui est gardé ne relie une suite de positions à un identifiant stable plus de 4 jours.
+4. **AIPD** : les critères de la CNIL (données de localisation, échelle) sont à revoir quand la caméra (#164) et les vitesses (#172) arriveront. Depuis l'ADR 0030, rien de ce qui est gardé ne relie deux positions entre elles. Avant, une même empreinte reliait les votes d'un jour et les réponses aux bornes de 4 jours. Les envois automatiques à venir suivent l'ADR 0029 (zones privées).

@@ -121,7 +121,7 @@ func TestReportReachesEveryInstance(t *testing.T) {
 	// Position propre à chaque exécution : sinon le signalement d'un essai précédent (base réutilisée
 	// en local) serait confirmé au lieu d'être créé.
 	lat := 49.2 + float64(time.Now().UnixNano()%1000)/10_000
-	r, _, err := a.AddReport(ctx, NewReport{Kind: "bouchon", Lat: lat, Lon: 4.03, TTL: time.Minute}, Voter{"test-a", "net-a"})
+	r, _, err := a.AddReport(ctx, NewReport{Kind: "bouchon", Lat: lat, Lon: 4.03, TTL: time.Minute}, Voter{Device: "test-a", Net: "net-a"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func TestReportReliability(t *testing.T) {
 	}
 
 	// Doublon à ~50 m : c'est une confirmation, pas un nouveau signalement.
-	dup, created, err := s.AddReport(ctx, NewReport{Kind: accident, Lat: lat+0.0004, Lon: lon, TTL: time.Hour}, v("bob"))
+	dup, created, err := s.AddReport(ctx, NewReport{Kind: accident, Lat: lat + 0.0004, Lon: lon, TTL: time.Hour}, v("bob"))
 	if err != nil || created || dup.ID != r.ID || dup.Confirmations != 1 {
 		t.Fatalf("doublon : %+v created=%v err=%v", dup, created, err)
 	}
@@ -243,7 +243,7 @@ func TestReportReliability(t *testing.T) {
 	}
 
 	// Un seul réseau, plusieurs identifiants inventés : une seule voix, le signalement reste.
-	r2, _, err := s.AddReport(ctx, NewReport{Kind: accident, Lat: lat+0.01, Lon: lon, TTL: time.Hour}, v("alice"))
+	r2, _, err := s.AddReport(ctx, NewReport{Kind: accident, Lat: lat + 0.01, Lon: lon, TTL: time.Hour}, v("alice"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -397,12 +397,12 @@ func TestChargeTrust(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.AddCheck(ctx, "T-TR-INCONNU", trust.Broken, Voter{"a", "n1"}); !errors.Is(err, ErrUnknownPoint) {
+	if _, _, err := s.AddCheck(ctx, "T-TR-INCONNU", trust.Broken, Voter{Device: "a", Net: "n1"}); !errors.Is(err, ErrUnknownPoint) {
 		t.Fatalf("point inconnu : %v", err)
 	}
 	// Le même appareil renvoie trois fois (file hors ligne) : une seule ligne. Un autre appareil du
 	// même réseau en ajoute une, mais le réseau ne compte qu'une fois : une preuve.
-	for i, v := range []Voter{{"a", "n1"}, {"a", "n1"}, {"a", "n1"}, {"b", "n1"}} {
+	for i, v := range []Voter{{Device: "a", Net: "n1"}, {Device: "a", Net: "n1"}, {Device: "a", Net: "n1"}, {Device: "b", Net: "n1"}} {
 		station, created, err := s.AddCheck(ctx, "T-TR-1", trust.Broken, v)
 		if err != nil || station != "T-TR-A" || created != (i == 0 || i == 3) {
 			t.Fatalf("réponse %d : station %q, créée %v, %v", i, station, created, err)
@@ -427,7 +427,7 @@ func TestChargeTrust(t *testing.T) {
 		t.Errorf("occupée selon l'opérateur : %+v", p.Trust)
 	}
 	// Un second réseau confirme la panne : deux preuves contre l'opérateur.
-	if _, _, err := s.AddCheck(ctx, "T-TR-1", trust.Broken, Voter{"c", "n2"}); err != nil {
+	if _, _, err := s.AddCheck(ctx, "T-TR-1", trust.Broken, Voter{Device: "c", Net: "n2"}); err != nil {
 		t.Fatal(err)
 	}
 	stations, err := s.ChargeStations(ctx, BBox{4.06, 49.28, 4.0602, 49.2802}, 50)
@@ -456,7 +456,7 @@ func TestChargeTrust(t *testing.T) {
 		t.Errorf("station B : %+v", st)
 	}
 	// Un paiement refusé est accepté par la base (contrainte posée par ALTER TABLE).
-	if _, created, err := s.AddCheck(ctx, "T-TR-3", trust.Refused, Voter{"d", "n3"}); err != nil || !created {
+	if _, created, err := s.AddCheck(ctx, "T-TR-3", trust.Refused, Voter{Device: "d", Net: "n3"}); err != nil || !created {
 		t.Fatalf("paiement refusé : %v", err)
 	}
 	if _, err := s.db.Exec(ctx, `INSERT INTO charge_check (point_id, kind, device, net) VALUES ('T-TR-3', 'peut-etre', 'x', 'y')`); err == nil {
@@ -464,7 +464,7 @@ func TestChargeTrust(t *testing.T) {
 	}
 	// Le réseau n2 répond ensuite « paiement refusé » sur T-TR-1 : sa panne compte toujours contre
 	// l'opérateur, le refus n'entre pas dans la fiabilité.
-	if _, _, err := s.AddCheck(ctx, "T-TR-1", trust.Refused, Voter{"c", "n2"}); err != nil {
+	if _, _, err := s.AddCheck(ctx, "T-TR-1", trust.Refused, Voter{Device: "c", Net: "n2"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.RefreshReliability(ctx); err != nil {

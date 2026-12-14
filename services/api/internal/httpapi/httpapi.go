@@ -694,13 +694,19 @@ func (a *API) addConfirmation(w http.ResponseWriter, r *http.Request) {
 // l'app, X-Zelo-Device, à défaut l'IP) et son réseau. Seules des empreintes sont conservées : des
 // HMAC-SHA256 sous une clé gardée hors de la base (ADR 0023). Sans clé, de simples SHA-256 : une IP
 // se retrouve alors par force brute, et ce sont des données pseudonymes.
+//
+// Chaque empreinte est propre à un objet (ADR 0030) : le même téléphone n'a pas la même empreinte
+// sur deux signalements ou deux points de charge, donc rien de gardé ne relie deux lieux entre eux.
 func (a *API) voter(r *http.Request) store.Voter {
 	ip := a.clientIP(r)
 	id := r.Header.Get("X-Zelo-Device")
 	if len(id) < 16 || len(id) > 64 {
 		id = "ip:" + ip
 	}
-	return store.Voter{Device: a.fingerprint("zelo-voter:" + id), Net: a.fingerprint("zelo-net:" + netKey(ip))}
+	nk := netKey(ip)
+	return store.NewVoter(func(scope string) (string, string) {
+		return a.fingerprint("zelo-voter:" + scope + ":" + id), a.fingerprint("zelo-net:" + scope + ":" + nk)
+	})
 }
 
 func (a *API) fingerprint(s string) string {
