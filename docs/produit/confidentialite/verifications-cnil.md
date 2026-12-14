@@ -20,6 +20,7 @@ La recommandation du 30 juin 2026 sur les véhicules connectés vise les constru
 | **Sécurité** | ✓ HMAC sous une clé hors de la base (ADR 0023), HTTPS par Cloudflare Tunnel, sauvegardes chiffrées | ADR 0023, `infra/compose.yaml` |
 | **Droits** : accès, effacement, opposition, faciles | ✓ en partie. « Tout effacer de ce téléphone » ; l'identifiant affiché dans Vie privée permet de retrouver ses contributions sur le serveur. ✗ L'adresse de contact n'existe pas encore | `app/reglages/vie-privee.tsx`, ADR 0030 |
 | **Permissions du système** : précise ou approximative, pendant l'utilisation, modifiables | ✓ « Pendant l'utilisation » suffit ; en position approximative, la recherche et les prix restent utilisables | maquette `reglages.html` V6 |
+| **Pas de pisteur** (pub, audience, plantage) | ✓ εxodus sur l'APK de release à chaque build : 0 pisteur. Quatre permissions inutiles retirées (stockage externe, superposition, source d'installation) | #339, étape « Pisteurs (εxodus) » de `mobile.yml` |
 
 ## Ce qui reste pour fermer #246
 

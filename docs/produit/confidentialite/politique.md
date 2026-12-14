@@ -60,4 +60,4 @@ Vous pouvez aussi adresser une réclamation à la CNIL ([cnil.fr](https://www.cn
 - **Position, pendant l'utilisation** : pour vous situer sur la carte et vous guider. Elle est demandée au premier geste qui en a besoin (« Partir », « Signaler », noter où vous êtes garé), jamais au lancement. Sans elle, la recherche, les prix et les parkings restent utilisables.
 - **Position « toujours »** (Android, facultative) : seulement si vous activez « Retenir où je me gare ». Elle sert à noter la place quand votre téléphone quitte le Bluetooth de la voiture.
 - **Notifications** : seulement pour l'alerte de fin de stationnement, programmée sur votre téléphone.
-- **Caméra** [quand la fonction sera publiée] : les images sont analysées sur le téléphone et ne le quittent jamais.
+- **Caméra** : seulement si vous ouvrez la vue 3D. Les images sont analysées sur le téléphone et ne le quittent jamais.
