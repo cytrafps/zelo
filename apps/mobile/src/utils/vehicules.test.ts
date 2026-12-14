@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { chercher, critair, formatMetres, MODELES, passeSous, periode, plusHaute } from './vehicules.ts';
+import { chercher, critair, formatMetres, ligneHauteur, MODELES, passeSous, periode, plusHaute } from './vehicules.ts';
 
 test('chercher ignore accents, casse et ordre des mots', () => {
   assert.deepEqual(chercher('polo').map((m) => m.id), ['volkswagen-polo']);
@@ -43,4 +43,13 @@ test('hauteur : marge de 5 cm, et jamais de supposition sans véhicule', () => {
 test('format des hauteurs à la française', () => {
   assert.equal(formatMetres(1.4), '1,40 m');
   assert.equal(formatMetres(2.48), '2,48 m');
+});
+
+test('ligneHauteur : la limite seule sans véhicule, sinon le verdict avec la marge de 5 cm', () => {
+  assert.deepEqual(ligneHauteur(null, 1.9), { valeur: '1,90 m', bas: false });
+  assert.deepEqual(ligneHauteur({ hauteur: 1.46 }, 1.9), { valeur: '1,90 m · ta voiture passe', bas: false });
+  assert.deepEqual(ligneHauteur({ hauteur: 2.15 }, 1.9), { valeur: 'Trop bas · 1,90 m', bas: true });
+  // Pile à la marge : passe. Un centimètre de plus : trop bas.
+  assert.equal(ligneHauteur({ hauteur: 1.85 }, 1.9).bas, false);
+  assert.equal(ligneHauteur({ hauteur: 1.86 }, 1.9).bas, true);
 });
