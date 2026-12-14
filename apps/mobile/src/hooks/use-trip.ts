@@ -5,7 +5,8 @@ import { ApiError, getRoutes, type Avoid, type ChargeStation, type Parking, type
 import { useStored } from '@/hooks/use-stored';
 import type { Fix } from '@/utils/geo';
 import type { Route } from '@/utils/route';
-import { forVehicle, needsWalk, targetPoint, type Target } from '@/utils/targets';
+import { forVehicle, needsWalk, targetPoint, tooLow, type Target } from '@/utils/targets';
+import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
 
 export type TripTarget = Target<Parking, ChargeStation, ParkRide>;
 
@@ -42,8 +43,12 @@ type Request = {
   vehicle: Vehicle;
 };
 
-/** L'arrêt proposé par défaut pour ce véhicule (à vélo : l'arceau le plus proche, sinon la destination). */
-const stopFor = (vehicle: Vehicle, options: TripTarget[]): TripTarget => forVehicle(options, vehicle)[0] ?? { kind: 'dropoff' };
+/**
+ * L'arrêt proposé par défaut pour ce véhicule (à vélo : l'arceau le plus proche, sinon la
+ * destination), jamais un parking où il ne passe pas.
+ */
+const stopFor = (vehicle: Vehicle, options: TripTarget[], hauteur: number | null): TripTarget =>
+  forVehicle(options, vehicle).find((t) => !tooLow(t, hauteur)) ?? { kind: 'dropoff' };
 
 const message = (e: unknown) =>
   e instanceof ApiError && e.status === 422 ? e.message : 'Itinéraire indisponible, vérifie ta connexion.';
@@ -58,6 +63,9 @@ export function useTrip() {
   const [avoid, setAvoidStored] = useStored<Avoid[]>('trajet.eviter', []);
   /** Véhicule : gardé d'un trajet à l'autre. */
   const [vehicle, setVehicleStored] = useStored<Vehicle>('trajet.vehicule', 'car');
+  /** Hauteur de « Mon véhicule » : un parking trop bas n'est jamais l'arrêt proposé. */
+  const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
+  const hauteur = vehicle === 'car' ? (profil?.hauteur ?? null) : null;
   const request = useRef<AbortController | null>(null);
   /** Numéro du trajet demandé en dernier : une préparation plus ancienne (position, arrêts) est ignorée. */
   const seq = useRef(0);
@@ -111,11 +119,11 @@ export function useTrip() {
   const start = useCallback(
     (token: number, from: Fix, destination: Place, options: TripTarget[]) => {
       if (token !== seq.current) return; // fermé, ou une autre destination choisie entre-temps
-      const target = stopFor(vehicle, options);
+      const target = stopFor(vehicle, options, hauteur);
       setTrip({ destination, target, options, phase: 'preview', routes: [], selected: 0, walk: null, depart: null, stale: false, loading: true, error: null });
       void load({ from, destination, target, depart: null, avoid, vehicle }, 2);
     },
-    [load, avoid, vehicle],
+    [load, avoid, vehicle, hauteur],
   );
 
   /** En aperçu : change l'arrêt, l'heure de départ, les évitements ou le véhicule, puis recalcule. */
@@ -130,7 +138,7 @@ export function useTrip() {
           from,
           destination: trip.destination,
           // Changer de véhicule remet l'arrêt proposé pour lui (aucun à vélo).
-          target: change.target ?? (change.vehicle ? stopFor(v, trip.options) : trip.target),
+          target: change.target ?? (change.vehicle ? stopFor(v, trip.options, v === 'car' ? (profil?.hauteur ?? null) : null) : trip.target),
           depart: change.depart !== undefined ? change.depart : trip.depart,
           avoid: change.avoid ?? avoid,
           vehicle: v,
@@ -138,7 +146,7 @@ export function useTrip() {
         2,
       );
     },
-    [load, trip, avoid, vehicle, setAvoidStored, setVehicleStored],
+    [load, trip, avoid, vehicle, profil, setAvoidStored, setVehicleStored],
   );
 
   const select = useCallback((i: number) => setTrip((t) => (t ? { ...t, selected: i } : t)), []);

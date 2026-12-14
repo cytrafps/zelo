@@ -6,6 +6,7 @@ import { REPORT_META, type Couleurs } from '@/theme';
 import { allOutOfOrder, fitsCar } from '@/utils/charge';
 import { badge, freeShown } from '@/utils/trust';
 import { pickFuel } from '@/utils/format';
+import { formatMetres, passeSous } from '@/utils/vehicules';
 
 import { BADGE_OFFSET, chargePin, fuelPin, PIN_MIN_ZOOM, TEXT_OFFSET } from './pins';
 
@@ -206,23 +207,26 @@ export function ChargeLayer({
   );
 }
 
-export function ParkingLayer({ parkings, c, onPress }: { parkings: Parking[]; c: Couleurs; onPress: Press }) {
+/** `hauteur` : celle de « Mon véhicule » ; un parking où il ne passe pas le dit sous son repère. */
+export function ParkingLayer({ parkings, hauteur, c, onPress }: { parkings: Parking[]; hauteur: number | null; c: Couleurs; onPress: Press }) {
   const data = useMemo(
     () =>
       collection(
-        parkings.map((p) =>
-          point(p.lon, p.lat, {
+        parkings.map((p) => {
+          const bas = hauteur !== null && p.maxHeight !== null && passeSous({ hauteur }, p.maxHeight) === false;
+          return point(p.lon, p.lat, {
             id: p.id,
-            label: p.capacity === null ? '' : `${p.capacity} pl.`,
+            label: bas ? `Trop bas · ${formatMetres(p.maxHeight!)}` : p.capacity === null ? '' : `${p.capacity} pl.`,
+            bas,
             pin: 'pin-parking',
             pinLabel: '',
             muted: false,
             // Le plus grand parking au-dessus quand les pastilles se chevauchent.
             sort: p.capacity ?? 0,
-          }),
-        ),
+          });
+        }),
       ),
-    [parkings],
+    [parkings, hauteur],
   );
   return (
     <GeoJSONSource id="parkings" data={data} onPress={onPress}>
@@ -250,7 +254,7 @@ export function ParkingLayer({ parkings, c, onPress }: { parkings: Parking[]; c:
         type="symbol"
         minzoom={PIN_MIN_ZOOM}
         layout={{ 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 12, 'text-offset': [0, 1.7], 'text-anchor': 'top' }}
-        paint={{ 'text-color': c.stationnement.texte, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 }}
+        paint={{ 'text-color': ['case', ['get', 'bas'], c.alerte.base, c.stationnement.texte] as never, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 }}
       />
       <PinLayer id="parking" c={c} />
     </GeoJSONSource>

@@ -32,6 +32,7 @@ import type { RoadKind } from '@/utils/annonces';
 import { pushRecent } from '@/utils/recents';
 import { bounds, segmentBearing } from '@/utils/route';
 import { targets } from '@/utils/targets';
+import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
 
 import { CarSheet, walkTo } from './car-sheet';
 import { formatHeure } from '@/utils/stationnement';
@@ -65,6 +66,8 @@ export function MapScreen() {
   // Même clé que la fiche voiture du trajet : la carte montre le prix du carburant de la voiture.
   const [combustion] = useStored<Combustion | null>('zelo.carburant', null);
   const [ev] = useStored<EvModel | null>('zelo.ve', null);
+  // Hauteur de « Mon véhicule » : les parkings trop bas le disent, sur la carte et dans l'aperçu.
+  const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
   const [recents, setRecents] = useStored<Place[]>('zelo.recents', []);
   const [panelHeight, setPanelHeight] = useState(0);
   // Aperçu (maquette V13) : hauteur du panneau, et la carte déplacée à la main depuis le dernier cadrage.
@@ -269,7 +272,7 @@ export function MapScreen() {
       getParkRides(place, location.position).catch(() => []),
     ]).then(([cars, motos, bikes, charge, relays]) =>
       // Une borne réservée aux clients, ou sans prise pour la voiture, n'est pas un arrêt à proposer.
-      targets(place, [...cars, ...motos, ...bikes], charge.filter((b) => !b.reserved && fitsCar(b.sockets, ev?.ports)), relays),
+      targets(place, [...cars, ...motos, ...bikes], charge.filter((b) => !b.reserved && fitsCar(b.sockets, ev?.ports)), relays, profil?.hauteur ?? null),
     );
     return startTrip(place, options);
   };
@@ -393,7 +396,7 @@ export function MapScreen() {
             else setHomeTracking(null);
           }}
         />
-        {!trip && category === 'stationnement' && <ParkingLayer parkings={data.parkings} c={c} onPress={select('parking')} />}
+        {!trip && category === 'stationnement' && <ParkingLayer parkings={data.parkings} hauteur={profil?.hauteur ?? null} c={c} onPress={select('parking')} />}
         {!trip && category === 'carburant' && <FuelLayer stations={data.fuel} fuel={combustion?.fuel ?? null} c={c} onPress={select('fuel')} />}
         {!trip && category === 'recharge' && <ChargeLayer stations={data.charge} ports={ev?.ports} now={now} c={c} onPress={select('charge')} />}
         {trip && route && (

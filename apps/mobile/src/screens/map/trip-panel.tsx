@@ -18,7 +18,8 @@ import { formatCents, formatStay } from '@/utils/format';
 import { formatDistance, walkingMinutes } from '@/utils/geo';
 import { along, cumulative, formatClock, formatDuration, type Area, type Route } from '@/utils/route';
 import { CLE_DUREE, DUREES_SUR_PLACE, prixSurPlace } from '@/utils/stationnement';
-import { forVehicle, sameTarget, sheltered, targetPoint } from '@/utils/targets';
+import { forVehicle, sameTarget, sheltered, targetPoint, tooLow } from '@/utils/targets';
+import { CLE_PROFIL, formatMetres, type ProfilVehicule } from '@/utils/vehicules';
 import { cheapestRoute, FUELS, fuelLabel, HOME_KWH, LITRE_STEPS, routeCost, tripCost, type ChargeAt, type Combustion, type Fuel } from '@/utils/cost';
 import { arrivalPercent, LOW_PERCENT, type EvModel } from '@/utils/ev';
 import { CRITAIR, critairLabel, paris, refused, ruleActive, zoneAt, zoneCrossed, type Critair, type Zone } from '@/utils/zfe';
@@ -89,6 +90,9 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
   const [combustion, setCombustion] = useStored<Combustion | null>('zelo.carburant', null);
   const [chargeAt, setChargeAt] = useStored<ChargeAt>('zelo.recharge', 'base');
   const [people, setPeople] = useState(1);
+  // Hauteur de « Mon véhicule » : un parking trop bas se voit dans la liste, mais ne se choisit pas.
+  const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
+  const hauteur = vehicle === 'car' ? (profil?.hauteur ?? null) : null;
   // Durée sur place : le prix du parking pour ce temps-là, pas seulement pour 1 h.
   const [stay, setStay] = useStored<number>(CLE_DUREE, 120);
   const target = trip.target;
@@ -342,6 +346,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
           <Text style={[texte.petit, styles.caption, { color: c.texte.secondaire }]}>À l’arrivée</Text>
           {options.map((t) => {
             const on = sameTarget(t, trip.target);
+            const bas = tooLow(t, hauteur);
             return (
               <Pressable
                 key={t.kind === 'dropoff' ? 'dropoff' : `${t.kind}-${t.item.id}`}
@@ -349,17 +354,18 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
                   setChoosing(false);
                   if (!on) onChange({ target: t });
                 }}
+                disabled={bas}
                 accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                style={({ pressed }) => [styles.option, (on || pressed) && { backgroundColor: c.fond.attenue }]}
+                accessibilityState={{ selected: on, disabled: bas }}
+                style={({ pressed }) => [styles.option, (on || pressed) && { backgroundColor: c.fond.attenue }, bas && { opacity: 0.6 }]}
               >
                 <TargetIcon t={t} c={c} size={20} />
                 <View style={styles.flex}>
                   <Text numberOfLines={1} style={[texte.corps, { color: c.texte.principal }]}>
                     {title(t)}
                   </Text>
-                  <Text numberOfLines={1} style={[texte.secondaire, { color: c.texte.secondaire }]}>
-                    {detail(t, stay)}
+                  <Text numberOfLines={1} style={[texte.secondaire, { color: bas ? c.alerte.base : c.texte.secondaire }]}>
+                    {bas && t.kind !== 'dropoff' && t.kind !== 'charge' ? `Trop bas · ${formatMetres(t.item.maxHeight!)}` : detail(t, stay)}
                   </Text>
                 </View>
                 {on && <SymbolView name={{ ios: 'checkmark', android: 'check' }} tintColor={c.texte.principal} size={18} />}
