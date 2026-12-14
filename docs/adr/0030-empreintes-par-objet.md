@@ -28,5 +28,6 @@ Or aucun calcul n'a besoin de relier deux objets. Chaque usage de l'empreinte se
 ## Conséquences
 
 - La politique de confidentialité peut écrire une phrase simple et vraie : « rien de ce que Zelo garde ne relie deux lieux entre eux ».
+- Une demande d'accès ou d'effacement reste possible : avec l'identifiant que la personne donne (Réglages › Vie privée), l'API recalcule l'empreinte pour chaque signalement et chaque point en base. Ce sont quelques milliers de calculs HMAC.
 - Au déploiement, les empreintes déjà en base ne correspondent plus. Comme pour un changement de clé (ADR 0023), un appareil peut voter une fois de plus sur un signalement en cours, sans effet durable.
 - Une limite par appareil sur plusieurs objets (par exemple « 10 signalements par heure ») ne pourra pas s'appuyer sur ces empreintes. Elle devra se compter en mémoire, sans rien écrire.
