@@ -14,6 +14,8 @@ type Native = {
   carDevice(): string | null;
   setCarDevice(address: string | null): void;
   openApp(pkg: string): boolean;
+  baisserSon(): void;
+  rendreSon(): void;
   takeCarEvents(): CarEvent[];
   addListener(event: 'onCarEvent', listener: (e: CarEvent) => void): EventSubscription;
 };
@@ -43,3 +45,7 @@ export const setCarDevice = (address: string | null) => native?.setCarDevice(add
 
 /** Ouvre une appli installée par son nom de paquet ; false si elle n'est pas là (ou hors Android). */
 export const openApp = (pkg: string): boolean => native?.openApp(pkg) ?? false;
+
+/** Baisse la musique des autres applis le temps d'une consigne (Android) ; `rendreSon` la remet. */
+export const baisserSon = () => native?.baisserSon();
+export const rendreSon = () => native?.rendreSon();

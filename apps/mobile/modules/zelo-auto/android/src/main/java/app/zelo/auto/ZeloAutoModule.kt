@@ -55,6 +55,15 @@ class ZeloAutoModule : Module() {
       context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
       true
     }
+
+    // Guidage : la musique baisse pendant une consigne au lieu de la couvrir (Voix.kt).
+    Function("baisserSon") {
+      appContext.reactContext?.let { Voix.baisser(it) }
+    }
+
+    Function("rendreSon") {
+      appContext.reactContext?.let { Voix.rendre(it) }
+    }
   }
 }
 
