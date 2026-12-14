@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zelo — Quand partir (V1)</title>
+<title>Zelo — Quand partir (V2)</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
 /* Quand partir (analyse Waze, n° 1) : l'heure de départ tirée de l'agenda, le rappel, partir plus tôt
@@ -86,7 +86,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .champ{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border-radius:26px;background:var(--surface);color:var(--t2);font-size:calc(16px*var(--k));margin-top:16px}
 .ios .champ{border-radius:14px}
 .chips{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--t1);font:500 calc(15px*var(--k)) var(--f);display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;cursor:pointer}
+.chip{min-height:44px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--t1);font:500 calc(15px*var(--k)) var(--f);display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;cursor:pointer}
 .chip.sel{background:var(--t1);color:var(--carte);border-color:var(--t1)}
 .ios .chip{border-radius:12px}
 .decomp{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;margin:14px 0 4px;font-size:calc(15px*var(--k));font-variant-numeric:tabular-nums}
@@ -114,7 +114,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .notif .barre-t{height:6px;border-radius:3px;background:#d9dbe0;margin:12px 0 2px;overflow:hidden}
 .notif .barre-t i{display:block;height:100%;width:62%;background:#3e6ae1;border-radius:3px}
 .notif .acts{display:flex;gap:8px;margin-top:12px}
-.notif .acts button{flex:1;min-height:40px;border-radius:20px;border:0;background:#eceef2;color:#171a20;font:600 14px var(--f)}
+.notif .acts button{flex:1;min-height:44px;border-radius:20px;border:0;background:#eceef2;color:#171a20;font:600 14px var(--f)}
 .notif .acts button.p{background:#3e6ae1;color:#fff}
 .ios .notif .acts button{border-radius:12px}
 .pastille{position:absolute;top:12px;left:24px;z-index:4;background:#3e6ae1;color:#fff;border-radius:14px;padding:3px 10px;font:600 13px var(--f);font-variant-numeric:tabular-nums}
@@ -175,21 +175,21 @@ const carte = () => `<div class="carte" aria-hidden="true"><svg viewBox="0 0 412
   <circle cx="206" cy="520" r="11" fill="#fff" stroke="var(--trace)" stroke-width="5"/>
 </svg></div>`;
 
-const sugg = (heure, porte, sous) => `<div class="kick">${icAgenda}<span>Agenda · Alternance ADM · 8:15</span></div>
-  <div class="sugg"><span class="ic">${icTravail}</span><span class="txt"><b>ADM Bazancourt</b><span class="h">Partir à ${heure} · à la porte ${porte}</span><small>${sous}</small></span><button class="go">Partir</button></div>`;
+const sugg = (heure, porte) => `<div class="kick">${icAgenda}<span>Agenda · Alternance ADM · 8:15</span></div>
+  <div class="sugg"><span class="ic">${icTravail}</span><span class="txt"><b>ADM Bazancourt</b><span class="h">Partir à ${heure}</span><small>À la porte à ${porte}</small></span><button class="go">Partir</button></div>`;
 
 function ecran() {
   const e = S.e;
   if (e === 'accueil') return carte() + `<div class="feuille"><div class="poignee"></div>
-    ${sugg('7:49', '8:12', '21 min de route + 2 à pied · 3 min d\'avance')}
+    ${sugg('7:49', '8:12')}
     <div class="champ">${icLoupe}<span>Où vas-tu&nbsp;?</span></div>
     <div class="chips"><button class="chip">${icHorloge}Plus tard</button><button class="chip">Maison · 12 min</button></div></div>`;
 
   if (e === 'demande') return carte() + `<div class="feuille" role="dialog" aria-labelledby="d-t"><div class="poignee"></div>
-    <div class="kick">${icAgenda}<span>3e trajet vers ADM Bazancourt le lundi</span></div>
+    <div class="kick">${icAgenda}<span>Tu vas à ADM Bazancourt chaque lundi</span></div>
     <h2 id="d-t">Te dire quand partir&nbsp;?</h2>
-    <p class="sous">Zelo regarde l'heure et l'adresse de tes rendez-vous, sur ce téléphone, pour calculer l'heure de départ. Le titre et les invités ne servent pas, et rien n'est envoyé.</p>
-    <div class="encart">${icCadenas}<div><b>Tu choisis les agendas</b>Seuls les rendez-vous qui ont une adresse comptent. Tu peux tout couper dans Réglages › Quand partir.</div></div>
+    <p class="sous">Zelo lit l'heure et l'adresse de tes rendez-vous, sur ce téléphone. Rien n'est envoyé.</p>
+    <div class="encart">${icCadenas}<div><b>Tu choisis les agendas</b>Un rendez-vous sans adresse est ignoré.</div></div>
     <button class="go plein">Choisir les agendas</button>
     <button class="lien">Pas maintenant</button></div>`;
 
@@ -210,14 +210,14 @@ function ecran() {
     const ios = S.o === 'ios';
     return `<div class="verrou">${ios ? '' : '<span class="pastille">Départ 10 min</span>'}<div class="h">7:39</div><div class="d">Lundi 14 décembre</div>
       <div class="notifs"><div class="notif" role="group" aria-label="Notification Zelo">
-        <div class="l1"><div class="app" aria-hidden="true">Z</div><div style="flex:1"><small>${ios ? 'maintenant' : '7:39'}</small><b>Départ à 7:49 · Alternance ADM</b><span>À la porte à 8:12, 3 min avant le rendez-vous · 21 min par la D980</span></div></div>
+        <div class="l1"><div class="app" aria-hidden="true">Z</div><div style="flex:1"><small>${ios ? 'maintenant' : '7:39'}</small><b>Départ à 7:49 · Alternance ADM</b><span>À la porte à 8:12 · par Witry-lès-Reims</span></div></div>
         <div class="barre-t" aria-hidden="true"><i></i></div>
         <div class="acts"><button class="p">Partir</button><button>Pas aujourd'hui</button></div></div></div></div>`;
   }
 
   if (e === 'tot') return `<div class="verrou"><div class="h">7:30</div><div class="d">Lundi 14 décembre</div>
       <div class="notifs"><div class="notif" role="group" aria-label="Notification Zelo">
-        <div class="l1"><div class="app" aria-hidden="true">Z</div><div style="flex:1"><small>7:30</small><b>Partir à 7:40, 9 min plus tôt</b><span>D980 fermée à Witry-lès-Reims (travaux, source DiaLog). Par l'A34 : à la porte à 8:12.</span></div></div>
+        <div class="l1"><div class="app" aria-hidden="true">Z</div><div style="flex:1"><small>7:30</small><b>Partir à 7:40, 9 min plus tôt</b><span>Route fermée à Witry-lès-Reims (travaux). Par un détour : à la porte à 8:12.</span></div></div>
         <div class="acts"><button class="p">Voir le trajet</button><button>Garder 7:49</button></div></div></div></div>`;
 
   if (e === 'prevoir') return carte() + `<div class="voile"></div><div class="feuille" role="dialog" aria-labelledby="p-t"><div class="poignee"></div>
@@ -227,8 +227,8 @@ function ecran() {
     <div class="chips" style="margin-top:0"><button class="chip">Aujourd'hui</button><button class="chip sel">Demain</button><button class="chip">Mer. 16</button></div>
     <div class="chips"><button class="chip">20:00</button><button class="chip sel">20:15</button><button class="chip">20:30</button><button class="chip">Autre</button></div>
     <div class="big" style="margin-top:18px">Partir à 19:59</div>
-    <div class="decomp"><span class="pt a"></span><span>Route jusqu'au parking d'Erlon</span><span>9 min</span><span class="pt"></span><span>À pied jusqu'à la porte</span><span>4 min</span><span class="pt"></span><span>Avance</span><span>3 min</span></div>
-    <div class="encart">${icHorloge}<div><b>Rappel à 19:49</b>Recalculé avant le rappel avec les fermetures et la météo du moment.</div></div>
+    <p class="sous" style="margin:0">Parking d'Erlon, puis 4 min à pied</p>
+    <div class="encart">${icHorloge}<div><b>Rappel à 19:49</b></div></div>
     <button class="go plein">Enregistrer</button></div>`;
 
   // réglages
@@ -241,7 +241,7 @@ function ecran() {
     <div class="sect"><h3>L'heure de départ</h3><ul class="grp">
       ${ligne('Avance', 'Arriver avant l\'heure du rendez-vous', '3 min')}
       ${ligne('Trajets prévus', 'Opéraims demain à 20:15', '1')}</ul>
-    <p class="pied">Autour de Reims, aucun trafic en direct n'est publié. Zelo part de la durée du trajet, ajoute la marche jusqu'à la porte, les fermetures connues et la vigilance météo, puis ton avance. Il ne dit jamais « selon le trafic ».</p></div></div>`;
+    <p class="pied">Durée du trajet, marche jusqu'à la porte, routes fermées et alertes météo, plus ton avance. Pas de trafic en direct à Reims pour l'instant.</p></div></div>`;
 }
 function maj() {
   const tel = document.getElementById('tel');
