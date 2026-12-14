@@ -179,7 +179,7 @@ function SaisieRevision({ e, c, onSave }: { e: Entretien; c: Couleurs; onSave: (
   return (
     <>
       <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Prochaine révision</Text>
-      <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Recopie ce qu'indique ton carnet ou l'étiquette du garage.</Text>
+      <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Recopie ce qu’indique ton carnet ou l’étiquette du garage.</Text>
       <Row spacing={10}>
         <TextInput
           value={mois}
@@ -221,7 +221,7 @@ function SaisieKm({ e, c, onSave }: { e: Entretien; c: Couleurs; onSave: (e: Par
   return (
     <>
       <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Kilométrage</Text>
-      <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Celui du compteur aujourd'hui, pour suivre la révision en kilomètres.</Text>
+      <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Celui du compteur aujourd’hui, pour suivre la révision en kilomètres.</Text>
       <TextInput value={champ} placeholder="48 200" accessibilityLabel="Kilométrage" keyboardType="number-pad" onChangeText={setTexteKm} />
       <Button label="Enregistrer" onPress={valider} />
     </>
