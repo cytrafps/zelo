@@ -46,14 +46,33 @@ export function formatCost(total: number, people = 1) {
 }
 
 /**
+ * Grille de péage périmée : les tarifs changent chaque 1er février. Un an après son entrée en
+ * vigueur, sans nouvelle grille, le coût dit de quelle année date le péage : « (tarif 2026) ».
+ */
+export function tollYear(asOf: string | undefined, now: number) {
+  if (!asOf) return '';
+  const nextYear = `${Number(asOf.slice(0, 4)) + 1}${asOf.slice(4)}`;
+  return new Date(now).toISOString().slice(0, 10) >= nextYear ? ` (tarif ${asOf.slice(0, 4)})` : '';
+}
+
+/**
  * Coût affiché sous un itinéraire : énergie et péage, partagés entre les passagers. `total` n'est
  * renseigné que si tout est chiffré (énergie connue, péage complet) : c'est lui qui compare les
  * itinéraires. null quand on ne connaît ni l'un ni l'autre.
  */
-export function routeCost(energy: number | null, toll: { price: number; complete: boolean } | undefined, people = 1) {
+export function routeCost(
+  energy: number | null,
+  toll: { price: number; complete: boolean; asOf?: string } | undefined,
+  people = 1,
+  now = Date.now(),
+) {
   if (energy === null && !toll) return null;
   const unpriced = toll && !toll.complete && toll.price === 0;
-  const tollText = !toll ? '' : unpriced ? 'péage non chiffré' : `${toll.complete ? '' : 'au moins '}${euros.format(toll.price)} € de péage`;
+  const tollText = !toll
+    ? ''
+    : unpriced
+      ? 'péage non chiffré'
+      : `${toll.complete ? '' : 'au moins '}${euros.format(toll.price)} € de péage${tollYear(toll.asOf, now)}`;
   const total = energy !== null && (!toll || toll.complete) ? energy + (toll?.price ?? 0) : null;
   if (energy === null) return { total, text: tollText };
   if (unpriced) return { total, text: `${formatCost(energy, people)} + ${tollText}` };

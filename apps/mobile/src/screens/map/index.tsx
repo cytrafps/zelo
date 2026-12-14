@@ -547,7 +547,14 @@ export function MapScreen() {
         </View>
       )}
 
-      <PlaceSheet selection={selection} nearby={data.charge} onDismiss={() => setSelection(null)} onGo={goToSelection} />
+      <PlaceSheet
+        selection={selection}
+        nearby={data.charge}
+        fuelNearby={data.fuel}
+        from={location.position}
+        onDismiss={() => setSelection(null)}
+        onGo={goToSelection}
+      />
       <CarSheet
         isPresented={carOpen}
         onDismiss={() => {
