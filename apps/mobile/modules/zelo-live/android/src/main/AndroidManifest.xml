@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Live Updates d'Android 16 (#222) : sans elle, la notification reste une notification ordinaire.
+       Pas d'autorisation à demander : le conducteur peut désactiver la mise en avant dans les réglages. -->
+  <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+</manifest>
