@@ -235,9 +235,14 @@ export function MapScreen() {
   // départ, pour pouvoir répondre sans réseau (parking souterrain).
   const [ask, setAsk] = useState<ChargeStation | null>(null);
   /** Signalement envoyé, ou gardé jusqu'au retour du réseau. */
+  /** Signalements envoyés depuis ce téléphone (session) : jamais de « toujours là ? » à leur auteur. */
+  const [mine, setMine] = useState<ReadonlySet<number>>(new Set());
   const sendReport = async (kind: ReportKind, lat: number, lon: number, ctx?: ReportContext) => {
     const r = await outbox.send(kind, lat, lon, ctx);
-    if (r) data.upsertReport(r);
+    if (r) {
+      data.upsertReport(r);
+      setMine((m) => new Set(m).add(r.id));
+    }
     else flash('Envoi impossible pour l’instant : ton signalement partira dès que possible.');
     return r;
   };
@@ -477,6 +482,8 @@ export function MapScreen() {
         <Guidance
           route={route}
           reports={data.reports}
+          mine={mine}
+          onVoted={(r, removed) => (removed ? data.removeReport(r.id) : data.upsertReport(r))}
           phase={trip.phase === 'walk' ? 'walk' : 'drive'}
           target={trip.target}
           c={c}

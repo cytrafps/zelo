@@ -3,9 +3,9 @@ import { useKeepAwake } from 'expo-keep-awake';
 import * as Speech from 'expo-speech';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { Report } from '@/api/zelo';
+import { voteReport, type Report, type ReportKind } from '@/api/zelo';
 import { useNow } from '@/hooks/use-now';
 import { useRouteDangers } from '@/hooks/use-route-dangers';
 import { useStored } from '@/hooks/use-stored';
@@ -15,8 +15,9 @@ import { incidentsOn, nextIncident, roadKindOf, weatherAlert, zoneAlert, zonesOn
 import { tripLive } from '@/utils/live';
 import { areaFuel, areaName, nextArea } from '@/utils/areas';
 import type { TripTarget } from '@/hooks/use-trip';
-import { espace, police, rayon, type Couleurs } from '@/theme';
+import { espace, police, rayon, REPORT_META, type Couleurs } from '@/theme';
 import { course, distance, formatDistance, keepFix, type Fix, type LatLon, type TimedFix } from '@/utils/geo';
+import { ASK_MS, passedOn, toAsk, type Passed } from '@/utils/toujours-la';
 import {
   arrival,
   cumulative,
@@ -34,6 +35,7 @@ import {
 import { onNavigationFix, startNavigationUpdates, stopNavigationUpdates } from '@/location/navigation-task';
 
 import { laneIcon, maneuverIcon, maneuverSide } from './maneuver';
+import { ICON } from './report-icons';
 
 import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
 
@@ -92,6 +94,9 @@ type Props = {
   route: Route;
   /** Signalements chargés : les zones de danger du tracé en sortent (ADR 0027). */
   reports: readonly Report[];
+  /** Signalements envoyés depuis ce téléphone : on ne demande pas « toujours là ? » à leur auteur. */
+  mine: ReadonlySet<number>;
+  onVoted: (r: Report, removed: boolean) => void;
   phase: 'drive' | 'walk';
   target: TripTarget;
   c: Couleurs;
@@ -109,7 +114,7 @@ type Props = {
 
 /** Guidage (maquettes 04 et 05c) : prochaine manœuvre en haut, temps restant en bas. */
 export function Guidance(props: Props) {
-  const { route, reports, phase, target, c, top, bottomInset, rerouting, stale, onReroute, onFix, onArrive, onClose } = props;
+  const { route, reports, mine, onVoted, phase, target, c, top, bottomInset, rerouting, stale, onReroute, onFix, onArrive, onClose } = props;
   useKeepAwake();
   const { fix, background } = useNavigationFix();
   const now = useNow(10_000);
@@ -153,6 +158,27 @@ export function Guidance(props: Props) {
   const zones = useMemo(() => zonesOn(route, cum, reports), [route, cum, reports]);
   const zone = drive && !rerouting ? zoneAlert(zones, traveled) : null;
   const alertShown = incidentShown != null || zone != null || meteo != null;
+
+  // « Toujours là ? » : un signalement passé, une question, au calme (pas d'alerte, pas de manœuvre proche).
+  const passed = useMemo(() => passedOn(route, cum, reports, mine), [route, cum, reports, mine]);
+  const [asked, setAsked] = useState<ReadonlySet<number>>(new Set());
+  const [question, setQuestion] = useState<Passed | null>(null);
+  const candidate = drive && !rerouting && !question && p && !incidentShown && !zone ? toAsk(passed, asked, traveled, p.toNext) : null;
+  if (candidate) {
+    setQuestion(candidate);
+    setAsked(new Set(asked).add(candidate.id));
+  }
+  useEffect(() => {
+    if (!question) return;
+    const t = setTimeout(() => setQuestion(null), ASK_MS);
+    return () => clearTimeout(t);
+  }, [question]);
+  const answer = (up: boolean) => {
+    const q = question;
+    setQuestion(null);
+    // En roulant, rien à dire d'un échec (déjà retiré, réseau) : la question ne revient pas.
+    if (q) voteReport(q.id, up).then(({ report, removed }) => onVoted(report, removed), () => {});
+  };
 
   /** Hauteur du bandeau (il grandit avec les voies) : « Puis » se place juste dessous. */
   const [bannerHeight, setBannerHeight] = useState(110);
@@ -326,8 +352,33 @@ export function Guidance(props: Props) {
           <Text style={styles.thenStreet}>Garde Zelo à l’écran : en arrière-plan, le guidage s’arrête.</Text>
         </View>
       )}
+      {question ? (
+        <View
+          style={[styles.ask, { backgroundColor: c.fond.surface, bottom: bottomInset + espace[3] + 72 + espace[2] }]}
+          accessible={false}
+          accessibilityLiveRegion="polite"
+        >
+          <View style={styles.askHead}>
+            <Image source={ICON[question.kind as ReportKind] ?? ICON.danger} style={styles.askIcon} />
+            <View style={styles.flex}>
+              <Text style={[styles.askTitle, { color: c.texte.principal }]}>{`${REPORT_META[question.kind as ReportKind]?.label ?? 'Signalement'} toujours là ?`}</Text>
+              {question.street && (
+                <Text numberOfLines={1} style={[styles.askSub, { color: c.texte.secondaire }]}>{`${question.street}, que tu viens de passer`}</Text>
+              )}
+            </View>
+          </View>
+          <View style={styles.askButtons}>
+            <Pressable accessibilityRole="button" onPress={() => answer(false)} style={({ pressed }) => [styles.askButton, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}>
+              <Text style={[styles.askLabel, { color: c.texte.principal }]}>Non</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => answer(true)} style={({ pressed }) => [styles.askButton, { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 }]}>
+              <Text style={[styles.askLabel, { color: '#FFFFFF' }]}>Oui</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
       {/* Le GPS ne suffit pas toujours à voir qu'on est garé : on peut le dire. */}
-      {fix && where === 'near' && phase === 'drive' && target.kind !== 'dropoff' ? (
+      {question ? null : fix && where === 'near' && phase === 'drive' && target.kind !== 'dropoff' ? (
         <Pressable
           onPress={() => {
             arrived.current = route;
@@ -508,6 +559,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: espace[3],
     paddingVertical: espace[2],
   },
+  ask: {
+    position: 'absolute',
+    left: espace[2],
+    right: espace[2],
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    padding: espace[3],
+    gap: espace[3],
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  askHead: { flexDirection: 'row', alignItems: 'center', gap: espace[3] },
+  askIcon: { width: 44, height: 44 },
+  askTitle: { fontFamily: police, fontSize: 20, lineHeight: 26, fontWeight: '700' },
+  askSub: { fontFamily: police, fontSize: 15, lineHeight: 20 },
+  askButtons: { flexDirection: 'row', gap: espace[2] },
+  askButton: { flex: 1, height: 56, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  askLabel: { fontFamily: police, fontSize: 19, fontWeight: '700' },
   area: {
     position: 'absolute',
     left: espace[2],
