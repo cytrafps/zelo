@@ -9,11 +9,11 @@ func TestPrices(t *testing.T) {
 		want map[int]int // minutes → centimes
 	}{
 		// 30 min offertes, puis 0,60 € le quart d'heure jusqu'à 2 h, 0,50 € jusqu'à 8 h…, plafond 17 €.
-		{"way/31432939", map[int]int{30: 0, 31: 60, 60: 120, 120: 360, 180: 560, 480: 1560, 720: 1700, 1440: 1700}},
+		{"way/31432939", map[int]int{30: 0, 31: 60, 60: 120, 120: 360, 150: 460, 180: 560, 480: 1560, 720: 1700, 1440: 1700}},
 		// République : 0,60 € jusqu'à 3 h, puis 0,50 € jusqu'à 8 h, 0,40 € jusqu'à 9 h, 0,30 € jusqu'à 12 h, 21,50 € au-delà.
 		{"way/720964467", map[int]int{60: 120, 180: 600, 480: 1600, 720: 2120, 721: 2150, 1440: 2150}},
 		// Effia : prix « jusqu'à ».
-		{"way/87834494", map[int]int{30: 0, 45: 180, 60: 180, 180: 410, 1440: 1290}},
+		{"way/87834494", map[int]int{30: 0, 45: 180, 60: 180, 150: 410, 180: 410, 1440: 1290}},
 	}
 	for _, c := range cases {
 		g := table.Parkings[c.id]
@@ -35,7 +35,7 @@ func TestFor(t *testing.T) {
 	}
 	// Toutes les grilles sont lisibles et donnent les durées affichées.
 	for id := range table.Parkings {
-		if got := For(id); len(got.Prices) != len(Durations) {
+		if got := For(id); len(got.Prices) != len(Durations) || len(got.Stays) != len(Stays) {
 			t.Errorf("%s : %+v", id, got)
 		}
 	}

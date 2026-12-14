@@ -97,6 +97,8 @@ export type Tariff = {
   free: number;
   /** Prix (centimes) pour 1 h, 3 h, 24 h. */
   prices: { minutes: number; cents: number }[];
+  /** Prix pour les durées sur place de l'aperçu (1 h, 2 h, 2 h 30, 3 h, 4 h) ; absent d'une API plus ancienne. */
+  stays?: { minutes: number; cents: number }[];
   source: string;
   /** Date du relevé (AAAA-MM-JJ). */
   checked: string;
