@@ -1,5 +1,6 @@
 package app.zelo.auto
 
+import android.content.Intent
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import org.json.JSONObject
@@ -44,6 +45,15 @@ class ZeloAutoModule : Module() {
 
     Function("setCarDevice") { address: String? ->
       appContext.reactContext?.let { CarBluetooth.setDevice(it, address) }
+    }
+
+    // « Payer avec » : ouvre l'appli de stationnement installée ; false si elle ne l'est pas (le
+    // JS renvoie alors vers le Play Store). Paquets déclarés dans <queries> du manifeste.
+    Function("openApp") { pkg: String ->
+      val context = appContext.reactContext ?: return@Function false
+      val intent = context.packageManager.getLaunchIntentForPackage(pkg) ?: return@Function false
+      context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      true
     }
   }
 }
