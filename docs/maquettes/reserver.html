@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zelo réserver V1</title>
+<title>Zelo réserver V2</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
 /* Fiche d'un parking réservable (étude des huit applis, n° 4) : Zelo ne réserve pas et n'encaisse rien,
@@ -41,7 +41,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .sombre .rail{background:#2c323b}
 .pinp{position:absolute;left:214px;top:212px;width:36px;height:36px;border-radius:10px;background:var(--action);color:#fff;display:grid;place-items:center;font:700 18px var(--f);box-shadow:0 2px 10px #0004}
 .sombre .pinp{color:#171a20}
-.feuille{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;padding:8px 0 28px;box-shadow:0 -2px 20px #0002;max-height:640px;overflow:auto}
+.feuille{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;padding:8px 0 28px;box-shadow:0 -2px 20px #0002;max-height:700px;overflow:auto}
 .poignee{width:32px;height:4px;border-radius:2px;background:var(--t2);opacity:.4;margin:6px auto 14px}
 .tete{display:flex;gap:12px;align-items:flex-start;padding:0 20px 14px}
 .tete h2{margin:0;font:600 22px/28px var(--f);letter-spacing:-.2px}
@@ -49,12 +49,16 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .tete .go{margin-left:auto;flex:none;height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--action);color:#fff;font:600 15px var(--f)}
 .sombre .tete .go{color:#171a20}
 .lignes{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.lignes li{display:flex;justify-content:space-between;gap:12px;min-height:52px;align-items:center;padding:0 20px;border-bottom:1px solid var(--line);font-size:16px}
-.lignes li span:last-child{color:var(--t2);font-variant-numeric:tabular-nums}
+.lignes li{display:flex;justify-content:space-between;gap:12px;min-height:48px;align-items:center;padding:0 20px;border-bottom:1px solid var(--line);font-size:16px}
+.lignes li span:last-child{color:var(--t2);font-variant-numeric:tabular-nums;text-align:right}
 .resa{margin:16px 20px 0;padding:16px;border-radius:16px;background:var(--surface2)}
 .resa b{display:block;font:600 16px/22px var(--f)}
 .resa small{display:block;color:var(--t2);font-size:14px;line-height:20px;margin-top:2px}
 .resa a{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:24px;border:1px solid var(--line);color:var(--t1);text-decoration:none;font:600 15px var(--f);background:var(--surface)}
+.acces{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;font-size:14px;line-height:20px;color:var(--t1)}
+.acces>span:first-child{flex:none;color:var(--t2);margin-top:1px}
+.acces.nuit{color:var(--t1)}
+.lien{font:inherit;color:var(--action);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;min-height:24px}
 .source{margin:14px 20px 0;color:var(--t2);font-size:12px;line-height:17px}
 </style>
 </head>
@@ -65,24 +69,33 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
     <h1>Réserver sa place, sans que Zelo encaisse</h1>
     <p class="lead">Quand un parking affiché par Zelo se réserve aussi à l'avance, la fiche le dit et ouvre la page de l'exploitant. Zelo ne réserve pas, ne paie pas et ne garde rien.</p>
     <div class="ctl">
-      <div><span class="t" id="l-p">Parking</span><div class="seg" role="group" aria-labelledby="l-p" data-k="p"><button data-v="gare" aria-pressed="true">Gare Clairmarais P1, réservable</button><button data-v="erlon">Erlon, pas réservable</button></div></div>
+      <div><span class="t" id="l-p">Parking</span><div class="seg" role="group" aria-labelledby="l-p" data-k="p"><button data-v="gare" aria-pressed="true">Gare P1, fermé la nuit</button><button data-v="p2">Gare P2, 24 h/24</button><button data-v="tgv">Gare TGV, Bezannes</button><button data-v="erlon">Erlon, pas réservable</button></div></div>
       <div><span class="t" id="l-t">Thème</span><div class="seg" role="group" aria-labelledby="l-t" data-k="t"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
     </div>
     <div class="why">
       <h2>Pourquoi</h2>
-      <p><b>Une place garantie avant de partir.</b> À la gare, un jour de départ en week-end, le parking peut être complet. Onepark vend des places des deux parkings Effia de la gare de Reims Clairmarais. C'est la seule offre réservable trouvée parmi les parkings publics que Zelo affiche (relevé du 13/12/2026).</p>
-      <p><b>Un bloc, pas un bouton de plus en haut.</b> « Y aller » reste l'action de la fiche. La réservation vient après les tarifs, avec ce qu'elle implique : paiement et annulation chez l'exploitant, prix qui peut différer du tarif au guichet.</p>
-      <p><b>Rien quand ce n'est pas réservable.</b> Erlon, Cathédrale ou République ne se réservent pas : la fiche ne change pas, pas de bouton grisé.</p>
-      <p><b>Pas Yespark ni Zenpark pour l'instant.</b> Leurs 12 parkings de Reims sont des places privées de résidences, absentes de la carte de Zelo (OpenStreetMap). Il faudrait leur API (docs.yespark.com, pas encore lue) pour les montrer.</p>
+      <p><b>Une place garantie avant de partir.</b> Un jour de départ en week-end, le parking de la gare peut être complet. Onepark vend des places dans les trois parkings Effia des gares de Reims : Clairmarais P1 et P2, et Champagne-Ardenne TGV à Bezannes (fiches Onepark lues le 14/12/2026).</p>
+      <p><b>Les horaires d'abord (V2).</b> Le P1 est ouvert de 5 h à 21 h. Réserver pour un retour par le dernier train, c'est retrouver sa voiture enfermée : la fiche le dit sous le bouton et propose le P2, ouvert 24 h/24.</p>
+      <p><b>Comment entrer (V2).</b> Onepark donne un code à 6 chiffres à taper à l'entrée. Des avis sur ces parkings racontent une barrière qui ne s'ouvre pas toute seule : la fiche le dit avant qu'on réserve.</p>
+      <p><b>Neutre (V2).</b> « Zelo ne touche rien sur cette réservation. » Pas d'affiliation, pas de suivi dans le lien.</p>
+      <p><b>Un bloc, pas un bouton de plus en haut.</b> « Y aller » reste l'action de la fiche. Le bloc vient après les tarifs, dans la fiche ouverte depuis la carte ou l'aperçu ; pas pendant l'arrivée, où réserver n'a plus de sens.</p>
+      <p><b>Rien quand ce n'est pas réservable.</b> Erlon, Cathédrale ou République ne se réservent pas : la fiche ne change pas.</p>
+      <p><b>Pas encore ailleurs qu'à Reims, ni Yespark ou Zenpark.</b> La liste des parkings réservables est écrite à la main pour la démo. Pour toute la France, il faudrait le catalogue d'une plateforme ; Yespark publie une API (docs.yespark.com, pas encore lue), et ses places à Reims sont privées, hors de la carte de Zelo.</p>
     </div>
   </div>
 </main>
 <script>
 const S = { p: 'gare', t: 'clair' };
+const SOURCE = 'Tarifs relevés le 28 octobre 2026 sur le site de l\'exploitant ; seuls ceux affichés sur place font foi.';
+const ONEPARK = 'https://www.onepark.co/parkings/';
 const FICHES = {
-  gare: { nom: 'Gare de Reims Clairmarais P1', sous: 'Effia', lignes: [['30 min', 'Offertes'], ['1 h', '1,80 €'], ['3 h', '4,10 €'], ['24 h', '12,90 €']], resa: true, source: 'Tarifs relevés le 28 octobre 2026 sur le site de l\'exploitant ; seuls ceux affichés sur place font foi.' },
-  erlon: { nom: 'Erlon', sous: 'Champagne Parc Auto', lignes: [['Places', '643'], ['30 min', 'Offertes'], ['1 h', '1,20 €'], ['3 h', '5,60 €'], ['24 h', '17,00 €']], resa: false, source: 'Tarifs relevés le 28 octobre 2026 sur le site de l\'exploitant ; seuls ceux affichés sur place font foi.' },
+  gare: { nom: 'Gare de Reims Clairmarais P1', sous: 'Effia · couvert', lignes: [['Horaires', 'Tous les jours, 5 h – 21 h'], ['30 min', 'Offertes'], ['1 h', '1,80 €'], ['3 h', '4,10 €'], ['24 h', '12,90 €']], resa: ONEPARK + '2876-effia-gare-de-reims-clairmarais-p1-official-car-park-covered', nuit: 'Fermé de 21 h à 5 h : ta voiture y reste enfermée. Pour un retour tardif, le <button class="lien" data-aller="p2">P2, ouvert 24 h/24</button>.', source: SOURCE },
+  p2: { nom: 'Gare de Reims Clairmarais P2', sous: 'Effia · en plein air', lignes: [['Horaires', '24 h/24'], ['Hauteur max.', '2,60 m · ta voiture passe'], ['Tarif', 'Non relevé']], resa: ONEPARK + '12947-effia-gare-de-reims-clairmarais-p2-official-car-park-external', source: 'Horaires et hauteur : fiche Onepark.' },
+  tgv: { nom: 'Gare Champagne-Ardenne TGV P1', sous: 'Effia · Bezannes · en plein air', lignes: [['Lundi à samedi', '6 h 30 – 21 h 30'], ['Dimanche', '6 h 30 – 22 h'], ['Tarif', 'Non relevé']], resa: 'https://www.onepark.fr/en/parkings/2743-parking-gare-tgv-de-champagne-ardenne-p1-bezannes-effia', nuit: 'Fermé la nuit : vérifie l\'heure de ton retour avant de réserver.', source: 'Horaires : fiche Onepark.' },
+  erlon: { nom: 'Erlon', sous: 'Champagne Parc Auto', lignes: [['Horaires', '24 h/24'], ['Places', '643'], ['30 min', 'Offertes'], ['1 h', '1,20 €'], ['3 h', '5,60 €'], ['24 h', '17,00 €']], source: SOURCE },
 };
+const cle = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01M12 17h.01"/></svg>';
+const lune = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
 const sortie = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 function maj() {
   const f = FICHES[S.p], tel = document.getElementById('tel');
@@ -91,11 +104,16 @@ function maj() {
   <div class="feuille" role="dialog" aria-label="${f.nom}"><div class="poignee"></div>
     <div class="tete"><div><h2>${f.nom}</h2><p>${f.sous}</p></div><button class="go">Y aller</button></div>
     <ul class="lignes">${f.lignes.map(([a, b]) => `<li><span>${a}</span><span>${b}</span></li>`).join('')}</ul>
-    ${f.resa ? `<div class="resa"><b>Place garantie à l'avance</b><small>Réservation, paiement et annulation sur Onepark. Son prix peut différer du tarif au guichet.</small><a href="https://onepark.co/parkings/2876-effia-gare-de-reims-clairmarais-p1-official-car-park-covered" target="_blank" rel="noopener">Réserver sur Onepark ${sortie}</a></div>` : ''}
+    ${f.resa ? `<div class="resa"><b>Place garantie à l'avance</b><small>Réservation, paiement et annulation sur Onepark, dont le prix peut différer du tarif au guichet. Zelo ne touche rien sur cette réservation.</small>
+      <p class="acces"><span aria-hidden="true">${cle}</span>À l'entrée : le code Onepark reçu à la réservation, à taper au clavier de la barrière.</p>
+      ${f.nuit ? `<p class="acces nuit"><span aria-hidden="true">${lune}</span><span>${f.nuit}</span></p>` : ''}
+      <a href="${f.resa}" target="_blank" rel="noopener">Réserver sur Onepark ${sortie}</a></div>` : ''}
     <p class="source">${f.source} Données © contributeurs OpenStreetMap</p>
   </div>`;
 }
 document.addEventListener('click', (e) => {
+  const v = e.target.closest('[data-aller]');
+  if (v) { S.p = v.dataset.aller; document.querySelectorAll('[data-k=p] button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === S.p)); maj(); return; }
   const b = e.target.closest('.seg button'); if (!b) return;
   const g = b.parentElement; S[g.dataset.k] = b.dataset.v;
   g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));

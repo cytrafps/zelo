@@ -2,6 +2,23 @@
 
 Maquette : `docs/maquettes/reserver.html`. Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md). Faits vérifiés le 14/12/2026 sur les fiches publiques Onepark et Zenpark.
 
+## V2 : 16,5 / 20
+
+Corrige les défauts 1, 2, 3 et 5 de la V1 :
+- **Horaires** dans la fiche. Sous le bouton du P1, une ligne dit qu'il ferme de 21 h à 5 h et renvoie vers le P2, ouvert 24 h/24. Bezannes : « fermé la nuit, vérifie l'heure de ton retour ».
+- **Trois parkings réservables** : Clairmarais P1 et P2, gare Champagne-Ardenne TGV à Bezannes.
+- **Accès** : « À l'entrée : le code Onepark reçu à la réservation, à taper au clavier de la barrière ».
+- **Neutralité** : « Zelo ne touche rien sur cette réservation ».
+
+Par profil : voyageurs en train 16,5 (12) · Reims 17 (14,5) · petits budgets 16 (14) · 70 ans et plus 16 (14) · juristes 16,5 (13) · designers 16,5 (15) · hors Grand Est 13 (11).
+
+Restent (part du jury qui le cite) :
+1. Seulement à Reims, dans une table écrite à la main (12 %, 30 % hors Grand Est).
+2. Prix Onepark non affiché (8 %).
+3. Tarifs du P2 et de Bezannes « Non relevé » (6 %) : les ajouter à `tarifs.json` depuis le site d'Effia.
+4. Rien si la barrière ne s'ouvre pas (5 %) : le numéro d'assistance figure dans l'e-mail Onepark, à vérifier avant de l'écrire.
+5. iOS et très grand texte non montrés (4 %).
+
 ## V1 : 13,5 / 20
 
 ### Ce qui plaît
