@@ -193,7 +193,7 @@ func TestAddReportRejects(t *testing.T) {
 	}
 }
 
-// Zone de danger (ADR 0027) : la section suit la route (AFFTAC), hors agglomération si on ne sait pas.
+// Zone de danger (ADR 0027) : la section suit la route (AFFTAC), celle de l'autoroute si on ne sait pas.
 func TestZoneDangerLength(t *testing.T) {
 	for _, c := range []struct {
 		body string
@@ -201,7 +201,8 @@ func TestZoneDangerLength(t *testing.T) {
 	}{
 		{`{"kind":"zone_danger","lat":49.25,"lon":4.03,"road":"autoroute","heading":90}`, 4000},
 		{`{"kind":"zone_danger","lat":49.25,"lon":4.03,"road":"agglo"}`, 300},
-		{`{"kind":"zone_danger","lat":49.25,"lon":4.03}`, 2000},
+		{`{"kind":"zone_danger","lat":49.25,"lon":4.03}`, 4000},
+		{`{"kind":"zone_danger","lat":49.25,"lon":4.03,"road":"horsAgglo"}`, 2000},
 		{`{"kind":"nid","lat":49.25,"lon":4.03,"road":"autoroute"}`, 0},
 	} {
 		h, s, _ := newTestAPI()
