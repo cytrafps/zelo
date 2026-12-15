@@ -1,4 +1,5 @@
 import { BottomSheet, Button, Column, FieldGroup, Host, List, ListItem, Text } from '@expo/ui';
+import * as Calendar from 'expo-calendar';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { Storage } from 'expo-sqlite/kv-store';
@@ -6,6 +7,8 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 
+import { API_URL } from '@/api/zelo';
+import { useNow } from '@/hooks/use-now';
 import { useStored } from '@/hooks/use-stored';
 import { stopNavigationUpdates } from '@/location/navigation-task';
 import { texte, useTheme, type Couleurs } from '@/theme';
@@ -14,6 +17,7 @@ import { effacerTout } from '@/utils/effacer';
 import type { EvModel } from '@/utils/ev';
 import { parseCar } from '@/utils/parked';
 import { CLE_LIEUX, type Lieu } from '@/utils/lieux';
+import { CLE_AGENDAS, CLE_PREVUS, prevusAVenir, type TrajetPrevu } from '@/utils/partir';
 import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
 import { carBluetoothAvailable, carDevice, setCarDevice, takeCarEvents } from '../../../modules/zelo-auto';
 
@@ -34,25 +38,28 @@ function etat(p: { granted: boolean; status: string }): Etat {
 function useAutorisations() {
   const [position, setPosition] = useState<Etat | null>(null);
   const [notif, setNotif] = useState<Etat | null>(null);
+  const [agenda, setAgenda] = useState<Etat | null>(null);
   useEffect(() => {
     const lire = async () => {
-      const [avant, fond, n] = await Promise.all([
+      const [avant, fond, n, a] = await Promise.all([
         Location.getForegroundPermissionsAsync(),
         Location.getBackgroundPermissionsAsync(),
         Notifications.getPermissionsAsync(),
-      ]).catch(() => [null, null, null] as const);
+        Calendar.getCalendarPermissions(),
+      ]).catch(() => [null, null, null, null] as const);
       if (avant) setPosition(fond?.granted ? 'toujours' : etat(avant));
       if (n) setNotif(n.granted ? 'autorisee' : etat(n));
+      if (a) setAgenda(etat(a));
     };
     void lire();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && void lire());
     return () => sub.remove();
   }, []);
-  return { position, notif };
+  return { position, notif, agenda };
 }
 
 /**
- * Réglages › Vie privée (maquette reglages.html, V6) : ce qui reste sur le téléphone, ce qui part sans
+ * Réglages › Vie privée (maquette reglages.html, V3 de la vie privée) : ce qui reste sur le téléphone, ce qui part sans
  * nom, les autorisations, puis « Tout effacer de ce téléphone » (#285). Seul ce que l'app garde vraiment
  * est listé : pas de ligne pour une fonction qui n'existe pas encore.
  */
@@ -66,7 +73,11 @@ export default function ViePrivee() {
   // Modèle électrique choisi dans la fiche voiture, quand le premier lancement a été passé.
   const [ve] = useStored<EvModel | null>('zelo.ve', null);
   const [voiture] = useState(() => parseCar(Storage.getItemSync('zelo.voiture')));
-  const { position, notif } = useAutorisations();
+  const { position, notif, agenda } = useAutorisations();
+  const [agendas] = useStored<string[]>(CLE_AGENDAS, []);
+  const [prevus] = useStored<TrajetPrevu[]>(CLE_PREVUS, []);
+  const now = useNow(60_000);
+  const nbPrevus = prevusAVenir(prevus, now).length;
   const [confirmer, setConfirmer] = useState(false);
   const [efface, setEfface] = useState(false);
   const nbLieux = [lieux.maison, lieux.travail].filter(Boolean).length;
@@ -107,8 +118,15 @@ export default function ViePrivee() {
             <ListItem trailing={valeur(String(recents.length))}>{titre('Recherches récentes')}</ListItem>
             <ListItem trailing={valeur(nbLieux ? String(nbLieux) : 'Aucun')}>{titre('Maison et Travail')}</ListItem>
             <ListItem trailing={valeur(profil?.nom ?? (ve ? `${ve.brand} ${ve.model}` : 'Aucun'))}>{titre('Ton véhicule')}</ListItem>
+            <ListItem
+              onPress={() => router.push('/reglages/partir')}
+              supportingText="Agendas lus, trajets prévus"
+              trailing={valeur(agendas.length ? `${agendas.length} agenda${agendas.length > 1 ? 's' : ''}` : nbPrevus ? `${nbPrevus} prévu${nbPrevus > 1 ? 's' : ''}` : 'Aucun')}
+            >
+              {titre('Quand partir')}
+            </ListItem>
             <FieldGroup.SectionFooter>
-              <Note c={c}>Rien de tout cela n’est envoyé à Zelo.</Note>
+              <Note c={c}>Rien de tout cela n’est envoyé à Zelo. De l’agenda, seuls l’heure et le lieu sont lus.</Note>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
 
@@ -128,9 +146,18 @@ export default function ViePrivee() {
               {titre('Notifications')}
             </ListItem>
             {carBluetoothAvailable && <ListItem trailing={valeur(reliee ? '1 voiture' : 'Aucune')}>{titre('Voiture reliée')}</ListItem>}
+            <ListItem onPress={systeme} supportingText="Lecture seule" trailing={valeur(agenda ? (agenda === 'autorisee' ? 'Autorisé' : LIBELLE[agenda]) : '…')}>
+              {titre('Agenda')}
+            </ListItem>
             <FieldGroup.SectionFooter>
               <Note c={c}>Chacune se change dans les réglages du téléphone.</Note>
             </FieldGroup.SectionFooter>
+          </FieldGroup.Section>
+
+          <FieldGroup.Section>
+            <ListItem onPress={() => void Linking.openURL(`${API_URL}/confidentialite`)} supportingText="Ce qui part, à qui, combien de temps">
+              {titre('Politique de confidentialité')}
+            </ListItem>
           </FieldGroup.Section>
 
           <FieldGroup.Section>
@@ -145,7 +172,7 @@ export default function ViePrivee() {
           <Column spacing={8} style={{ paddingHorizontal: 20, paddingTop: 20 }}>
             <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Tout effacer de ce téléphone ?</Text>
             <Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>
-              {'Ta voiture garée, les rues où tu t’es garé, tes recherches récentes, Maison et Travail, ton véhicule et tes réglages.'}
+              {'Ta voiture garée, les rues où tu t’es garé, tes recherches récentes, Maison et Travail, ton véhicule, tes trajets prévus et tes réglages.'}
             </Text>
             <Note c={c}>Les signalements déjà envoyés restent sur la carte, sans lien avec toi.</Note>
           </Column>
