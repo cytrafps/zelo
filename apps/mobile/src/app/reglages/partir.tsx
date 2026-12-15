@@ -1,7 +1,7 @@
 import { FieldGroup, Host, ListItem, Picker, Switch, Text } from '@expo/ui';
 import { router, Stack } from 'expo-router';
 
-import { preparerRappels } from '@/hooks/use-rappel-depart';
+import { preparerRappels } from '@/partir/notifications';
 import { useStored } from '@/hooks/use-stored';
 import { texte, useTheme } from '@/theme';
 import { CLE_AGENDAS, CLE_REGLAGES, REGLAGES_PARTIR, type ReglagesPartir } from '@/utils/partir';
@@ -10,8 +10,8 @@ const AVANT = [5, 10, 15, 20, 30];
 const AVANCE = [0, 3, 5, 10, 15];
 
 /**
- * Réglages › Quand partir (maquette partir.html, « Réglages ») : les agendas lus, le rappel et
- * l'avance. « Partir plus tôt » et les trajets prévus arrivent avec le recalcul en tâche de fond.
+ * Réglages › Quand partir (maquette partir.html, « Réglages ») : les agendas lus, le rappel,
+ * « Partir plus tôt » et l'avance. Les trajets prévus arriveront avec « Prévoir un trajet ».
  */
 export default function QuandPartir() {
   const { c, dark } = useTheme();
@@ -54,6 +54,12 @@ export default function QuandPartir() {
                 {titre('Combien de temps avant')}
               </ListItem>
             )}
+            <ListItem
+              supportingText="Route fermée sur le trajet"
+              trailing={<Switch value={r.plusTot !== false} onValueChange={(v) => setR((x) => ({ ...x, plusTot: v }))} />}
+            >
+              {titre('Partir plus tôt si besoin')}
+            </ListItem>
           </FieldGroup.Section>
           <FieldGroup.Section title="L'heure de départ">
             <ListItem
@@ -64,7 +70,7 @@ export default function QuandPartir() {
             </ListItem>
             <FieldGroup.SectionFooter>
               <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
-                {"Durée du trajet, marche jusqu'à la porte, plus ton avance. Pas de trafic en direct à Reims pour l'instant."}
+                {"Durée du trajet, marche jusqu'à la porte, rues fermées, plus ton avance. Pas de trafic en direct à Reims pour l'instant."}
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>

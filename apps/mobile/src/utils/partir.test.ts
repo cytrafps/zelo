@@ -7,7 +7,9 @@ import {
   candidate,
   departAt,
   adresseUtile,
+  alleger,
   earlier,
+  fermetureSurTrajet,
   ecarter,
   habitude,
   nextRdv,
@@ -109,4 +111,44 @@ test('ecarter : ajoute le rendez-vous, oublie ceux qui sont passés', () => {
   assert.deepEqual(ecarter([rdvKey(passe)], rdvKey(r), now), [rdvKey(r)]);
   assert.deepEqual(ecarter([rdvKey(r)], `y@${at(9, 0)}`, now), [rdvKey(r), `y@${at(9, 0)}`]);
   assert.deepEqual(ecarter([rdvKey(r)], rdvKey(r), now), [rdvKey(r)], 'pas de doublon');
+});
+
+// Tracé nord-sud de ~1,1 km à Witry-lès-Reims.
+const trace: [number, number][] = [
+  [4.118, 49.29],
+  [4.118, 49.295],
+  [4.118, 49.3],
+];
+const rue = (name: string, lon: number, extra = {}) => ({
+  name,
+  active: true,
+  periodic: false,
+  from: null,
+  to: null,
+  lines: [[[lon - 0.001, 49.295] as [number, number], [lon + 0.001, 49.295] as [number, number]]],
+  ...extra,
+});
+
+test('fermetureSurTrajet : une rue fermée qui coupe le tracé à l\'heure du départ', () => {
+  const t = at(7, 40);
+  assert.equal(fermetureSurTrajet(trace, [rue('Rue de Reims', 4.118)], [], t), 'Rue de Reims : route fermée');
+  assert.equal(fermetureSurTrajet(trace, [rue('Ailleurs', 4.13)], [], t), null, 'à 900 m du tracé');
+  assert.equal(fermetureSurTrajet(trace, [rue('Demain', 4.118, { from: new Date(at(8, 0, 15)).toISOString() })], [], t), null, 'pas encore');
+  assert.equal(fermetureSurTrajet(trace, [rue('Finie', 4.118, { to: new Date(at(6, 0)).toISOString() })], [], t), null, 'terminée');
+  assert.equal(fermetureSurTrajet(trace, [rue('Week-end', 4.118, { periodic: true, active: false })], [], t), null, 'créneau hors période');
+});
+
+test('fermetureSurTrajet : un signalement « route fermée » pas plus infirmé que confirmé', () => {
+  const s = { kind: 'route_fermee', lat: 49.297, lon: 4.1181, confirmations: 1, denials: 1 };
+  assert.equal(fermetureSurTrajet(trace, [], [s], at(7, 40)), 'Route fermée signalée sur ton trajet');
+  assert.equal(fermetureSurTrajet(trace, [], [{ ...s, denials: 2 }], at(7, 40)), null);
+  assert.equal(fermetureSurTrajet(trace, [], [{ ...s, kind: 'travaux' }], at(7, 40)), null);
+});
+
+test('alleger : un point tous les 50 m au moins, les extrémités gardées', () => {
+  const dense = Array.from({ length: 101 }, (_, i) => [4.118, 49.29 + i * 0.0001] as [number, number]); // ~11 m entre points
+  const a = alleger(dense);
+  assert.deepEqual(a[0], dense[0]);
+  assert.deepEqual(a.at(-1), dense.at(-1));
+  assert.ok(a.length > 15 && a.length < 30, String(a.length));
 });

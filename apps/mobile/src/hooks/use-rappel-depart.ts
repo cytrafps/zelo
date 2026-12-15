@@ -1,45 +1,13 @@
 import * as Notifications from 'expo-notifications';
-import { AndroidImportance } from 'expo-notifications';
 import { useEffect, useEffectEvent } from 'react';
-import { Platform } from 'react-native';
 
 import type { Place } from '@/api/geocode';
 import type { RdvAgenda, Suggestion } from '@/hooks/use-partir';
-import { useStored } from '@/hooks/use-stored';
+import { readStored, useStored } from '@/hooks/use-stored';
+import { ACTION_PAS_AUJOURDHUI, CATEGORY, CLE_RAPPEL, preparerRappels, programmerRappel, type Data, type Rappel } from '@/partir/notifications';
 import { CLE_REGLAGES, rdvKey, REGLAGES_PARTIR, remindAt, type ReglagesPartir } from '@/utils/partir';
-import { formatClock } from '@/utils/route';
 
-const CHANNEL = 'depart';
-const CATEGORY = 'depart';
-const ACTION_PARTIR = 'partir';
-const ACTION_PAS_AUJOURDHUI = 'pas-aujourdhui';
 
-/** Rappel programmé : son identifiant, le rendez-vous, et ce qui l'a fixé (départ, réglages). */
-type Rappel = { id: string; rdv: string; cle: string };
-
-let ready: Promise<boolean> | null = null;
-/**
- * Canal Android, boutons « Partir » et « Pas aujourd'hui », autorisation : une fois par lancement.
- * Appelé quand le conducteur choisit d'être prévenu, jamais d'office.
- */
-export function preparerRappels() {
-  ready ??= (async () => {
-    if (Platform.OS === 'android')
-      await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Heure de départ', importance: AndroidImportance.HIGH });
-    await Notifications.setNotificationCategoryAsync(CATEGORY, [
-      { identifier: ACTION_PARTIR, buttonTitle: 'Partir', options: { opensAppToForeground: true } },
-      // shortcut: ouvre l'app aussi ; sans elle, l'écart ne serait lu qu'au prochain lancement sur Android.
-      { identifier: ACTION_PAS_AUJOURDHUI, buttonTitle: "Pas aujourd'hui", options: { opensAppToForeground: true } },
-    ]);
-    return (await Notifications.requestPermissionsAsync()).granted;
-  })().catch(() => {
-    ready = null;
-    return false;
-  });
-  return ready;
-}
-
-type Data = { type: typeof CATEGORY; rdv: string; place: Place };
 
 /**
  * Rappel « Départ à 7 h 49 » avant l'heure de départ (maquette partir.html, écran « Le rappel »).
@@ -53,7 +21,7 @@ export function useRappelDepart(
   onPasAujourdhui: (rdv: string) => void,
 ) {
   const [reglages] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
-  const [rappel, setRappel] = useStored<Rappel | null>('zelo.partir.rappel', null);
+  const [rappel, setRappel] = useStored<Rappel | null>(CLE_RAPPEL, null);
 
   const cle = s && reglages.rappel ? `${rdvKey(s.rdv)}:${s.depart}:${s.door}:${reglages.avant}` : null;
   // Sans suggestion, le rappel déjà programmé reste, sauf si son rendez-vous a quitté l'agenda lu
@@ -61,22 +29,18 @@ export function useRappelDepart(
   const perime = rappel !== null && (!reglages.rappel || (rdvs !== null && !rdvs.some((r) => rdvKey(r) === rappel.rdv)));
 
   const appliquer = useEffectEvent(async () => {
-    if (rappel && (perime || (cle !== null && rappel.cle !== cle)))
-      await Notifications.cancelScheduledNotificationAsync(rappel.id).catch(() => {});
+    // Relu sur le disque : la tâche de fond a pu le reprogrammer pendant que l'app tournait.
+    const actuel = readStored<Rappel | null>(CLE_RAPPEL, null);
+    if (actuel?.cle === cle && cle !== null) return actuel;
+    if (actuel && (perime || cle !== null)) await Notifications.cancelScheduledNotificationAsync(actuel.id).catch(() => {});
     if (!s || cle === null) return perime ? null : undefined;
     const at = remindAt(s.depart, Date.now(), reglages.avant);
     if (at === null || !(await Notifications.getPermissionsAsync()).granted || !(await preparerRappels())) return null;
-    const data: Data = { type: CATEGORY, rdv: rdvKey(s.rdv), place: s.rdv.place };
-    const id = await Notifications.scheduleNotificationAsync({
-      content: {
-        title: `Départ à ${formatClock(new Date(s.depart))} · ${s.rdv.agenda}`,
-        body: `À la porte à ${formatClock(new Date(s.door))} · ${s.rdv.place.name}`,
-        categoryIdentifier: CATEGORY,
-        data,
-      },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at), channelId: CHANNEL },
-    });
-    return { id, rdv: data.rdv, cle };
+    const id = await programmerRappel(
+      { rdv: rdvKey(s.rdv), agenda: s.rdv.agenda, nom: s.rdv.place.name, place: s.rdv.place, depart: s.depart, door: s.door },
+      at,
+    );
+    return { id, rdv: rdvKey(s.rdv), cle };
   });
 
   const aFaire = perime || (cle !== null && rappel?.cle !== cle);
@@ -106,7 +70,7 @@ export function useRappelDepart(
       Notifications.clearLastNotificationResponse();
       void Notifications.dismissNotificationAsync(r.notification.request.identifier).catch(() => {});
       if (r.actionIdentifier === ACTION_PAS_AUJOURDHUI) ecarter(data.rdv);
-      else partir(data.place);
+      else partir({ ...data.place, id: `agenda:${data.rdv}`, label: data.place.name, detail: '' });
     };
     // App fermée : « Partir » la relance, mais l'écouteur arrive après la réponse ; on la reprend.
     const last = Notifications.getLastNotificationResponse();
