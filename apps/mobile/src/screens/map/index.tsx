@@ -1,4 +1,6 @@
 import { Camera, Map, type CameraRef, type GeoJSONSourceProps, type TrackUserLocation } from '@maplibre/maplibre-react-native';
+import * as Calendar from 'expo-calendar';
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -15,6 +17,7 @@ import { useChargePoints } from '@/hooks/use-charge-points';
 import { useCompass } from '@/hooks/use-compass';
 import { useConfirmations, useOutbox } from '@/hooks/use-outbox';
 import { useParkedCar, type ParkPlace } from '@/hooks/use-parked-car';
+import { usePartir } from '@/hooks/use-partir';
 import { isCovered, nearestCovered } from '@/utils/parked';
 import { ACTION_PIED, useParkingTimer } from '@/hooks/use-parking-timer';
 import { useStored } from '@/hooks/use-stored';
@@ -23,7 +26,7 @@ import { useUserLocation } from '@/hooks/use-user-location';
 import { espace, rayon, texte, useTheme, type Couleurs } from '@/theme';
 import { FREED_FOR_MS } from '@/utils/car-events';
 import { fitsCar, stationName } from '@/utils/charge';
-import { CLE_TRAJETS, pushTrajet, type Trajet } from '@/utils/partir';
+import { CLE_DEMANDE, CLE_TRAJETS, habitude, pushTrajet, repeated, type Demande, type Trajet } from '@/utils/partir';
 import { pointToConfirm } from '@/utils/trust';
 import type { Combustion } from '@/utils/cost';
 import type { EvModel } from '@/utils/ev';
@@ -31,7 +34,7 @@ import type { Zone } from '@/utils/zfe';
 import { distance, type Fix, type LatLon } from '@/utils/geo';
 import type { RoadKind } from '@/utils/annonces';
 import { pushRecent } from '@/utils/recents';
-import { bounds, segmentBearing } from '@/utils/route';
+import { bounds, formatClock, segmentBearing } from '@/utils/route';
 import { targets } from '@/utils/targets';
 import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
 
@@ -70,7 +73,8 @@ export function MapScreen() {
   // Hauteur de « Mon véhicule » : les parkings trop bas le disent, sur la carte et dans l'aperçu.
   const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
   const [recents, setRecents] = useStored<Place[]>('zelo.recents', []);
-  const [, setTrajets] = useStored<Trajet[]>(CLE_TRAJETS, []);
+  const [trajets, setTrajets] = useStored<Trajet[]>(CLE_TRAJETS, []);
+  const [demande, setDemande] = useStored<Demande>(CLE_DEMANDE, null);
   const [panelHeight, setPanelHeight] = useState(0);
   // Aperçu (maquette V13) : hauteur du panneau, et la carte déplacée à la main depuis le dernier cadrage.
   const [panel, setPanel] = useState<PanelSize>('moyen');
@@ -261,12 +265,11 @@ export function MapScreen() {
       () => flash('Signalement refusé, réessaie dans un instant.'),
     );
 
-  /** Destination choisie : aperçu du trajet, avec les parkings et bornes autour d'elle. */
-  const goTo = (place: Place) => {
-    setRecents((list) => pushRecent(list, place));
+  /** Parkings et bornes autour de la destination, et parkings relais : les arrêts possibles. */
+  const optionsFor = (place: Place) => {
     const box = around(place, 0.012);
     // Tous véhicules : changer de véhicule dans l'aperçu ne relance pas la recherche des arrêts.
-    const options = Promise.all([
+    return Promise.all([
       getParkings(box).catch(() => []),
       getParkings(box, undefined, 'moto').catch(() => []),
       getParkings(box, undefined, 'bike').catch(() => []),
@@ -276,7 +279,27 @@ export function MapScreen() {
       // Une borne réservée aux clients, ou sans prise pour la voiture, n'est pas un arrêt à proposer.
       targets(place, [...cars, ...motos, ...bikes], charge.filter((b) => !b.reserved && fitsCar(b.sockets, ev?.ports)), relays, profil?.hauteur ?? null),
     );
-    return startTrip(place, options);
+  };
+
+  /** Destination choisie : aperçu du trajet, avec les parkings et bornes autour d'elle. */
+  const goTo = (place: Place) => {
+    setRecents((list) => pushRecent(list, place));
+    return startTrip(place, optionsFor(place));
+  };
+
+  // « Quand partir » (#344) : l'heure de départ du prochain rendez-vous, sur l'accueil.
+  const partir = usePartir(location.position, optionsFor);
+  /** Un trajet se répète : l'accueil proposera de lire l'agenda, sauf s'il est déjà permis. */
+  const proposerAgenda = (nom: string, quand: string) =>
+    void Calendar.getCalendarPermissions().then(
+      (p) => setDemande(p.granted ? 'oui' : { nom, habitude: quand }),
+      () => {},
+    );
+  const lireAgenda = async () => {
+    const { granted } = await Calendar.requestCalendarPermissions().catch(() => ({ granted: false }));
+    setDemande(granted ? 'oui' : 'non');
+    if (granted) router.push('/reglages/agendas');
+    else flash("Agenda non autorisé : tu pourras l'ouvrir dans les réglages du téléphone");
   };
 
   /** « Y aller » depuis la fiche d'un lieu : on s'y arrête, sans proposer d'autre parking. */
@@ -521,7 +544,9 @@ export function MapScreen() {
                 guideFix.current = null;
                 setFollowing(true);
                 const d = trip.destination;
-                setTrajets((h) => pushTrajet(h, { at: Date.now(), place: { lat: d.lat, lon: d.lon } }));
+                const t = { at: Date.now(), place: { lat: d.lat, lon: d.lon } };
+                if (demande === null && repeated(trajets, t.place, t.at)) proposerAgenda(d.name, habitude(trajets, t.place, t.at));
+                setTrajets((h) => pushTrajet(h, t));
                 trips.go(i);
               }}
               onChange={async (change) => {
@@ -546,6 +571,18 @@ export function MapScreen() {
               onCarLater={parked.later}
               onSelect={goTo}
               onCar={() => setCarOpen(true)}
+              partir={
+                partir && {
+                  kick: `Agenda · ${partir.rdv.agenda} · ${formatClock(new Date(partir.rdv.start))}`,
+                  nom: partir.rdv.place.name,
+                  heure: partir.depart <= now ? 'Partir maintenant' : `Partir à ${formatClock(new Date(partir.depart))}`,
+                  porte: `À la porte à ${formatClock(new Date(partir.door + Math.max(0, now - partir.depart)))}`,
+                }
+              }
+              onPartir={() => partir && goTo(partir.rdv.place)}
+              demande={demande !== null && typeof demande === 'object' ? `Tu vas à ${demande.nom} ${demande.habitude}` : null}
+              onDemandeOui={lireAgenda}
+              onDemandeNon={() => setDemande('non')}
             />
           )}
         </View>

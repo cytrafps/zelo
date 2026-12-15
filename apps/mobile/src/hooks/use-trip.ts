@@ -47,7 +47,7 @@ type Request = {
  * L'arrêt proposé par défaut pour ce véhicule (à vélo : l'arceau le plus proche, sinon la
  * destination), jamais un parking où il ne passe pas.
  */
-const stopFor = (vehicle: Vehicle, options: TripTarget[], hauteur: number | null): TripTarget =>
+export const stopFor = (vehicle: Vehicle, options: TripTarget[], hauteur: number | null): TripTarget =>
   forVehicle(options, vehicle).find((t) => !tooLow(t, hauteur)) ?? { kind: 'dropoff' };
 
 const message = (e: unknown) =>
