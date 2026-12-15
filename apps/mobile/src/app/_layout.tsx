@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { API_URL } from '@/api/zelo';
 // Définit la tâche de suivi du guidage, qui doit exister avant tout rendu.
 import '@/location/navigation-task';
+import '@/partir/recalcul';
 
 import { setApiUrl } from '../../modules/zelo-auto';
 

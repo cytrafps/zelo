@@ -5,6 +5,7 @@ import type { LatLon } from '@/utils/geo';
 import type { RoadEvent, WeatherSegment } from '@/utils/dangers';
 import type { Route } from '@/utils/route';
 import type { EvModel } from '@/utils/ev';
+import type { Fermeture } from '@/utils/partir';
 import type { Trust } from '@/utils/trust';
 import type { Zone } from '@/utils/zfe';
 
@@ -214,6 +215,8 @@ export const getChargePoints = (station: string, signal?: AbortSignal) =>
 export const getParkings = (b: BBox, s?: AbortSignal, vehicle: Vehicle = 'car') =>
   list<Parking>(vehicle === 'car' ? '/v1/parkings' : `/v1/parkings?vehicle=${vehicle}`, b, s);
 export const getReports = (b: BBox, s?: AbortSignal) => list<Report>('/v1/reports', b, s);
+/** Rues fermées publiées dans DiaLog dans la zone, pas encore terminées. */
+export const getClosures = (b: BBox, s?: AbortSignal) => list<Fermeture>('/v1/closures', b, s);
 /** Le temps à l'arrivée : pluie (plus de 0,2 mm en un quart d'heure), froid (1 °C ou moins). */
 export type Outlook = { rain: boolean; cold: boolean; temperature: number; rainMm: number };
 

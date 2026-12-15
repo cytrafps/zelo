@@ -2,6 +2,7 @@
 // Sans dépendance, testé avec `npm test`.
 
 import { distance, type LatLon } from './geo.ts';
+import { cumulative, snap } from './route.ts';
 
 /** Minutes d'avance sur l'heure du rendez-vous : l'heure « à la porte ». Réglable. */
 export const AVANCE_MIN = 3;
@@ -102,9 +103,9 @@ export function pushTrajet(history: readonly Trajet[], t: Trajet) {
 }
 
 /** Réglages › Quand partir : le rappel, combien de minutes avant le départ, et l'avance. */
-export type ReglagesPartir = { rappel: boolean; avant: number; avance: number };
+export type ReglagesPartir = { rappel: boolean; avant: number; avance: number; plusTot?: boolean };
 export const CLE_REGLAGES = 'zelo.partir.reglages';
-export const REGLAGES_PARTIR: ReglagesPartir = { rappel: true, avant: RAPPEL_MIN, avance: AVANCE_MIN };
+export const REGLAGES_PARTIR: ReglagesPartir = { rappel: true, avant: RAPPEL_MIN, avance: AVANCE_MIN, plusTot: true };
 
 /** Rendez-vous écartés par « Pas aujourd'hui » : `rdvKey`, oubliés une fois passés. */
 export const CLE_ECARTES = 'zelo.partir.ecartes';
@@ -113,3 +114,66 @@ export const ecarter = (ecartes: readonly string[], cle: string, now: number) =>
   ...ecartes.filter((k) => k !== cle && Number(k.slice(k.lastIndexOf('@') + 1)) > now),
   cle,
 ];
+
+/** Le trajet prévu, gardé pour le recalcul en tâche de fond : tout ce qu'il faut pour redemander l'itinéraire. */
+export type Prevu = {
+  rdv: string;
+  agenda: string;
+  nom: string;
+  place: LatLon;
+  from: LatLon;
+  stop: LatLon;
+  vehicle: 'car' | 'moto' | 'bike';
+  avoid: string[];
+  start: number;
+  walk: number;
+  depart: number;
+  door: number;
+  /** Tracé prévu [lon, lat], allégé : de quoi reconnaître une fermeture qui le coupe. */
+  coords: [number, number][];
+};
+export const CLE_PREVU = 'zelo.partir.prevu';
+
+/** Garde un point tous les `pasM` mètres au moins (le dernier toujours) : un tracé de 20 km tient en ~400 points. */
+export function alleger(coords: readonly [number, number][], pasM = 50): [number, number][] {
+  if (coords.length < 3) return [...coords];
+  const out: [number, number][] = [coords[0]];
+  const pt = (c: [number, number]) => ({ lat: c[1], lon: c[0] });
+  for (let i = 1; i < coords.length - 1; i++) if (distance(pt(out[out.length - 1]), pt(coords[i])) >= pasM) out.push(coords[i]);
+  out.push(coords[coords.length - 1]);
+  return out;
+}
+
+/** Fermeture publiée dans DiaLog (`/v1/closures`). */
+export type Fermeture = { name: string; active: boolean; periodic: boolean; from: string | null; to: string | null; lines: [number, number][][] };
+/** Écart au tracé sous lequel une fermeture ou un signalement le coupe. */
+const SUR_TRAJET_M = 30;
+
+/** Elle s'applique à `at` : en ce moment si elle n'a lieu qu'à certains créneaux, sinon selon ses dates. */
+const enVigueur = (f: Fermeture, at: number) =>
+  f.periodic ? f.active : (!f.from || Date.parse(f.from) <= at) && (!f.to || Date.parse(f.to) > at);
+
+/**
+ * La raison d'un départ plus tôt : une rue fermée (DiaLog, ou signalée et pas plus infirmée que
+ * confirmée) sur le tracé prévu, à l'heure du départ. null : rien de connu, Zelo ne prévient pas.
+ */
+export function fermetureSurTrajet(
+  coords: readonly [number, number][],
+  fermetures: readonly Fermeture[],
+  signalements: readonly { kind: string; lat: number; lon: number; confirmations: number; denials: number }[],
+  at: number,
+) {
+  if (coords.length < 2) return null;
+  const cum = cumulative(coords);
+  const coupe = (p: LatLon) => snap(coords, cum, p).offRoute <= SUR_TRAJET_M;
+  // Dans les deux sens : un point de la rue près du tracé, ou un point du tracé près de la rue (qui le croise).
+  const croise = (l: [number, number][]) => {
+    if (l.some(([lon, lat]) => coupe({ lat, lon }))) return true;
+    if (l.length < 2) return false;
+    const cl = cumulative(l);
+    return coords.some(([lon, lat]) => snap(l, cl, { lat, lon }).offRoute <= SUR_TRAJET_M);
+  };
+  for (const f of fermetures) if (enVigueur(f, at) && f.lines.some(croise)) return `${f.name} : route fermée`;
+  const s = signalements.find((r) => r.kind === 'route_fermee' && r.confirmations >= r.denials && coupe(r));
+  return s ? 'Route fermée signalée sur ton trajet' : null;
+}

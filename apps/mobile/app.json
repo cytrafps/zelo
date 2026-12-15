@@ -88,7 +88,8 @@
           }
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": true,
