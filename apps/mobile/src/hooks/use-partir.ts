@@ -15,14 +15,18 @@ import {
   alleger,
   CLE_ECARTES,
   CLE_PREVU,
+  CLE_PREVUS,
   CLE_REGLAGES,
   departAt,
   HORIZON_H,
   nextRdv,
+  PREVU,
+  prevusAVenir,
   rdvKey,
   REGLAGES_PARTIR,
   worthReminding,
   type Prevu,
+  type TrajetPrevu,
   type ReglagesPartir,
 } from '@/utils/partir';
 import { needsWalk, targetPoint } from '@/utils/targets';
@@ -80,6 +84,7 @@ export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise
   const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
   const [{ avance, plusTot = true }] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
   const [ecartes] = useStored<string[]>(CLE_ECARTES, []);
+  const [prevus] = useStored<TrajetPrevu[]>(CLE_PREVUS, []);
   // Le trajet prévu, relu par la tâche de fond (src/partir/recalcul.ts).
   const [, setPrevu] = useStored<Prevu | null>(CLE_PREVU, null);
   const now = useNow(60_000);
@@ -88,7 +93,7 @@ export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
 
   // Tâche de fond « Partir plus tôt » : inscrite tant qu'un agenda est lu et l'option allumée.
-  const surveille = ids.length > 0 && plusTot;
+  const surveille = (ids.length > 0 || prevus.length > 0) && plusTot;
   useEffect(() => {
     surveiller(surveille).catch(() => {
       // Tâches de fond indisponibles (restreintes par le système) : le rappel reste celui calculé.
@@ -103,7 +108,7 @@ export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise
         if (off) return;
         setRdvs(r);
         // Rendez-vous retiré ou déplacé dans l'agenda : la tâche de fond n'a plus rien à surveiller.
-        setPrevu((p) => (p && !r.some((x) => rdvKey(x) === p.rdv) ? null : p));
+        setPrevu((p) => (p && !p.rdv.startsWith(PREVU) && !r.some((x) => rdvKey(x) === p.rdv) ? null : p));
       },
       () => !off && setRdvs([]),
     );
@@ -112,7 +117,13 @@ export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise
     };
   }, [ids, lecture, setPrevu]);
 
-  const rdv = nextRdv((rdvs ?? []).filter((r) => !ecartes.includes(rdvKey(r))), here, now);
+  // Les trajets prévus à la main passent comme des rendez-vous : à la porte à l'heure choisie.
+  const tous =
+    rdvs &&
+    rdvs.concat(
+      prevusAVenir(prevus, now).map((p) => ({ id: PREVU + p.id, start: p.porte + avance * 60_000, place: p.place, agenda: 'Trajet prévu' })),
+    );
+  const rdv = nextRdv((tous ?? []).filter((r) => !ecartes.includes(rdvKey(r))), here, now);
 
   /** null : pas de suggestion (trajet trop court) ; undefined : position inconnue, rien de changé. */
   const calculer = useEffectEvent(async (r: RdvAgenda, signal: AbortSignal): Promise<Suggestion | null | undefined> => {
@@ -168,5 +179,5 @@ export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise
 
   // Une suggestion calculée pour un autre rendez-vous (passé, écarté, retiré de l'agenda) ne vaut plus.
   const actuelle = suggestion && rdv && rdvKey(suggestion.rdv) === rdvKey(rdv) ? suggestion : null;
-  return { suggestion: actuelle, rdvs };
+  return { suggestion: actuelle, rdvs: tous };
 }

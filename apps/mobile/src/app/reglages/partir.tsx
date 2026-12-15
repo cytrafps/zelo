@@ -2,21 +2,26 @@ import { FieldGroup, Host, ListItem, Picker, Switch, Text } from '@expo/ui';
 import { router, Stack } from 'expo-router';
 
 import { preparerRappels } from '@/partir/notifications';
+import { useNow } from '@/hooks/use-now';
 import { useStored } from '@/hooks/use-stored';
 import { texte, useTheme } from '@/theme';
-import { CLE_AGENDAS, CLE_REGLAGES, REGLAGES_PARTIR, type ReglagesPartir } from '@/utils/partir';
+import { CLE_AGENDAS, CLE_PREVUS, CLE_REGLAGES, jour, prevusAVenir, REGLAGES_PARTIR, type ReglagesPartir, type TrajetPrevu } from '@/utils/partir';
+import { formatClock } from '@/utils/route';
 
 const AVANT = [5, 10, 15, 20, 30];
 const AVANCE = [0, 3, 5, 10, 15];
 
 /**
  * Réglages › Quand partir (maquette partir.html, « Réglages ») : les agendas lus, le rappel,
- * « Partir plus tôt » et l'avance. Les trajets prévus arriveront avec « Prévoir un trajet ».
+ * « Partir plus tôt », l'avance et les trajets prévus.
  */
 export default function QuandPartir() {
   const { c, dark } = useTheme();
   const [agendas] = useStored<string[]>(CLE_AGENDAS, []);
   const [r, setR] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
+  const now = useNow(60_000);
+  const [tous] = useStored<TrajetPrevu[]>(CLE_PREVUS, []);
+  const prevus = prevusAVenir(tous, now);
   const titre = (t: string) => <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{t}</Text>;
   const valeur = (v: string) => <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{v}</Text>;
   const minutes = (liste: number[], v: number, set: (n: number) => void, label: string) => (
@@ -67,6 +72,13 @@ export default function QuandPartir() {
               trailing={minutes(AVANCE, r.avance, (n) => setR((x) => ({ ...x, avance: n })), 'Avance')}
             >
               {titre('Avance')}
+            </ListItem>
+            <ListItem
+              onPress={() => router.push('/reglages/trajets-prevus')}
+              supportingText={prevus[0] ? `${prevus[0].place.name} ${jour(prevus[0].porte, now)} à ${formatClock(new Date(prevus[0].porte))}` : 'Depuis l’aperçu d’un trajet, menu Départ'}
+              trailing={valeur(String(prevus.length))}
+            >
+              {titre('Trajets prévus')}
             </ListItem>
             <FieldGroup.SectionFooter>
               <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>

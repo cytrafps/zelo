@@ -42,6 +42,8 @@ type Props = {
   zones: readonly Zone[];
   onChange: (change: { target?: TripTarget; depart?: number | null; avoid?: Avoid[]; vehicle?: Vehicle }) => void;
   onClose: () => void;
+  /** « Prévoir un trajet » : conduite et marche du trajet affiché (s), et où l'on s'arrête. */
+  onPrevoir: (dureeS: number, arret: string) => void;
   size: PanelSize;
   onSize: (s: PanelSize) => void;
 };
@@ -66,7 +68,7 @@ const RESIST = 0.3;
 const DEPARTS = [0, 15, 30, 60, 120];
 
 /** Aperçu du trajet (maquettes 03 et 03b) : où se garer, puis les itinéraires et « Y aller ». */
-export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid, vehicle, zones, onChange, onClose, size, onSize }: Props) {
+export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid, vehicle, zones, onChange, onClose, onPrevoir, size, onSize }: Props) {
   const bike = vehicle === 'bike';
   // Les arrêts qui valent pour ce véhicule (arceaux à vélo, places motos d'abord à moto).
   const options = forVehicle(trip.options, vehicle);
@@ -260,12 +262,22 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
 
         <MenuView
           title="Départ"
-          actions={DEPARTS.map((m) => ({
-            id: String(m),
-            title: m === 0 ? 'Maintenant' : `Dans ${m < 60 ? `${m} min` : `${m / 60} h`}`,
-          }))}
+          actions={[
+            ...DEPARTS.map((m) => ({
+              id: String(m),
+              title: m === 0 ? 'Maintenant' : `Dans ${m < 60 ? `${m} min` : `${m / 60} h`}`,
+            })),
+            // Le relais (tram, bus) dépend des horaires : pas d'heure de départ à prévoir sans eux.
+            ...(target.kind === 'parkride' ? [] : [{ id: 'prevoir', title: 'Prévoir un trajet…' }]),
+          ]}
           onPressAction={(e) => {
-            const m = Number(e.nativeEvent.event);
+            const id = e.nativeEvent.event;
+            const route = trip.routes[trip.selected];
+            if (id === 'prevoir') {
+              if (route) onPrevoir(route.duration + walkTime, arretLabel(target));
+              return;
+            }
+            const m = Number(id);
             onChange({ depart: m === 0 ? null : Date.now() + m * 60_000 });
           }}
         >
@@ -880,6 +892,10 @@ const title = (t: TripTarget) =>
       : t.kind === 'parkride'
         ? `${t.item.name || 'Parking relais'} + ${t.relay.journeys[0] ? linesLabel(t.relay.journeys[0]).toLowerCase() : 'transports'}`
         : `${stationName(t.item.name, t.item.operator)} · ${Math.round(t.item.maxPowerKw)} kW`;
+
+/** « Parking d'Erlon, puis 4 min à pied » ; « Dépose à l'entrée ». */
+const arretLabel = (t: TripTarget) =>
+  t.kind === 'dropoff' ? 'Dépose à l’entrée' : `${short(t)}, puis ${walkingMinutes(t.walk)} min à pied`;
 
 function detail(t: TripTarget, stay: number) {
   if (t.kind === 'dropoff') return 'Pas de stationnement';

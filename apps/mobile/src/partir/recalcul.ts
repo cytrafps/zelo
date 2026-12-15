@@ -10,14 +10,17 @@ import {
   alleger,
   CLE_ECARTES,
   CLE_PREVU,
+  CLE_PREVUS,
   CLE_REGLAGES,
   departAt,
   earlier,
   fermetureSurTrajet,
   PLUS_TOT_MIN,
+  PREVU,
   REGLAGES_PARTIR,
   remindAt,
   type Prevu,
+  type TrajetPrevu,
   type ReglagesPartir,
 } from '@/utils/partir';
 
@@ -46,6 +49,8 @@ export async function recalculer(now: number) {
   const p = lire<Prevu | null>(CLE_PREVU, null);
   if (!p || r.plusTot === false || p.depart <= now || p.depart - now > FENETRE_MS) return;
   if (lire<string[]>(CLE_ECARTES, []).includes(p.rdv)) return;
+  // Trajet prévu retiré dans les réglages depuis : plus rien à surveiller.
+  if (p.rdv.startsWith(PREVU) && !lire<TrajetPrevu[]>(CLE_PREVUS, []).some((t) => p.rdv.startsWith(PREVU + t.id + '@'))) return;
 
   const [route] = await getRoutes(p.from, p.stop, p.vehicle, { depart: p.depart, avoid: p.avoid as Avoid[] });
   if (!route) return;
