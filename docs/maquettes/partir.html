@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo — Quand partir (V2)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* Quand partir (analyse Waze, n° 1) : l'heure de départ tirée de l'agenda, le rappel, partir plus tôt
+   quand une fermeture ou une alerte météo est sur la route, prévoir un trajet, les réglages.
+   Mêmes jetons que entretien.html et prix-justes.html : un seul bleu #3E6AE1, gris carbone, filets. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.stage{position:sticky;top:24px;grid-row:1/3}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:56ch}
+.ctl{display:grid;gap:14px;margin-bottom:28px}
+.ctl .t{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.why{border-top:1px solid var(--line);padding-top:18px}
+.why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
+.why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
+.why p b{color:var(--ink);font-weight:600}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage{position:static;grid-row:auto;order:2;justify-self:center}}
+@media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
+
+/* ——— téléphone ——— */
+.tel{--k:1;--surface:#f2f2f4;--carte:#fff;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--alerte:#b4541a;--ok:#0b7a61;
+  --sol:#e9e8e4;--rue:#ffffff;--bat:#d9d8d3;--trace:#3e6ae1;
+  --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+  position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
+.tel.grand{--k:1.35}
+.tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
+.tel.sombre{--surface:#0f1114;--carte:#1c1d21;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#8fb0ff;--alerte:#ffb37a;--ok:#5fd3b0;--sol:#16181c;--rue:#2a2d33;--bat:#202328;--trace:#8fb0ff}
+.sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative;z-index:3}
+.sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
+.ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
+.barre{display:flex;align-items:center;gap:8px;padding:6px 8px 10px;flex:none}
+.barre button{width:48px;height:48px;border:0;background:none;color:var(--t1);border-radius:24px;display:grid;place-items:center;cursor:pointer}
+.barre h2{margin:0;font:500 calc(22px*var(--k))/1.27 var(--f)}
+.ios .barre h2{font-weight:600;font-size:calc(17px*var(--k));flex:1;text-align:center;margin-right:48px}
+.defile{flex:1;overflow:auto;padding:0 16px 24px}
+.sect{margin-top:18px}
+.sect h3{margin:0 4px 8px;font:500 calc(14px*var(--k))/1.4 var(--f);color:var(--t2)}
+.grp{list-style:none;margin:0;padding:0;background:var(--carte);border-radius:20px;overflow:hidden}
+.ios .grp{border-radius:12px}
+.grp li+li{border-top:1px solid var(--line)}
+.li{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;width:100%;background:none;border:0;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.li .txt{flex:1;display:flex;flex-direction:column}
+.li b{font:500 calc(16px*var(--k))/1.35 var(--f)}
+.li small{font-size:calc(14px*var(--k));line-height:1.4;color:var(--t2)}
+.li .val{font-size:calc(15px*var(--k));color:var(--t2);text-align:right;font-variant-numeric:tabular-nums}
+.li .chev{color:var(--t2);flex:none}
+.pied{margin:8px 4px 0;font-size:calc(13px*var(--k));line-height:1.45;color:var(--t2)}
+.sw{width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s}
+[aria-checked=true] .sw{background:var(--action)}[aria-checked=true] .sw::after{left:24px}
+
+/* carte de fond */
+.carte{position:absolute;inset:0;background:var(--sol);overflow:hidden}
+.carte svg{position:absolute;inset:0;width:100%;height:100%}
+.voile{position:absolute;inset:0;background:#0006;z-index:2}
+.feuille{position:absolute;left:0;right:0;bottom:0;background:var(--carte);border-radius:28px 28px 0 0;padding:8px 20px 28px;max-height:88%;overflow:auto;z-index:3}
+.ios .feuille{left:8px;right:8px;bottom:8px;border-radius:34px;background:color-mix(in srgb,var(--carte) 86%,transparent);backdrop-filter:blur(24px) saturate(1.6)}
+.poignee{width:32px;height:4px;border-radius:2px;background:var(--t2);opacity:.4;margin:6px auto 14px}
+.feuille h2{margin:0 0 4px;font:600 calc(22px*var(--k))/1.27 var(--f)}
+.feuille p.sous{margin:0 0 16px;color:var(--t2);font-size:calc(15px*var(--k));line-height:1.45}
+.kick{display:flex;align-items:center;gap:6px;font:500 calc(13px*var(--k))/1.3 var(--f);color:var(--t2);margin:0 2px 8px}
+.sugg{display:flex;align-items:center;gap:12px}
+.sugg .ic{width:44px;height:44px;border-radius:14px;background:var(--surface);display:grid;place-items:center;flex:none;color:var(--t1)}
+.sugg .txt{flex:1;display:flex;flex-direction:column}
+.sugg b{font:600 calc(18px*var(--k))/1.3 var(--f)}
+.sugg .h{font:600 calc(16px*var(--k))/1.35 var(--f);color:var(--action);font-variant-numeric:tabular-nums}
+.sugg small{font-size:calc(13px*var(--k));line-height:1.4;color:var(--t2)}
+.go{min-height:52px;border:0;border-radius:26px;background:var(--action);color:#fff;font:600 calc(16px*var(--k)) var(--f);padding:0 22px;cursor:pointer}
+.sombre .go{color:#111}
+.ios .go{border-radius:14px}
+.go.plein{width:100%;margin-top:8px}
+.lien{display:block;width:100%;min-height:48px;border:0;background:none;color:var(--action);font:600 calc(15px*var(--k)) var(--f);cursor:pointer}
+.champ{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;border-radius:26px;background:var(--surface);color:var(--t2);font-size:calc(16px*var(--k));margin-top:16px}
+.ios .champ{border-radius:14px}
+.chips{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--t1);font:500 calc(15px*var(--k)) var(--f);display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;cursor:pointer}
+.chip.sel{background:var(--t1);color:var(--carte);border-color:var(--t1)}
+.ios .chip{border-radius:12px}
+.decomp{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;margin:14px 0 4px;font-size:calc(15px*var(--k));font-variant-numeric:tabular-nums}
+.decomp .pt{width:10px;height:10px;border-radius:5px;background:var(--t2)}
+.decomp .pt.a{background:var(--action)}
+.decomp span:nth-child(3n){color:var(--t2);text-align:right}
+.encart{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--surface);margin-top:12px;font-size:calc(14px*var(--k));line-height:1.45;color:var(--t2)}
+.encart b{display:block;color:var(--t1);font:500 calc(15px*var(--k))/1.4 var(--f)}
+.encart svg{flex:none;margin-top:2px;color:var(--t1)}
+.encart.att svg{color:var(--alerte)}
+.big{font:600 calc(34px*var(--k))/1.1 var(--f);letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin:2px 0 2px}
+
+/* écran verrouillé */
+.verrou{position:absolute;inset:0;background:linear-gradient(#2b3440,#11161c);color:#fff;display:flex;flex-direction:column;align-items:center;padding-top:104px}
+.verrou .h{font:300 84px/1 var(--f);letter-spacing:-2px}
+.verrou .d{font:500 17px var(--f);opacity:.85;margin-top:8px}
+.notifs{margin-top:auto;margin-bottom:110px;display:grid;gap:10px}
+.notif{width:376px;background:#ffffffeb;color:#171a20;border-radius:24px;padding:14px 16px}
+.ios .notif{width:370px;border-radius:22px}
+.notif .l1{display:flex;gap:12px}
+.notif .app{width:36px;height:36px;border-radius:10px;background:#3e6ae1;color:#fff;display:grid;place-items:center;font:700 18px var(--f);flex:none}
+.notif b{display:block;font:600 calc(15px*var(--k))/1.35 var(--f)}
+.notif span{font-size:calc(14px*var(--k));line-height:1.4;color:#3c3f45}
+.notif small{float:right;color:#5c5e62;font-size:13px}
+.notif .barre-t{height:6px;border-radius:3px;background:#d9dbe0;margin:12px 0 2px;overflow:hidden}
+.notif .barre-t i{display:block;height:100%;width:62%;background:#3e6ae1;border-radius:3px}
+.notif .acts{display:flex;gap:8px;margin-top:12px}
+.notif .acts button{flex:1;min-height:44px;border-radius:20px;border:0;background:#eceef2;color:#171a20;font:600 14px var(--f)}
+.notif .acts button.p{background:#3e6ae1;color:#fff}
+.ios .notif .acts button{border-radius:12px}
+.pastille{position:absolute;top:12px;left:24px;z-index:4;background:#3e6ae1;color:#fff;border-radius:14px;padding:3px 10px;font:600 13px var(--f);font-variant-numeric:tabular-nums}
+.ios .pastille{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="stage"><div class="tel" id="tel"></div></div>
+  <div>
+    <h1>Quand partir, pas seulement où</h1>
+    <p class="lead">Zelo lit les rendez-vous de ton agenda qui ont une adresse, sur ce téléphone, et dit à quelle heure partir pour être à la porte à l'heure. Il prévient dix minutes avant, et plus tôt si une route est fermée.</p>
+    <div class="ctl">
+      <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="e">
+        <button data-v="accueil" aria-pressed="true">L'accueil, le matin</button>
+        <button data-v="demande">La première fois</button>
+        <button data-v="agendas">Quels agendas</button>
+        <button data-v="rappel">10 min avant</button>
+        <button data-v="tot">Partir plus tôt</button>
+        <button data-v="prevoir">Prévoir un trajet</button>
+        <button data-v="reglages">Réglages</button>
+      </div></div>
+      <div><span class="t" id="l-o">Téléphone</span><div class="seg" role="group" aria-labelledby="l-o" data-k="o"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iPhone</button></div></div>
+      <div><span class="t" id="l-x">Texte</span><div class="seg" role="group" aria-labelledby="l-x" data-k="x"><button data-v="normal" aria-pressed="true">Normal</button><button data-v="grand">Très grand</button></div></div>
+      <div><span class="t" id="l-t">Thème</span><div class="seg" role="group" aria-labelledby="l-t" data-k="t"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
+    </div>
+    <div class="why">
+      <h2>Pourquoi</h2>
+      <p><b>Une heure, pas une liste de trajets.</b> Waze met sur son accueil « Partez à 07:24 – Arrivez à 07:45 » tiré de l'agenda : c'est sa fonction la plus utile au quotidien (analyse Waze, captures 225429 et 225441). Zelo garde la même idée, à sa place actuelle : la suggestion en haut de l'accueil, avec un seul bouton « Partir ».</p>
+      <p><b>À la porte, pas au parking.</b> Waze calcule l'arrivée au point d'adresse. Zelo compte le trajet jusqu'au parking choisi, la marche jusqu'à la porte et quelques minutes d'avance : l'heure affichée est celle où tu es devant le bâtiment.</p>
+      <p><b>Honnête sur le trafic.</b> Autour de Reims, aucun trafic en direct n'est publié (ADR 0019, mesure du 12 décembre). La durée vient de Valhalla, corrigée par les fermetures connues (DiaLog, routes nationales) et la vigilance météo, plus quelques minutes d'avance que tu règles. L'app ne dit jamais « selon le trafic ». Quand Zelo aura assez de tes trajets passés sur ce téléphone, il prendra leur durée réelle à cette heure, et le dira.</p>
+      <p><b>Partir plus tôt seulement s'il y a une raison.</b> Une deuxième notification n'arrive que si une fermeture ou une alerte météo touche le trajet, et elle dit laquelle. Pas de « trafic dense » inventé.</p>
+      <p><b>L'agenda, demandé au bon moment.</b> Pas au premier lancement : la première fois que Zelo voit un trajet qui se répète, il propose de lire l'agenda, en disant ce qu'il lit et ce qu'il ne fait pas. On choisit les agendas un par un ; seuls les rendez-vous qui ont une adresse comptent. Rien n'est envoyé au serveur, seul l'itinéraire est demandé, comme pour n'importe quel trajet.</p>
+      <p><b>Un rappel, pas trois.</b> Une notification dix minutes avant (réglable), avec l'heure de départ et l'heure à la porte. Sur Android 16, un Live Update compte les minutes sur l'écran verrouillé. Pas de rappel pour un rendez-vous sans adresse, ni pour un trajet de moins de 5 minutes.</p>
+      <p><b>Limite connue.</b> Le recalcul avant le rappel dépend des tâches de fond du téléphone : Android et iOS peuvent le retarder. Sans recalcul, la notification garde l'heure prévue et ne prétend rien de plus.</p>
+    </div>
+  </div>
+</main>
+<script>
+const S = { e: 'accueil', o: 'android', x: 'normal', t: 'clair', ag: { perso: true, adm: true, esgi: true, anniv: false }, rappel: true, plustot: true };
+const chev = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const retour = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const icAgenda = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+const icTravail = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8"/></svg>';
+const icHorloge = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const icTravaux = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18v5H3zM6 15v5M18 15v5M7 10l3 5M13 10l3 5"/></svg>';
+const icLoupe = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>';
+const icCadenas = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+
+const ligne = (titre, sous, val) => `<li><button class="li"><span class="txt"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}</span>${val ? `<span class="val">${val}</span>` : ''}${chev}</button></li>`;
+const inter = (k, titre, sous, on) => `<li><button class="li" role="switch" aria-checked="${on}" data-sw="${k}"><span class="txt"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}</span><span class="sw" aria-hidden="true"></span></button></li>`;
+
+// Plan simplifié de Reims (rue des Telliers → nord-est), sans rien de plus que ce que MapLibre dessine.
+const carte = () => `<div class="carte" aria-hidden="true"><svg viewBox="0 0 412 917" preserveAspectRatio="xMidYMid slice">
+  <g fill="var(--bat)">${[[30,80,90,60],[150,70,80,90],[260,90,110,70],[40,190,70,110],[140,210,100,70],[270,200,90,120],[30,350,120,80],[190,330,80,110],[300,360,90,80],[50,470,90,90],[170,480,110,60],[310,470,80,100]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`).join('')}</g>
+  <g stroke="var(--rue)" stroke-width="14" stroke-linecap="round" fill="none"><path d="M0 160H412M0 300H412M0 450H412M120 0V600M250 0V600M380 0V600M0 40 412 560"/></g>
+  <path d="M206 520 250 450 250 300 380 160 412 120" fill="none" stroke="var(--trace)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="206" cy="520" r="11" fill="#fff" stroke="var(--trace)" stroke-width="5"/>
+</svg></div>`;
+
+const sugg = (heure, porte) => `<div class="kick">${icAgenda}<span>Agenda · Alternance ADM · 8:15</span></div>
+  <div class="sugg"><span class="ic">${icTravail}</span><span class="txt"><b>ADM Bazancourt</b><span class="h">Partir à ${heure}</span><small>À la porte à ${porte}</small></span><button class="go">Partir</button></div>`;
+
+function ecran() {
+  const e = S.e;
+  if (e === 'accueil') return carte() + `<div class="feuille"><div class="poignee"></div>
+    ${sugg('7:49', '8:12')}
+    <div class="champ">${icLoupe}<span>Où vas-tu&nbsp;?</span></div>
+    <div class="chips"><button class="chip">${icHorloge}Plus tard</button><button class="chip">Maison · 12 min</button></div></div>`;
+
+  if (e === 'demande') return carte() + `<div class="feuille" role="dialog" aria-labelledby="d-t"><div class="poignee"></div>
+    <div class="kick">${icAgenda}<span>Tu vas à ADM Bazancourt chaque lundi</span></div>
+    <h2 id="d-t">Te dire quand partir&nbsp;?</h2>
+    <p class="sous">Zelo lit l'heure et l'adresse de tes rendez-vous, sur ce téléphone. Rien n'est envoyé.</p>
+    <div class="encart">${icCadenas}<div><b>Tu choisis les agendas</b>Un rendez-vous sans adresse est ignoré.</div></div>
+    <button class="go plein">Choisir les agendas</button>
+    <button class="lien">Pas maintenant</button></div>`;
+
+  if (e === 'agendas') {
+    const a = S.ag;
+    return `<div class="barre"><button aria-label="Retour">${retour}</button><h2>Agendas lus</h2></div><div class="defile">
+      <div class="sect"><h3>cytrafn3@gmail.com</h3><ul class="grp">
+        ${inter('ag.perso', 'Personnel', '4 rendez-vous avec adresse cette semaine', a.perso)}
+        ${inter('ag.esgi', 'ESGI Reims', 'Cours : 5 cette semaine', a.esgi)}
+        ${inter('ag.anniv', 'Anniversaires', 'Aucune adresse', a.anniv)}</ul></div>
+      <div class="sect"><h3>Sur ce téléphone</h3><ul class="grp">
+        ${inter('ag.adm', 'Alternance ADM', '1 rendez-vous par jour ouvré', a.adm)}</ul>
+      <p class="pied">Zelo lit l'heure et l'adresse, jamais le titre ni les invités. Un rendez-vous sans adresse est ignoré. Rien ne quitte ce téléphone.</p></div></div>
+      <div style="padding:8px 16px 28px;flex:none"><button class="go plein" style="margin:0">Terminé</button></div>`;
+  }
+
+  if (e === 'rappel') {
+    const ios = S.o === 'ios';
+    return `<div class="verrou">${ios ? '' : '<span class="pastille">Départ 10 min</span>'}<div class="h">7:39</div><div class="d">Lundi 14 décembre</div>
+      <div class="notifs"><div class="notif" role="group" aria-label="Notification Zelo">
+        <div class="l1"><div class="app" aria-hidden="true">Z</div><div style="flex:1"><small>${ios ? 'maintenant' : '7:39'}</small><b>Départ à 7:49 · Alternance ADM</b><span>À la porte à 8:12 · par Witry-lès-Reims</span></div></div>
+        <div class="barre-t" aria-hidden="true"><i></i></div>
+        <div class="acts"><button class="p">Partir</button><button>Pas aujourd'hui</button></div></div></div></div>`;
+  }
+
+  if (e === 'tot') return `<div class="verrou"><div class="h">7:30</div><div class="d">Lundi 14 décembre</div>
+      <div class="notifs"><div class="notif" role="group" aria-label="Notification Zelo">
+        <div class="l1"><div class="app" aria-hidden="true">Z</div><div style="flex:1"><small>7:30</small><b>Partir à 7:40, 9 min plus tôt</b><span>Route fermée à Witry-lès-Reims (travaux). Par un détour : à la porte à 8:12.</span></div></div>
+        <div class="acts"><button class="p">Voir le trajet</button><button>Garder 7:49</button></div></div></div></div>`;
+
+  if (e === 'prevoir') return carte() + `<div class="voile"></div><div class="feuille" role="dialog" aria-labelledby="p-t"><div class="poignee"></div>
+    <h2 id="p-t">Opéraims</h2>
+    <p class="sous" style="margin-bottom:6px">Cinéma · place Drouet-d'Erlon</p>
+    <p class="sous" style="margin:12px 0 6px">Être à la porte</p>
+    <div class="chips" style="margin-top:0"><button class="chip">Aujourd'hui</button><button class="chip sel">Demain</button><button class="chip">Mer. 16</button></div>
+    <div class="chips"><button class="chip">20:00</button><button class="chip sel">20:15</button><button class="chip">20:30</button><button class="chip">Autre</button></div>
+    <div class="big" style="margin-top:18px">Partir à 19:59</div>
+    <p class="sous" style="margin:0">Parking d'Erlon, puis 4 min à pied</p>
+    <div class="encart">${icHorloge}<div><b>Rappel à 19:49</b></div></div>
+    <button class="go plein">Enregistrer</button></div>`;
+
+  // réglages
+  return `<div class="barre"><button aria-label="Retour">${retour}</button><h2>Quand partir</h2></div><div class="defile">
+    <div class="sect"><ul class="grp">
+      ${ligne('Agendas lus', 'Personnel, ESGI Reims, Alternance ADM', '3')}
+      ${inter('rappel', 'Me prévenir avant de partir', 'Une notification par rendez-vous', S.rappel)}
+      ${ligne('Combien de temps avant', '', '10 min')}
+      ${inter('plustot', 'Partir plus tôt si besoin', 'Route fermée ou alerte météo sur le trajet', S.plustot)}</ul></div>
+    <div class="sect"><h3>L'heure de départ</h3><ul class="grp">
+      ${ligne('Avance', 'Arriver avant l\'heure du rendez-vous', '3 min')}
+      ${ligne('Trajets prévus', 'Opéraims demain à 20:15', '1')}</ul>
+    <p class="pied">Durée du trajet, marche jusqu'à la porte, routes fermées et alertes météo, plus ton avance. Pas de trafic en direct à Reims pour l'instant.</p></div></div>`;
+}
+function maj() {
+  const tel = document.getElementById('tel');
+  tel.className = 'tel' + (S.o === 'ios' ? ' ios' : '') + (S.x === 'grand' ? ' grand' : '') + (S.t === 'sombre' ? ' sombre' : '');
+  const h = S.e === 'rappel' ? '7:39' : S.e === 'tot' ? '7:30' : '7:28';
+  tel.innerHTML = `<div class="sb"><span>${h}</span><span class="cam"></span><span>5G</span></div>${ecran()}`;
+  if (S.e === 'rappel' || S.e === 'tot') tel.querySelector('.sb').style.color = '#fff';
+}
+document.addEventListener('click', (ev) => {
+  const sw = ev.target.closest('[data-sw]');
+  if (sw) { const k = sw.dataset.sw; if (k.startsWith('ag.')) S.ag[k.slice(3)] = !S.ag[k.slice(3)]; else S[k] = !S[k]; maj(); return; }
+  const b = ev.target.closest('.seg button'); if (!b) return;
+  const g = b.parentElement; S[g.dataset.k] = b.dataset.v;
+  g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  maj();
+});
+maj();
+</script>
+</body>
+</html>
