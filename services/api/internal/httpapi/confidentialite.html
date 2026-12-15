@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Politique de confidentialité · Zelo</title>
+<style>
+  :root { --texte: #171a20; --doux: #5c5e62; --trait: #e5e5e7; --fond: #fff; --lien: #3e6ae1; }
+  @media (prefers-color-scheme: dark) { :root { --texte: #f2f2f2; --doux: #a1a1a6; --trait: #2c2c2e; --fond: #0f1012; --lien: #7a9bff; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--texte); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 680px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { font-size: 32px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 8px; }
+  h2 { font-size: 21px; font-weight: 600; margin: 40px 0 8px; }
+  .maj { color: var(--doux); margin: 0 0 32px; }
+  p, li { margin: 0 0 12px; }
+  ul { padding-left: 20px; margin: 0 0 12px; }
+  strong { font-weight: 600; }
+  a { color: var(--lien); }
+  .bref { border-top: 1px solid var(--trait); border-bottom: 1px solid var(--trait); padding: 20px 0 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 8px 0 16px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 8px 10px 0; border-bottom: 1px solid var(--trait); }
+  th { font-weight: 600; color: var(--doux); }
+</style>
+</head>
+<body>
+<main>
+<h1>Politique de confidentialité</h1>
+<p class="maj">Zelo, application de navigation · mise à jour le 15 décembre 2026</p>
+
+<div class="bref">
+  <ul>
+    <li><strong>Pas de compte.</strong> Zelo ne vous demande ni nom, ni e-mail, ni numéro de téléphone.</li>
+    <li><strong>Pas de publicité, pas de pisteur.</strong> Aucun outil de publicité, de mesure d'audience ni de rapport de plantage n'est intégré à l'application.</li>
+    <li><strong>Votre voiture et votre agenda restent sur votre téléphone.</strong> L'endroit où vous êtes garé, votre minuteur, votre véhicule, vos rendez-vous et vos trajets prévus ne sont jamais envoyés à Zelo.</li>
+    <li><strong>Ce que vous partagez est anonyme pour les autres conducteurs.</strong> Un signalement montre son type et son lieu, jamais qui l'a fait.</li>
+    <li><strong>Rien ne relie deux lieux.</strong> Ce que Zelo garde pour éviter les abus est différent pour chaque signalement et chaque borne : on ne peut pas reconstituer vos trajets, même avec notre base.</li>
+  </ul>
+</div>
+
+<h2>Qui sommes-nous</h2>
+<p>Zelo est un projet étudiant de l'ESGI Reims, réalisé par Luka Constant et Matthieu Binet, responsables du traitement. Contact : <a href="mailto:[adresse e-mail]">[adresse e-mail]</a>.</p>
+
+<h2>Ce que l'application envoie à Zelo, et pourquoi</h2>
+<p><strong>Pour afficher la carte et calculer un trajet</strong>, l'application envoie à notre serveur la zone de carte que vous regardez, et le départ et l'arrivée de votre itinéraire. Nous nous en servons pour répondre, puis nous ne les gardons pas.</p>
+<p><strong>Pour « Quand partir »</strong>, l'application redemande l'itinéraire de votre prochain rendez-vous, comme pour tout trajet, et la liste des rues fermées autour de lui. Seuls le départ, l'arrivée et l'heure partent ; jamais le titre du rendez-vous, ses invités ni le nom de l'agenda. Nous ne gardons rien.</p>
+<p><strong>Pour la météo à l'arrivée</strong>, votre destination est arrondie à environ 4 km avant d'interroger Open-Meteo.</p>
+<p><strong>Quand vous signalez quelque chose</strong> (accident, travaux, place libérée…), nous gardons le type et le lieu, et deux empreintes chiffrées, l'une de votre téléphone et l'autre de votre réseau, propres à ce signalement. Elles empêchent une même personne de signaler ou de voter plusieurs fois. Le signalement est effacé avec ses votes un jour après sa fin de vie (de 10 minutes à 24 heures selon le type).</p>
+<p><strong>Quand vous répondez à « Elle marche ? » sur une borne</strong>, nous gardons votre réponse jusqu'à 400 jours, pour mesurer la fiabilité des bornes et de leurs opérateurs. Les empreintes attachées à cette réponse sont effacées plus tôt : celle du téléphone après 4 jours, celle du réseau après 90 jours. Au-delà, plus rien ne relie votre réponse à vous ni à vos autres réponses.</p>
+<p><strong>Votre adresse IP</strong> sert à limiter les abus (trop de requêtes). Nous ne l'enregistrons pas : nous gardons seulement l'empreinte chiffrée de votre réseau décrite plus haut.</p>
+<p>La base légale est notre <strong>intérêt légitime</strong> à fournir un service fiable et à le protéger des abus (article 6.1.f du RGPD). Pour l'itinéraire, « Quand partir » et la météo, c'est l'<strong>exécution du service</strong> que vous demandez (article 6.1.b).</p>
+
+<h2>Ce qui reste sur votre téléphone</h2>
+<p>Votre voiture garée, votre minuteur, votre véhicule, vos recherches récentes, Maison et Travail, votre carnet d'entretien et vos réglages. Pour « Quand partir » : les agendas que vous avez choisis, les trajets que vous avez prévus, les trajets lancés des 14 derniers jours (pour reconnaître un trajet qui se répète) et le rappel programmé. Les rappels et alertes sont programmés sur le téléphone, sans serveur de notifications.</p>
+<p>Tout s'efface avec <strong>« Tout effacer de ce téléphone »</strong> dans Réglages › Vie privée, ou en désinstallant l'application.</p>
+
+<h2>Ce que votre téléphone envoie directement à d'autres services</h2>
+<ul>
+  <li><strong>Le fond de carte</strong> vient d'OpenFreeMap. Votre téléphone lui demande les morceaux de carte de la zone que vous regardez, avec son adresse IP.</li>
+  <li><strong>La recherche d'adresse</strong> passe par la Géoplateforme de l'IGN, un service public. Elle reçoit le texte tapé et une position arrondie à environ 1 km. Pour « Quand partir », elle reçoit aussi le lieu de vos rendez-vous, tel qu'il est écrit dans l'agenda, pour le placer sur la carte ; jamais le titre ni l'heure.</li>
+  <li><strong>« Y aller à pied »</strong> ouvre Google Maps ou Plans avec l'emplacement de votre voiture, seulement quand vous touchez le bouton.</li>
+  <li><strong>« Réserver », « Payer avec » et « Signaler un prix faux »</strong> ouvrent la page ou l'application d'Onepark, d'EasyPark, de PayByPhone ou de SignalConso. Zelo ne leur transmet rien.</li>
+</ul>
+
+<h2>Où sont les données</h2>
+<p>Notre serveur est hébergé en France, sur une machine gérée par l'équipe. Les connexions passent par Cloudflare, qui voit votre adresse IP pour acheminer la requête. Cloudflare est une entreprise américaine ; ce transfert est encadré par le Data Privacy Framework UE–États-Unis.</p>
+<p>Une sauvegarde chiffrée de la base est faite chaque nuit vers Google Drive (Google, États-Unis, transfert encadré par le Data Privacy Framework). Elle est chiffrée avant l'envoi : Google ne peut pas la lire. Elle est gardée 14 jours.</p>
+
+<h2>Autorisations demandées</h2>
+<table>
+  <tr><th>Autorisation</th><th>Pourquoi, et quand</th></tr>
+  <tr><td>Position, pendant l'utilisation</td><td>Vous situer sur la carte et vous guider. Demandée au premier geste qui en a besoin (« Partir », « Signaler », noter où vous êtes garé), jamais au lancement. Sans elle, la recherche, les prix et les parkings restent utilisables.</td></tr>
+  <tr><td>Position « toujours » (Android, facultative)</td><td>Seulement si vous activez « Retenir où je me gare » : noter la place quand votre téléphone quitte le Bluetooth de la voiture.</td></tr>
+  <tr><td>Agenda (lecture seule)</td><td>« Quand partir » : l'heure et le lieu des rendez-vous des agendas que vous choisissez un par un. Demandée seulement quand un même trajet se répète, ou depuis les réglages. Zelo ne peut pas écrire dans votre agenda.</td></tr>
+  <tr><td>Notifications</td><td>L'alerte de fin de stationnement, le rappel avant de partir et « Partir plus tôt » quand une rue fermée coupe votre trajet.</td></tr>
+  <tr><td>Caméra</td><td>Seulement si vous ouvrez la vue 3D. Les images sont analysées sur le téléphone et ne le quittent jamais.</td></tr>
+</table>
+<p>Pour « Partir plus tôt », le système relance Zelo de temps en temps en arrière-plan, dans les 3 heures avant un départ prévu. Vous pouvez l'arrêter dans Réglages › Quand partir.</p>
+
+<h2>Vos droits</h2>
+<p>Vous pouvez demander l'accès, la rectification, l'effacement ou la limitation de vos données, et vous opposer à leur traitement : <a href="mailto:[adresse e-mail]">[adresse e-mail]</a>. Comme nous ne connaissons pas votre identité, nous ne pouvons retrouver vos contributions que si vous nous donnez l'identifiant de votre téléphone, affiché dans Réglages › Vie privée. Il change tous les 30 jours.</p>
+<p>Vous pouvez aussi adresser une réclamation à la CNIL (<a href="https://www.cnil.fr">cnil.fr</a>).</p>
+</main>
+</body>
+</html>
