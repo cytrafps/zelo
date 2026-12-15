@@ -8,9 +8,11 @@ import {
   departAt,
   adresseUtile,
   earlier,
+  ecarter,
   habitude,
   nextRdv,
   pushTrajet,
+  rdvKey,
   remindAt,
   repeated,
   SUR_PLACE_M,
@@ -98,4 +100,13 @@ test('adresseUtile : une adresse, pas un lien de visio ni un numéro', () => {
   assert.equal(adresseUtile('Opéraims, Reims'), true);
   for (const l of ['', null, 'https://teams.microsoft.com/l/meetup', 'Réunion Microsoft Teams', 'Zoom', 'meet.google.com/abc', '06 12 34 56 78', 'Par téléphone'])
     assert.equal(adresseUtile(l), false, String(l));
+});
+
+test('ecarter : ajoute le rendez-vous, oublie ceux qui sont passés', () => {
+  const now = at(7, 0);
+  const passe = { id: 'a@b', start: at(6, 0) };
+  const r = { id: 'x', start: at(8, 15) };
+  assert.deepEqual(ecarter([rdvKey(passe)], rdvKey(r), now), [rdvKey(r)]);
+  assert.deepEqual(ecarter([rdvKey(r)], `y@${at(9, 0)}`, now), [rdvKey(r), `y@${at(9, 0)}`]);
+  assert.deepEqual(ecarter([rdvKey(r)], rdvKey(r), now), [rdvKey(r)], 'pas de doublon');
 });

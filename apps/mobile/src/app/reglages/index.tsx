@@ -29,6 +29,7 @@ export default function Reglages() {
           </FieldGroup.Section>
           <FieldGroup.Section>
             <ListItem onPress={() => router.push('/reglages/guidage')}>{titre('Guidage')}</ListItem>
+            <ListItem onPress={() => router.push('/reglages/partir')}>{titre('Quand partir')}</ListItem>
             <ListItem onPress={() => router.push('/reglages/stationnement')} trailing={valeur(appli ? NOM_APPLI[appli] : 'À choisir')}>
               {titre('Stationnement')}
             </ListItem>

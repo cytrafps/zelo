@@ -100,3 +100,16 @@ export function pushTrajet(history: readonly Trajet[], t: Trajet) {
   const depuis = t.at - REPETE_JOURS * 86_400_000;
   return [...history.filter((h) => h.at >= depuis), t].slice(-MAX_TRAJETS);
 }
+
+/** Réglages › Quand partir : le rappel, combien de minutes avant le départ, et l'avance. */
+export type ReglagesPartir = { rappel: boolean; avant: number; avance: number };
+export const CLE_REGLAGES = 'zelo.partir.reglages';
+export const REGLAGES_PARTIR: ReglagesPartir = { rappel: true, avant: RAPPEL_MIN, avance: AVANCE_MIN };
+
+/** Rendez-vous écartés par « Pas aujourd'hui » : `rdvKey`, oubliés une fois passés. */
+export const CLE_ECARTES = 'zelo.partir.ecartes';
+export const rdvKey = (r: { id: string; start: number }) => `${r.id}@${r.start}`;
+export const ecarter = (ecartes: readonly string[], cle: string, now: number) => [
+  ...ecartes.filter((k) => k !== cle && Number(k.slice(k.lastIndexOf('@') + 1)) > now),
+  cle,
+];

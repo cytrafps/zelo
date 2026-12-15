@@ -7,7 +7,20 @@ import { useNow } from '@/hooks/use-now';
 import { useStored } from '@/hooks/use-stored';
 import { stopFor, type TripTarget } from '@/hooks/use-trip';
 import type { LatLon } from '@/utils/geo';
-import { adresseUtile, atDoor, CLE_AGENDAS, departAt, HORIZON_H, nextRdv, worthReminding } from '@/utils/partir';
+import {
+  adresseUtile,
+  atDoor,
+  CLE_AGENDAS,
+  CLE_ECARTES,
+  CLE_REGLAGES,
+  departAt,
+  HORIZON_H,
+  nextRdv,
+  rdvKey,
+  REGLAGES_PARTIR,
+  worthReminding,
+  type ReglagesPartir,
+} from '@/utils/partir';
 import { needsWalk, targetPoint } from '@/utils/targets';
 import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
 
@@ -61,8 +74,11 @@ export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise
   const [vehicle] = useStored<Vehicle>('trajet.vehicule', 'car');
   const [avoid] = useStored<Avoid[]>('trajet.eviter', []);
   const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
+  const [{ avance }] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
+  const [ecartes] = useStored<string[]>(CLE_ECARTES, []);
   const now = useNow(60_000);
-  const [rdvs, setRdvs] = useState<RdvAgenda[]>([]);
+  /** null : agenda pas encore lu. */
+  const [rdvs, setRdvs] = useState<RdvAgenda[] | null>(null);
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
 
   const lecture = Math.floor(now / RELIRE_MS);
@@ -77,7 +93,7 @@ export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise
     };
   }, [ids, lecture]);
 
-  const rdv = nextRdv(rdvs, here, now);
+  const rdv = nextRdv((rdvs ?? []).filter((r) => !ecartes.includes(rdvKey(r))), here, now);
 
   /** null : pas de suggestion (trajet trop court) ; undefined : position inconnue, rien de changé. */
   const calculer = useEffectEvent(async (r: RdvAgenda, signal: AbortSignal): Promise<Suggestion | null | undefined> => {
@@ -87,17 +103,17 @@ export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise
     const target = stopFor(vehicle, options, vehicle === 'car' ? (profil?.hauteur ?? null) : null);
     const stop = targetPoint(target, r.place);
     // Valhalla tient compte des fermetures prévues à l'heure demandée : celle d'un départ probable.
-    const depart = Math.max(Date.now(), atDoor(r.start) - 30 * 60_000);
+    const depart = Math.max(Date.now(), atDoor(r.start, avance) - 30 * 60_000);
     const [routes, walk] = await Promise.all([
       getRoutes(here, stop, vehicle, { depart, avoid: vehicle === 'bike' ? [] : avoid }, signal),
       needsWalk(target) ? getRoutes(stop, r.place, 'walk', {}, signal).then((w) => w[0]?.duration ?? 0) : 0,
     ]);
     const drive = routes[0]?.duration;
     if (drive === undefined || !worthReminding(drive, walk)) return null;
-    return { rdv: r, depart: departAt(r.start, drive, walk), door: atDoor(r.start) };
+    return { rdv: r, depart: departAt(r.start, drive, walk, avance), door: atDoor(r.start, avance) };
   });
 
-  const cle = rdv ? `${rdv.id}:${rdv.start}:${here !== null}:${Math.floor(now / RECALCUL_MS)}` : null;
+  const cle = rdv ? `${rdv.id}:${rdv.start}:${avance}:${here !== null}:${Math.floor(now / RECALCUL_MS)}` : null;
   useEffect(() => {
     if (!rdv) return;
     const ctl = new AbortController();
@@ -112,6 +128,7 @@ export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cle]);
 
-  // Une suggestion calculée pour un autre rendez-vous (passé, ou retiré de l'agenda) ne vaut plus.
-  return suggestion && rdv && suggestion.rdv.id === rdv.id && suggestion.rdv.start === rdv.start ? suggestion : null;
+  // Une suggestion calculée pour un autre rendez-vous (passé, écarté, retiré de l'agenda) ne vaut plus.
+  const actuelle = suggestion && rdv && rdvKey(suggestion.rdv) === rdvKey(rdv) ? suggestion : null;
+  return { suggestion: actuelle, rdvs };
 }

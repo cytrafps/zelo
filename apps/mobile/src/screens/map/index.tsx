@@ -18,6 +18,7 @@ import { useCompass } from '@/hooks/use-compass';
 import { useConfirmations, useOutbox } from '@/hooks/use-outbox';
 import { useParkedCar, type ParkPlace } from '@/hooks/use-parked-car';
 import { usePartir } from '@/hooks/use-partir';
+import { preparerRappels, useRappelDepart } from '@/hooks/use-rappel-depart';
 import { isCovered, nearestCovered } from '@/utils/parked';
 import { ACTION_PIED, useParkingTimer } from '@/hooks/use-parking-timer';
 import { useStored } from '@/hooks/use-stored';
@@ -26,7 +27,20 @@ import { useUserLocation } from '@/hooks/use-user-location';
 import { espace, rayon, texte, useTheme, type Couleurs } from '@/theme';
 import { FREED_FOR_MS } from '@/utils/car-events';
 import { fitsCar, stationName } from '@/utils/charge';
-import { CLE_DEMANDE, CLE_TRAJETS, habitude, pushTrajet, repeated, type Demande, type Trajet } from '@/utils/partir';
+import {
+  CLE_DEMANDE,
+  CLE_ECARTES,
+  CLE_REGLAGES,
+  CLE_TRAJETS,
+  ecarter,
+  habitude,
+  pushTrajet,
+  REGLAGES_PARTIR,
+  repeated,
+  type Demande,
+  type ReglagesPartir,
+  type Trajet,
+} from '@/utils/partir';
 import { pointToConfirm } from '@/utils/trust';
 import type { Combustion } from '@/utils/cost';
 import type { EvModel } from '@/utils/ev';
@@ -75,6 +89,8 @@ export function MapScreen() {
   const [recents, setRecents] = useStored<Place[]>('zelo.recents', []);
   const [trajets, setTrajets] = useStored<Trajet[]>(CLE_TRAJETS, []);
   const [demande, setDemande] = useStored<Demande>(CLE_DEMANDE, null);
+  const [, setEcartes] = useStored<string[]>(CLE_ECARTES, []);
+  const [reglagesPartir] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
   const [panelHeight, setPanelHeight] = useState(0);
   // Aperçu (maquette V13) : hauteur du panneau, et la carte déplacée à la main depuis le dernier cadrage.
   const [panel, setPanel] = useState<PanelSize>('moyen');
@@ -287,20 +303,6 @@ export function MapScreen() {
     return startTrip(place, optionsFor(place));
   };
 
-  // « Quand partir » (#344) : l'heure de départ du prochain rendez-vous, sur l'accueil.
-  const partir = usePartir(location.position, optionsFor);
-  /** Un trajet se répète : l'accueil proposera de lire l'agenda, sauf s'il est déjà permis. */
-  const proposerAgenda = (nom: string, quand: string) =>
-    void Calendar.getCalendarPermissions().then(
-      (p) => setDemande(p.granted ? 'oui' : { nom, habitude: quand }),
-      () => {},
-    );
-  const lireAgenda = async () => {
-    const { granted } = await Calendar.requestCalendarPermissions().catch(() => ({ granted: false }));
-    setDemande(granted ? 'oui' : 'non');
-    if (granted) router.push('/reglages/agendas');
-    else flash("Agenda non autorisé : tu pourras l'ouvrir dans les réglages du téléphone");
-  };
 
   /** « Y aller » depuis la fiche d'un lieu : on s'y arrête, sans proposer d'autre parking. */
   const goToSelection = (s: Selection) => {
@@ -327,6 +329,23 @@ export function MapScreen() {
       return flash('Position introuvable : vérifie que la localisation est activée');
     }
     trips.start(token, { ...from, heading: location.heading() }, place, stops);
+  };
+
+  // « Quand partir » (#344) : l'heure de départ du prochain rendez-vous, sur l'accueil.
+  const { suggestion: partir, rdvs } = usePartir(location.position, optionsFor);
+  useRappelDepart(partir, rdvs, goTo, (cle) => setEcartes((l) => ecarter(l, cle, Date.now())));
+  /** Un trajet se répète : l'accueil proposera de lire l'agenda, sauf s'il est déjà permis. */
+  const proposerAgenda = (nom: string, quand: string) =>
+    void Calendar.getCalendarPermissions().then(
+      (p) => setDemande(p.granted ? 'oui' : { nom, habitude: quand }),
+      () => {},
+    );
+  const lireAgenda = async () => {
+    const { granted } = await Calendar.requestCalendarPermissions().catch(() => ({ granted: false }));
+    setDemande(granted ? 'oui' : 'non');
+    if (granted && reglagesPartir.rappel) void preparerRappels();
+    if (granted) router.push('/reglages/agendas');
+    else flash("Agenda non autorisé : tu pourras l'ouvrir dans les réglages du téléphone");
   };
 
   // Aperçu : la carte cadre tous les itinéraires au-dessus de la feuille.
