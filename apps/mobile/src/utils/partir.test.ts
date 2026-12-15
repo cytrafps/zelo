@@ -12,8 +12,11 @@ import {
   fermetureSurTrajet,
   ecarter,
   habitude,
+  jour,
   nextRdv,
+  prevusAVenir,
   pushTrajet,
+  quartSuivant,
   rdvKey,
   remindAt,
   repeated,
@@ -151,4 +154,23 @@ test('alleger : un point tous les 50 m au moins, les extrémités gardées', () 
   assert.deepEqual(a[0], dense[0]);
   assert.deepEqual(a.at(-1), dense.at(-1));
   assert.ok(a.length > 15 && a.length < 30, String(a.length));
+});
+
+test('jour : aujourd\'hui, demain, puis le jour court', () => {
+  const now = new Date(2026, 11, 15, 9, 0).getTime();
+  assert.equal(jour(new Date(2026, 11, 15, 20, 15).getTime(), now), "aujourd'hui");
+  assert.equal(jour(new Date(2026, 11, 16, 0, 30).getTime(), now), 'demain');
+  assert.equal(jour(new Date(2026, 11, 17, 20, 15).getTime(), now), 'jeu. 17');
+});
+
+test('quartSuivant : le quart d\'heure qui laisse une heure, ou 20 h', () => {
+  assert.equal(quartSuivant(new Date(2026, 11, 15, 9, 5).getTime()), 10 * 60 + 15);
+  assert.equal(quartSuivant(new Date(2026, 11, 15, 9, 0).getTime()), 10 * 60);
+  assert.equal(quartSuivant(new Date(2026, 11, 15, 23, 30).getTime()), 20 * 60);
+});
+
+test('prevusAVenir : les trajets passés partent, le plus proche d\'abord', () => {
+  const p = (id: string, porte: number) => ({ id, place: { id, label: id, name: id, detail: '', lat: 0, lon: 0 }, porte });
+  const now = at(12, 0);
+  assert.deepEqual(prevusAVenir([p('b', at(20, 15)), p('a', at(9, 0)), p('c', at(18, 0))], now).map((x) => x.id), ['c', 'b']);
 });

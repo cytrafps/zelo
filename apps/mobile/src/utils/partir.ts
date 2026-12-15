@@ -177,3 +177,34 @@ export function fermetureSurTrajet(
   const s = signalements.find((r) => r.kind === 'route_fermee' && r.confirmations >= r.denials && coupe(r));
   return s ? 'Route fermée signalée sur ton trajet' : null;
 }
+
+/** « Prévoir un trajet » : un lieu et l'heure à la porte, sans passer par l'agenda. */
+export type TrajetPrevu = { id: string; place: { id: string; label: string; name: string; detail: string; lat: number; lon: number }; porte: number };
+export const CLE_PREVUS = 'zelo.partir.prevus';
+/** Les trajets prévus deviennent des rendez-vous : l'heure à la porte plus l'avance. */
+export const PREVU = 'prevu:';
+
+/** Garde les trajets à venir ; le plus proche d'abord. */
+export const prevusAVenir = (prevus: readonly TrajetPrevu[], now: number) =>
+  prevus.filter((p) => p.porte > now).sort((a, b) => a.porte - b.porte);
+
+const JOUR_COURT = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const minuit = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+
+/** « aujourd'hui », « demain », puis « mer. 17 » : le jour de `t` vu depuis `now`, en heure locale. */
+export function jour(t: number, now: number) {
+  const n = Math.round((minuit(t) - minuit(now)) / 86_400_000);
+  if (n === 0) return "aujourd'hui";
+  if (n === 1) return 'demain';
+  const d = new Date(t);
+  return `${JOUR_COURT[d.getDay()]} ${d.getDate()}`;
+}
+
+/** Les quarts d'heure de 6 h à 23 h 45, en minutes depuis minuit. */
+export const QUARTS = Array.from({ length: 72 }, (_, i) => 360 + i * 15);
+/** Le premier quart d'heure qui laisse au moins `marge` minutes, ou 20 h ce soir-là s'il est trop tard. */
+export function quartSuivant(now: number, marge = 60) {
+  const d = new Date(now);
+  const m = Math.ceil((d.getHours() * 60 + d.getMinutes() + marge) / 15) * 15;
+  return QUARTS.includes(m) ? m : 20 * 60;
+}

@@ -31,16 +31,21 @@ import { fitsCar, stationName } from '@/utils/charge';
 import {
   CLE_DEMANDE,
   CLE_ECARTES,
+  CLE_PREVUS,
   CLE_REGLAGES,
   CLE_TRAJETS,
   ecarter,
   habitude,
+  jour,
+  PREVU,
+  prevusAVenir,
   pushTrajet,
   REGLAGES_PARTIR,
   repeated,
   type Demande,
   type ReglagesPartir,
   type Trajet,
+  type TrajetPrevu,
 } from '@/utils/partir';
 import { pointToConfirm } from '@/utils/trust';
 import type { Combustion } from '@/utils/cost';
@@ -67,6 +72,7 @@ import { CarMarker, DestinationMarker, StopMarker } from './markers';
 import { PinImages, type Category } from './pins';
 import { ConfirmSheet } from './confirm-sheet';
 import { PlaceSheet, type Selection } from './place-sheet';
+import { PrevoirSheet } from './prevoir-sheet';
 import { ReportDetailSheet } from './report-detail-sheet';
 import { ReportSheet } from './report-sheet';
 import { TransitCard } from './transit-card';
@@ -91,6 +97,8 @@ export function MapScreen() {
   const [trajets, setTrajets] = useStored<Trajet[]>(CLE_TRAJETS, []);
   const [demande, setDemande] = useStored<Demande>(CLE_DEMANDE, null);
   const [, setEcartes] = useStored<string[]>(CLE_ECARTES, []);
+  const [, setPrevus] = useStored<TrajetPrevu[]>(CLE_PREVUS, []);
+  const [prevoir, setPrevoir] = useState<{ dureeS: number; arret: string } | null>(null);
   const [reglagesPartir] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
   const [panelHeight, setPanelHeight] = useState(0);
   // Aperçu (maquette V13) : hauteur du panneau, et la carte déplacée à la main depuis le dernier cadrage.
@@ -573,6 +581,7 @@ export function MapScreen() {
                 const from = await location.locate().catch(() => null);
                 if (from) trips.update({ ...from, heading: location.heading() }, change);
               }}
+              onPrevoir={(dureeS, arret) => setPrevoir({ dureeS, arret })}
               onClose={trips.end}
             />
           ) : (
@@ -593,7 +602,9 @@ export function MapScreen() {
               onCar={() => setCarOpen(true)}
               partir={
                 partir && {
-                  kick: `Agenda · ${partir.rdv.agenda} · ${formatClock(new Date(partir.rdv.start))}`,
+                  kick: partir.rdv.id.startsWith(PREVU)
+                    ? 'Trajet prévu'
+                    : `Agenda · ${partir.rdv.agenda} · ${formatClock(new Date(partir.rdv.start))}`,
                   nom: partir.rdv.place.name,
                   heure: partir.depart <= now ? 'Partir maintenant' : `Partir à ${formatClock(new Date(partir.depart))}`,
                   porte: `À la porte à ${formatClock(new Date(partir.door + Math.max(0, now - partir.depart)))}`,
@@ -646,6 +657,19 @@ export function MapScreen() {
           setCarOpen(false);
           camera.current?.flyTo({ center: [car.lon, car.lat], zoom: 17, duration: 800 });
         }}
+      />
+      <PrevoirSheet
+        place={prevoir && trip ? trip.destination : null}
+        dureeS={prevoir?.dureeS ?? 0}
+        arret={prevoir?.arret ?? ''}
+        onSave={(porte) => {
+          if (!trip) return;
+          const place = trip.destination;
+          setPrevus((l) => [...prevusAVenir(l, Date.now()), { id: String(Date.now()), place, porte }]);
+          if (reglagesPartir.rappel) void preparerRappels();
+          flash(`Trajet prévu ${jour(porte, Date.now())} à ${formatClock(new Date(porte))}`);
+        }}
+        onClose={() => setPrevoir(null)}
       />
       <ConfirmSheet key={ask?.id ?? ''} station={ask} point={askPoint} send={confirmations.send} onClose={() => setAsk(null)} />
       <ReportSheet
