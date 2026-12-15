@@ -23,6 +23,7 @@ import { useUserLocation } from '@/hooks/use-user-location';
 import { espace, rayon, texte, useTheme, type Couleurs } from '@/theme';
 import { FREED_FOR_MS } from '@/utils/car-events';
 import { fitsCar, stationName } from '@/utils/charge';
+import { CLE_TRAJETS, pushTrajet, type Trajet } from '@/utils/partir';
 import { pointToConfirm } from '@/utils/trust';
 import type { Combustion } from '@/utils/cost';
 import type { EvModel } from '@/utils/ev';
@@ -69,6 +70,7 @@ export function MapScreen() {
   // Hauteur de « Mon véhicule » : les parkings trop bas le disent, sur la carte et dans l'aperçu.
   const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
   const [recents, setRecents] = useStored<Place[]>('zelo.recents', []);
+  const [, setTrajets] = useStored<Trajet[]>(CLE_TRAJETS, []);
   const [panelHeight, setPanelHeight] = useState(0);
   // Aperçu (maquette V13) : hauteur du panneau, et la carte déplacée à la main depuis le dernier cadrage.
   const [panel, setPanel] = useState<PanelSize>('moyen');
@@ -518,6 +520,8 @@ export function MapScreen() {
               onGo={(i) => {
                 guideFix.current = null;
                 setFollowing(true);
+                const d = trip.destination;
+                setTrajets((h) => pushTrajet(h, { at: Date.now(), place: { lat: d.lat, lon: d.lon } }));
                 trips.go(i);
               }}
               onChange={async (change) => {
