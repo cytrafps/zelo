@@ -64,12 +64,32 @@ export function earlier(prev: number, next: number, raison: string | null) {
 
 export type Trajet = { at: number; place: LatLon };
 
-/** Le trajet vers `dest` se répète : c'est au moins le REPETE-ième vers le même lieu en REPETE_JOURS jours. */
-export function repeated(history: readonly Trajet[], dest: LatLon, now: number) {
+/** Les trajets passés vers `dest` (à MEME_LIEU_M près) dans les REPETE_JOURS derniers jours. */
+const memes = (history: readonly Trajet[], dest: LatLon, now: number) => {
   const depuis = now - REPETE_JOURS * 86_400_000;
-  const n = history.filter((t) => t.at >= depuis && t.at < now && distance(t.place, dest) <= MEME_LIEU_M).length;
-  return n + 1 >= REPETE;
+  return history.filter((t) => t.at >= depuis && t.at < now && distance(t.place, dest) <= MEME_LIEU_M);
+};
+
+/** Le trajet vers `dest` se répète : c'est au moins le REPETE-ième vers le même lieu en REPETE_JOURS jours. */
+export const repeated = (history: readonly Trajet[], dest: LatLon, now: number) => memes(history, dest, now).length + 1 >= REPETE;
+
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+
+/** « chaque lundi » si tous ces trajets, celui-ci compris, tombent le même jour ; sinon « souvent ». */
+export function habitude(history: readonly Trajet[], dest: LatLon, now: number) {
+  const jour = new Date(now).getDay();
+  return memes(history, dest, now).every((t) => new Date(t.at).getDay() === jour) ? `chaque ${JOURS[jour]}` : 'souvent';
 }
+
+/** Un lieu de rendez-vous qui peut être une adresse : pas un lien de visio ni un numéro. */
+export const adresseUtile = (lieu: string | null | undefined): lieu is string =>
+  !!lieu && /\p{L}{3}/u.test(lieu) && !/https?:|www\.|teams|zoom|meet\.|visio|webex|t[ée]l[ée]phone/i.test(lieu);
+
+/** Agendas choisis un par un (identifiants du téléphone). */
+export const CLE_AGENDAS = 'zelo.partir.agendas';
+/** Demande d'accès à l'agenda : à proposer (lieu et habitude), refusée, ou faite. */
+export const CLE_DEMANDE = 'zelo.partir.demande';
+export type Demande = { nom: string; habitude: string } | 'non' | 'oui' | null;
 
 /** Les trajets lancés, sur ce téléphone seulement : de quoi reconnaître un trajet qui se répète. */
 export const CLE_TRAJETS = 'zelo.trajets';

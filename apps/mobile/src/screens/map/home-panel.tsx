@@ -34,6 +34,13 @@ type Props = {
   onCarLater: () => void;
   onSelect: (place: Place) => void;
   onCar: () => void;
+  /** « Quand partir » (#344) : le prochain rendez-vous de l'agenda et l'heure de départ. */
+  partir: { kick: string; nom: string; heure: string; porte: string } | null;
+  onPartir: () => void;
+  /** Un trajet se répète : proposer de lire l'agenda (« Tu vas à ADM Bazancourt chaque lundi »). */
+  demande: string | null;
+  onDemandeOui: () => void;
+  onDemandeNon: () => void;
 };
 
 /**
@@ -41,7 +48,9 @@ type Props = {
  * Ma voiture et destinations récentes. La saisie fait monter la feuille au-dessus du clavier ; la
  * poignée se glisse (ou se touche) pour passer d'une hauteur à l'autre.
  */
-export function HomePanel({ c, bottomInset, near, recents, carParked, parking, carPrompt, onCarDetails, onCarLater, onSelect, onCar }: Props) {
+export function HomePanel(props: Props) {
+  const { c, bottomInset, near, recents, carParked, parking, carPrompt, onCarDetails, onCarLater, onSelect, onCar } = props;
+  const { partir, onPartir, demande, onDemandeOui, onDemandeNon } = props;
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const [detent, setDetent] = useState<Detent>('normal');
@@ -119,6 +128,52 @@ export function HomePanel({ c, bottomInset, near, recents, carParked, parking, c
               <Row key={p.id} place={p} icon={{ ios: 'clock', android: 'history' }} c={c} onPress={() => choose(p)} />
             ))}
           </Animated.View>
+        )}
+
+        {demande && !focused && (
+          <View style={[styles.prompt, { backgroundColor: c.fond.attenue }]} accessibilityRole="summary">
+            <View style={styles.promptText}>
+              <Kick c={c} label={demande} />
+              <Text style={[texte.titre, { color: c.texte.principal }]}>Te dire quand partir ?</Text>
+              <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>
+                {"Zelo lit l'heure et l'adresse des rendez-vous des agendas que tu choisis. Jamais le titre."}
+              </Text>
+            </View>
+            <Pressable
+              onPress={onDemandeOui}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.promptGo, { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 }]}
+            >
+              <Text style={[texte.corpsFort, { color: '#fff' }]}>Choisir les agendas</Text>
+            </Pressable>
+            <Pressable onPress={onDemandeNon} accessibilityRole="button" style={styles.lien}>
+              <Text style={[texte.corpsFort, { color: c.action }]}>Pas maintenant</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {partir && !demande && !focused && (
+          <View style={styles.partir}>
+            <Kick c={c} label={partir.kick} />
+            <View style={styles.sugg}>
+              <View style={[styles.suggIcon, { backgroundColor: c.fond.attenue }]}>
+                <SymbolView name={{ ios: 'mappin.and.ellipse', android: 'place' }} tintColor={c.texte.principal} size={22} />
+              </View>
+              <View style={styles.rowText}>
+                <Text numberOfLines={1} style={[texte.corpsFort, { color: c.texte.principal }]}>{partir.nom}</Text>
+                <Text style={[texte.corpsFort, styles.chiffres, { color: c.action }]}>{partir.heure}</Text>
+                <Text style={[texte.petit, { color: c.texte.secondaire }]}>{partir.porte}</Text>
+              </View>
+              <Pressable
+                onPress={onPartir}
+                accessibilityRole="button"
+                accessibilityLabel={`Partir vers ${partir.nom}, ${partir.heure}`}
+                style={({ pressed }) => [styles.suggGo, { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 }]}
+              >
+                <Text style={[texte.corpsFort, { color: '#fff' }]}>Partir</Text>
+              </Pressable>
+            </View>
+          </View>
         )}
 
         {carPrompt && !focused && (
@@ -308,6 +363,13 @@ const styles = StyleSheet.create({
   prompt: { borderRadius: rayon.l, padding: espace[4], marginBottom: espace[3], gap: espace[3] },
   promptText: { gap: 2 },
   promptActions: { flexDirection: 'row', gap: espace[2] },
+  lien: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  partir: { marginBottom: espace[3] },
+  kick: { flexDirection: 'row', alignItems: 'center', gap: espace[1] + 2 },
+  sugg: { flexDirection: 'row', alignItems: 'center', gap: espace[3], marginTop: espace[2] },
+  suggIcon: { width: 44, height: 44, borderRadius: rayon.s, alignItems: 'center', justifyContent: 'center' },
+  suggGo: { minHeight: 48, paddingHorizontal: espace[5], borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
+  chiffres: { fontVariant: ['tabular-nums'] },
   promptGo: { flex: 1, minHeight: 48, borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
   promptLater: { flex: 1, minHeight: 48, borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
   timer: { height: 44, borderRadius: rayon.pilule, paddingHorizontal: espace[4], marginBottom: espace[3], flexDirection: 'row', alignItems: 'center', gap: espace[2] },
@@ -321,3 +383,13 @@ const styles = StyleSheet.create({
   rowText: { flex: 1 },
   empty: { paddingVertical: espace[4] },
 });
+
+/** Ligne d'introduction : d'où vient la suggestion (« Agenda · Alternance ADM · 8:15 »). */
+function Kick({ c, label }: { c: Couleurs; label: string }) {
+  return (
+    <View style={styles.kick}>
+      <SymbolView name={{ ios: 'calendar', android: 'calendar_today' }} tintColor={c.texte.secondaire} size={14} />
+      <Text numberOfLines={1} style={[texte.petit, styles.chipText, { color: c.texte.secondaire }]}>{label}</Text>
+    </View>
+  );
+}

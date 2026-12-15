@@ -1,0 +1,117 @@
+import * as Calendar from 'expo-calendar';
+import { useEffect, useEffectEvent, useState } from 'react';
+
+import { geocodeAddress, type Place } from '@/api/geocode';
+import { getRoutes, type Avoid, type Vehicle } from '@/api/zelo';
+import { useNow } from '@/hooks/use-now';
+import { useStored } from '@/hooks/use-stored';
+import { stopFor, type TripTarget } from '@/hooks/use-trip';
+import type { LatLon } from '@/utils/geo';
+import { adresseUtile, atDoor, CLE_AGENDAS, departAt, HORIZON_H, nextRdv, worthReminding } from '@/utils/partir';
+import { needsWalk, targetPoint } from '@/utils/targets';
+import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
+
+export type RdvAgenda = { id: string; start: number; place: Place; agenda: string };
+/** Heure de départ et heure à la porte (ms) pour le prochain rendez-vous. */
+export type Suggestion = { rdv: RdvAgenda; depart: number; door: number };
+
+/** L'agenda est relu toutes les 5 min, le trajet recalculé toutes les 10 min. */
+const RELIRE_MS = 5 * 60_000;
+const RECALCUL_MS = 10 * 60_000;
+
+// Une adresse n'est géocodée qu'une fois par lancement ; un échec réseau sera retenté.
+const lieux = new Map<string, Promise<Place | null>>();
+function lieu(adresse: string) {
+  let p = lieux.get(adresse);
+  if (!p) {
+    p = geocodeAddress(adresse).catch(() => {
+      lieux.delete(adresse);
+      return null;
+    });
+    lieux.set(adresse, p);
+  }
+  return p;
+}
+
+/** Les rendez-vous avec adresse des agendas choisis, dans les HORIZON_H heures. Ni titre ni invités. */
+async function rendezVous(ids: readonly string[], now: number): Promise<RdvAgenda[]> {
+  if (ids.length === 0 || !(await Calendar.getCalendarPermissions()).granted) return [];
+  const [agendas, events] = await Promise.all([
+    Calendar.getCalendars(),
+    Calendar.listEvents([...ids], new Date(now), new Date(now + HORIZON_H * 3_600_000)),
+  ]);
+  const noms = new Map(agendas.map((a) => [a.id, a.title]));
+  const out = await Promise.all(
+    events.map(async (e) => {
+      if (e.allDay || !adresseUtile(e.location)) return null;
+      const place = await lieu(e.location.trim());
+      return place && { id: e.id, start: new Date(e.startDate).getTime(), place, agenda: noms.get(e.calendarId) ?? 'Agenda' };
+    }),
+  );
+  return out.filter((r) => r !== null);
+}
+
+/**
+ * « Quand partir » sur l'accueil (maquette partir.html, #344) : le prochain rendez-vous des agendas
+ * choisis, et l'heure de départ pour être à la porte 3 min avant. Le trajet est celui que « Partir »
+ * proposera : même arrêt par défaut, même véhicule, mêmes évitements.
+ */
+export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise<TripTarget[]>) {
+  const [ids] = useStored<string[]>(CLE_AGENDAS, []);
+  const [vehicle] = useStored<Vehicle>('trajet.vehicule', 'car');
+  const [avoid] = useStored<Avoid[]>('trajet.eviter', []);
+  const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
+  const now = useNow(60_000);
+  const [rdvs, setRdvs] = useState<RdvAgenda[]>([]);
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
+
+  const lecture = Math.floor(now / RELIRE_MS);
+  useEffect(() => {
+    let off = false;
+    rendezVous(ids, Date.now()).then(
+      (r) => !off && setRdvs(r),
+      () => !off && setRdvs([]),
+    );
+    return () => {
+      off = true;
+    };
+  }, [ids, lecture]);
+
+  const rdv = nextRdv(rdvs, here, now);
+
+  /** null : pas de suggestion (trajet trop court) ; undefined : position inconnue, rien de changé. */
+  const calculer = useEffectEvent(async (r: RdvAgenda, signal: AbortSignal): Promise<Suggestion | null | undefined> => {
+    if (!here) return undefined;
+    // shortcut: le parking relais (tram ou bus) n'est jamais l'arrêt supposé ici, sa durée dépend des horaires.
+    const options = (await optionsFor(r.place)).filter((o) => o.kind !== 'parkride');
+    const target = stopFor(vehicle, options, vehicle === 'car' ? (profil?.hauteur ?? null) : null);
+    const stop = targetPoint(target, r.place);
+    // Valhalla tient compte des fermetures prévues à l'heure demandée : celle d'un départ probable.
+    const depart = Math.max(Date.now(), atDoor(r.start) - 30 * 60_000);
+    const [routes, walk] = await Promise.all([
+      getRoutes(here, stop, vehicle, { depart, avoid: vehicle === 'bike' ? [] : avoid }, signal),
+      needsWalk(target) ? getRoutes(stop, r.place, 'walk', {}, signal).then((w) => w[0]?.duration ?? 0) : 0,
+    ]);
+    const drive = routes[0]?.duration;
+    if (drive === undefined || !worthReminding(drive, walk)) return null;
+    return { rdv: r, depart: departAt(r.start, drive, walk), door: atDoor(r.start) };
+  });
+
+  const cle = rdv ? `${rdv.id}:${rdv.start}:${here !== null}:${Math.floor(now / RECALCUL_MS)}` : null;
+  useEffect(() => {
+    if (!rdv) return;
+    const ctl = new AbortController();
+    calculer(rdv, ctl.signal).then(
+      (s) => !ctl.signal.aborted && s !== undefined && setSuggestion(s),
+      () => {
+        // Hors ligne ou hors zone : la suggestion précédente reste, ou rien.
+      },
+    );
+    return () => ctl.abort();
+    // Recalcul au changement de rendez-vous, et toutes les 10 min ; pas à chaque mètre parcouru.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cle]);
+
+  // Une suggestion calculée pour un autre rendez-vous (passé, ou retiré de l'agenda) ne vaut plus.
+  return suggestion && rdv && suggestion.rdv.id === rdv.id && suggestion.rdv.start === rdv.start ? suggestion : null;
+}

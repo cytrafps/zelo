@@ -6,7 +6,9 @@ import {
   atDoor,
   candidate,
   departAt,
+  adresseUtile,
   earlier,
+  habitude,
   nextRdv,
   pushTrajet,
   remindAt,
@@ -83,4 +85,17 @@ test('pushTrajet : garde 14 jours, le plus récent à la fin', () => {
   const vieux = { at: at(7, 50) - 15 * 86_400_000, place: adm };
   const h = pushTrajet([vieux, { at: at(7, 50, 7), place: adm }], { at: at(7, 50), place: adm });
   assert.deepEqual(h.map((t) => new Date(t.at).getUTCDate()), [7, 14]);
+});
+
+test('habitude : « chaque lundi » si tous les trajets tombent le même jour', () => {
+  const now = at(7, 50);
+  assert.equal(habitude([{ at: now - 7 * 86_400_000, place: adm }, { at: now - 14 * 86_400_000, place: adm }], adm, now), 'chaque lundi');
+  assert.equal(habitude([{ at: now - 7 * 86_400_000, place: adm }, { at: now - 86_400_000, place: adm }], adm, now), 'souvent');
+});
+
+test('adresseUtile : une adresse, pas un lien de visio ni un numéro', () => {
+  assert.equal(adresseUtile('ADM, Route de Pomacle, 51110 Bazancourt'), true);
+  assert.equal(adresseUtile('Opéraims, Reims'), true);
+  for (const l of ['', null, 'https://teams.microsoft.com/l/meetup', 'Réunion Microsoft Teams', 'Zoom', 'meet.google.com/abc', '06 12 34 56 78', 'Par téléphone'])
+    assert.equal(adresseUtile(l), false, String(l));
 });
