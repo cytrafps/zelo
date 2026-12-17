@@ -1,5 +1,8 @@
 import { FieldGroup, Host, ListItem, Picker, Switch, Text } from '@expo/ui';
+import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Linking } from 'react-native';
 
 import { preparerRappels } from '@/partir/notifications';
 import { useNow } from '@/hooks/use-now';
@@ -22,6 +25,14 @@ export default function QuandPartir() {
   const now = useNow(60_000);
   const [tous] = useStored<TrajetPrevu[]>(CLE_PREVUS, []);
   const prevus = prevusAVenir(tous, now);
+  // Rappel allumé mais notifications refusées : le dire plutôt que de laisser croire qu'il partira.
+  const [refuse, setRefuse] = useState(false);
+  useEffect(() => {
+    Notifications.getPermissionsAsync().then(
+      (p) => setRefuse(r.rappel && p.status === 'denied'),
+      () => {},
+    );
+  }, [r.rappel]);
   const titre = (t: string) => <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{t}</Text>;
   const valeur = (v: string) => <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{v}</Text>;
   const minutes = (liste: number[], v: number, set: (n: number) => void, label: string) => (
@@ -41,13 +52,16 @@ export default function QuandPartir() {
               {titre('Agendas lus')}
             </ListItem>
             <ListItem
-              supportingText="Une notification par rendez-vous"
+              onPress={refuse ? () => void Linking.openSettings() : undefined}
+              supportingText={refuse ? 'Notifications refusées : ouvrir les réglages du téléphone' : 'Une notification par rendez-vous'}
               trailing={
                 <Switch
-                  value={r.rappel}
-                  onValueChange={(v) => {
-                    if (v) void preparerRappels();
-                    setR((x) => ({ ...x, rappel: v }));
+                  value={r.rappel && !refuse}
+                  onValueChange={async (v) => {
+                    // L'interrupteur ne reste allumé que si le téléphone laisse vraiment partir le rappel.
+                    const ok = !v || (await preparerRappels());
+                    setRefuse(!ok);
+                    setR((x) => ({ ...x, rappel: v && ok }));
                   }}
                 />
               }

@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
 import { effacerTout, PREFIXE, type Effaceur } from './effacer.ts';
@@ -55,4 +58,16 @@ test('un échec du guidage ou des notifications n’empêche pas l’effacement'
   };
   assert.equal(await effacerTout(e), 2);
   assert.equal(store.size, 0);
+});
+
+test('toute clé gardée sur le téléphone porte le préfixe, sinon « Tout effacer » l’oublie', () => {
+  const racine = fileURLToPath(new URL('..', import.meta.url));
+  // Clés passées en littéral au stockage, ou rangées dans une constante CLE_….
+  const appels = /(?:(?:useStored(?:<[^>]*>)?|getItemSync|setItemSync|removeItemSync|readStored(?:<[^>]*>)?)\(\s*|\bCLE_[A-Z_]+ = )'([^']+)'/g;
+  const hors: string[] = [];
+  for (const f of readdirSync(racine, { recursive: true }) as string[]) {
+    if (!/\.tsx?$/.test(f) || f.endsWith('.test.ts')) continue;
+    for (const [, cle] of readFileSync(join(racine, f), 'utf8').matchAll(appels)) if (!cle.startsWith(PREFIXE)) hors.push(`${f}: ${cle}`);
+  }
+  assert.deepEqual(hors, []);
 });

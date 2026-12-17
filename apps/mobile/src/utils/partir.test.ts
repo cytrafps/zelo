@@ -26,8 +26,8 @@ import {
 
 // Lundi 14 décembre 2026, heure de Paris (UTC+1).
 const at = (h: number, m: number, d = 14) => Date.UTC(2026, 11, d, h - 1, m);
-const telliers = { lat: 49.2547, lon: 4.0296 };
-const adm = { lat: 49.3698, lon: 4.1567 }; // ADM Bazancourt
+const gare = { lat: 49.2590, lon: 4.0247 }; // gare de Reims
+const bureau = { lat: 49.2243, lon: 3.9930 }; // parc d'affaires de Bezannes
 const MIN = 60_000;
 
 test('departAt : rendez-vous 8:15, 21 min de route, 2 à pied, 3 min d\'avance → 7:49, à la porte 8:12', () => {
@@ -47,23 +47,23 @@ test('remindAt : 10 min avant, rien si c\'est déjà passé', () => {
 });
 
 test('candidate : une adresse, à venir dans les 12 h, pas déjà sur place', () => {
-  const rdv = { start: at(8, 15), place: adm };
-  assert.equal(candidate(rdv, telliers, at(7, 0)), true);
-  assert.equal(candidate({ ...rdv, place: null }, telliers, at(7, 0)), false, 'sans adresse');
-  assert.equal(candidate(rdv, telliers, at(8, 20)), false, 'déjà commencé');
-  assert.equal(candidate(rdv, telliers, at(19, 0, 13)), false, 'plus de 12 h avant');
-  assert.equal(candidate(rdv, { lat: adm.lat + SUR_PLACE_M / 2 / 111_000, lon: adm.lon }, at(7, 0)), false, 'sur place');
+  const rdv = { start: at(8, 15), place: bureau };
+  assert.equal(candidate(rdv, gare, at(7, 0)), true);
+  assert.equal(candidate({ ...rdv, place: null }, gare, at(7, 0)), false, 'sans adresse');
+  assert.equal(candidate(rdv, gare, at(8, 20)), false, 'déjà commencé');
+  assert.equal(candidate(rdv, gare, at(19, 0, 13)), false, 'plus de 12 h avant');
+  assert.equal(candidate(rdv, { lat: bureau.lat + SUR_PLACE_M / 2 / 111_000, lon: bureau.lon }, at(7, 0)), false, 'sur place');
   assert.equal(candidate(rdv, null, at(7, 0)), true, 'position inconnue : on propose');
 });
 
 test('nextRdv : le plus proche dans le temps parmi les candidats', () => {
   const rdvs = [
-    { id: 'coiffeur', start: at(17, 45), place: telliers },
-    { id: 'adm', start: at(8, 15), place: adm },
+    { id: 'coiffeur', start: at(17, 45), place: gare },
+    { id: 'bureau', start: at(8, 15), place: bureau },
     { id: 'appel', start: at(7, 30), place: null },
   ];
-  assert.equal(nextRdv(rdvs, { lat: 49.26, lon: 4.03 }, at(7, 0))?.id, 'adm');
-  assert.equal(nextRdv([], telliers, at(7, 0)), null);
+  assert.equal(nextRdv(rdvs, { lat: 49.26, lon: 4.03 }, at(7, 0))?.id, 'bureau');
+  assert.equal(nextRdv([], gare, at(7, 0)), null);
 });
 
 test('worthReminding : pas de rappel sous 5 min de trajet', () => {
@@ -72,7 +72,7 @@ test('worthReminding : pas de rappel sous 5 min de trajet', () => {
 });
 
 test('earlier : seulement avec une raison et au moins 5 min d\'écart', () => {
-  assert.equal(earlier(at(7, 49), at(7, 40), 'Route fermée à Witry-lès-Reims'), 9);
+  assert.equal(earlier(at(7, 49), at(7, 40), 'Route fermée à Tinqueux'), 9);
   assert.equal(earlier(at(7, 49), at(7, 40), null), null, 'sans raison connue');
   assert.equal(earlier(at(7, 49), at(7, 46), 'Pluie forte'), null, '3 min : pas de quoi prévenir');
   assert.equal(earlier(at(7, 49), at(7, 55), 'Pluie forte'), null, 'plus tard, pas plus tôt');
@@ -80,28 +80,28 @@ test('earlier : seulement avec une raison et au moins 5 min d\'écart', () => {
 
 test('repeated : au 3e trajet vers le même lieu en 14 jours', () => {
   const now = at(7, 50);
-  const lundi = (d: number) => ({ at: at(7, 50, d), place: adm });
-  assert.equal(repeated([lundi(7)], adm, now), false, '2e trajet');
-  assert.equal(repeated([lundi(7), lundi(10)], adm, now), true, '3e trajet');
-  assert.equal(repeated([lundi(7), { at: at(7, 50, 10), place: telliers }], adm, now), false, 'autre lieu');
-  assert.equal(repeated([{ at: now - 15 * 86_400_000, place: adm }, lundi(7)], adm, now), false, 'trop ancien');
-  assert.equal(repeated([lundi(7), { at: now + MIN, place: adm }], adm, now), false, 'futur ignoré');
+  const lundi = (d: number) => ({ at: at(7, 50, d), place: bureau });
+  assert.equal(repeated([lundi(7)], bureau, now), false, '2e trajet');
+  assert.equal(repeated([lundi(7), lundi(10)], bureau, now), true, '3e trajet');
+  assert.equal(repeated([lundi(7), { at: at(7, 50, 10), place: gare }], bureau, now), false, 'autre lieu');
+  assert.equal(repeated([{ at: now - 15 * 86_400_000, place: bureau }, lundi(7)], bureau, now), false, 'trop ancien');
+  assert.equal(repeated([lundi(7), { at: now + MIN, place: bureau }], bureau, now), false, 'futur ignoré');
 });
 
 test('pushTrajet : garde 14 jours, le plus récent à la fin', () => {
-  const vieux = { at: at(7, 50) - 15 * 86_400_000, place: adm };
-  const h = pushTrajet([vieux, { at: at(7, 50, 7), place: adm }], { at: at(7, 50), place: adm });
+  const vieux = { at: at(7, 50) - 15 * 86_400_000, place: bureau };
+  const h = pushTrajet([vieux, { at: at(7, 50, 7), place: bureau }], { at: at(7, 50), place: bureau });
   assert.deepEqual(h.map((t) => new Date(t.at).getUTCDate()), [7, 14]);
 });
 
 test('habitude : « chaque lundi » si tous les trajets tombent le même jour', () => {
   const now = at(7, 50);
-  assert.equal(habitude([{ at: now - 7 * 86_400_000, place: adm }, { at: now - 14 * 86_400_000, place: adm }], adm, now), 'chaque lundi');
-  assert.equal(habitude([{ at: now - 7 * 86_400_000, place: adm }, { at: now - 86_400_000, place: adm }], adm, now), 'souvent');
+  assert.equal(habitude([{ at: now - 7 * 86_400_000, place: bureau }, { at: now - 14 * 86_400_000, place: bureau }], bureau, now), 'chaque lundi');
+  assert.equal(habitude([{ at: now - 7 * 86_400_000, place: bureau }, { at: now - 86_400_000, place: bureau }], bureau, now), 'souvent');
 });
 
 test('adresseUtile : une adresse, pas un lien de visio ni un numéro', () => {
-  assert.equal(adresseUtile('ADM, Route de Pomacle, 51110 Bazancourt'), true);
+  assert.equal(adresseUtile('12 rue de Vesle, 51100 Reims'), true);
   assert.equal(adresseUtile('Opéraims, Reims'), true);
   for (const l of ['', null, 'https://teams.microsoft.com/l/meetup', 'Réunion Microsoft Teams', 'Zoom', 'meet.google.com/abc', '06 12 34 56 78', 'Par téléphone'])
     assert.equal(adresseUtile(l), false, String(l));
@@ -116,7 +116,7 @@ test('ecarter : ajoute le rendez-vous, oublie ceux qui sont passés', () => {
   assert.deepEqual(ecarter([rdvKey(r)], rdvKey(r), now), [rdvKey(r)], 'pas de doublon');
 });
 
-// Tracé nord-sud de ~1,1 km à Witry-lès-Reims.
+// Tracé nord-sud de ~1,1 km.
 const trace: [number, number][] = [
   [4.118, 49.29],
   [4.118, 49.295],
@@ -163,10 +163,11 @@ test('jour : aujourd\'hui, demain, puis le jour court', () => {
   assert.equal(jour(new Date(2026, 11, 17, 20, 15).getTime(), now), 'jeu. 17');
 });
 
-test('quartSuivant : le quart d\'heure qui laisse une heure, ou 20 h', () => {
-  assert.equal(quartSuivant(new Date(2026, 11, 15, 9, 5).getTime()), 10 * 60 + 15);
-  assert.equal(quartSuivant(new Date(2026, 11, 15, 9, 0).getTime()), 10 * 60);
-  assert.equal(quartSuivant(new Date(2026, 11, 15, 23, 30).getTime()), 20 * 60);
+test('quartSuivant : le quart d\'heure qui laisse une heure, sinon demain matin', () => {
+  assert.deepEqual(quartSuivant(new Date(2026, 11, 15, 9, 5).getTime()), { j: 0, m: 10 * 60 + 15 });
+  assert.deepEqual(quartSuivant(new Date(2026, 11, 15, 9, 0).getTime()), { j: 0, m: 10 * 60 });
+  assert.deepEqual(quartSuivant(new Date(2026, 11, 15, 3, 0).getTime()), { j: 0, m: 6 * 60 }, 'la nuit : 6 h');
+  assert.deepEqual(quartSuivant(new Date(2026, 11, 15, 23, 30).getTime()), { j: 1, m: 6 * 60 }, 'trop tard : demain');
 });
 
 test('prevusAVenir : les trajets passés partent, le plus proche d\'abord', () => {
