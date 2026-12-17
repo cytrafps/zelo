@@ -453,17 +453,17 @@ const ICON_TRAV = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" s
 const LG = {
   fr: { garder: 'Garder Erlon', ok: 'OK', non: 'Non', oui: 'Oui', porte: 'à la porte', libres: n => `${n} libres`, maint: 'maintenant', guid: 'Guidage',
     droite: 'À droite', gauche: 'À gauche', feu: s => `Au feu, ${s.toLowerCase()}`, arrivee: 'Arrivée', puis: (s, r) => `puis ${s.toLowerCase()}, ${r}`, puisA: 'puis arrivée au parking',
-    zone: 'Zone de danger', trav: 'Travaux toujours là ?', travS: 'Rue Jeanne-d\'Arc, que tu viens de passer', travV: 'Ou dis « oui » ou « non »', prise: 'borne prise', complet: 'complet', erlonLibres: ' · 41 libres · il y a 4 min',
+    zone: 'Zone de danger', trav: 'Travaux toujours là ?', travS: 'Rue Jeanne-d\'Arc, que tu viens de passer', travV: 'Ou dis « oui » ou « non »', prise: 'borne prise', complet: 'complet', erlonLibres: ' · 2 min à pied',
     secours: 'Secours sur la voie', consigne: 'Ralentis, change de voie si tu peux, sinon écarte-toi dans ta voie', ralentis: 'ralentis', voixS: '« Secours sur la voie, à 50 mètres. Ralentis. »',
     brouillard: 'Brouillard', dans: d => `dans ${d}`, sur: d => `sur ${d}`, encore: d => `encore ${d}` },
   en: { garder: 'Keep Erlon', ok: 'OK', non: 'No', oui: 'Yes', porte: 'at the door', libres: n => `${n} free`, maint: 'now', guid: 'Navigation',
     droite: 'Turn right', gauche: 'Turn left', feu: s => `At the light, ${s.toLowerCase()}`, arrivee: 'Arrive', puis: (s, r) => `then ${s.toLowerCase()}, ${r}`, puisA: 'then arrive at the car park',
-    zone: 'Danger zone', trav: 'Roadworks still there?', travS: 'Rue Jeanne-d\'Arc, just passed', travV: 'Or say "yes" or "no"', prise: 'charger taken', complet: 'full', erlonLibres: ' · 41 free · 4 min ago',
+    zone: 'Danger zone', trav: 'Roadworks still there?', travS: 'Rue Jeanne-d\'Arc, just passed', travV: 'Or say "yes" or "no"', prise: 'charger taken', complet: 'full', erlonLibres: ' · 2 min walk',
     secours: 'Emergency vehicles ahead', consigne: 'Slow down, change lanes if you can, otherwise keep clear within your lane', ralentis: 'slow down', voixS: '"Emergency vehicles ahead, in 50 metres. Slow down."',
     brouillard: 'Fog', dans: d => `in ${d}`, sur: d => `for ${d}`, encore: d => `${d} left` },
   de: { garder: 'Erlon behalten', ok: 'OK', non: 'Nein', oui: 'Ja', porte: 'an der Tür', libres: n => `${n} frei`, maint: 'jetzt', guid: 'Navigation',
     droite: 'Rechts abbiegen', gauche: 'Links abbiegen', feu: s => `An der Ampel ${s.replace(' abbiegen', '').toLowerCase()}`, arrivee: 'Ankunft', puis: (s, r) => `dann ${s.replace(' abbiegen', '').toLowerCase()}, ${r}`, puisA: 'dann Ankunft am Parkhaus',
-    zone: 'Gefahrenbereich', trav: 'Baustelle noch da?', travS: 'Rue Jeanne-d\'Arc, gerade passiert', travV: 'Oder sag „ja“ oder „nein“', prise: 'Ladesäule belegt', complet: 'voll', erlonLibres: ' · 41 frei · vor 4 Min.',
+    zone: 'Gefahrenbereich', trav: 'Baustelle noch da?', travS: 'Rue Jeanne-d\'Arc, gerade passiert', travV: 'Oder sag „ja“ oder „nein“', prise: 'Ladesäule belegt', complet: 'voll', erlonLibres: ' · 2 Min. zu Fuß',
     secours: 'Rettungskräfte auf der Fahrbahn', consigne: 'Langsamer, Spur wechseln wenn möglich, sonst in deiner Spur Abstand halten', ralentis: 'langsamer', voixS: '„Rettungskräfte auf der Fahrbahn, in 50 Metern. Langsamer.“',
     brouillard: 'Nebel', dans: d => `in ${d}`, sur: d => `auf ${d}`, encore: d => `noch ${d}` } };
 const L = () => LG[S.langue];
@@ -565,7 +565,7 @@ function majUI() {
     ['pompe', 'Ajouter un arrêt', 'Carburant ou recharge sur le trajet'],
     ['partage', 'Partager l\'heure à la porte', 'Lien qui se met à jour en route'],
     ['signal', 'Signaler', 'Accident, bouchon, travaux'],
-    ['p', 'Changer de parking', 'Erlon · 41 libres · il y a 4 min'],
+    ['p', 'Changer de parking', 'Erlon · 2 min à pied'],
     ['voix', 'Couper la voix', 'Les alertes restent'],
   ].map(([i, t, s]) => `<button class="act"><span class="ai">${ICOS[i]}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('');
   altMesh.visible = false; if (Object.keys(VMOD).length) majVehicule(); majNotif();

@@ -448,7 +448,7 @@ function majUI() {
     ['pompe', 'Ajouter un arrêt', 'Carburant ou recharge sur le trajet'],
     ['partage', 'Partager l\'heure à la porte', 'Lien qui se met à jour en route'],
     ['signal', 'Signaler', 'Accident, bouchon, travaux'],
-    ['p', 'Changer de parking', 'Erlon · 41 libres · il y a 4 min'],
+    ['p', 'Changer de parking', 'Erlon · 2 min à pied'],
     ['voix', 'Couper la voix', 'Les alertes restent'],
   ].map(([i, t, s]) => `<button class="act"><span class="ai">${ICOS[i]}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('');
   altMesh.visible = false; majFeuille();
