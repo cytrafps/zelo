@@ -115,7 +115,7 @@ export function FuelLayer({
         minzoom={13.5}
         maxzoom={PIN_MIN_ZOOM}
         layout={{ 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top' }}
-        paint={{ 'text-color': c.carburant.texte, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 }}
+        paint={{ 'text-color': c.carburant.texte, 'text-halo-color': c.fond.surface, 'text-halo-width': 1.5 }}
       />
       <PinLayer id="fuel" c={c} />
     </GeoJSONSource>
@@ -188,7 +188,7 @@ export function ChargeLayer({
         minzoom={13.5}
         maxzoom={PIN_MIN_ZOOM}
         layout={{ 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top' }}
-        paint={{ 'text-color': c.recharge.texte, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 }}
+        paint={{ 'text-color': c.recharge.texte, 'text-halo-color': c.fond.surface, 'text-halo-width': 1.5 }}
       />
       <PinLayer id="charge" c={c} />
       <Layer
@@ -254,7 +254,7 @@ export function ParkingLayer({ parkings, hauteur, c, onPress }: { parkings: Park
         type="symbol"
         minzoom={PIN_MIN_ZOOM}
         layout={{ 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 12, 'text-offset': [0, 1.7], 'text-anchor': 'top' }}
-        paint={{ 'text-color': ['case', ['get', 'bas'], c.alerte.base, c.stationnement.texte] as never, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 }}
+        paint={{ 'text-color': ['case', ['get', 'bas'], c.alerte.base, c.stationnement.texte] as never, 'text-halo-color': c.fond.surface, 'text-halo-width': 1.5 }}
       />
       <PinLayer id="parking" c={c} />
     </GeoJSONSource>

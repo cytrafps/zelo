@@ -82,7 +82,7 @@ export default function QuandPartir() {
             </ListItem>
             <FieldGroup.SectionFooter>
               <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
-                {"Durée du trajet, marche jusqu'à la porte, rues fermées, plus ton avance. Pas de trafic en direct à Reims pour l'instant."}
+                {"Durée du trajet sans trafic en direct, marche jusqu'à la porte, rues fermées, plus ton avance."}
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>

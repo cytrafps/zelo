@@ -229,7 +229,11 @@ export function Guidance(props: Props) {
   }, [fix]);
 
   const step = p ? route.steps[p.next] : route.steps[0];
-  const then = p ? route.steps[p.next + 1] : undefined;
+  // « Puis » (maquette guidage V5) : seulement si la manœuvre suivante suit de près (< 260 m), à moins
+  // de 300 m du virage, et pas quand la bande de voies prend la place (< 150 m).
+  const following = p ? route.steps[p.next + 1] : undefined;
+  const then =
+    following && step && p && step.distance < 260 && p.toNext < 300 && !(step.lanes && p.toNext < 150) ? following : undefined;
   const remaining = p?.remainingTime ?? route.duration;
   const eta = formatClock(new Date(now + remaining * 1000));
   const km = formatDistance(p?.remaining ?? route.distance);
