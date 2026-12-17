@@ -394,7 +394,7 @@ function PayWith({ zone }: { zone: ZoneVoirie }) {
       <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
         {`Zone ${ZONES[zone].nom.toLowerCase()} · tarif de l'horodateur, plus les frais de l'appli`}
       </Text>
-      {Platform.OS === 'android' && <Button label={`Payer avec ${app.nom}`} onPress={() => openPaymentApp(app.paquet)} />}
+      {Platform.OS === 'android' && <Button label={`Payer avec ${app.nom}`} variant="outlined" onPress={() => openPaymentApp(app.paquet)} />}
       <Button label="Changer d'appli" variant="text" onPress={() => setAppli(null)} />
     </Column>
   );

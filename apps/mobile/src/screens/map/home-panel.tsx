@@ -176,7 +176,8 @@ export function HomePanel(props: Props) {
           </View>
         )}
 
-        {carPrompt && !focused && (
+        {/* Un seul bouton bleu : la voiture garée attend que « Partir » ou la demande d'agenda soit passé. */}
+        {carPrompt && !partir && !demande && !focused && (
           <View style={[styles.prompt, { backgroundColor: c.fond.attenue }]}>
             <View style={styles.promptText}>
               <Text numberOfLines={1} style={[texte.corpsFort, { color: c.texte.principal }]}>{`Garée au ${carPrompt}`}</Text>

@@ -36,7 +36,7 @@ export default function Stationnement() {
             ))}
             <FieldGroup.SectionFooter>
               <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
-                À Reims, la Ville accepte ces deux applis depuis le 5 janvier 2026. Zelo affiche le code de zone avec le nom de l’appli.
+                Zelo ouvre l’appli choisie avec le code de la zone, dans les villes dont il connaît les codes (Reims pour l’instant).
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>

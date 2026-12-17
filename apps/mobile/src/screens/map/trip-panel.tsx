@@ -941,7 +941,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: espace[2],
-    height: 36,
+    minHeight: 44,
     paddingHorizontal: espace[3],
     borderRadius: rayon.s,
     borderWidth: 1,
