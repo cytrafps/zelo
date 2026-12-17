@@ -4230,7 +4230,7 @@ const REP = [
   { k: 'carb2', html: `<i style="background:var(--fuel)">${PIN.carb}</i>SP95 · 1,84 €<small class="off"> · il y a 2 h</small>`, at: sur(U0 + .24, 10).p, h: 9, etats: ['accueil', 'premier', 'horsligne'], energie: 'essence' },
   { k: 'ev', html: `<i style="background:var(--ev)">${PIN.ev}</i>2 bornes libres<small class="off"> · il y a 2 h</small>`, at: sur(U0 + .12, -5).p, h: 9, etats: ENERGIE, energie: 'electrique' },
   { k: 'ev2', html: `<i style="background:var(--ev)">${PIN.ev}</i>1 borne libre<small class="off"> · il y a 2 h</small>`, at: sur(U0 + .24, 10).p, h: 9, etats: ['accueil', 'premier', 'horsligne'], energie: 'electrique' },
-  { k: 'p1', html: '<i style="background:var(--park)">P</i>Erlon · 34 libres', at: sur(U0 + .12, -5).p, h: 9, etats: ['parking'] },
+  { k: 'p1', html: '<i style="background:var(--park)">P</i>Erlon', at: sur(U0 + .12, -5).p, h: 9, etats: ['parking'] },
   { k: 'p2', html: '<i style="background:var(--park)">P</i>Rue · 6 places', at: sur(U0 + .24, 10).p, h: 9, etats: ['parking'] },
   { k: 'rue', cls: 'lab', html: 'Rue Libergier', at: sur(U0 + .07, -1.2).p.setY(.3), etats: [...TOUS, 'voiture', 'loin'] },
   { k: 'cath', cls: 'mon', html: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 21V9l2-5 2 5v3h2V9l2-5 2 5v12h-5v-4a1 1 0 0 0-2 0v4z"/></svg>Cathédrale Notre-Dame', at: cathC.clone().setY(72), bord: true, etats: [...TOUS, 'voiture', 'loin'] },
