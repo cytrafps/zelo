@@ -290,7 +290,7 @@ function feuilleBas() {
   for (const id of ['heureP', 'aaH', 'cpH']) document.getElementById(id).textContent = hm(T0 + DUREE + PIED);
   for (const id of ['aaS', 'cpS']) document.getElementById(id).textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
   document.getElementById('resteP').textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
-  { const tf = document.getElementById('trafic'), lent = S.etat === 'rapide'; tf.className = 'trafic ' + (lent ? 'lent' : 'fluide'); tf.textContent = lent ? '+2 min de ralentissement' : 'fluide'; }
+  { const tf = document.getElementById('trafic'), lent = S.etat === 'rapide'; tf.className = 'trafic ' + (lent ? 'lent' : 'fluide'); tf.textContent = lent ? '+2 min de ralentissement' : ''; }
   document.getElementById('horloge').textContent = hm(T0 + DUREE * sCar / LONG);
   { let v = null; for (const [u, x] of D.vmax) if (u <= sCar) v = x; const l = document.getElementById('lim'); l.hidden = !v; if (v) l.textContent = v; }
   document.getElementById('vit').textContent = roule || S.etat !== 'feuille' ? (sCar > LONG - 30 ? 12 : 31) : 31;
@@ -424,7 +424,7 @@ function majUI() {
     ['pompe', 'Ajouter un arrêt', 'Carburant ou recharge sur le trajet'],
     ['partage', 'Partager l\'heure à la porte', 'Lien qui se met à jour en route'],
     ['signal', 'Signaler', 'Accident, bouchon, travaux'],
-    ['p', 'Changer de parking', 'Erlon · 41 libres · il y a 4 min'],
+    ['p', 'Changer de parking', 'Erlon · 2 min à pied'],
     ['voix', 'Couper la voix', 'Les alertes restent'],
   ].map(([i, t, s]) => `<button class="act"><span class="ai">${ICOS[i]}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('');
   altMesh.visible = false; majLarges();

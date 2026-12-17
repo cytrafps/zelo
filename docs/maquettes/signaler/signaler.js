@@ -431,13 +431,13 @@ const ICON_TRAV = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" s
 const LG = {
   fr: { garder: 'Garder Erlon', ok: 'OK', non: 'Non', oui: 'Oui', porte: 'à la porte', libres: n => `${n} libres`, maint: 'maintenant', guid: 'Guidage',
     droite: 'À droite', gauche: 'À gauche', feu: s => `Au feu, ${s.toLowerCase()}`, arrivee: 'Arrivée', puis: (s, r) => `puis ${s.toLowerCase()}, ${r}`, puisA: 'puis arrivée au parking',
-    zone: 'Zone de danger', trav: 'Travaux toujours là ?', travS: 'Rue Jeanne-d\'Arc, que tu viens de passer', travV: 'Ou dis « oui » ou « non »', prise: 'borne prise', complet: 'complet', erlonLibres: ' · 41 libres · il y a 4 min' },
+    zone: 'Zone de danger', trav: 'Travaux toujours là ?', travS: 'Rue Jeanne-d\'Arc, que tu viens de passer', travV: 'Ou dis « oui » ou « non »', prise: 'borne prise', complet: 'complet', erlonLibres: ' · 2 min à pied' },
   en: { garder: 'Keep Erlon', ok: 'OK', non: 'No', oui: 'Yes', porte: 'at the door', libres: n => `${n} free`, maint: 'now', guid: 'Navigation',
     droite: 'Turn right', gauche: 'Turn left', feu: s => `At the light, ${s.toLowerCase()}`, arrivee: 'Arrive', puis: (s, r) => `then ${s.toLowerCase()}, ${r}`, puisA: 'then arrive at the car park',
-    zone: 'Danger zone', trav: 'Roadworks still there?', travS: 'Rue Jeanne-d\'Arc, just passed', travV: 'Or say "yes" or "no"', prise: 'charger taken', complet: 'full', erlonLibres: ' · 41 free · 4 min ago' },
+    zone: 'Danger zone', trav: 'Roadworks still there?', travS: 'Rue Jeanne-d\'Arc, just passed', travV: 'Or say "yes" or "no"', prise: 'charger taken', complet: 'full', erlonLibres: ' · 2 min walk' },
   de: { garder: 'Erlon behalten', ok: 'OK', non: 'Nein', oui: 'Ja', porte: 'an der Tür', libres: n => `${n} frei`, maint: 'jetzt', guid: 'Navigation',
     droite: 'Rechts abbiegen', gauche: 'Links abbiegen', feu: s => `An der Ampel ${s.replace(' abbiegen', '').toLowerCase()}`, arrivee: 'Ankunft', puis: (s, r) => `dann ${s.replace(' abbiegen', '').toLowerCase()}, ${r}`, puisA: 'dann Ankunft am Parkhaus',
-    zone: 'Gefahrenbereich', trav: 'Baustelle noch da?', travS: 'Rue Jeanne-d\'Arc, gerade passiert', travV: 'Oder sag „ja“ oder „nein“', prise: 'Ladesäule belegt', complet: 'voll', erlonLibres: ' · 41 frei · vor 4 Min.' } };
+    zone: 'Gefahrenbereich', trav: 'Baustelle noch da?', travS: 'Rue Jeanne-d\'Arc, gerade passiert', travV: 'Oder sag „ja“ oder „nein“', prise: 'Ladesäule belegt', complet: 'voll', erlonLibres: ' · 2 Min. zu Fuß' } };
 const L = () => LG[S.langue];
 // véhicules : hauteur (profil de la voiture) et parking de repli qui l'accepte
 const VEH = { voiture: { h: 1.45 }, suv: { h: 1.70 }, utilitaire: { h: 1.97 }, campingcar: { h: 2.90 }, camion: { h: 3.70 } };
@@ -733,7 +733,7 @@ function majUI() {
     ['pompe', 'Ajouter un arrêt', 'Carburant ou recharge sur le trajet'],
     ['partage', 'Partager l\'heure à la porte', 'Lien qui se met à jour en route'],
     ['signal', 'Signaler', 'Accident, bouchon, travaux'],
-    ['p', 'Changer de parking', 'Erlon · 41 libres · il y a 4 min'],
+    ['p', 'Changer de parking', 'Erlon · 2 min à pied'],
     ['voix', 'Couper la voix', 'Les alertes restent'],
   ].map(([i, t, s]) => `<button class="act"><span class="ai">${ICOS[i]}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('');
   altMesh.visible = false; if (Object.keys(VMOD).length) majVehicule(); majNotif(); majSignal();
