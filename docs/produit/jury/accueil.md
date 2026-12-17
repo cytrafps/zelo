@@ -6,7 +6,7 @@ Maquette : `docs/maquettes/accueil.html` (source : `docs/maquettes/accueil/`). L
 
 Corrige les quatre défauts de la V6, plus l'icône du midi :
 1. **La lumière suit l'heure.** Le jeudi 3 décembre à Reims, le soleil se lève à 8:20 et se couche à 16:49 (calcul NOAA). Le réglage « Moment » devient une heure :
-   - le matin à 7:40, de nuit, avec ADM Bazancourt ;
+   - le matin à 7:40, de nuit, avec un trajet vers le travail ;
    - le midi à 12:40, de jour, avec Cinéma Opéraims (« Agenda · cinéma 13:30 ») ;
    - la fin de journée à 16:40, au crépuscule ;
    - le soir à 22:15, de nuit.
