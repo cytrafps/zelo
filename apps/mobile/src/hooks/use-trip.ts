@@ -60,9 +60,9 @@ const message = (e: unknown) =>
 export function useTrip() {
   const [trip, setTrip] = useState<Trip | null>(null);
   /** Péages et autoroutes à éviter : gardés d'un trajet à l'autre, comme dans Plans. */
-  const [avoid, setAvoidStored] = useStored<Avoid[]>('trajet.eviter', []);
+  const [avoid, setAvoidStored] = useStored<Avoid[]>('zelo.trajet.eviter', []);
   /** Véhicule : gardé d'un trajet à l'autre. */
-  const [vehicle, setVehicleStored] = useStored<Vehicle>('trajet.vehicule', 'car');
+  const [vehicle, setVehicleStored] = useStored<Vehicle>('zelo.trajet.vehicule', 'car');
   /** Hauteur de « Mon véhicule » : un parking trop bas n'est jamais l'arrêt proposé. */
   const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
   const hauteur = vehicle === 'car' ? (profil?.hauteur ?? null) : null;

@@ -79,8 +79,8 @@ async function rendezVous(ids: readonly string[], now: number): Promise<RdvAgend
  */
 export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise<TripTarget[]>) {
   const [ids] = useStored<string[]>(CLE_AGENDAS, []);
-  const [vehicle] = useStored<Vehicle>('trajet.vehicule', 'car');
-  const [avoid] = useStored<Avoid[]>('trajet.eviter', []);
+  const [vehicle] = useStored<Vehicle>('zelo.trajet.vehicule', 'car');
+  const [avoid] = useStored<Avoid[]>('zelo.trajet.eviter', []);
   const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
   const [{ avance, plusTot = true }] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
   const [ecartes] = useStored<string[]>(CLE_ECARTES, []);

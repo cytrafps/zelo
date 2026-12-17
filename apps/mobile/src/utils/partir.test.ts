@@ -163,10 +163,11 @@ test('jour : aujourd\'hui, demain, puis le jour court', () => {
   assert.equal(jour(new Date(2026, 11, 17, 20, 15).getTime(), now), 'jeu. 17');
 });
 
-test('quartSuivant : le quart d\'heure qui laisse une heure, ou 20 h', () => {
-  assert.equal(quartSuivant(new Date(2026, 11, 15, 9, 5).getTime()), 10 * 60 + 15);
-  assert.equal(quartSuivant(new Date(2026, 11, 15, 9, 0).getTime()), 10 * 60);
-  assert.equal(quartSuivant(new Date(2026, 11, 15, 23, 30).getTime()), 20 * 60);
+test('quartSuivant : le quart d\'heure qui laisse une heure, sinon demain matin', () => {
+  assert.deepEqual(quartSuivant(new Date(2026, 11, 15, 9, 5).getTime()), { j: 0, m: 10 * 60 + 15 });
+  assert.deepEqual(quartSuivant(new Date(2026, 11, 15, 9, 0).getTime()), { j: 0, m: 10 * 60 });
+  assert.deepEqual(quartSuivant(new Date(2026, 11, 15, 3, 0).getTime()), { j: 0, m: 6 * 60 }, 'la nuit : 6 h');
+  assert.deepEqual(quartSuivant(new Date(2026, 11, 15, 23, 30).getTime()), { j: 1, m: 6 * 60 }, 'trop tard : demain');
 });
 
 test('prevusAVenir : les trajets passés partent, le plus proche d\'abord', () => {
