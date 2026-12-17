@@ -44,7 +44,11 @@ let ready: Promise<boolean> | null = null;
 export function preparerRappels() {
   ready ??= preparerCanal()
     .then(() => Notifications.requestPermissionsAsync())
-    .then((p) => p.granted)
+    .then((p) => {
+      // Refusée : on redemandera la prochaine fois (le conducteur a pu l'accorder dans les réglages).
+      if (!p.granted) ready = null;
+      return p.granted;
+    })
     .catch(() => {
       ready = null;
       return false;

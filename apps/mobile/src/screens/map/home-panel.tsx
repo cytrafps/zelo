@@ -231,7 +231,7 @@ export function HomePanel(props: Props) {
               placeholder="Où vas-tu ?"
               placeholderTextColor={c.texte.secondaire}
               returnKeyType="search"
-              onSubmitEditing={() => places[0] && choose(places[0])}
+              onSubmitEditing={() => !loading && places[0] && choose(places[0])}
               autoCorrect={false}
               style={[texte.corps, styles.input, { color: c.texte.principal }]}
               accessibilityLabel="Rechercher une destination"

@@ -904,7 +904,12 @@ function detail(t: TripTarget, stay: number) {
     const j = t.relay.journeys[0];
     return j ? `${linesLabel(j)} jusqu'à ${stopName(j.legs.at(-1)!.to.name)}, puis ${walk}` : walk;
   }
-  if (t.kind === 'charge') return `${t.item.available} libre${(t.item.available ?? 0) > 1 ? 's' : ''} · ${walk}`;
+  if (t.kind === 'charge') {
+    // Comme sur la carte : sans état publié depuis 1 h, on ne compte pas les points libres.
+    const { available: n, observedAt } = t.item;
+    const frais = n !== null && observedAt !== null && Date.now() - Date.parse(observedAt) <= 60 * 60_000;
+    return frais ? `${n} libre${n > 1 ? 's' : ''} · ${walk}` : walk;
+  }
   if (t.kind === 'parking' && t.item.vehicle !== 'car') {
     const places = t.item.capacity ? `${t.item.capacity} places` : null;
     return [places, t.item.covered ? 'Abrité' : null, walk].filter(Boolean).join(' · ');

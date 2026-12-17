@@ -86,7 +86,8 @@ export function MapScreen() {
   const insets = useSafeAreaInsets();
   const camera = useRef<CameraRef>(null);
   /** Centre de la carte, à 300 m près : il ne sert qu'à orienter la recherche et à défaut de GPS. */
-  const [center, setCenter] = useState(REIMS);
+  // Le dernier endroit regardé, gardé d'un lancement à l'autre : la carte ne rouvre pas sur Reims à Lyon.
+  const [center, setCenter] = useStored<[number, number]>('zelo.carte.centre', REIMS);
   const [category, setCategory] = useStored<Category>('zelo.categorie', 'stationnement');
   // Même clé que la fiche voiture du trajet : la carte montre le prix du carburant de la voiture.
   const [combustion] = useStored<Combustion | null>('zelo.carburant', null);
@@ -173,12 +174,17 @@ export function MapScreen() {
   /** Fiche voiture ouverte sur la saisie du niveau, de la place et de la note (#162). */
   const [carEdit, setCarEdit] = useState(false);
   /** Zones à faibles émissions autour de la destination du trajet en cours. */
-  const [zones, setZones] = useState<Zone[]>([]);
+  // Rangées avec leur destination : celles du trajet précédent ne s'affichent pas le temps de la requête.
+  const [zonesDe, setZonesDe] = useState<{ pour: Place; zones: Zone[] } | null>(null);
   const destination = trip?.destination;
+  const zones = zonesDe && zonesDe.pour === destination ? zonesDe.zones : [];
   useEffect(() => {
     if (!destination) return;
     const ctl = new AbortController();
-    getZones(around(destination, 0.05), ctl.signal).then(setZones, () => setZones([]));
+    getZones(around(destination, 0.05), ctl.signal).then(
+      (z) => setZonesDe({ pour: destination, zones: z }),
+      () => setZonesDe({ pour: destination, zones: [] }),
+    );
     return () => ctl.abort();
   }, [destination]);
   // Guidage sur la carte en voiture et à pied ; en tram, une carte d'horaires suffit.
@@ -277,7 +283,7 @@ export function MapScreen() {
       data.upsertReport(r);
       setMine((m) => new Set(m).add(r.id));
     }
-    else flash('Envoi impossible pour l’instant : ton signalement partira dès que possible.');
+    else flash('Pas de réseau : ton signalement part dès qu’il revient, sinon il est abandonné dans 15 min.');
     return r;
   };
 
@@ -438,7 +444,7 @@ export function MapScreen() {
       >
         <Camera
           ref={camera}
-          initialViewState={{ center: REIMS, zoom: 15, pitch: 50 }}
+          initialViewState={{ center, zoom: 15, pitch: 50 }}
           minZoom={5}
           maxZoom={19}
           trackUserLocation={tracking}
