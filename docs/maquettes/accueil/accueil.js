@@ -260,7 +260,7 @@ const WHY = {
             'La cathédrale toujours signalée', 'Hors du cadre, elle est épinglée en haut avec sa distance ; en dézoomant, elle apparaît en 3D.',
             'Des repères qui se lisent seuls', 'Chaque prix dit son carburant (« SP95 · 1,79 € »). Son âge ne s\'affiche qu\'après 15 minutes, comme dans la recherche ; hors ligne, « il y a 2 h ». En voiture électrique, les bornes libres remplacent les prix.',
             'La rue dessinée', 'Passages piétons, lignes d\'arrêt et flèches au sol avant chaque carrefour, et le nom des rues qui croisent (Rue Clovis, Rue Chabaud, d\'après OpenStreetMap).',
-            'Quand partir, pas seulement où', 'Le matin, Zelo lit ton agenda sur le téléphone (avec ta permission) : « Alternance ADM · 8:15 », donc « Partir à 7:52 ». Rien n\'est envoyé au serveur.',
+            'Quand partir, pas seulement où', 'Le matin, Zelo lit ton agenda sur le téléphone (avec ta permission) : « Travail · 8:15 », donc « Partir à 7:52 ». Rien n\'est envoyé au serveur.',
             'Des données fraîches et datées', 'Chaque prix affiche son âge (« 8 min »). C\'est ce que Waze ne fait pas.',
             'Réglages à côté de la recherche', 'Sans compte, pas d\'avatar : un bouton rond ouvre la vie privée et l\'accessibilité, au même endroit sur tous les écrans d\'accueil.'],
   voiture: ['Montée en voiture', 'Le téléphone vient de se connecter au Bluetooth de la Polo (détecté par zelo-auto). L\'accueil passe en mode départ, sans rien toucher.',
@@ -273,7 +273,7 @@ const WHY = {
   gps: ['Localisation refusée', 'Pas de voiture ni de position inventées : la carte montre Reims de haut, autour de la cathédrale.',
         'La recherche d\'abord', 'Sans position, Zelo reste utile : recherche, prix, parkings. Une seule ligne propose de réactiver, sans bloquer l\'écran ni répéter la demande.'],
   horsligne: ['Hors ligne, sans rien cacher', 'La carte de la région est enregistrée sur le téléphone. Une pastille le dit, et chaque prix affiche son âge.',
-              'Le trajet habituel marche quand même', 'L\'itinéraire vers Bazancourt a été gardé au dernier trajet : « Partir » reste possible, le reste attend le réseau.'],
+              'Le trajet habituel marche quand même', 'L\'itinéraire vers Bezannes a été gardé au dernier trajet : « Partir » reste possible, le reste attend le réseau.'],
   parking: ['Plus de menu', 'Les pastilles sont les calques : celle allumée dit ce que montre la carte. Toucher « Parking » remplace les prix par les places libres.',
             'Retour en un appui', 'Toucher la pastille carburant (ou recharge) revient à l\'affichage par défaut, choisi selon ta voiture.']
 };
@@ -286,7 +286,7 @@ const ICO_TRAVAIL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"
   ICO_CINE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 9 19.5 4.5l.8 2.9L3.8 11.9M8 5.8l1.9 3.2M13 4.4l1.9 3.3"/></svg>',
   ICO_MAISON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>';
 const SUGG = {
-  matin: { kick: 'Alternance ADM · 8:15', titre: 'ADM Bazancourt', ligne: 'Partir à 7:52 · arrivée 8:13', off: 'Enregistré · partir à 7:52', bouton: 'Partir · arrivée 8:13', duree: '21 min', ico: 'agenda' },
+  matin: { kick: 'Travail · 8:15', titre: 'Bezannes', ligne: 'Partir à 7:52 · arrivée 8:13', off: 'Enregistré · partir à 7:52', bouton: 'Partir · arrivée 8:13', duree: '21 min', ico: 'agenda' },
   midi: { kick: 'Agenda · cinéma 13:30', titre: 'Cinéma Opéraims', ligne: 'Partir à 13:14 · arrivée 13:21', off: 'Enregistré · partir à 13:14', bouton: 'Partir · arrivée 13:21', duree: '6 min', ico: 'cine' },
   fin: { kick: 'Fin de journée', titre: 'Maison', ligne: '12 min · arrivée 16:52', off: 'Enregistré · 12 min', bouton: 'Partir · arrivée 16:52', duree: '12 min', ico: 'maison' },
   soir: { kick: 'Retour', titre: 'Maison', ligne: '12 min · arrivée 22:27', off: 'Enregistré · 12 min', bouton: 'Partir · arrivée 22:27', duree: '12 min', ico: 'maison' } };

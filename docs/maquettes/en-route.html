@@ -205,7 +205,7 @@ function ecran() {
   if (e === 'exces') return guid + vitesse(58, 50) + bas('8:12 à la porte', '19 min · 14 km');
   if (e === 'alerte') return guid + `<div class="alerte" role="alert"><span class="ic">${I.travaux}</span><b>Voie fermée · travaux</b><span>Route de Witry, à droite après le virage</span><div class="reste" style="--p:60%"><span>400 m</span><i></i></div></div>` + vitesse(47, 50) + bas('8:12 à la porte', '19 min · 14 km');
   if (e === 'frise') return guid + `<div class="voile"></div><div class="feuille" role="dialog" aria-labelledby="f-t"><div class="poignee"></div>
-    <h2 id="f-t">ADM Bazancourt</h2><p class="sous">8:12 à la porte · encore 14 km</p>
+    <h2 id="f-t">Bezannes</h2><p class="sous">8:12 à la porte · encore 14 km</p>
     <div class="frise" aria-hidden="true"><div class="ligne"></div><div class="fait"></div>
       <div class="zone" style="left:46%;width:14%"></div>
       <div class="rep d" style="left:34%"><span class="p">${I.travaux.replace('22','16').replace('22','16')}</span></div>
@@ -216,7 +216,7 @@ function ecran() {
     <ul class="liste">
       <li class="d"><span class="ic">${I.travaux.replace(/22/g,'18')}</span><span>Voie fermée · travaux</span><span>400 m</span></li>
       <li class="d"><span class="ic">${I.zone}</span><span>Zone de danger, sur 2 km</span><span>4 km</span></li>
-      <li><span class="ic">${I.meteo}</span><span>Pluie forte vers Bazancourt</span><span>8:05</span></li>
+      <li><span class="ic">${I.meteo}</span><span>Pluie forte vers Bezannes</span><span>8:05</span></li>
       <li><span class="ic">${I.park}</span><span>Parking du site, 2 min à pied</span><span>8:10</span></li>
     </ul>
     <button class="lien">Ajouter un arrêt</button></div>`;
@@ -224,7 +224,7 @@ function ecran() {
     <h2 id="v-t">Voix</h2><p class="sous">Accidents et secours : toujours affichés.</p>
     <div class="choix" role="radiogroup" aria-labelledby="v-t">${VOIX.map(([v, t, s]) => `<button class="opt" role="radio" aria-checked="${S.voix === v}" data-voix="${v}"><span class="txt"><b>${t}</b><small>${s}</small></span>${I.ok}</button>`).join('')}</div></div>`;
   if (e === 'arrivee') return `<div class="verrou"><div class="h">8:10</div><div class="d">Lundi 14 décembre</div>
-    <div class="notif" role="group" aria-label="Notification Zelo"><div class="l1"><div class="app" aria-hidden="true">Z</div><div style="flex:1"><small>8:10</small><b>Rien oublié à l'arrière&nbsp;?</b><span>Garé à ADM Bazancourt.</span></div></div></div></div>`;
+    <div class="notif" role="group" aria-label="Notification Zelo"><div class="l1"><div class="app" aria-hidden="true">Z</div><div style="flex:1"><small>8:10</small><b>Rien oublié à l'arrière&nbsp;?</b><span>Garé à Bezannes.</span></div></div></div></div>`;
   return `<div class="barre"><button aria-label="Retour">${retour}</button><h2>Guidage</h2></div><div class="defile">
     <div class="sect"><ul class="grp">${ligne('Voix', '', VOIX.find(([v]) => v === S.voix)[1])}</ul></div>
     <div class="sect"><h3>Vitesse</h3><ul class="grp">

@@ -37,7 +37,7 @@ type Props = {
   /** « Quand partir » (#344) : le prochain rendez-vous de l'agenda et l'heure de départ. */
   partir: { kick: string; nom: string; heure: string; porte: string } | null;
   onPartir: () => void;
-  /** Un trajet se répète : proposer de lire l'agenda (« Tu vas à ADM Bazancourt chaque lundi »). */
+  /** Un trajet se répète : proposer de lire l'agenda (« Tu vas à Bezannes chaque lundi »). */
   demande: string | null;
   onDemandeOui: () => void;
   onDemandeNon: () => void;
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   empty: { paddingVertical: espace[4] },
 });
 
-/** Ligne d'introduction : d'où vient la suggestion (« Agenda · Alternance ADM · 8:15 »). */
+/** Ligne d'introduction : d'où vient la suggestion (« Agenda · Travail · 8 h 15 »). */
 function Kick({ c, label }: { c: Couleurs; label: string }) {
   return (
     <View style={styles.kick}>
