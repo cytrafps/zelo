@@ -58,7 +58,7 @@ export function preparerRappels() {
 
 const data = (d: Depart): Data => ({ type: CATEGORY, rdv: d.rdv, place: { lat: d.place.lat, lon: d.place.lon, name: d.nom } });
 
-/** « Départ à 7 h 49 · Alternance ADM », à l'heure `at` ; programmé sur le téléphone. */
+/** « Départ à 7 h 49 · Travail », à l'heure `at` ; programmé sur le téléphone. */
 export async function programmerRappel(d: Depart, at: number) {
   await preparerCanal();
   return Notifications.scheduleNotificationAsync({
