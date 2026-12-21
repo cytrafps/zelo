@@ -8,8 +8,10 @@ export type ReglagesVitesse = { limite: boolean; exces: boolean };
 export const CLE_VITESSE = 'zelo.vitesse';
 export const VITESSE: ReglagesVitesse = { limite: true, exces: true };
 
-/** Sous cette vitesse (km/h), le GPS ne donne qu'un bruit : rien n'est affiché. */
+/** Sous cette vitesse (km/h), le GPS ne donne qu'un bruit : le compteur affiche 0. */
 const ARRET_KMH = 3;
+/** Sans nouvelle position depuis ce délai (tunnel, GPS perdu), la vitesse n'est plus sûre : « – ». */
+export const VITESSE_PERIMEE_MS = 3000;
 
 /**
  * Limitation au point `metres` du tracé de Valhalla, ou null si OpenStreetMap ne la donne pas :
@@ -25,11 +27,11 @@ export function limiteA(limites: readonly Limite[] | undefined, metres: number):
   return kmh > 0 ? kmh : null;
 }
 
-/** Vitesse du GPS en km/h arrondis, ou null (inconnue, ou à l'arrêt). */
+/** Vitesse du GPS en km/h arrondis, 0 à l'arrêt, ou null si le téléphone ne la donne pas. */
 export function kmh(metresParSeconde: number | null | undefined): number | null {
   if (metresParSeconde == null || metresParSeconde < 0) return null;
   const v = Math.round(metresParSeconde * 3.6);
-  return v < ARRET_KMH ? null : v;
+  return v < ARRET_KMH ? 0 : v;
 }
 
 /**

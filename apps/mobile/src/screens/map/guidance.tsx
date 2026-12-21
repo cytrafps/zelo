@@ -19,7 +19,7 @@ import type { TripTarget } from '@/hooks/use-trip';
 import { espace, police, rayon, REPORT_META, type Couleurs } from '@/theme';
 import { course, distance, formatDistance, keepFix, type Fix, type LatLon, type TimedFix } from '@/utils/geo';
 import { ASK_MS, passedOn, toAsk, type Passed } from '@/utils/toujours-la';
-import { CLE_VITESSE, exces, kmh, limiteA, VITESSE, type ReglagesVitesse } from '@/utils/vitesse';
+import { CLE_VITESSE, exces, kmh, limiteA, VITESSE, VITESSE_PERIMEE_MS, type ReglagesVitesse } from '@/utils/vitesse';
 import {
   arrival,
   cumulative,
@@ -79,7 +79,7 @@ function useNavigationFix() {
       if (ok) return;
       setBackground(false);
       try {
-        const s = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 5 }, take);
+        const s = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 0, timeInterval: 1000 }, take);
         if (cancelled) s.remove();
         else sub = s;
       } catch {
@@ -198,7 +198,17 @@ export function Guidance(props: Props) {
   const [reglagesVitesse] = useStored<ReglagesVitesse>(CLE_VITESSE, VITESSE);
   const bip = useAudioPlayer(SON_EXCES);
   const arme = useRef(true);
-  const vitesse = phase === 'drive' ? kmh(fix?.speed) : null;
+  // Plus de position depuis 3 s (tunnel) : « – » plutôt qu'une vitesse figée.
+  // perimeeA : la position (son heure) restée sans suite ; une nouvelle position l'annule d'elle-même.
+  const [perimeeA, setPerimeeA] = useState<number | null>(null);
+  const fixAt = fix?.at;
+  useEffect(() => {
+    if (fixAt === undefined) return;
+    const t = setTimeout(() => setPerimeeA(fixAt), VITESSE_PERIMEE_MS);
+    return () => clearTimeout(t);
+  }, [fixAt]);
+  const compteur = phase === 'drive' && fix !== null;
+  const vitesse = compteur && perimeeA !== fix.at ? kmh(fix.speed) : null;
   // Les distances de l'API (Valhalla) et du tracé local diffèrent de quelques mètres par kilomètre.
   const limite = phase === 'drive' && reglagesVitesse.limite ? limiteA(route.limits, length > 0 ? (traveled * route.distance) / length : 0) : null;
   const auDessus = reglagesVitesse.exces && vitesse !== null && limite !== null && vitesse > limite;
@@ -435,15 +445,15 @@ export function Guidance(props: Props) {
         </View>
       )}
 
-      {(vitesse !== null || limite !== null) && (
+      {(compteur || limite !== null) && (
         <View
           style={[styles.vitesse, { bottom: bottomInset + espace[3] + 72 + espace[2] + (basOccupe ? 64 : 0) }]}
           accessible
-          accessibilityLabel={[vitesse !== null && `Vitesse ${vitesse} km/h`, limite !== null && `limitation ${limite}`].filter(Boolean).join(', ')}
+          accessibilityLabel={[compteur && (vitesse !== null ? `Vitesse ${vitesse} km/h` : 'Vitesse inconnue'), limite !== null && `limitation ${limite}`].filter(Boolean).join(', ')}
         >
-          {vitesse !== null && (
+          {compteur && (
             <View style={[styles.compteur, { backgroundColor: auDessus ? ROUGE_EXCES : c.fond.surface }]}>
-              <Text style={[styles.compteurV, { color: auDessus ? '#FFFFFF' : c.texte.principal }]}>{vitesse}</Text>
+              <Text style={[styles.compteurV, { color: auDessus ? '#FFFFFF' : vitesse === null ? c.texte.secondaire : c.texte.principal }]}>{vitesse ?? '–'}</Text>
               <Text style={[styles.compteurU, { color: auDessus ? 'rgba(255,255,255,0.8)' : c.texte.secondaire }]}>km/h</Text>
             </View>
           )}
