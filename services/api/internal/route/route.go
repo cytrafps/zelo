@@ -94,8 +94,13 @@ type Route struct {
 	// Toll : péage du trajet, pour le véhicule demandé ; absent sans péage (voir toll.Compute).
 	Toll *toll.Fare `json:"toll,omitempty"`
 
+	// Limits : limitations de vitesse le long du tracé (OpenStreetMap, maxspeed), voir Client.Limits.
+	Limits []Limit `json:"limits,omitempty"`
+
 	// motorway[i] : le segment i → i+1 du tracé est sur autoroute ; tolled[i] : il est à péage.
 	motorway, tolled []bool
+	// geometry : le tracé tel que Valhalla l'a encodé, renvoyé tel quel à trace_attributes.
+	geometry string
 }
 
 type Client struct {
@@ -295,7 +300,7 @@ func (o osrmRoute) route() (Route, error) {
 	if err != nil {
 		return Route{}, fmt.Errorf("valhalla: tracé: %w", err)
 	}
-	r := Route{Distance: o.Distance, Duration: o.Duration, Coordinates: pts, motorway: make([]bool, len(pts)), tolled: make([]bool, len(pts))}
+	r := Route{Distance: o.Distance, Duration: o.Duration, Coordinates: pts, motorway: make([]bool, len(pts)), tolled: make([]bool, len(pts)), geometry: o.Geometry}
 	for _, leg := range o.Legs {
 		// La classe d'un carrefour vaut jusqu'au suivant.
 		var marks []struct {

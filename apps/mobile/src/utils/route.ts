@@ -1,5 +1,6 @@
 // Calculs de guidage sur un itinéraire Valhalla : sans dépendance, testés avec `npm test`.
 import type { LatLon } from './geo.ts';
+import type { Limite } from './vitesse.ts';
 
 export type Step = {
   instruction: string;
@@ -106,6 +107,7 @@ export type Lane = {
   take: boolean;
 };
 
+
 export type Route = {
   distance: number;
   duration: number;
@@ -119,6 +121,8 @@ export type Route = {
   /** Péage du trajet (grille Sanef) ; absent sans péage. complete : sinon, price est un minimum. */
   /** asOf : entrée en vigueur de la grille (AAAA-MM-JJ), absent d'une API plus ancienne. */
   toll?: { price: number; complete: boolean; gares: string[]; asOf?: string };
+  /** Limitations de vitesse d'OpenStreetMap le long du tracé (en voiture) ; absent d'une API plus ancienne. */
+  limits?: Limite[];
 };
 
 export type Control = { kind: NonNullable<Step['control']>; lat: number; lon: number };
