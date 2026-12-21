@@ -8,13 +8,14 @@ const now = Date.parse('2026-12-14T09:00:00Z');
 const ilYa = (jours: number) => new Date(now - jours * 86_400_000).toISOString();
 const depuis = { lat: 49.25, lon: 4.03 };
 /** Station à `metres` au nord de `depuis`, SP95-E10 à `prix`. */
-const st = (id: string, metres: number, prix: number, jours = 0) => ({
+const st = (id: string, metres: number, prix: number, jours = 0, open?: boolean | null) => ({
   id,
   lat: depuis.lat + metres / 111_195,
   lon: depuis.lon,
   prices: { E10: prix },
   pricedAt: { E10: ilYa(jours) },
   updatedAt: ilYa(jours),
+  open,
 });
 const o = { fuel: 'E10', litresPer100: 6.5, plein: 40, depuis, now };
 
@@ -44,6 +45,18 @@ test('rien à dire', () => {
   assert.equal(verdictDetour(st('d', 2100, 1.7), [st('vieux', 400, 1.919, 9)], o), null);
   // Carburant non vendu (ou en rupture : absent de prices).
   assert.equal(verdictDetour(st('e', 2100, 1.7), [total], { ...o, fuel: 'Gazole' }), null);
+});
+
+test('station fermée : jamais conseillée, jamais en référence (#367)', () => {
+  const total = st('total', 400, 1.919);
+  const inter = st('inter', 2100, 1.839);
+  // Fermée ici : pas de « Vaut le détour ».
+  assert.equal(verdictDetour(st('inter', 2100, 1.839, 0, false), [total, inter], o), null);
+  // La plus proche est fermée : on ne la propose pas « plutôt ».
+  const leclerc = st('leclerc', 8000, 1.899);
+  assert.equal(verdictDetour(leclerc, [st('total', 400, 1.919, 0, false), leclerc], o), null);
+  // Horaires inconnus (null) ou ouverte : comparée comme avant.
+  assert.ok(verdictDetour(st('inter', 2100, 1.839, 0, null), [st('total', 400, 1.919, 0, true), inter], o)?.vaut);
 });
 
 test('âge des prix', () => {

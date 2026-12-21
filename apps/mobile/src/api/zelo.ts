@@ -27,6 +27,12 @@ export type FuelStation = {
   /** Date de chaque prix de `prices` : le flux date chaque carburant à part (absent sur une ancienne API). */
   pricedAt?: Record<string, string>;
   updatedAt: string;
+  /** Délivre du carburant maintenant ; null si les horaires du moment ne sont pas publiés (absent sur une ancienne API). */
+  open?: boolean | null;
+  /** Automate 24/24 : carburant disponible même boutique fermée. */
+  automate?: boolean;
+  /** Prochaine ouverture d'une station fermée, si ses horaires la donnent. */
+  opensAt?: string | null;
 };
 
 export type ChargeStation = {

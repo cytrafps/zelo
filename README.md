@@ -229,7 +229,7 @@ Les réponses JSON de plus de 1 Ko sont compressées en gzip quand le client l'a
 
 | Méthode et route | Description |
 |---|---|
-| `GET /v1/fuel-stations?bbox=minLon,minLat,maxLon,maxLat` | Stations, prix par carburant et ruptures de stock en cours (`outOfStock`) (zone de 1° de côté maximum, 500 résultats) |
+| `GET /v1/fuel-stations?bbox=minLon,minLat,maxLon,maxLat` | Stations, prix par carburant et ruptures de stock en cours (`outOfStock`) ; `open` (délivre du carburant maintenant, `null` si les horaires du moment ne sont pas publiés), `automate` (24/24), `opensAt` (prochaine ouverture d'une station fermée, si connue) (zone de 1° de côté maximum, 500 résultats) |
 | `GET /v1/fuel-trend?bbox=…&fuel=E10[&days=30]` | Prix moyen, minimum et maximum d'un carburant (`Gazole`, `SP95`, `SP98`, `E10`, `E85`, `GPLc`) pour chacun des derniers jours (35 au plus) : nombre de stations, jour collecté ou non (`complete`), évolution sur 7 jours station par station (`week`, `null` sans 7 jours d'historique) |
 | `GET /v1/closures?bbox=…` | Fermetures de rues publiées dans DiaLog et pas encore terminées : nom, lien vers l'arrêté, début et fin (`null` si sans limite), à heures fixes ou non, en cours ou non, tracé (en cours d'abord) |
 | `GET /v1/road-events?bbox=…` | Événements en cours des routes nationales publiés par Bison Futé (DIR, pas les conducteurs) : `kind` (`route_fermee`, `travaux`, `voie_reduite`, `accident`, `vehicule_arrete`, `obstacle`, `animal`, `neige`, `bouchon`), `detail` (type DATEX II), `road` (« N31 »), `comment` (arrêté, lieu), `from`, `to` (`null` si non annoncée), `line` (un point, ou début et fin du tronçon, `[lon, lat]`) ; le plus récent d'abord. Rien n'est servi si le flux n'a pas répondu depuis 1 h (ADR 0019) |

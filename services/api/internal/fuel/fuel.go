@@ -31,6 +31,7 @@ type Station struct {
 	City     string
 	Prices   []Price
 	Outages  []Outage
+	Hours    *Hours // nil : horaires non publiés
 }
 
 // Outage : un carburant en rupture de stock (ou plus distribué) dans la station.
@@ -96,13 +97,14 @@ func Fetch(ctx context.Context, client *http.Client, url string) ([]Station, err
 }
 
 type xmlPDV struct {
-	ID      string `xml:"id,attr"`
-	Lat     string `xml:"latitude,attr"`
-	Lon     string `xml:"longitude,attr"`
-	CP      string `xml:"cp,attr"`
-	Adresse string `xml:"adresse"`
-	Ville   string `xml:"ville"`
-	Prix    []struct {
+	ID       string       `xml:"id,attr"`
+	Lat      string       `xml:"latitude,attr"`
+	Lon      string       `xml:"longitude,attr"`
+	CP       string       `xml:"cp,attr"`
+	Adresse  string       `xml:"adresse"`
+	Ville    string       `xml:"ville"`
+	Horaires *xmlHoraires `xml:"horaires"`
+	Prix     []struct {
 		Nom    string `xml:"nom,attr"`
 		Valeur string `xml:"valeur,attr"`
 		Maj    string `xml:"maj,attr"`
@@ -146,6 +148,7 @@ func Parse(r io.Reader) ([]Station, error) {
 		s := Station{
 			ID: p.ID, Lat: lat, Lon: lon, Postcode: p.CP,
 			Address: strings.TrimSpace(p.Adresse), City: strings.TrimSpace(p.Ville),
+			Hours: p.Horaires.hours(),
 		}
 		for _, x := range p.Prix {
 			v, err := strconv.ParseFloat(x.Valeur, 64)
