@@ -449,7 +449,7 @@ export function MapScreen() {
         mapStyle={style}
         logo={false}
         compass
-          compassPosition={{ top: top + 100, right: espace[4] }}
+        compassPosition={{ top: top + 100, right: espace[4] }}
         onRegionDidChange={(e) => {
           // Aucun état React à chaque mouvement : la carte qui suit la voiture ne redessine pas l'écran.
           const { bounds, center: next, userInteraction, pitch, zoom } = e.nativeEvent;
