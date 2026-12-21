@@ -14,6 +14,8 @@ const clair = {
   surAction: '#FFFFFF',
   /** Tracé (maquette epure.html V2) : un contour plus foncé que le trait, les autres routes en pâle. */
   trajet: { trait: '#1B6EF3', bord: '#083C94', autre: '#B4C7E4', autreBord: '#7C97BF' },
+  /** Bandeau du guidage (maquette epure.html V2.1), texte blanc : 6,4:1 le jour, 9,1:1 la nuit. */
+  bandeau: '#0B57D0',
   carburant: { base: '#C2570C', doux: '#FCEFDF', texte: '#9A4508' },
   recharge: { base: '#0B7A61', doux: '#DDF2EA', texte: '#0A6650' },
   stationnement: { base: '#1D5FD1', doux: '#E1EAFB', texte: '#1A4FAF' },
@@ -35,6 +37,7 @@ const sombre: typeof clair = {
   // Material 3 en sombre : bleu pâle, texte foncé.
   surAction: ios ? '#FFFFFF' : '#0B1F40',
   trajet: { trait: '#5C9BFF', bord: '#0A2A66', autre: '#3C5371', autreBord: '#5B7699' },
+  bandeau: '#0842A0',
   carburant: { base: '#F97316', doux: '#3A2412', texte: '#FDBA74' },
   recharge: { base: '#2BD46A', doux: '#0F2E25', texte: '#7DDBB6' },
   stationnement: { base: '#5B8DEF', doux: '#16233D', texte: '#A8C2F7' },
