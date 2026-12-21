@@ -89,7 +89,16 @@
         }
       ],
       "expo-status-bar",
-      "expo-background-task"
+      "expo-background-task",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

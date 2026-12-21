@@ -1,3 +1,4 @@
+import { useAudioPlayer } from 'expo-audio';
 import * as Location from 'expo-location';
 import { useKeepAwake } from 'expo-keep-awake';
 import { SymbolView } from 'expo-symbols';
@@ -18,6 +19,7 @@ import type { TripTarget } from '@/hooks/use-trip';
 import { espace, police, rayon, REPORT_META, type Couleurs } from '@/theme';
 import { course, distance, formatDistance, keepFix, type Fix, type LatLon, type TimedFix } from '@/utils/geo';
 import { ASK_MS, passedOn, toAsk, type Passed } from '@/utils/toujours-la';
+import { CLE_VITESSE, exces, kmh, limiteA, VITESSE, type ReglagesVitesse } from '@/utils/vitesse';
 import {
   arrival,
   cumulative,
@@ -42,6 +44,9 @@ import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
 const ios = Platform.OS === 'ios';
 
 const REROUTE_EVERY_MS = 15_000;
+/** Rouge fixe du compteur au-dessus de la limite (maquette en-route) : 4,9:1 avec le blanc. */
+const ROUGE_EXCES = '#D62B20';
+const SON_EXCES = require('../../../assets/sounds/exces.wav');
 /** Au départ, le tracé peut commencer par un demi-tour : le contresens ne compte qu'ensuite (m parcourus). */
 const WRONG_WAY_AFTER_M = 100;
 
@@ -62,6 +67,7 @@ function useNavigationFix() {
         lon: l.coords.longitude,
         heading: course(l.coords),
         accuracy: l.coords.accuracy,
+        speed: l.coords.speed,
         at: l.timestamp,
       };
       // Même objet si la position est écartée : rien ne se recalcule.
@@ -188,6 +194,14 @@ export function Guidance(props: Props) {
   const lastReroute = useRef(0);
   const arrived = useRef<Route | null>(null);
   const [voiceOn, setVoiceOn] = useStored('zelo.voix', true);
+  // Vitesse (maquette en-route) : la limitation d'OpenStreetMap quand on la connaît, un son au dépassement.
+  const [reglagesVitesse] = useStored<ReglagesVitesse>(CLE_VITESSE, VITESSE);
+  const bip = useAudioPlayer(SON_EXCES);
+  const arme = useRef(true);
+  const vitesse = phase === 'drive' ? kmh(fix?.speed) : null;
+  // Les distances de l'API (Valhalla) et du tracé local diffèrent de quelques mètres par kilomètre.
+  const limite = phase === 'drive' && reglagesVitesse.limite ? limiteA(route.limits, length > 0 ? (traveled * route.distance) / length : 0) : null;
+  const auDessus = reglagesVitesse.exces && vitesse !== null && limite !== null && vitesse > limite;
   /** Annonces déjà traitées pour la manœuvre en cours. */
   const spoken = useRef({ route: null as Route | null, step: -1, done: 0 });
   useEffect(() => () => taire(), []);
@@ -199,6 +213,12 @@ export function Guidance(props: Props) {
       arrived.current = route;
       onArrive(fix);
       return;
+    }
+    const e = exces(arme.current, vitesse, reglagesVitesse.exces ? limite : null);
+    arme.current = e.arme;
+    if (e.sonner && voiceOn) {
+      void bip.seekTo(0);
+      bip.play();
     }
     const s = spoken.current;
     const same = s.route === route && s.step === p.next;
@@ -265,6 +285,8 @@ export function Guidance(props: Props) {
 
   // Prochaine aire d'autoroute, à moins de 50 km : de quoi décider où s'arrêter.
   const area = phase === 'drive' ? nextArea(route.areas, traveled) : undefined;
+  /** Carte de l'aire ou « Je suis garé » au-dessus de la barre : le compteur monte d'autant. */
+  const basOccupe = !question && ((!!fix && where === 'near' && phase === 'drive' && target.kind !== 'dropoff') || !!area);
 
   return (
     <>
@@ -410,6 +432,26 @@ export function Guidance(props: Props) {
           <Text numberOfLines={1} style={[styles.areaFacts, { color: c.texte.secondaire }]}>
             {[formatDistance(area.along - traveled), areaFuel(area)].filter(Boolean).join(' · ')}
           </Text>
+        </View>
+      )}
+
+      {(vitesse !== null || limite !== null) && (
+        <View
+          style={[styles.vitesse, { bottom: bottomInset + espace[3] + 72 + espace[2] + (basOccupe ? 64 : 0) }]}
+          accessible
+          accessibilityLabel={[vitesse !== null && `Vitesse ${vitesse} km/h`, limite !== null && `limitation ${limite}`].filter(Boolean).join(', ')}
+        >
+          {vitesse !== null && (
+            <View style={[styles.compteur, { backgroundColor: auDessus ? ROUGE_EXCES : c.fond.surface }]}>
+              <Text style={[styles.compteurV, { color: auDessus ? '#FFFFFF' : c.texte.principal }]}>{vitesse}</Text>
+              <Text style={[styles.compteurU, { color: auDessus ? 'rgba(255,255,255,0.8)' : c.texte.secondaire }]}>km/h</Text>
+            </View>
+          )}
+          {limite !== null && (
+            <View style={styles.panneau}>
+              <Text style={styles.panneauV}>{limite}</Text>
+            </View>
+          )}
         </View>
       )}
 
@@ -637,4 +679,11 @@ const styles = StyleSheet.create({
   tile: { width: 22, height: 22, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   tileLetter: { color: '#FFFFFF', fontFamily: police, fontSize: 14, fontWeight: '700' },
   close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  vitesse: { position: 'absolute', left: espace[3], flexDirection: 'row', alignItems: 'center', gap: espace[2] },
+  compteur: { minWidth: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: espace[2], ...shadow },
+  compteurV: { fontFamily: police, fontSize: 24, fontWeight: '700', fontVariant: ['tabular-nums'], lineHeight: 26 },
+  compteurU: { fontFamily: police, fontSize: 11, fontWeight: '500' },
+  // Panneau B14 : blanc cerclé de rouge, le même en clair et en sombre.
+  panneau: { width: 56, height: 56, borderRadius: 28, borderWidth: 7, borderColor: '#D62B20', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', ...shadow },
+  panneauV: { fontSize: 20, fontWeight: '700', color: '#111111', fontVariant: ['tabular-nums'] },
 });

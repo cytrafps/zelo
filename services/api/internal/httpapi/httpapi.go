@@ -978,10 +978,30 @@ func (a *API) route(w http.ResponseWriter, r *http.Request) {
 			a.annotate(ctx, res, mode.Motorized())
 			if mode.Motorized() {
 				a.tolls(ctx, res, mode)
+				a.limits(ctx, res, mode)
 			}
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, http.StatusOK, map[string]any{"routes": res})
+	}
+}
+
+// limits ajoute les limitations de vitesse du tracé (maquette en-route) quand le calculateur sait
+// les lire. Sans elles, l'app n'affiche que la vitesse : une erreur est seulement journalisée.
+func (a *API) limits(ctx context.Context, routes []route.Route, mode route.Mode) {
+	l, ok := a.cfg.Router.(interface {
+		Limits(context.Context, route.Route, route.Mode) ([]route.Limit, error)
+	})
+	if !ok {
+		return
+	}
+	for i := range routes {
+		got, err := l.Limits(ctx, routes[i], mode)
+		if err != nil {
+			a.log.Warn("limitations de vitesse", "err", err)
+			return
+		}
+		routes[i].Limits = got
 	}
 }
 
