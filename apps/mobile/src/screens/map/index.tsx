@@ -82,7 +82,7 @@ import { ReportDetailSheet } from './report-detail-sheet';
 import { ReportSheet } from './report-sheet';
 import { TransitCard } from './transit-card';
 import { ControlLayer, DrivingPuck, HomePuck, RouteLayer, ZoneLayer } from './route-layer';
-import { TripPanel, type PanelSize } from './trip-panel';
+import { TripPanel } from './trip-panel';
 
 const REIMS: [number, number] = [4.0317, 49.2583];
 
@@ -115,9 +115,9 @@ export function MapScreen() {
   const [, setPrevus] = useStored<TrajetPrevu[]>(CLE_PREVUS, []);
   const [prevoir, setPrevoir] = useState<{ dureeS: number; arret: string } | null>(null);
   const [reglagesPartir] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
+  const { height } = useWindowDimensions();
   const [panelHeight, setPanelHeight] = useState(0);
-  // Aperçu (maquette V13) : hauteur du panneau, et la carte déplacée à la main depuis le dernier cadrage.
-  const [panel, setPanel] = useState<PanelSize>('moyen');
+  // Aperçu : la carte déplacée à la main depuis le dernier cadrage.
   const [moved, setMoved] = useState(false);
   // Carte inclinée (bouton 3D, maquette aperçu V14) ; zoom courant pour ne pas dézoomer en passant en 3D.
   const [tilted, setTilted] = useState(false);
@@ -356,7 +356,6 @@ export function MapScreen() {
   /** L'aperçu s'ouvre aussitôt ; position et arrêts possibles sont cherchés en même temps. */
   const startTrip = async (place: Place, options: TripTarget[] | Promise<TripTarget[]>) => {
     setHomeTracking(null);
-    setPanel('moyen');
     setMoved(false);
     const token = trips.open(place);
     const [from, stops] = await Promise.all([location.locate().catch(() => null), options]);
@@ -396,9 +395,12 @@ export function MapScreen() {
       duration: 700,
     });
   };
-  // Recadrage quand les itinéraires changent, pas à chaque rendu.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(fit, [routesKey]);
+  // Recadrage quand les itinéraires ou la hauteur de la feuille changent, sauf si la carte a été déplacée
+  // à la main ou si les options la recouvrent.
+  useEffect(() => {
+    if (!moved && panelHeight < height * 0.6) fit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routesKey, panelHeight]);
   const overview = () => {
     fit();
     setMoved(false);
@@ -407,7 +409,6 @@ export function MapScreen() {
   // Guidage : vue inclinée prise derrière la voiture, qui se trouve aux trois quarts bas de l'écran
   // pour montrer la route devant ; la marge haute décale le point suivi vers le bas.
   // En sortant du guidage, la marge est retirée (l'aperçu cadre avec la sienne).
-  const { height } = useWindowDimensions();
   const wasGuiding = useRef(false);
   useEffect(() => {
     if (guiding) {
@@ -448,11 +449,7 @@ export function MapScreen() {
         mapStyle={style}
         logo={false}
         compass
-        compassPosition={{ top: top + 100, right: espace[4] }}
-        onPress={() => {
-          // Aperçu : toucher la carte baisse le panneau, pour la laisser voir et la manipuler.
-          if (trip?.phase === 'preview' && panel !== 'reduit') setPanel('reduit');
-        }}
+          compassPosition={{ top: top + 100, right: espace[4] }}
         onRegionDidChange={(e) => {
           // Aucun état React à chaque mouvement : la carte qui suit la voiture ne redessine pas l'écran.
           const { bounds, center: next, userInteraction, pitch, zoom } = e.nativeEvent;
@@ -491,7 +488,7 @@ export function MapScreen() {
             onSelect={trip.phase === 'preview' ? trips.select : undefined}
           />
         )}
-        {trip && route?.controls && (trip.phase === 'preview' || trip.phase === 'drive') && <ControlLayer controls={route.controls} />}
+        {trip && route?.controls && trip.phase === 'drive' && <ControlLayer controls={route.controls} />}
         {trip && route && (trip.phase === 'preview' || trip.phase === 'drive') && <ZoneLayer route={route} reports={data.reports} />}
         <ReportLayer
           reports={data.reports}
@@ -597,8 +594,6 @@ export function MapScreen() {
               avoid={trips.avoid}
               vehicle={trips.vehicle}
               zones={zones}
-              size={panel}
-              onSize={setPanel}
               onSelect={trips.select}
               onGo={(i) => {
                 guideFix.current = null;

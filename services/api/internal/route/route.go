@@ -62,6 +62,12 @@ type Step struct {
 	// Lanes : voies à l'approche de la manœuvre, de gauche à droite ; absent si la route n'en
 	// décrit pas ou si toutes conviennent (rien à montrer).
 	Lanes []Lane `json:"lanes,omitempty"`
+	// RoundaboutExit : numéro de la sortie à prendre (1, 2…), sur l'entrée du rond-point.
+	RoundaboutExit int `json:"roundaboutExit,omitempty"`
+	// Exit : numéro de la sortie sur le panneau (« 23 », « 9a ») ; absent si la route n'en a pas.
+	Exit string `json:"exit,omitempty"`
+	// Toward : ce que dit le panneau, dans l'ordre : routes (« A 34 ») puis villes ; au plus MaxToward.
+	Toward []string `json:"toward,omitempty"`
 	// Control : feu, stop ou cédez-le-passage au carrefour de la manœuvre, voir Annotate.
 	Control string `json:"control,omitempty"`
 	// Voice : annonces vocales de la manœuvre, la plus lointaine d'abord.
@@ -190,10 +196,14 @@ type osrmStep struct {
 	Name     string  `json:"name"`
 	Distance float64 `json:"distance"` // m
 	Duration float64 `json:"duration"` // s
-	Maneuver struct {
+	// Panneau : « 23 » et « A 34: Charleroi, Reims Centre » (routes, puis villes).
+	Exits        string `json:"exits"`
+	Destinations string `json:"destinations"`
+	Maneuver     struct {
 		Type        string `json:"type"`
 		Modifier    string `json:"modifier"`
 		Instruction string `json:"instruction"`
+		Exit        int    `json:"exit"` // rond-point : numéro de la sortie
 	} `json:"maneuver"`
 	Intersections []osrmIntersection `json:"intersections"`
 	// Annonces menant à la manœuvre suivante, placées en mètres avant la fin de l'étape.
@@ -336,6 +346,11 @@ func (o osrmRoute) route() (Route, error) {
 				Distance:    st.Distance,
 				Duration:    st.Duration,
 				Shape:       st.Intersections[0].GeometryIndex,
+				Exit:        st.Exits,
+				Toward:      toward(st.Destinations),
+			}
+			if s.Type == roundaboutEnter {
+				s.RoundaboutExit = st.Maneuver.Exit
 			}
 			if st.Maneuver.Type == "arrive" {
 				s.Street = "" // la consigne (« destination sur la droite ») dit mieux l'arrivée que la rue
@@ -353,6 +368,21 @@ func (o osrmRoute) route() (Route, error) {
 		}
 	}
 	return r, nil
+}
+
+// MaxToward : au-delà, un panneau ne se lit plus en roulant.
+const MaxToward = 3
+
+// toward découpe « A 34: Charleroi, Reims Centre » en routes puis villes. Les routes seules
+// (« A 344 ») et les villes seules (« Reims-centre, Centre des congrès ») passent aussi.
+func toward(destinations string) []string {
+	var out []string
+	for _, part := range strings.Split(strings.Replace(destinations, ": ", ", ", 1), ", ") {
+		if part = strings.TrimSpace(part); part != "" && !slices.Contains(out, part) {
+			out = append(out, part)
+		}
+	}
+	return out[:min(len(out), MaxToward)]
 }
 
 // prefaces : débuts d'annonce que Valhalla fait suivre d'une majuscule (« Ensuite, Tournez… »).
@@ -457,6 +487,9 @@ func meters(a, b [2]float64) float64 {
 	return math.Hypot((b[0]-a[0])*mPerDeg*c, (b[1]-a[1])*mPerDeg)
 }
 
+// roundaboutEnter : type Valhalla de l'entrée d'un rond-point (kRoundaboutEnter).
+const roundaboutEnter = 26
+
 // maneuverType traduit la manœuvre OSRM en type Valhalla (valhalla/odin/maneuver.h), que l'app
 // connaît déjà pour choisir ses icônes. Demi-tour par la gauche : on roule à droite (le champ
 // driving_side de Valhalla 3.9 vaut « left » même en France, il n'est pas fiable).
@@ -476,7 +509,7 @@ func maneuverType(kind, modifier string) int {
 	case "arrive":
 		return side(4, 5, 6)
 	case "roundabout", "rotary", "roundabout turn":
-		return 26
+		return roundaboutEnter
 	case "exit roundabout", "exit rotary":
 		return 27
 	case "on ramp":

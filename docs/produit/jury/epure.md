@@ -47,6 +47,14 @@ Vu pour cette revue : le code des écrans d'accueil, de trajet et de signalement
 | Signaler demande de glisser | Huit cases visibles d'un coup, sans second niveau, et la voix |
 | Objets 3D de tailles inégales | Recadrés à la même place dans leur case |
 
+## V2.1 : voies, panneau et numéro de sortie
+
+V2 validée par Luka le 22/12/2026, qui demande ce qu'il aime dans Waze : le numéro de la sortie au rond-point, le panneau, et la voie où se placer.
+
+- **Voies** : déjà dans l'app (`Lanes`), oubliées dans la V2. Données rares autour de Reims, relevé du 22/12/2026 sur l'API : 1 consigne sur 26 vers Bazancourt, 0 sur 37 vers Épernay, 0 sur 27 vers Châlons, 2 sur 17 à Lille, 3 sur 13 à Strasbourg. Cause probable, à mesurer : `turn:lanes` peu renseigné dans OpenStreetMap.
+- **Sortie du rond-point** : dite par la voix, absente de l'écran. Connue pour les 24 ronds-points des six trajets testés.
+- **Panneau** : numéro et villes donnés par Valhalla, ajoutés à l'API (PR #395).
+
 ## V2 : 15,5 / 20 (simulé)
 
 Corrige les cinq défauts de la V1 :
