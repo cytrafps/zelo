@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { forVehicle, sameTarget, sheltered, targetPoint, targets, tooLow, needsWalk } from './targets.ts';
+import { defaultStop, forVehicle, sameTarget, sheltered, targetPoint, targets, tooLow, needsWalk } from './targets.ts';
 
 const cinema = { lat: 49.2556, lon: 4.0262 };
 const p = (id: string, dLat: number, fee: boolean | null = true) => ({ id, name: id, lat: cinema.lat + dLat, lon: cinema.lon, fee });
@@ -73,4 +73,19 @@ test('targets : un SUV (2,15 m) ne se voit jamais proposer un parking trop bas',
   assert.deepEqual(ids(targets(cinema, parkings, [], [], 1.44)), ['parking:erlon', 'parking:boulingrin', 'dropoff']);
   assert.deepEqual(ids(targets(cinema, parkings, [])), ['parking:erlon', 'parking:boulingrin', 'dropoff']);
   assert.equal(tooLow(suv[2]!, null), false);
+});
+
+test("defaultStop : en voiture, droit à la destination ; ni relais, ni borne, ni parking d'office", () => {
+  const relais = { parking: p('relais', 0.03), journeys: [{ finalWalk: 200 }] };
+  const t = targets(cinema, [p('erlon', 0.002)], [b('borne', 0.001, 2)], [relais]);
+  assert.equal(t.length, 4);
+  assert.equal(defaultStop(t, 'car', null)?.kind, 'dropoff');
+  assert.equal(defaultStop(t, 'moto', null)?.kind, 'dropoff');
+});
+
+test('defaultStop : un lieu précis reste l’arrêt, un parking trop bas jamais', () => {
+  const [erlon] = targets(cinema, [p('erlon', 0.002)], []);
+  assert.equal(defaultStop([erlon], 'car', null), erlon);
+  const [bas] = targets(cinema, [{ ...p('bas', 0.002), maxHeight: 1.9 }], []);
+  assert.equal(defaultStop([bas], 'car', 2.15), undefined);
 });

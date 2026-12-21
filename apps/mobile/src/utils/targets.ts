@@ -91,6 +91,18 @@ export function forVehicle<T extends Target>(options: readonly T[], vehicle: Two
   return vehicle === 'moto' ? [...ok.filter((t) => kind(t) === 'moto'), ...ok.filter((t) => kind(t) !== 'moto')] : ok;
 }
 
+/**
+ * L'arrêt choisi d'office. En voiture et à moto : la destination elle-même, on va d'un point A à un
+ * point B ; parking, relais et borne se choisissent en un appui. À vélo : l'arceau le plus proche.
+ * Sans dépose parmi les choix (« Y aller » vers un parking ou une borne précis), le premier où l'on
+ * passe : jamais un parking trop bas.
+ */
+export function defaultStop<T extends Target>(options: readonly T[], vehicle: TwoOrFour, hauteur: number | null): T | undefined {
+  const ok = forVehicle(options, vehicle);
+  const direct = vehicle === 'bike' ? undefined : ok.find((t) => t.kind === 'dropoff');
+  return direct ?? ok.find((t) => !tooLow(t, hauteur));
+}
+
 /** En dessous (m), l'arrêt est la destination : pas de trajet à pied. */
 const MIN_WALK = 30;
 

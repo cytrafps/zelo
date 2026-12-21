@@ -5,7 +5,8 @@ import { ApiError, getRoutes, type Avoid, type ChargeStation, type Parking, type
 import { useStored } from '@/hooks/use-stored';
 import type { Fix } from '@/utils/geo';
 import type { Route } from '@/utils/route';
-import { forVehicle, needsWalk, targetPoint, tooLow, type Target } from '@/utils/targets';
+import { defaultStop, needsWalk, targetPoint, type Target } from '@/utils/targets';
+import { relayDuration } from '@/utils/transit';
 import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
 
 export type TripTarget = Target<Parking, ChargeStation, ParkRide>;
@@ -45,12 +46,18 @@ type Request = {
   vehicle: Vehicle;
 };
 
-/**
- * L'arrêt proposé par défaut pour ce véhicule (à vélo : l'arceau le plus proche, sinon la
- * destination), jamais un parking où il ne passe pas.
- */
+/** L'arrêt proposé par défaut pour ce véhicule (defaultStop), sinon la destination. */
 export const stopFor = (vehicle: Vehicle, options: TripTarget[], hauteur: number | null): TripTarget =>
-  forVehicle(options, vehicle).find((t) => !tooLow(t, hauteur)) ?? { kind: 'dropoff' };
+  defaultStop(options, vehicle, hauteur) ?? { kind: 'dropoff' };
+
+/**
+ * Après la conduite (s) : la marche, ou par le relais la marche au quai, l'attente, le tram et la
+ * marche finale ; null s'il n'y a plus de départ à l'arrivée au relais (l'heure serait fausse).
+ */
+export function afterDrive({ target, walk }: Trip, r: Route, start: number): number | null {
+  const marche = walk?.duration ?? 0;
+  return target.kind === 'parkride' ? relayDuration(target.relay.journeys, start + r.duration * 1000, marche) : marche;
+}
 
 const message = (e: unknown) =>
   e instanceof ApiError && e.status === 422 ? e.message : 'Itinéraire indisponible, vérifie ta connexion.';
@@ -119,7 +126,7 @@ export function useTrip() {
     return ++seq.current;
   }, []);
 
-  /** Calcule l'aperçu vers `destination` ; `options[0]` est l'arrêt proposé par défaut. */
+  /** Calcule l'aperçu vers `destination` ; `options` : les arrêts possibles, stopFor choisit celui par défaut. */
   const start = useCallback(
     (token: number, from: Fix, destination: Place, options: TripTarget[]) => {
       if (token !== seq.current) return; // fermé, ou une autre destination choisie entre-temps
