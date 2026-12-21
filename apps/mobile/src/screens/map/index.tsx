@@ -49,7 +49,7 @@ import {
   type TrajetPrevu,
 } from '@/utils/partir';
 import { pointToConfirm } from '@/utils/trust';
-import { FUELS, type Combustion, type Fuel } from '@/utils/cost';
+import { FUELS, fuelLabel, type Combustion, type Fuel } from '@/utils/cost';
 import { CLE_PLEIN, PLEIN_DEFAUT } from '@/utils/detour';
 import { CLE_CARBURANT, CLE_MODE, moinsChere, pourTonPlein, type Mode } from '@/utils/prix-carte';
 import type { EvModel } from '@/utils/ev';
@@ -59,6 +59,7 @@ import type { RoadKind } from '@/utils/annonces';
 import { pushRecent } from '@/utils/recents';
 import { bounds, formatClock, segmentBearing } from '@/utils/route';
 import { targets } from '@/utils/targets';
+import { CLE_LIEUX, NOM_LIEU, type Lieux } from '@/utils/lieux';
 import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
 
 import { CarSheet, walkTo } from './car-sheet';
@@ -73,7 +74,7 @@ import { ChargeLayer, FuelLayer, ParkingLayer, ReportLayer } from './layers';
 import { mapStyle } from './map-style';
 import { CarMarker, DestinationMarker, StopMarker } from './markers';
 import { PinImages, type Category } from './pins';
-import { CarburantSheet, PourTonPlein, PrixPills } from './prix-carte';
+import { CarburantSheet, PourTonPlein } from './prix-carte';
 import { ConfirmSheet } from './confirm-sheet';
 import { PlaceSheet, type Selection } from './place-sheet';
 import { PrevoirSheet } from './prevoir-sheet';
@@ -81,7 +82,7 @@ import { ReportDetailSheet } from './report-detail-sheet';
 import { ReportSheet } from './report-sheet';
 import { TransitCard } from './transit-card';
 import { ControlLayer, DrivingPuck, HomePuck, RouteLayer, ZoneLayer } from './route-layer';
-import { TripPanel, type PanelSize } from './trip-panel';
+import { TripPanel } from './trip-panel';
 
 const REIMS: [number, number] = [4.0317, 49.2583];
 
@@ -92,7 +93,9 @@ export function MapScreen() {
   /** Centre de la carte, à 300 m près : il ne sert qu'à orienter la recherche et à défaut de GPS. */
   // Le dernier endroit regardé, gardé d'un lancement à l'autre : la carte ne rouvre pas sur Reims à Lyon.
   const [center, setCenter] = useStored<[number, number]>('zelo.carte.centre', REIMS);
-  const [category, setCategory] = useStored<Category>('zelo.categorie', 'stationnement');
+  // Rien à l'ouverture, et rien de gardé d'un lancement à l'autre : on ne montre que ce qui est demandé.
+  const [category, setCategory] = useState<Category | null>(null);
+  const [lieux] = useStored<Lieux>(CLE_LIEUX, {});
   /** Maquette etats.html : hors de la zone couverte, la pastille dit ce qui manque. */
   const horsZone = useHorsZone(center);
   // Même clé que la fiche voiture du trajet : la carte montre le prix du carburant de la voiture.
@@ -112,9 +115,9 @@ export function MapScreen() {
   const [, setPrevus] = useStored<TrajetPrevu[]>(CLE_PREVUS, []);
   const [prevoir, setPrevoir] = useState<{ dureeS: number; arret: string } | null>(null);
   const [reglagesPartir] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
+  const { height } = useWindowDimensions();
   const [panelHeight, setPanelHeight] = useState(0);
-  // Aperçu (maquette V13) : hauteur du panneau, et la carte déplacée à la main depuis le dernier cadrage.
-  const [panel, setPanel] = useState<PanelSize>('moyen');
+  // Aperçu : la carte déplacée à la main depuis le dernier cadrage.
   const [moved, setMoved] = useState(false);
   // Carte inclinée (bouton 3D, maquette aperçu V14) ; zoom courant pour ne pas dézoomer en passant en 3D.
   const [tilted, setTilted] = useState(false);
@@ -211,7 +214,7 @@ export function MapScreen() {
       ? undefined
       : (homeTracking ?? undefined);
 
-  const data = useMapData(trip ? null : PLACE[category]);
+  const data = useMapData(trip || !category ? null : PLACE[category]);
   const live = useLive(data.upsertReport, data.removeReport, data.reloadReports);
   const [reportId, setReportId] = useState<number | null>(null);
   const openReport = data.reports.find((r) => r.id === reportId) ?? null;
@@ -353,7 +356,6 @@ export function MapScreen() {
   /** L'aperçu s'ouvre aussitôt ; position et arrêts possibles sont cherchés en même temps. */
   const startTrip = async (place: Place, options: TripTarget[] | Promise<TripTarget[]>) => {
     setHomeTracking(null);
-    setPanel('moyen');
     setMoved(false);
     const token = trips.open(place);
     const [from, stops] = await Promise.all([location.locate().catch(() => null), options]);
@@ -393,9 +395,12 @@ export function MapScreen() {
       duration: 700,
     });
   };
-  // Recadrage quand les itinéraires changent, pas à chaque rendu.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(fit, [routesKey]);
+  // Recadrage quand les itinéraires ou la hauteur de la feuille changent, sauf si la carte a été déplacée
+  // à la main ou si les options la recouvrent.
+  useEffect(() => {
+    if (!moved && panelHeight < height * 0.6) fit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routesKey, panelHeight]);
   const overview = () => {
     fit();
     setMoved(false);
@@ -405,7 +410,6 @@ export function MapScreen() {
   // pour montrer la route devant ; la marge haute décale le point suivi vers le bas. Pendant un signalement,
   // la voiture remonte au-dessus de la feuille.
   // En sortant du guidage, la marge est retirée (l'aperçu cadre avec la sienne).
-  const { height } = useWindowDimensions();
   const wasGuiding = useRef(false);
   useEffect(() => {
     if (guiding) {
@@ -446,11 +450,7 @@ export function MapScreen() {
         mapStyle={style}
         logo={false}
         compass
-        compassPosition={{ top: top + 172, right: espace[4] }}
-        onPress={() => {
-          // Aperçu : toucher la carte baisse le panneau, pour la laisser voir et la manipuler.
-          if (trip?.phase === 'preview' && panel !== 'reduit') setPanel('reduit');
-        }}
+          compassPosition={{ top: top + 100, right: espace[4] }}
         onRegionDidChange={(e) => {
           // Aucun état React à chaque mouvement : la carte qui suit la voiture ne redessine pas l'écran.
           const { bounds, center: next, userInteraction, pitch, zoom } = e.nativeEvent;
@@ -463,7 +463,7 @@ export function MapScreen() {
       >
         <Camera
           ref={camera}
-          initialViewState={{ center, zoom: 15, pitch: 50 }}
+          initialViewState={{ center, zoom: 15, pitch: 0 }}
           minZoom={5}
           maxZoom={19}
           trackUserLocation={tracking}
@@ -489,7 +489,7 @@ export function MapScreen() {
             onSelect={trip.phase === 'preview' ? trips.select : undefined}
           />
         )}
-        {trip && route?.controls && (trip.phase === 'preview' || trip.phase === 'drive') && <ControlLayer controls={route.controls} />}
+        {trip && route?.controls && trip.phase === 'drive' && <ControlLayer controls={route.controls} />}
         {trip && route && (trip.phase === 'preview' || trip.phase === 'drive') && <ZoneLayer route={route} reports={data.reports} />}
         <ReportLayer
           reports={data.reports}
@@ -516,10 +516,9 @@ export function MapScreen() {
       </Map>
 
       {!guiding && (
-        <StatusPill status={data.status} live={live} notice={notice} horsZone={horsZone && !trip} c={c} top={!trip && category === 'carburant' ? top + 52 : top} onRetry={data.reload} />
+        <StatusPill status={data.status === 'zoom-out' && !category ? 'idle' : data.status} live={live} notice={notice} horsZone={horsZone && !trip} c={c} top={trip ? top : top + 52} onRetry={data.reload} />
       )}
-      {!trip && <Filters value={category} onChange={setCategory} c={c} top={top} />}
-      {!trip && category === 'carburant' && <PrixPills fuel={fuel} mode={mode} c={c} top={top} onFuel={() => setChoixCarburant(true)} onMode={setMode} />}
+      {!trip && <Filters value={category} onChange={setCategory} fuel={fuelLabel(fuel)} c={c} top={top} />}
 
       <View style={[styles.mapButtons, { bottom: (guiding ? 96 + insets.bottom : panelHeight) + espace[3] }]} pointerEvents="box-none">
         {trip?.phase !== 'preview' && (
@@ -596,8 +595,6 @@ export function MapScreen() {
               avoid={trips.avoid}
               vehicle={trips.vehicle}
               zones={zones}
-              size={panel}
-              onSize={setPanel}
               onSelect={trips.select}
               onGo={(i) => {
                 guideFix.current = null;
@@ -630,6 +627,13 @@ export function MapScreen() {
               }}
               onCarLater={parked.later}
               onSelect={goTo}
+              lieux={lieux}
+              onLieu={(k) => {
+                const l = lieux[k];
+                if (!l) return router.push('/reglages/lieux');
+                const place = { id: k, name: NOM_LIEU[k], label: l.nom, detail: l.nom, lat: l.lat, lon: l.lon };
+                void startTrip(place, optionsFor(place));
+              }}
               onCar={() => setCarOpen(true)}
               partir={
                 partir && {
@@ -647,7 +651,7 @@ export function MapScreen() {
               onDemandeNon={() => setDemande('non')}
               encart={
                 category === 'carburant' && (
-                  <PourTonPlein lignes={pourTonPleinLignes} fuel={fuel} plein={plein} now={now} c={c} onOpen={(item) => setSelection({ kind: 'fuel', item })} />
+                  <PourTonPlein lignes={pourTonPleinLignes} fuel={fuel} now={now} c={c} onChanger={() => setChoixCarburant(true)} onOpen={(item) => setSelection({ kind: 'fuel', item })} />
                 )
               }
             />
@@ -658,6 +662,8 @@ export function MapScreen() {
       <CarburantSheet
         isPresented={choixCarburant}
         fuel={fuel}
+        mode={mode}
+        onMode={setMode}
         onChoose={(f) => {
           // Le carburant de la voiture : on revient à « celui de Ton véhicule », qui suit ses changements.
           setCarteFuel(f === combustion?.fuel ? null : f);

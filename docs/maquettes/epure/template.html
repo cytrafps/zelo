@@ -103,6 +103,12 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none}
 .bas{display:flex;align-items:center;gap:12px}.bas div{flex:1}.bas b{font-size:28px;line-height:32px;font-weight:600;display:block}
 .nuit .cat[aria-pressed=false],.nuit .fab,.nuit .prix:not(.v),.nuit .temps:not(.on),.nuit .compteur div{background:#2C2C2E;box-shadow:0 0 0 1px #ffffff26,0 1px 6px #000}
 .nuit .but{background:#1C1C1E}
+.consigne .rp{width:60px;height:60px;flex:none;margin:0 -8px}
+.panneau{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:4px 10px;border:2px solid #fff;border-radius:8px;font-weight:600;font-size:17px;line-height:22px}
+.panneau i{font-style:normal;background:#fff;color:#0B3D91;border-radius:4px;padding:0 6px}
+.voies{display:flex;justify-content:center;gap:4px;width:100%;border-top:1px solid #ffffff40;padding-top:12px}
+.voies span{width:56px;height:48px;display:grid;place-items:center;border-radius:10px;opacity:.4}.voies .ok{opacity:1;background:#ffffff2e}
+.consigne .voies svg{width:32px;height:32px}
 .monte{transform:translateY(-144px)}
 .micro{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:56px;border-radius:28px;background:var(--act);color:var(--sur);font-weight:600;font-size:18px;margin-top:12px}
 .ecoute{display:grid;justify-items:center;gap:4px;padding:8px 0 20px;text-align:center}
@@ -122,7 +128,7 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none}
 <div class="nav" id="theme" role="group" aria-label="Thème"><button data-th="0" aria-pressed="true">Clair</button><button data-th="1" aria-pressed="false">Sombre</button></div>
 <div class="nav" id="nav" role="group" aria-label="Écran"></div>
 <div class="note" id="note" aria-live="polite"></div>
-<p class="src">Fond de carte : style de l’app, tuiles OpenFreeMap © OpenMapTiles, données © OpenStreetMap. Itinéraires, prix, tarif et hauteur du parking : API de Zelo, 21/12/2026. Essence comptée à 6,5 L aux 100 km. L’heure, la vitesse et la limitation sont des exemples.</p>
+<p class="src">Fond de carte : style de l’app, tuiles OpenFreeMap © OpenMapTiles, données © OpenStreetMap. Itinéraires, voies, panneaux, prix, tarif et hauteur du parking : API de Zelo, 21/12/2026. Essence comptée à 6,5 L aux 100 km. L’heure, la vitesse et la limitation sont des exemples.</p>
 </div>
 </main>
 <script>
@@ -138,6 +144,10 @@ const boutons=`<div class="rang" style="margin-top:16px"><button class="bt" data
 const bouts=p=>`<i class="dep" style="${xy(p.dep)}"></i><i class="but" style="${xy(p.arr)}"></i>`;
 const consigne=puis=>`<div class="consigne"><div class="c1">${svg('turn_right')}<div><b>150 m</b>Chaussée Bocquaine</div></div>${puis?`<div class="puis">${svg('roundabout_right')}puis au rond-point, 2ᵉ sortie</div>`:''}</div>`;
 const voiture=`<img class="fleche" src="${FL}" alt="" style="${xy(P.guidage.ici)}">`;
+const rond=n=>`<svg class="rp" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="22" r="12" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="4"/><path d="M24 46V34A12 12 0 0 0 24 10V3M18.500 8.500 24 3l5.500 5.500" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><text x="24" y="27" text-anchor="middle" fill="#fff" font-size="14" font-weight="600">${n}</text></svg>`;
+const panneau=(n,v)=>`<div class="panneau">${n?`<i>${n}</i>`:''}${v}</div>`;
+const voies=l=>`<div class="voies" role="img" aria-label="${l.filter(x=>x[1]).length} voie sur ${l.length} pour cette manœuvre">${l.map(([d,ok])=>`<span class="${ok?'ok':''}">${svg(d)}</span>`).join('')}</div>`;
+const rouler=(v,lim,h,t)=>`<div class="compteur"><div>${v}<small>km/h</small></div><i>${lim}</i></div>`+fab(124,'warning','Signaler','signaler')+`<div class="feuille" style="padding-bottom:20px"><div class="poignee"></div><div class="bas"><div><b>${h}</b><span class="sec">${t}</span></div><button class="rond" aria-label="Voix">${svg('volume_up')}</button><button class="rond" aria-label="Arrêter" data-va="accueil">${svg('close')}</button></div></div>`;
 const G=[['accident','Accident'],['bouchon','Bouchon'],['travaux','Travaux'],['danger','Danger'],['vehicule','Véhicule arrêté'],['route_fermee','Route fermée'],['meteo','Météo'],['zone_danger','Zone de danger']];
 const PREC={meteo:[['verglas','Verglas'],['brouillard','Brouillard'],['inondation','Inondation'],['neige','Neige']],danger:[['objet','Objet'],['animal','Animal'],['nid','Nid-de-poule'],['feu','Feu en panne']]};
 const E={
@@ -159,6 +169,10 @@ n:[['Seulement ce qui se règle','Départ, véhicule, péages, parking, passager
 guidage:{t:'Guidage',m:()=>'guidage',h:()=>voiture+consigne(1)+`<div class="compteur"><div>47<small>km/h</small></div><i>50</i></div>`+fab(124,'warning','Signaler','signaler')+
 `<div class="feuille" style="padding-bottom:20px"><div class="poignee"></div><div class="bas"><div><b>8 h 25</b><span class="sec">32 min, 24 km</span></div><button class="rond" aria-label="Voix">${svg('volume_up')}</button><button class="rond" aria-label="Arrêter" data-va="accueil">${svg('close')}</button></div></div>`,
 n:[['Une consigne, la suivante, et la route','Le reste attend. Le compteur et la limitation sont à gauche, « Signaler » sous le pouce droit.'],['Le même bleu partout','Le tracé de l’aperçu et celui du guidage sont identiques : tu retrouves ta route.'],['Pas encore là','Les repères (« après la station ») demandent des données que nous n’avons pas vérifiées. Ils viendront après.']]},
+voies:{t:'Voies et sortie',m:()=>'sortie',h:()=>`<img class="fleche" src="${FL}" alt="" style="${xy(P.sortie.ici)}"><div class="consigne"><div class="c1">${svg('ramp_right')}<div><b>300 m</b>${panneau('23','Les Sohettes')}</div></div>${voies([['straight',0],['straight',0],['turn_slight_right',1]])}</div>`+rouler(108,110,'8 h 25','6 min, 4 km'),
+n:[['Où te placer, avant de tourner','Une flèche par voie, de gauche à droite, comme au sol. La tienne est blanche et pleine, les autres sont estompées.'],['Le panneau que tu vas voir','Le numéro de sortie et la direction, écrits comme sur la route. Trois noms au plus.'],['Vraies données de ton trajet','Sortie 23 vers Bazancourt, trois voies. Cet affichage des voies existe déjà dans l’app.'],['Sa limite','OpenStreetMap doit connaître les voies. Près de Reims, c’est rare : une consigne sur 26 sur ce trajet, aucune vers Épernay. Quand Zelo ne sait pas, il n’affiche rien.']]},
+rond:{t:'Rond-point',m:()=>'rond',h:()=>`<img class="fleche" src="${FL}" alt="" style="${xy(P.rond.ici)}"><div class="consigne"><div class="c1">${rond(2)}<div><b>100 m, 2ᵉ sortie</b>${panneau('','Bazancourt, Pomacle')}</div></div></div>`+rouler(46,80,'8 h 25','5 min, 3 km'),
+n:[['Le numéro d’abord','« 2ᵉ sortie » à côté de la distance, et le chiffre dans le dessin. Avant, seul le nom de la rue s’affichait ; le numéro n’était que dans la voix.'],['Le panneau comme repère','Les villes écrites sur la sortie. Sans panneau connu, le nom de la rue.'],['Connu presque partout','Sur les six trajets testés, chaque rond-point avait son numéro de sortie.']]},
 signaler:{t:'Signaler',m:()=>'guidage',monte:1,h:()=>`<div class="monte" style="position:absolute;inset:0">${voiture}</div>`+consigne(0)+`<div class="feuille"><div class="poignee"></div><div class="grille">${G.map(([k,l])=>`<button class="tuile" data-envoi="${k}"><img src="${I[k]}" alt="">${l}</button>`).join('')}</div><button class="micro" data-va="voix">${svg('mic')}Le dire</button></div>`,
 n:[['Ta voiture reste visible','La carte remonte pendant que tu signales. Dans la V1, la feuille cachait ta position et le virage.'],['Huit cases, rien à faire glisser','Deux rangées au lieu de trois. « Objet » se précise après « Danger ».'],['« Le dire »','Le plus sûr en roulant. Un appui, une phrase, c’est classé.']]},
 voix:{t:'À la voix',m:()=>'guidage',monte:1,h:()=>`<div class="monte" style="position:absolute;inset:0">${voiture}</div>`+consigne(0)+`<div class="feuille"><div class="poignee"></div><div class="ecoute"><span>${svg('mic')}</span><b>Dis ce que tu vois</b><span class="sec" style="all:unset;color:var(--t2)">« Accident », « Bouchon », « Verglas »</span></div><div class="rang"><button class="bt2" style="flex:1;text-align:center" data-va="signaler">Annuler</button><button class="bt2" style="flex:1;text-align:center" data-envoi="accident">« Accident »</button></div></div>`,

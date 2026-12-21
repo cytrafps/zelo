@@ -457,3 +457,49 @@ func TestPlaceControls(t *testing.T) {
 		t.Fatalf("repères %v, attendu %v", got, want)
 	}
 }
+
+// Sortie de rond-point et panneau : sur une vraie réponse de Valhalla (Châlons → Reims).
+func TestExitsAndSigns(t *testing.T) {
+	body, err := os.ReadFile("testdata/chalons-reims.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	routes, err := fakeValhalla(t, http.StatusOK, body).Routes(context.Background(), gare, cathedrale, Car, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var roundabouts int
+	var signed []string
+	for _, s := range routes[0].Steps {
+		if s.Type == roundaboutEnter {
+			roundabouts++
+			if s.RoundaboutExit != 2 {
+				t.Errorf("%q : sortie %d", s.Instruction, s.RoundaboutExit)
+			}
+		} else if s.RoundaboutExit != 0 {
+			t.Errorf("%q n'est pas une entrée de rond-point", s.Instruction)
+		}
+		if s.Type == 20 {
+			signed = append(signed, strings.Join(s.Toward, " | "))
+		}
+	}
+	if roundabouts == 0 {
+		t.Error("aucun rond-point")
+	}
+	if want := []string{"A 34 | Charleroi | Charleville Mézières", "Reims-centre | Centre des congrès"}; !slices.Equal(signed, want) {
+		t.Errorf("panneaux : %q", signed)
+	}
+}
+
+func TestToward(t *testing.T) {
+	for in, want := range map[string][]string{
+		"":                              nil,
+		"A 344":                         {"A 344"},
+		"A 4: Lyon, Troyes, Strasbourg": {"A 4", "Lyon", "Troyes"},
+		"Reims, Reims":                  {"Reims"},
+	} {
+		if got := toward(in); !slices.Equal(got, want) {
+			t.Errorf("toward(%q) = %q", in, got)
+		}
+	}
+}

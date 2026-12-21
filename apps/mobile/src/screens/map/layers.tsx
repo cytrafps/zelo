@@ -26,23 +26,27 @@ const collection = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => (
 
 const radius = ['interpolate', ['linear'], ['zoom'], 11, 4, 15, 8] as const;
 const font = ['Noto Sans Bold'];
+/** Prix du carburant dès que toute une ville tient à l'écran. */
+const PRIX_MIN_ZOOM = 10.5;
 
 /**
  * Pastille des maquettes au zoom de rue : image + valeur, dessinée par la carte (pas par React).
  * Toujours affichée, même sur un nom de rue, comme les vues qu'elle remplace ; quand deux
  * pastilles se chevauchent, `sort` met la plus intéressante au-dessus (la plus grande valeur).
+ * `degage` : de loin, elles se gêneraient. La plus intéressante gagne, les autres restent des ronds.
  */
-function PinLayer({ id, c, textColor }: { id: string; c: Couleurs; textColor?: unknown[] }) {
+function PinLayer({ id, c, textColor, minzoom = PIN_MIN_ZOOM, degage }: { id: string; c: Couleurs; textColor?: unknown[]; minzoom?: number; degage?: boolean }) {
   return (
     <Layer
       id={`${id}-pin`}
       type="symbol"
-      minzoom={PIN_MIN_ZOOM}
+      minzoom={minzoom}
       layout={{
         'icon-image': ['get', 'pin'] as never,
-        'icon-allow-overlap': true,
-        'text-allow-overlap': true,
-        'symbol-sort-key': ['get', 'sort'] as never,
+        'icon-allow-overlap': !degage,
+        'text-allow-overlap': !degage,
+        // Sans chevauchement, la carte place d'abord la plus petite clé : l'ordre s'inverse.
+        'symbol-sort-key': (degage ? ['-', ['get', 'sort']] : ['get', 'sort']) as never,
         'text-field': ['get', 'pinLabel'] as never,
         'text-font': font,
         'text-size': 15,
@@ -87,7 +91,6 @@ export function FuelLayer({
           const vert = s.id === moins;
           return point(s.lon, s.lat, {
             id: s.id,
-            label: prix === undefined ? '' : ferme ? 'Fermée' : `${fuel} ${etiquette(prix, 'litre', plein)}`,
             pin: fuelPin(pinLabel, ferme ? 'plein' : mode, vert),
             pinLabel,
             // Ne vend pas ce carburant, ou en rupture : grisée, sans prix. Prix de plus de 7 jours ou fermée : en gris.
@@ -102,10 +105,10 @@ export function FuelLayer({
   );
   return (
     <GeoJSONSource id="fuel" data={data} onPress={onPress}>
+      {/* Rond sous chaque pastille : c'est lui qu'on voit quand le prix n'a pas la place de s'afficher. */}
       <Layer
         id="fuel-dot"
         type="circle"
-        maxzoom={PIN_MIN_ZOOM}
         paint={{
           'circle-radius': radius as never,
           'circle-color': ['case', ['get', 'moins'], c.moinsCher.base, c.carburant.base] as never,
@@ -113,16 +116,10 @@ export function FuelLayer({
           'circle-stroke-width': 2,
         }}
       />
-      <Layer
-        id="fuel-price"
-        type="symbol"
-        minzoom={13.5}
-        maxzoom={PIN_MIN_ZOOM}
-        layout={{ 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top' }}
-        paint={{ 'text-color': c.carburant.texte, 'text-halo-color': c.fond.surface, 'text-halo-width': 1.5 }}
-      />
       <PinLayer
         id="fuel"
+        minzoom={PRIX_MIN_ZOOM}
+        degage
         c={c}
         textColor={['match', ['get', 'tone'], 'moins', c.moinsCher.texte, 'gris', c.texte.secondaire, c.texte.principal]}
       />
