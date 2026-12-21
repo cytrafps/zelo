@@ -8,6 +8,7 @@ resources:
   - ../../base
   - ../../monitoring
   - compress.yaml
+  - tunnel.yaml
 configMapGenerator:
   - name: api-config
     namespace: zelo
@@ -20,6 +21,23 @@ configMapGenerator:
       # Réseau des pods K3s : Traefik y est, l'IP cliente est lue dans X-Forwarded-For.
       - TRUSTED_PROXIES=10.42.0.0/16
 patches:
+  # API publique derrière le tunnel : l'IP du client est lue dans CF-Connecting-IP, posé par
+  # Cloudflare, pour les connexions venues des pods (TRUSTED_PROXIES : cloudflared, Traefik).
+  # L'API refuse alors de démarrer sans la clé des empreintes (secret zelo-voter, créé par Ansible).
+  - target: { kind: Deployment, name: api }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: api
+      spec:
+        template:
+          spec:
+            containers:
+              - name: api
+                env:
+                  - name: TRUST_PROXY
+                    value: "true"
   - target: { kind: Ingress, name: api }
     patch: |-
       - op: replace
