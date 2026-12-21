@@ -26,6 +26,9 @@ type Palette = {
   eau: string;
   route: string;
   routeBord: string;
+  /** Autoroutes et voies rapides : un ton à part, pour lire la carte de loin. */
+  autoroute: string;
+  autorouteBord: string;
   chemin: string;
   batiment: string;
   batimentHaut: string;
@@ -40,6 +43,8 @@ const CLAIR: Palette = {
   eau: '#AFCDEB',
   route: '#FFFFFF',
   routeBord: '#E2DDD4',
+  autoroute: '#D3DBE7',
+  autorouteBord: '#B9C3D2',
   chemin: '#E6E1D8',
   batiment: '#E4E0D8',
   batimentHaut: '#F1EEE9',
@@ -54,6 +59,8 @@ const SOMBRE: Palette = {
   eau: '#14273A',
   route: '#34322F',
   routeBord: '#1C1B19',
+  autoroute: '#454E5C',
+  autorouteBord: '#262B33',
   chemin: '#25231F',
   batiment: '#3A3733',
   batimentHaut: '#504B45',
@@ -66,11 +73,14 @@ const is = (key: string, ...values: string[]): ExpressionSpecification => ['matc
 const notTunnel: ExpressionSpecification = ['!=', ['get', 'brunnel'], 'tunnel'];
 const byZoom = (...stops: number[]): ExpressionSpecification => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops];
 
+/** Première couche de noms : le tracé se glisse dessous, pour que les villes et les rues restent lisibles. */
+export const PREMIERS_NOMS = 'noms-rues';
+
 export function mapStyle(dark: boolean): StyleSpecification {
   const p = dark ? SOMBRE : CLAIR;
 
     // Largeurs par paires zoom/largeur ; le bord dépasse de 1,5 px.
-  const road = (id: string, classes: string[], stops: number[], minzoom = 0): LayerSpecification[] => [
+  const road = (id: string, classes: string[], stops: number[], minzoom = 0, couleur = p.route, bord = p.routeBord): LayerSpecification[] => [
     {
       id: `${id}-bord`,
       type: 'line',
@@ -79,7 +89,7 @@ export function mapStyle(dark: boolean): StyleSpecification {
       minzoom,
       filter: ['all', notTunnel, is('class', ...classes)],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': p.routeBord, 'line-width': byZoom(...stops.map((v, i) => (i % 2 ? v + 1.5 : v))) },
+      paint: { 'line-color': bord, 'line-width': byZoom(...stops.map((v, i) => (i % 2 ? v + 1.5 : v))) },
     },
     {
       id,
@@ -89,7 +99,7 @@ export function mapStyle(dark: boolean): StyleSpecification {
       minzoom,
       filter: ['all', notTunnel, is('class', ...classes)],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': p.route, 'line-width': byZoom(...stops) },
+      paint: { 'line-color': couleur, 'line-width': byZoom(...stops) },
     },
   ];
 
@@ -143,7 +153,8 @@ export function mapStyle(dark: boolean): StyleSpecification {
       },
       ...road('rues', ['minor', 'service'], [12, 0.5, 15, 4, 19, 20], 12),
       ...road('routes', ['secondary', 'tertiary'], [9, 1, 15, 8, 19, 32]),
-      ...road('axes', ['motorway', 'trunk', 'primary'], [7, 1, 15, 11, 19, 40]),
+      ...road('axes', ['primary'], [7, 1, 15, 11, 19, 40]),
+      ...road('autoroutes', ['motorway', 'trunk'], [7, 1, 15, 11, 19, 40], 0, p.autoroute, p.autorouteBord),
       {
         id: 'batiments',
         type: 'fill-extrusion',
@@ -160,7 +171,7 @@ export function mapStyle(dark: boolean): StyleSpecification {
         },
       },
       {
-        id: 'noms-rues',
+        id: PREMIERS_NOMS,
         type: 'symbol',
         source: SOURCE,
         'source-layer': 'transportation_name',
