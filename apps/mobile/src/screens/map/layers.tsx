@@ -286,7 +286,8 @@ export function ParkingLayer({ parkings, hauteur, c, onPress }: { parkings: Park
   );
 }
 
-export function ReportLayer({ reports, onPress }: { reports: Report[]; onPress: Press }) {
+/** pause : hors ligne, les signalements ne sont plus à jour ; ils passent en pâle (maquette etats.html). */
+export function ReportLayer({ reports, pause = false, onPress }: { reports: Report[]; pause?: boolean; onPress: Press }) {
   const data = useMemo(
     () =>
       collection(
@@ -307,12 +308,12 @@ export function ReportLayer({ reports, onPress }: { reports: Report[]; onPress: 
       <Layer
         id="report-halo"
         type="circle"
-        paint={{ 'circle-radius': ['get', 'halo'], 'circle-color': ['get', 'color'], 'circle-opacity': 0.2 }}
+        paint={{ 'circle-radius': ['get', 'halo'], 'circle-color': ['get', 'color'], 'circle-opacity': pause ? 0.08 : 0.2 }}
       />
       <Layer
         id="report-dot"
         type="circle"
-        paint={{ 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }}
+        paint={{ 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5, 'circle-opacity': pause ? 0.45 : 1, 'circle-stroke-opacity': pause ? 0.45 : 1 }}
       />
     </GeoJSONSource>
   );
