@@ -44,15 +44,27 @@ Vu pour cette revue : le code des écrans d'accueil, de trajet et de signalement
 | Trop d'informations sur le trajet | Un temps, une arrivée, « Partir », « Options » |
 | Tracé peu lisible | Trait plus large, contour bleu foncé, autres routes en bleu pâle, noms par-dessus, autoroutes teintées |
 | Prix visibles seulement en zoomant | Prix dès la vue de la ville ; en cas de gêne, le moins cher gagne |
-| Signaler demande de glisser | Neuf cases visibles d'un coup, sans second niveau |
+| Signaler demande de glisser | Huit cases visibles d'un coup, sans second niveau, et la voix |
 | Objets 3D de tailles inégales | Recadrés à la même place dans leur case |
 
-## V1 : 16 / 20 (simulé)
+## V2 : 15,5 / 20 (simulé)
 
-Par profil : petits budgets 15 · 70 ans et plus 17 · conducteurs électriques 14,5 · grands rouleurs 16,5 · designers 16 · accessibilité 15.
+Corrige les cinq défauts de la V1 :
+- **Le choix entre deux routes est écrit** : « 34 min, 5 km et 0,61 € de moins ». Une seule autre route est proposée dans la feuille.
+- **Le temps ne promet plus rien de faux** : « sans compter les bouchons ». Zelo n'a pas de trafic autour de Reims (ADR 0019).
+- **Maison et Travail** sur l'accueil. L'app les demande au premier lancement et ne les utilise nulle part ailleurs que dans Vie privée.
+- **Signaler laisse voir la voiture** : huit cases sur deux rangées, la carte remonte, « Le dire » pour la voix.
+- **Le parking redevient visible**, proposé avec son prix et la hauteur, sans être imposé.
 
-Ce qui manque pour aller plus haut :
-1. Un essai en conduite réelle. Aucune note ne le remplace.
-2. Le thème sombre, l'iPhone et le très grand texte, pas encore dessinés.
-3. La batterie à l'arrivée pour une électrique : une ligne qui change la décision, à dessiner.
-4. Verglas et brouillard : objets 3D à refaire, peu lisibles en petit.
+S'ajoutent le guidage et le thème sombre.
+
+Ce qui manque :
+1. Un essai en conduite réelle.
+2. La voix : reconnaissance en français, hors ligne et dans le bruit, à vérifier sur le Pixel 9a avant de coder.
+3. L'iPhone et le très grand texte.
+4. L'arrivée : entrée du parking et bon côté de la rue, le terrain où Zelo doit dépasser Google Maps.
+5. Le trafic : prix d'un fournisseur à étudier.
+
+## V1 : 14 / 20 (simulé, d'abord noté 16)
+
+Note baissée après relecture. Défauts : trop proche de Google Maps, 33 et 34 minutes sans explication, « Signaler » qui cache la voiture, pas de Maison ni Travail, ni guidage ni thème sombre.
