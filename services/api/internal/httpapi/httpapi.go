@@ -128,6 +128,11 @@ type Config struct {
 	Zones func() []zfe.Zone
 	// Zone : zone couverte (celle du graphe routier) ; la météo n'est servie que dedans. Vide : partout.
 	Zone store.BBox
+	// ZoneDepartements : départements couverts (codes INSEE) ; s'ils sont donnés, ils décident à la
+	// place de la boîte Zone, qui déborde d'une région sur l'autre.
+	ZoneDepartements []string
+	// ZoneNom : la zone dite à l'utilisateur (« le Grand Est et les Hauts-de-France ») ; vide : rien.
+	ZoneNom string
 	// AdminToken : jeton des points d'entrée d'administration (Authorization: Bearer) ; vide : ils
 	// n'existent pas (404).
 	AdminToken string
@@ -205,6 +210,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/conditions", a.conditions)
 	mux.HandleFunc("POST /v1/route/conditions", a.routeConditions)
 	mux.HandleFunc("GET /v1/ev-models", evModels)
+	mux.HandleFunc("GET /v1/zone", a.zone)
 	return compress(instrument(mux))
 }
 
@@ -469,10 +475,26 @@ func (a *API) routeConditions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// inZone : le point est dans la zone couverte (Config.Zone) ; sans zone configurée, partout.
+// inZone : le point est dans la zone couverte (ses départements, sinon Config.Zone) ; sans zone
+// configurée, partout.
 func (a *API) inZone(p route.Point) bool {
+	if len(a.cfg.ZoneDepartements) > 0 {
+		return slices.Contains(a.cfg.ZoneDepartements, departement.At(p.Lat, p.Lon))
+	}
 	z := a.cfg.Zone
 	return z == (store.BBox{}) || (p.Lon >= z.MinLon && p.Lon <= z.MaxLon && p.Lat >= z.MinLat && p.Lat <= z.MaxLat)
+}
+
+// zone : GET /v1/zone?at=lat,lon — le point est-il dans la zone que Zelo couvre (guidage, bornes,
+// parkings) ? Hors zone, l'app le dit au lieu d'une carte vide (maquette etats.html, #361).
+func (a *API) zone(w http.ResponseWriter, r *http.Request) {
+	p, err := parsePoint(r.URL.Query().Get("at"))
+	if err != nil {
+		httpError(w, http.StatusBadRequest, "attendu : at=lat,lon")
+		return
+	}
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	writeJSON(w, http.StatusOK, map[string]any{"covered": a.inZone(p), "name": a.cfg.ZoneNom})
 }
 
 // evModels : GET /v1/ev-models — voitures électriques (Open EV Data), une liste figée à chaque
@@ -964,7 +986,8 @@ func (a *API) route(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, route.ErrOutOfArea):
 		metrics.Routes.WithLabelValues(q.Get("mode"), "hors_zone").Inc()
-		httpError(w, http.StatusUnprocessableEntity, "cette adresse est hors de la zone couverte par Zelo")
+		// code et zone : l'app propose alors l'app de cartes du téléphone (maquette etats.html).
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "cette adresse est hors de la zone couverte par Zelo", "code": "hors_zone", "zone": a.cfg.ZoneNom})
 	case errors.Is(err, route.ErrNoRoute):
 		metrics.Routes.WithLabelValues(q.Get("mode"), "sans_itineraire").Inc()
 		httpError(w, http.StatusUnprocessableEntity, "aucun itinéraire trouvé")

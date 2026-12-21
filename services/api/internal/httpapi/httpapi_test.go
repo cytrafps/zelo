@@ -520,6 +520,10 @@ func TestRoute(t *testing.T) {
 			t.Errorf("%v : %d, attendu %d", err, rec.Code, code)
 		}
 	}
+	// Hors zone : un code et le nom de la zone, pour proposer l'app de cartes du téléphone.
+	if rec := call(Config{Router: &fakeRouter{err: route.ErrOutOfArea}, ZoneNom: "la Marne"}, ok); !strings.Contains(rec.Body.String(), `"code":"hors_zone"`) || !strings.Contains(rec.Body.String(), `"zone":"la Marne"`) {
+		t.Errorf("hors zone : %s", rec.Body)
+	}
 }
 
 func TestParkingsTariff(t *testing.T) {

@@ -264,6 +264,7 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 | `ADDR` | `:8080` | Adresse d'écoute |
 | `IMPORT_DEPARTEMENTS` | vide | Départements couverts, codes INSEE séparés par des virgules (ex. `02,51,59`). Découpe exacte, sans déborder chez le voisin : bornes (code commune), parkings, feux, aires et péages (une requête Overpass par département). Prioritaire sur les boîtes pour tout cela |
 | `IMPORT_BBOX` | vide (France entière) | Zone d'import des bornes (lignes sans code commune), des rues fermées, des événements des routes nationales et des ZFE ; à défaut de départements, aussi des parkings, des feux et des stops (obligatoire pour ces deux derniers) |
+| `ZONE_NOM` | vide | La zone couverte dite à l'utilisateur (« le Grand Est et les Hauts-de-France »). Renvoyée par `GET /v1/zone?at=lat,lon` (`covered` : le point est dans les départements de `IMPORT_DEPARTEMENTS`, à défaut dans `AREAS_BBOX`) et avec l'erreur 422 `code: hors_zone` d'un itinéraire |
 | `TRUST_PROXY` | `false` | Lire l'IP cliente dans `CF-Connecting-IP` (derrière Cloudflare), pour les connexions venues de `TRUSTED_PROXIES` seulement (obligatoire avec lui). Avec `true`, l'API est publique : elle refuse de démarrer sans `VOTER_KEY` |
 | `GTFS_URL` | GTFS Grand Reims Mobilités (transport.data.gouv.fr) | Horaires du tram et des bus, rechargés chaque jour par chaque réplique |
 | `GTFS_RT_URL` | GTFS-RT Grand Reims Mobilités (transport.data.gouv.fr) | Temps réel du tram et des bus (heures prévues, courses supprimées), lu toutes les 30 s |
