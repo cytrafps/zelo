@@ -48,7 +48,9 @@ import {
   type TrajetPrevu,
 } from '@/utils/partir';
 import { pointToConfirm } from '@/utils/trust';
-import type { Combustion } from '@/utils/cost';
+import { FUELS, type Combustion, type Fuel } from '@/utils/cost';
+import { CLE_PLEIN, PLEIN_DEFAUT } from '@/utils/detour';
+import { CLE_CARBURANT, CLE_MODE, moinsChere, pourTonPlein, type Mode } from '@/utils/prix-carte';
 import type { EvModel } from '@/utils/ev';
 import type { Zone } from '@/utils/zfe';
 import { distance, type Fix, type LatLon } from '@/utils/geo';
@@ -70,6 +72,7 @@ import { ChargeLayer, FuelLayer, ParkingLayer, ReportLayer } from './layers';
 import { mapStyle } from './map-style';
 import { CarMarker, DestinationMarker, StopMarker } from './markers';
 import { PinImages, type Category } from './pins';
+import { CarburantSheet, PourTonPlein, PrixPills } from './prix-carte';
 import { ConfirmSheet } from './confirm-sheet';
 import { PlaceSheet, type Selection } from './place-sheet';
 import { PrevoirSheet } from './prevoir-sheet';
@@ -91,6 +94,11 @@ export function MapScreen() {
   const [category, setCategory] = useStored<Category>('zelo.categorie', 'stationnement');
   // Même clé que la fiche voiture du trajet : la carte montre le prix du carburant de la voiture.
   const [combustion] = useStored<Combustion | null>('zelo.carburant', null);
+  // Prix sur la carte (#346) : carburant choisi ici (sinon celui de la voiture), au litre ou le plein.
+  const [carteFuel, setCarteFuel] = useStored<Fuel | null>(CLE_CARBURANT, null);
+  const [mode, setMode] = useStored<Mode>(CLE_MODE, 'litre');
+  const [plein] = useStored<number>(CLE_PLEIN, PLEIN_DEFAUT);
+  const [choixCarburant, setChoixCarburant] = useState(false);
   const [ev] = useStored<EvModel | null>('zelo.ve', null);
   // Hauteur de « Mon véhicule » : les parkings trop bas le disent, sur la carte et dans l'aperçu.
   const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
@@ -239,6 +247,13 @@ export function MapScreen() {
     if (await location.locate().catch(() => null)) setHomeTracking('default');
   };
 
+  const fuel: Fuel = carteFuel ?? combustion?.fuel ?? 'Gazole';
+  const depuis = location.position ?? { lat: center[1], lon: center[0] };
+  const moins = category === 'carburant' ? (moinsChere(data.fuel, fuel, now, depuis)?.id ?? null) : null;
+  const pourTonPleinLignes =
+    category === 'carburant'
+      ? pourTonPlein(data.fuel, { fuel, plein, litresPer100: combustion?.fuel === fuel ? combustion.litresPer100 : (FUELS.find((f) => f.fuel === fuel)?.litresPer100 ?? 6.5), depuis, now })
+      : [];
   const here = location.position
     ? { ...location.position, source: 'gps' as const }
     : { lat: center[1], lon: center[0], source: 'carte' as const };
@@ -456,7 +471,9 @@ export function MapScreen() {
           }}
         />
         {!trip && category === 'stationnement' && <ParkingLayer parkings={data.parkings} hauteur={profil?.hauteur ?? null} c={c} onPress={select('parking')} />}
-        {!trip && category === 'carburant' && <FuelLayer stations={data.fuel} fuel={combustion?.fuel ?? null} c={c} onPress={select('fuel')} />}
+        {!trip && category === 'carburant' && (
+          <FuelLayer stations={data.fuel} fuel={fuel} mode={mode} plein={plein} moins={moins} now={now} c={c} onPress={select('fuel')} />
+        )}
         {!trip && category === 'recharge' && <ChargeLayer stations={data.charge} ports={ev?.ports} now={now} c={c} onPress={select('charge')} />}
         {trip && route && (
           <RouteLayer
@@ -493,8 +510,11 @@ export function MapScreen() {
         {parked.car && <CarMarker at={parked.car} c={c} onPress={() => setCarOpen(true)} />}
       </Map>
 
-      {!guiding && <StatusPill status={data.status} live={live} notice={notice} c={c} top={top} onRetry={data.reload} />}
+      {!guiding && (
+        <StatusPill status={data.status} live={live} notice={notice} c={c} top={!trip && category === 'carburant' ? top + 52 : top} onRetry={data.reload} />
+      )}
       {!trip && <Filters value={category} onChange={setCategory} c={c} top={top} />}
+      {!trip && category === 'carburant' && <PrixPills fuel={fuel} mode={mode} c={c} top={top} onFuel={() => setChoixCarburant(true)} onMode={setMode} />}
 
       <View style={[styles.mapButtons, { bottom: (guiding ? 96 + insets.bottom : panelHeight) + espace[3] }]} pointerEvents="box-none">
         {trip?.phase !== 'preview' && (
@@ -620,11 +640,26 @@ export function MapScreen() {
               demande={demande !== null && typeof demande === 'object' ? `Tu vas à ${demande.nom} ${demande.habitude}` : null}
               onDemandeOui={lireAgenda}
               onDemandeNon={() => setDemande('non')}
+              encart={
+                category === 'carburant' && (
+                  <PourTonPlein lignes={pourTonPleinLignes} fuel={fuel} plein={plein} now={now} c={c} onOpen={(item) => setSelection({ kind: 'fuel', item })} />
+                )
+              }
             />
           )}
         </View>
       )}
 
+      <CarburantSheet
+        isPresented={choixCarburant}
+        fuel={fuel}
+        onChoose={(f) => {
+          // Le carburant de la voiture : on revient à « celui de Ton véhicule », qui suit ses changements.
+          setCarteFuel(f === combustion?.fuel ? null : f);
+          setChoixCarburant(false);
+        }}
+        onDismiss={() => setChoixCarburant(false)}
+      />
       <PlaceSheet
         selection={selection}
         nearby={data.charge}

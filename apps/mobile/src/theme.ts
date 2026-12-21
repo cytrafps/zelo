@@ -20,6 +20,8 @@ const clair = {
   // Signalements V4 (maquette Signaler) : météo sur le trajet, zone de danger (ADR 0027).
   meteo: { base: '#4B6B8F', doux: '#E3EAF2' },
   zone: { base: '#A3195B', doux: '#F8E1EC' },
+  // « Le moins cher » des prix sur la carte (maquette prix-carte V2) : la seule couleur forte des pastilles.
+  moinsCher: { base: '#0B7A61', texte: '#FFFFFF' },
   indisponible: '#8A857C',
 };
 
@@ -34,6 +36,7 @@ const sombre: typeof clair = {
   doute: { base: '#F5B041', doux: '#3A2B12' },
   meteo: { base: '#8FA9C7', doux: '#1B2733' },
   zone: { base: '#E35A9B', doux: '#3A1527' },
+  moinsCher: { base: '#5FD3B0', texte: '#0F1114' },
   indisponible: '#8A857D',
 };
 
