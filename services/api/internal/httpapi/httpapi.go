@@ -26,6 +26,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/cytrafps/zelo/services/api/internal/closure"
+	"github.com/cytrafps/zelo/services/api/internal/departement"
 	"github.com/cytrafps/zelo/services/api/internal/evdata"
 	"github.com/cytrafps/zelo/services/api/internal/junction"
 	"github.com/cytrafps/zelo/services/api/internal/live"
@@ -136,10 +137,9 @@ type Config struct {
 	Weather *weather.Cache[[]weather.Slot]
 	// Conditions : le temps qu'il fait maintenant (Open-Meteo, en cache) ; nil : pas de conditions.
 	Conditions *weather.Cache[weather.Conditions]
-	// Vigilance : dernière carte de Météo-France, et le département de la zone couverte (« 51 ») ;
-	// nil : pas de clé, pas de vigilance.
-	Vigilance           func() *vigilance.Map
-	VigilanceDepartment string
+	// Vigilance : dernière carte de Météo-France, lue pour le département du point ; nil : pas de
+	// clé, pas de vigilance.
+	Vigilance func() *vigilance.Map
 	// Now : l'heure courante ; nil : time.Now. Les tests la figent sur la semaine de leurs horaires.
 	Now func() time.Time
 }
@@ -390,8 +390,10 @@ func (a *API) weather(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	var alert *vigilance.Alert
-	if a.cfg.Vigilance != nil {
-		alert = a.cfg.Vigilance().At(a.cfg.VigilanceDepartment, at)
+	// Le département du point, partout en métropole : hors de France (ou outre-mer), pas d'alerte
+	// plutôt que celle d'un autre département.
+	if dep := departement.At(p.Lat, p.Lon); a.cfg.Vigilance != nil && dep != "" {
+		alert = a.cfg.Vigilance().At(dep, at)
 	}
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	writeJSON(w, http.StatusOK, map[string]any{"outlook": out, "vigilance": alert})
