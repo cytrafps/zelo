@@ -1,11 +1,11 @@
-// Les prix sur la carte (maquette prix-carte.html V2, #346) : la station la moins chère en vert,
+// Les prix sur la carte (maquette prix-carte.html V3, #346, #367) : la station la moins chère en vert,
 // au litre ou en euros du plein, la liste triée par le plein plus le détour. Sans dépendance,
 // testé avec `npm test`.
 import { distance, type LatLon } from './geo.ts';
 import { ancien, datePrix } from './detour.ts';
 
 /** Ce que la carte lit d'une station (forme de l'API /v1/fuel-stations). */
-type Station = LatLon & { id: string; prices: Record<string, number>; pricedAt?: Record<string, string>; updatedAt: string; open?: boolean | null };
+type Station = LatLon & { id: string; prices: Record<string, number>; pricedAt?: Record<string, string>; updatedAt: string; open?: boolean | null; opensAt?: string | null };
 
 export type Mode = 'litre' | 'plein';
 /** Au litre ou le plein : gardé d'un lancement à l'autre. */
@@ -40,12 +40,12 @@ export function moinsChere<S extends Station>(stations: readonly S[], fuel: stri
   return best;
 }
 
-export type Ligne<S> = { s: S; prix: number; metres: number; ancien: boolean; gain: number | null };
+export type Ligne<S> = { s: S; prix: number; metres: number; ancien: boolean; ferme: boolean; gain: number | null };
 
 /**
  * « Pour ton plein » : les stations triées par le plein plus le carburant de l'aller-retour,
- * les prix de plus de 7 jours en fin de liste. gain : euros de moins que la plus proche, seulement
- * au-delà de 1 € ; 0 pour la plus proche elle-même ; null sinon. Les stations fermées n'y sont pas.
+ * les prix de plus de 7 jours puis les stations fermées en fin de liste. gain : euros de moins que la
+ * plus proche ouverte, seulement au-delà de 1 € ; 0 pour la plus proche elle-même ; null sinon.
  */
 export function pourTonPlein<S extends Station>(
   stations: readonly S[],
@@ -54,19 +54,32 @@ export function pourTonPlein<S extends Station>(
 ): Ligne<S>[] {
   const cout = (prix: number, metres: number) => prix * o.plein + (prix * o.litresPer100 * 2 * metres * DETOUR_ROUTE) / 100_000;
   const lignes = stations
-    .filter((s) => s.prices[o.fuel] !== undefined && s.open !== false)
+    .filter((s) => s.prices[o.fuel] !== undefined)
     .map((s) => {
       const prix = s.prices[o.fuel];
       const metres = distance(o.depuis, s);
-      return { s, prix, metres, ancien: ancien(datePrix(s, o.fuel), o.now), cout: cout(prix, metres) };
+      return { s, prix, metres, ancien: ancien(datePrix(s, o.fuel), o.now), ferme: s.open === false, cout: cout(prix, metres) };
     });
-  const proche = lignes.filter((l) => !l.ancien).sort((a, b) => a.metres - b.metres)[0];
+  const proche = lignes.filter((l) => !l.ancien && !l.ferme).sort((a, b) => a.metres - b.metres)[0];
   return lignes
-    .sort((a, b) => Number(a.ancien) - Number(b.ancien) || a.cout - b.cout)
+    .sort((a, b) => Number(a.ferme) - Number(b.ferme) || Number(a.ancien) - Number(b.ancien) || a.cout - b.cout)
     .slice(0, n)
     .map(({ cout: c, ...l }) => {
-      if (!proche || l.ancien) return { ...l, gain: null };
+      if (!proche || l.ancien || l.ferme) return { ...l, gain: null };
       const g = proche.cout - c;
       return { ...l, gain: l.s === proche.s ? 0 : g >= SEUIL ? g : null };
     });
+}
+
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const NBSP = '\u00a0';
+
+/** « Fermée · ouvre à 7 h », « Fermée · ouvre lundi à 7 h 30 » au-delà de 24 h, « Fermée » sans horaire. */
+export function fermee(opensAt: string | null | undefined, now: number) {
+  const t = opensAt ? Date.parse(opensAt) : NaN;
+  if (Number.isNaN(t) || t <= now) return 'Fermée';
+  const d = new Date(t);
+  const m = d.getMinutes();
+  const h = `${d.getHours()}${NBSP}h${m ? `${NBSP}${String(m).padStart(2, '0')}` : ''}`;
+  return `Fermée · ouvre ${t - now > 86_400_000 ? `${JOURS[d.getDay()]} ` : ''}à ${h}`;
 }

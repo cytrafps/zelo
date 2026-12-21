@@ -81,18 +81,20 @@ export function FuelLayer({
       collection(
         stations.map((s) => {
           const prix = s.prices[fuel];
-          const pinLabel = prix === undefined ? '' : etiquette(prix, mode, plein);
+          // Fermée : « Fermée » à la place du prix, en gris, dans la pastille large (maquette prix-carte V3).
+          const ferme = prix !== undefined && s.open === false;
+          const pinLabel = prix === undefined ? '' : ferme ? 'Fermée' : etiquette(prix, mode, plein);
           const vert = s.id === moins;
           return point(s.lon, s.lat, {
             id: s.id,
-            label: prix === undefined ? '' : `${fuel} ${etiquette(prix, 'litre', plein)}`,
-            pin: fuelPin(pinLabel, mode, vert),
+            label: prix === undefined ? '' : ferme ? 'Fermée' : `${fuel} ${etiquette(prix, 'litre', plein)}`,
+            pin: fuelPin(pinLabel, ferme ? 'plein' : mode, vert),
             pinLabel,
-            // Ne vend pas ce carburant, ou en rupture : grisée, sans prix. Prix de plus de 7 jours : en gris.
-            tone: vert ? 'moins' : !pinLabel || ancien(datePrix(s, fuel), now) ? 'gris' : '',
+            // Ne vend pas ce carburant, ou en rupture : grisée, sans prix. Prix de plus de 7 jours ou fermée : en gris.
+            tone: vert ? 'moins' : !pinLabel || ferme || ancien(datePrix(s, fuel), now) ? 'gris' : '',
             moins: vert,
-            // La moins chère au-dessus quand les pastilles se chevauchent, puis par prix croissant.
-            sort: vert ? 1000 : prix === undefined ? -99 : -prix,
+            // La moins chère au-dessus quand les pastilles se chevauchent, puis par prix croissant, les fermées dessous.
+            sort: vert ? 1000 : prix === undefined ? -99 : ferme ? -98 : -prix,
           });
         }),
       ),

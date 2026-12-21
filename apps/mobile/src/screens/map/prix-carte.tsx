@@ -1,4 +1,4 @@
-// Les prix sur la carte (maquette prix-carte.html V2, #346) : le carburant et « Au litre / Le plein »
+// Les prix sur la carte (maquette prix-carte.html V3, #346, #367) : le carburant et « Au litre / Le plein »
 // en haut de la carte, le choix du carburant, et « Pour ton plein » dans la feuille d'accueil.
 import { BottomSheet, Column, Host, RNHostView, Text } from '@expo/ui';
 import { SymbolView } from 'expo-symbols';
@@ -11,7 +11,7 @@ import { FUELS, fuelLabel, type Fuel } from '@/utils/cost';
 import { ageJours, datePrix } from '@/utils/detour';
 import { formatPrice } from '@/utils/format';
 import { formatDistance } from '@/utils/geo';
-import type { Ligne, Mode } from '@/utils/prix-carte';
+import { fermee, type Ligne, type Mode } from '@/utils/prix-carte';
 
 const euros = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -87,6 +87,8 @@ export function CarburantSheet(props: { isPresented: boolean; fuel: Fuel; onChoo
 export function PourTonPlein(props: { lignes: Ligne<FuelStation>[]; fuel: Fuel; plein: number; now: number; c: Couleurs; onOpen: (s: FuelStation) => void }) {
   const { lignes, fuel, plein, now, c, onOpen } = props;
   if (lignes.length === 0) return null;
+  // La nuit : un automate 24/24 le dit, puisque d'autres sont fermées.
+  const nuit = lignes.some((l) => l.ferme);
   return (
     <View style={styles.section}>
       <RNText style={[texte.corpsFort, { color: c.texte.principal }]}>Pour ton plein</RNText>
@@ -103,11 +105,13 @@ export function PourTonPlein(props: { lignes: Ligne<FuelStation>[]; fuel: Fuel; 
               {l.s.address || 'Station-service'}
             </RNText>
             <RNText numberOfLines={1} style={[texte.secondaire, { color: c.texte.secondaire }]}>
-              {`à ${formatDistance(l.metres)}${l.ancien ? ` · prix d’il y a ${ageJours(datePrix(l.s, fuel), now)} jours` : ''}`}
+              {l.ferme
+                ? fermee(l.s.opensAt, now)
+                : `à ${formatDistance(l.metres)}${nuit && l.s.automate ? ' · automate 24/24' : ''}${l.ancien ? ` · prix d’il y a ${ageJours(datePrix(l.s, fuel), now)} jours` : ''}`}
             </RNText>
           </View>
           <View style={styles.droite}>
-            <RNText style={[texte.corpsFort, styles.chiffres, { color: l.ancien ? c.texte.secondaire : c.texte.principal }]}>{formatPrice(l.prix)}</RNText>
+            <RNText style={[texte.corpsFort, styles.chiffres, { color: l.ancien || l.ferme ? c.texte.secondaire : c.texte.principal }]}>{formatPrice(l.prix)}</RNText>
             {l.gain !== null && (
               <RNText style={[texte.secondaire, styles.chiffres, { color: l.gain > 0 ? c.moinsCher.base : c.texte.secondaire }, l.gain > 0 && styles.gras]}>
                 {l.gain > 0 ? `${euros.format(l.gain)} € de moins` : 'La plus proche'}

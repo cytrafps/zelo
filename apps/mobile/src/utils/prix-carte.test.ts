@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { etiquette, moinsChere, pourTonPlein } from './prix-carte.ts';
+import { etiquette, fermee, moinsChere, pourTonPlein } from './prix-carte.ts';
 
 const now = Date.parse('2026-12-21T17:42:00Z');
 const ilYa = (jours: number) => new Date(now - jours * 86_400_000).toISOString();
@@ -54,4 +54,26 @@ test('pour ton plein : plein plus détour, la plus proche en référence, les vi
       ['inter', true, null],
     ],
   );
+});
+
+test('pour ton plein : une station fermée passe en fin de liste, sans gain, et ne sert pas de référence', () => {
+  const pres = st('pres', 200, 1.5, { open: false });
+  const l = pourTonPlein([pres, st('total', 400, 1.789), st('leclerc', 3000, 1.709)], o);
+  assert.deepEqual(
+    l.map((x) => [x.s.id, x.ferme, x.gain === null ? null : x.gain > 0 ? '+' : 0]),
+    [
+      ['leclerc', false, '+'],
+      ['total', false, 0],
+      ['pres', true, null],
+    ],
+  );
+});
+
+test('fermée : l’heure d’ouverture, le jour au-delà de 24 h', () => {
+  const t = (h: number, min = 0, j = 0) => new Date(2026, 11, 21 + j, h, min).getTime();
+  const nuit = t(23, 10);
+  assert.equal(fermee(new Date(t(7, 0, 1)).toISOString(), nuit), 'Fermée · ouvre à 7\u00a0h');
+  assert.equal(fermee(new Date(t(7, 30, 2)).toISOString(), nuit), `Fermée · ouvre ${['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][new Date(t(7, 30, 2)).getDay()]} à 7\u00a0h\u00a030`);
+  assert.equal(fermee(null, nuit), 'Fermée');
+  assert.equal(fermee(new Date(t(22, 0)).toISOString(), nuit), 'Fermée', 'heure passée');
 });
