@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/netip"
 	"os"
@@ -46,7 +47,15 @@ import (
 
 func main() {
 	once := flag.Bool("once", false, "collecter une fois toutes les sources puis quitter")
+	check := flag.Bool("healthcheck", false, "interroger /healthz de l'API locale (healthcheck Docker, l'image n'a pas de shell)")
 	flag.Parse()
+	if *check {
+		if err := healthcheck(envOr("ADDR", ":8080")); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	if err := run(log, *once); err != nil {
@@ -263,6 +272,13 @@ func run(log *slog.Logger, once bool) error {
 	if err != nil {
 		return fmt.Errorf("TRUSTED_PROXIES: %w", err)
 	}
+	voterKey, err := voterKeyFrom(os.Getenv("VOTER_KEY"), os.Getenv("TRUST_PROXY") == "true")
+	if err != nil {
+		return err
+	}
+	if len(voterKey) == 0 {
+		log.Warn("VOTER_KEY vide : empreintes des IP sans clé, réversibles par force brute (ADR 0023) ; refusé derrière le tunnel")
+	}
 	if os.Getenv("TRUST_PROXY") == "true" && len(trusted) == 0 {
 		// Sinon n'importe quel client choisirait son IP par CF-Connecting-IP (quotas contournés).
 		return errors.New("TRUST_PROXY=true demande TRUSTED_PROXIES (réseau de cloudflared)")
@@ -315,13 +331,6 @@ func run(log *slog.Logger, once bool) error {
 		go loadVigilance(ctx, log, envOr("VIGILANCE_URL", vigilance.URL), key, &vigil)
 	} else {
 		log.Warn("METEOFRANCE_API_KEY vide : pas de vigilance Météo-France")
-	}
-	voterKey, err := hex.DecodeString(os.Getenv("VOTER_KEY"))
-	switch {
-	case err != nil || len(voterKey) > 0 && len(voterKey) < 32:
-		return fmt.Errorf("VOTER_KEY : 32 octets au moins, en hexadécimal (openssl rand -hex 32)")
-	case len(voterKey) == 0:
-		log.Warn("VOTER_KEY vide : empreintes des IP sans clé, réversibles par force brute (ADR 0023)")
 	}
 	cfg := httpapi.Config{
 		VoterKey:            voterKey,
@@ -761,4 +770,35 @@ func matchBooths(booths []toll.Booth) ([]store.TollPoint, []string) {
 		points = append(points, p)
 	}
 	return points, unmatched
+}
+
+// voterKeyFrom : la clé des empreintes (ADR 0023). Vide, les empreintes des IP se retrouvent par
+// force brute ; c'est toléré en local, refusé derrière le tunnel (API publique).
+func voterKeyFrom(env string, public bool) ([]byte, error) {
+	key, err := hex.DecodeString(env)
+	switch {
+	case err != nil || len(key) > 0 && len(key) < 32:
+		return nil, errors.New("VOTER_KEY : 32 octets au moins, en hexadécimal (openssl rand -hex 32)")
+	case len(key) == 0 && public:
+		return nil, errors.New("VOTER_KEY obligatoire avec TRUST_PROXY=true (API publique) : openssl rand -hex 32 dans infra/.env (ADR 0023)")
+	}
+	return key, nil
+}
+
+// healthcheck : 0 si /healthz répond 200 (API et base joignables).
+func healthcheck(addr string) error {
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return err
+	}
+	c := &http.Client{Timeout: 3 * time.Second}
+	res, err := c.Get("http://127.0.0.1:" + port + "/healthz")
+	if err != nil {
+		return err
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("healthz : HTTP %d", res.StatusCode)
+	}
+	return nil
 }

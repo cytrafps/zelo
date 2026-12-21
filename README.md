@@ -155,7 +155,7 @@ Cloudflare Tunnel publie l'API en HTTPS sans ouvrir de port sur ta box : `cloudf
 **Pour tester tout de suite, sans compte.** Cloudflare donne une adresse aléatoire en `trycloudflare.com`, nouvelle à chaque redémarrage :
 
 ```sh
-echo "TRUST_PROXY=true" > infra/.env        # quota de signalements par vraie IP client
+printf "TRUST_PROXY=true\nVOTER_KEY=$(openssl rand -hex 32)\n" > infra/.env   # vraie IP client ; clé exigée par l'API publique
 docker compose -f infra/compose.yaml --profile tunnel-rapide up -d
 docker compose -f infra/compose.yaml logs tunnel-rapide | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com'
 ```
@@ -168,7 +168,7 @@ Ensuite, sur le PC : `npm run dev -- --api https://….trycloudflare.com --tunne
 2. Dans l'onglet *Public Hostname*, crée `api.<ton-domaine>` vers le service `http://api:8080`.
 3. Lance le tunnel :
    ```sh
-   printf 'TRUST_PROXY=true\nTUNNEL_TOKEN=<jeton>\n' > infra/.env   # .env est ignoré par Git
+   printf "TRUST_PROXY=true\nTUNNEL_TOKEN=<jeton>\nVOTER_KEY=$(openssl rand -hex 32)\n" > infra/.env   # .env est ignoré par Git
    docker compose -f infra/compose.yaml --profile tunnel up -d
    ```
 
@@ -264,7 +264,7 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 | `ADDR` | `:8080` | Adresse d'écoute |
 | `IMPORT_DEPARTEMENTS` | vide | Départements couverts, codes INSEE séparés par des virgules (ex. `02,51,59`). Découpe exacte, sans déborder chez le voisin : bornes (code commune), parkings, feux, aires et péages (une requête Overpass par département). Prioritaire sur les boîtes pour tout cela |
 | `IMPORT_BBOX` | vide (France entière) | Zone d'import des bornes (lignes sans code commune), des rues fermées, des événements des routes nationales et des ZFE ; à défaut de départements, aussi des parkings, des feux et des stops (obligatoire pour ces deux derniers) |
-| `TRUST_PROXY` | `false` | Lire l'IP cliente dans `CF-Connecting-IP` (derrière Cloudflare), pour les connexions venues de `TRUSTED_PROXIES` seulement (obligatoire avec lui) |
+| `TRUST_PROXY` | `false` | Lire l'IP cliente dans `CF-Connecting-IP` (derrière Cloudflare), pour les connexions venues de `TRUSTED_PROXIES` seulement (obligatoire avec lui). Avec `true`, l'API est publique : elle refuse de démarrer sans `VOTER_KEY` |
 | `GTFS_URL` | GTFS Grand Reims Mobilités (transport.data.gouv.fr) | Horaires du tram et des bus, rechargés chaque jour par chaque réplique |
 | `GTFS_RT_URL` | GTFS-RT Grand Reims Mobilités (transport.data.gouv.fr) | Temps réel du tram et des bus (heures prévues, courses supprimées), lu toutes les 30 s |
 | `AREAS_BBOX` | `IMPORT_BBOX` | Zone d'import des aires d'autoroute et des péages (OSM) sans départements, à caler sur celle du graphe routier |
