@@ -26,6 +26,7 @@ export default function Reglages() {
             <ListItem onPress={() => router.push('/reglages/vehicule')} trailing={valeur(profil?.nom ?? 'À choisir')}>
               {titre('Ton véhicule')}
             </ListItem>
+            <ListItem onPress={() => router.push('/reglages/lieux')}>{titre('Maison et Travail')}</ListItem>
           </FieldGroup.Section>
           <FieldGroup.Section>
             <ListItem onPress={() => router.push('/reglages/guidage')}>{titre('Guidage')}</ListItem>

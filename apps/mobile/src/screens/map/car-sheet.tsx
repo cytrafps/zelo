@@ -1,4 +1,5 @@
 import { BottomSheet, Button, Column, Host, List, ListItem, RNHostView, Row, Switch, Text, TextInput, useNativeState } from '@expo/ui';
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 
@@ -158,6 +159,16 @@ export function CarSheet({ isPresented, onDismiss, car, me, here, onPark, onForg
           )}
           {!editing && <ElectricCar />}
           {!editing && <ParkingMemory />}
+          {!editing && (
+            <Button
+              label="Réglages"
+              variant="text"
+              onPress={() => {
+                onDismiss();
+                router.push('/reglages');
+              }}
+            />
+          )}
         </Column>
       </BottomSheet>
     </Host>
