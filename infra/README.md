@@ -68,7 +68,7 @@ Une fois le cluster créé, mais avant d'arrêter la VM 101 :
    ./reprendre-base.sh zelo-101.dump
    ```
    - Le script arrête l'API et suspend la synchronisation automatique d'Argo CD, pour que rien n'écrive pendant la reprise.
-   - La restauration tient en une transaction : si elle échoue, la base du cluster reste comme avant.
+   - La restauration se fait dans une base neuve, qui ne remplace l’actuelle qu’une fois complète : si elle échoue, la base du cluster reste comme avant.
    - Argo CD reprend la main à la fin, même en cas d'erreur.
 
 ## Rejouer
