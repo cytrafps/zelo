@@ -9,7 +9,7 @@
 /* VOICE work : maquette produit à valider, suite directe de l'accueil V6
    IDEA la recherche d'une app de voiture : on répond « combien de temps » et « où je me gare », pas seulement « où c'est »
    PICTURE le téléphone, écran de recherche plein, avec clavier natif
-   COLOUR mêmes jetons que l'accueil (discipline Tesla : un seul bleu #3E6AE1, gris carbone, blanc pur, filets)
+   COLOUR mêmes jetons que l'accueil (discipline Tesla : un seul bleu #0B57D0, gris carbone, blanc pur, filets)
    TYPE Inter pour la planche, Google Sans Flex (repli Roboto Flex) sur Android, SF Pro sur iOS
    LAYOUT téléphone à gauche, réglages et ce qui change à droite ; sur téléphone : titre, téléphone, réglages */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
@@ -26,7 +26,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg button:focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.seg button:focus-visible{outline:2px solid #0B57D0;outline-offset:2px}
 .why{border-top:1px solid var(--line);padding-top:18px}
 .why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
 .why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
@@ -36,10 +36,10 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
 
 /* ——— téléphone : mêmes jetons que l'accueil V6 ——— */
-.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#3e6ae1;--fuel:#c2570c;--ev:#0b7a61;--park:#1d5fd1;--kb:#e8eaed;--key:#fff;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#0B57D0;--fuel:#c2570c;--ev:#0b7a61;--park:#1d5fd1;--kb:#e8eaed;--key:#fff;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;--kb:#d1d3d9;width:402px;height:874px;border-radius:56px;background:#c9ced3}
-.tel.sombre{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--fuel:#f97316;--ev:#2bd46a;--park:#5b8def;--kb:#202227;--key:#3a3d44}
+.tel.sombre{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--fuel:#f97316;--ev:#2bd46a;--park:#A8C7FA;--kb:#202227;--key:#3a3d44}
 .tel.ios.sombre{background:#0b0c0f;--kb:#2b2c30;--key:#545458}
 .sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative;color:var(--t1)}
 .sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
@@ -103,7 +103,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .k.g{max-width:52px;background:color-mix(in srgb,var(--key) 60%,var(--kb));font-size:15px}
 .k.esp{max-width:none;flex:5;font-size:15px;color:var(--t2)}
 .tel.ios.sombre .k.esp{color:#d1d1d6}
-.k.ok{max-width:64px;background:var(--action);color:#fff}
+.k.ok{max-width:64px;background:var(--action);color:var(--sur-action,#fff)}
 .ios .k.ok{max-width:none;flex:2.2;font-size:15px}
 .l2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .l2 .p{color:var(--park);font-weight:700}.l2 .e{color:var(--ev);font-weight:600}
@@ -113,7 +113,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 /* états appuyés (DESIGN.md Uber : gris d'appui, jamais d'ombre) */
 .l:active,.carte:active,.chip:active{background:color-mix(in srgb,var(--t1) 10%,var(--surface2))}
 .partir:active,.k.ok:active{filter:brightness(.9)}
-.partir{height:44px;padding:0 20px;border:0;border-radius:20px;background:var(--action);color:#fff;font:600 15px var(--f)}
+.partir{height:44px;padding:0 20px;border:0;border-radius:20px;background:var(--action);color:var(--sur-action,#fff);font:600 15px var(--f)}
 .ecoute{display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 12px 0;gap:26px}
 .dit{font:600 24px/30px var(--f);letter-spacing:-.01em;margin:0;max-width:22ch}
 .gris{color:var(--t2);font-weight:500}
@@ -201,7 +201,7 @@ const ETATS = {
     champ: `<span class="txt"><span class="curseur"></span><span class="ph"> Où vas-tu ?</span></span>${I.micro}`,
     clavier: true,
     liste: () => `<div class="chips">${chips()}</div>
-      <div class="l habit"><span class="ic">${I.travail}</span><span><b>Bezannes</b><small>Pars à 7:46 · arrivée 8:13</small></span><button class="partir">Partir</button></div>
+      <div class="l habit"><span class="ic">${I.travail}</span><span><b>Bezannes</b><small>7 h 46 · à la porte 8 h 13</small></span><button class="partir">Partir</button></div>
       <div class="carte"><span class="ic">${I.voiture}</span><span><b>Ta voiture</b><small>Parking Erlon · niveau −2 · place 214</small></span><span class="droite"><b>6 min</b><small>à pied</small></span></div>
       <div class="h">Récents</div>
       <div class="l"><span class="ic">${I.horloge}</span><span><b>Cinéma Opéraims</b><small>72 place Drouet-d'Erlon</small></span><span class="droite"><b>6 min</b><small>1,2 km</small></span></div>
@@ -215,11 +215,11 @@ const ETATS = {
   saisie: {
     champ: `<span class="txt">ciné<span class="curseur"></span></span>${I.micro}`,
     clavier: true,
-    liste: () => `<div class="l"><span class="ic">${I.film}</span><span><b><mark>Ciné</mark>ma Opéraims</b>${ligne2('Ouvre à 13:30', '72 place Drouet-d\'Erlon', S.veh === 'utilitaire' ? 'rue, 11 min à pied' : '3 min à pied', '4 libres', true)}</span><span class="droite"><b>6 min</b><small>1,2 km</small></span></div>
-      <div class="l"><span class="ic">${I.film}</span><span><b><mark>Ciné</mark>ma Gaumont Parc Millésime</b>${ligne2('Ouvre à 10:45', 'Thillois', 'gratuit', '5 libres')}</span><span class="droite"><b>14 min</b><small>9,8 km</small></span></div>
+    liste: () => `<div class="l"><span class="ic">${I.film}</span><span><b><mark>Ciné</mark>ma Opéraims</b>${ligne2('Ouvre à 13 h 30', '72 place Drouet-d\'Erlon', S.veh === 'utilitaire' ? 'rue, 11 min à pied' : '3 min à pied', '4 libres', true)}</span><span class="droite"><b>6 min</b><small>1,2 km</small></span></div>
+      <div class="l"><span class="ic">${I.film}</span><span><b><mark>Ciné</mark>ma Gaumont Parc Millésime</b>${ligne2('Ouvre à 10 h 45', 'Thillois', 'gratuit', '5 libres')}</span><span class="droite"><b>14 min</b><small>9,8 km</small></span></div>
       <div class="l"><span class="ic">${I.loupe}</span><span><b class="lien">Chercher « ciné » autour de moi</b></span><span></span></div>`,
     why: [['Deux lignes, pas trois', 'Le nom, puis sur une seule ligne : l\'horaire s\'il gêne, le parking à l\'arrivée, puis l\'adresse, qui est coupée en premier si la place manque. Le nombre de places passe dans l\'aperçu du trajet.'],
-          ['L\'horaire seulement quand il compte', 'À 7 h 41, les cinémas sont fermés : Zelo le dit en orange (« Ouvre à 13:30 » : le mot « fermé » est de trop). Un lieu ouvert normalement n\'affiche rien. Horaires tirés d\'OpenStreetMap.'],
+          ['L\'horaire seulement quand il compte', 'À 7 h 41, les cinémas sont fermés : Zelo le dit en orange (« Ouvre à 13 h 30 » : le mot « fermé » est de trop). Un lieu ouvert normalement n\'affiche rien. Horaires tirés d\'OpenStreetMap.'],
           ['Où te garer, avant même d\'y aller', 'Sous chaque résultat : le parking le plus proche et le temps à pied jusqu\'à l\'entrée. Avec une voiture électrique, ce sont les bornes libres. C\'est la question qu\'on se pose en voiture, et Google Maps n\'y répond pas ici.'],
           ['Ton véhicule compte déjà ici', 'Le parking proposé passe sous la hauteur de ton véhicule : avec un utilitaire de 2,48 m, Erlon (1,90 m) et Joffre (2,10 m) sont trop bas, Zelo propose la rue près du Boulingrin. Avec une Crit\'Air 4, Opéraims est dans la ZFE du Grand Reims : la ligne le dit en premier, avant l\'horaire, et le Gaumont de Thillois, hors ZFE, reste normal.'],
           ['Ce qui correspond est souligné', 'Les lettres tapées sont soulignées dans le nom, pour lire le résultat d\'un coup d\'œil.'],
@@ -229,11 +229,11 @@ const ETATS = {
     champ: () => `<span class="txt"><span class="jeton">${S.energie === 'essence' ? I.pompe('currentColor').replace(/18/g, '16') + 'Plein le moins cher' : I.eclair('currentColor').replace(/18/g, '16') + 'Borne libre'}</span></span>${I.micro}`,
     clavier: false,
     liste: () => S.energie === 'essence' ? `<p class="explique">Économie réelle, détour compris · plein de 40 L de SP95. Prix vérifiés il y a moins de 15 min, sauf mention.</p>
-      <div class="l"><span class="ic">${I.pompe('currentColor')}</span><span><b>Station · Cormontreuil<span class="badge">Meilleur choix</span></b><small><span class="gain">−3,65 €</span> · +4 min de détour</small></span><span class="droite"><span class="prix">1,74 €</span></span></div>
+      <div class="l"><span class="ic">${I.pompe('currentColor')}</span><span><b>Station · Cormontreuil<span class="badge">Le moins cher</span></b><small><span class="gain">−3,65 €</span> · +4 min de détour</small></span><span class="droite"><span class="prix">1,74 €</span></span></div>
       <div class="l"><span class="ic">${I.pompe('currentColor')}</span><span><b>Station · Avenue de Laon</b><small><span class="gain">−3,11 €</span> · +1 min de détour</small></span><span class="droite"><span class="prix">1,76 €</span></span></div>
       <div class="l"><span class="ic">${I.pompe('currentColor')}</span><span><b>Station · Tinqueux</b><small><span class="ferme">Ferme dans 20 min</span> · <span class="gain">−2,00 €</span></small></span><span class="droite"><span class="prix">1,79 €</span><small>il y a 3 h</small></span></div>`
       : `<p class="explique">Bornes libres maintenant, triées par temps de trajet.</p>
-      <div class="l"><span class="ic">${I.eclair('currentColor')}</span><span><b>Parking Erlon<span class="badge">Meilleur choix</span></b><small>2 libres sur 4 · 22 kW · il y a 3 min</small></span><span class="droite"><b>5 min</b><small>0,30 €/kWh</small></span></div>
+      <div class="l"><span class="ic">${I.eclair('currentColor')}</span><span><b>Parking Erlon<span class="badge">Le moins cher</span></b><small>2 libres sur 4 · 22 kW · il y a 3 min</small></span><span class="droite"><b>5 min</b><small>0,30 €/kWh</small></span></div>
       <div class="l"><span class="ic">${I.eclair('currentColor')}</span><span><b>Gare de Reims</b><small>1 libre sur 2 · 50 kW · il y a 6 min</small></span><span class="droite"><b>6 min</b><small>0,45 €/kWh</small></span></div>
       <div class="l"><span class="ic">${I.eclair('currentColor')}</span><span><b>Parking Boulingrin</b><small>état inconnu depuis 2 h</small></span><span class="droite"><b>8 min</b><small>0,30 €/kWh</small></span></div>`,
     why: [['L\'économie réelle, pas le prix le plus bas', 'La liste est triée par ce que tu gagnes vraiment, détour compris. La station la moins chère n\'est pas toujours la meilleure si elle t\'éloigne de 10 minutes. L\'API sait déjà calculer cette économie nette.'],

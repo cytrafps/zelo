@@ -8,7 +8,7 @@
 <style>
 /* Borne de recharge : le badge de confiance sur la carte (#161), la fiche, et « elle marche ? » à l'arrivée (#160).
    Tout vient des champs de l'API : trust.state, pFree, pWorks, evidence, lastSeenAt, operatorReliability.
-   Mêmes jetons que les autres maquettes : un seul bleu #3E6AE1, gris carbone, filets. */
+   Mêmes jetons que les autres maquettes : un seul bleu #0B57D0, gris carbone, filets. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -22,7 +22,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #0B57D0;outline-offset:2px}
 .why{border-top:1px solid var(--line);padding-top:18px}
 .why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
 .why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
@@ -36,12 +36,12 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
 /* ——— téléphone ——— */
-.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--lien:#3461d8;
+.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#0B57D0;--lien:#3461d8;
   --ok:#0b7a61;--ok-doux:#e3f3ee;--doute:#8f5300;--doute-doux:#fbeedb;--inc:#5c5e62;--inc-doux:#ececec;--ko:#c0332b;
   --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;--k:1;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
-.tel.sombre{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--lien:#8fb0ff;
+.tel.sombre{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--lien:#A8C7FA;
   --ok:#5fd3b0;--ok-doux:#123a31;--doute:#f5b041;--doute-doux:#3a2b12;--inc:#b4b6ba;--inc-doux:#2c2f36;--ko:#ff8a80}
 .tel.ios.sombre{--surface:#1c1c1e}
 .tel.grand{--k:1.4}
@@ -61,7 +61,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .g{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:9px;flex:none;color:#fff}
 .g.ok{background:var(--ok)}.g.doute{background:var(--doute)}.g.inc{background:var(--inc)}
 .sombre .g{color:#171a20}
-.ma{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--action);border:3px solid #fff;box-shadow:0 0 0 8px #3e6ae133;transform:translate(-50%,-50%)}
+.ma{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--action);border:3px solid #fff;box-shadow:0 0 0 8px #0B57D033;transform:translate(-50%,-50%)}
 
 /* feuille */
 .feuille{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;padding:10px 20px 24px;box-shadow:0 -1px 0 var(--line),0 -12px 30px -18px #0006;max-height:78%;overflow:auto}
@@ -89,7 +89,7 @@ h2.nom{font:500 calc(24px*var(--k))/1.2 var(--f);margin:0;text-wrap:balance}
 .titre-b{font:500 calc(14px*var(--k)) var(--f);color:var(--t2);margin:18px 0 0}
 .source{font:400 calc(14px*var(--k))/1.45 var(--f);color:var(--t2);margin:10px 2px 0}
 .bas{display:grid;gap:4px;padding:16px 0 0;position:sticky;bottom:-24px;background:var(--surface);margin:0 -20px -24px;padding:12px 20px 24px}
-.go{min-height:calc(56px*var(--k));border:0;border-radius:28px;background:var(--action);color:#fff;font:500 calc(17px*var(--k)) var(--f);cursor:pointer;width:100%}
+.go{min-height:calc(56px*var(--k));border:0;border-radius:28px;background:var(--action);color:var(--sur-action,#fff);font:500 calc(17px*var(--k)) var(--f);cursor:pointer;width:100%}
 .sec{min-height:48px;border:0;background:none;color:var(--t1);font:500 calc(16px*var(--k)) var(--f);border-radius:24px;cursor:pointer;width:100%}
 .alt{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 14px;border-radius:16px;border:1px solid var(--line);width:100%;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .alt .tx{flex:1;display:flex;flex-direction:column;gap:2px}
@@ -196,9 +196,9 @@ const ECRANS = {
   verifiee: () => `${carte('verifiee')}
     <div class="feuille">${tete('Boulingrin', 'Grand Reims · 22 kW · Type 2 · 450 m')}
       <div class="etat"><span class="gros">Libre</span>${badge('ok')}</div>
-      <p class="preuve"><b>88 % de chances d'être libre</b> · vue il y a 6 min · 3 confirmations</p>
+      <p class="preuve">Vue il y a 6 min · 3 confirmations</p>
       <div class="bloc">${point(1, '22 kW', 'libre', 'libre', 'Libre')}${point(2, '22 kW', 'libre', 'libre', 'Libre')}<div class="l"><span>Prix public</span><b>0,39 €/kWh</b></div><div class="l"><span>Accès en fauteuil</span><b>Oui</b></div></div>
-      <p class="source">Grand Reims annonce « libre » il y a 2 min. Ses annonces se sont révélées justes 86 fois sur 100.</p>
+      <p class="source">Grand Reims annonce « libre » il y a 2 min.</p>
       <div class="bas"><button class="go">Y aller · 4 min</button></div>
     </div>`,
   douteuse: () => `${carte('douteuse')}
@@ -262,8 +262,8 @@ const WHY = {
     ['Le badge ne remplace pas le chiffre', 'Le repère garde les points libres sur le total (2/2), comme aujourd\'hui. Le badge dit seulement si on peut s\'y fier. Un glyphe différent pour chaque badge, jamais la couleur seule ; le lecteur d\'écran lit « Boulingrin, 2 sur 2 libres, vérifiée ».'],
     ['Seuils écrits', SEUILS],
     ['Trois badges, pas quatre', 'Le statut de l\'opérateur seul n\'a pas de glyphe : badger 90 % des bornes ferait du bruit, et l\'œil ne verrait plus les exceptions.']],
-  verifiee: [['Un mot, pas un pourcentage géant', '« Libre » se lit en roulant. Le 88 % vient juste en dessous, avec l\'âge de la dernière preuve et leur nombre : c\'est le « libre à 88 % · vu il y a 6 min · 3 confirmations » demandé (#161).'],
-    ['L\'opérateur, avec son taux de justesse', '<code>operatorReliability</code> devient « justes 86 fois sur 100 ». Ce chiffre baisse ou monte avec les réponses « elle marche ? ».'],
+  verifiee: [['Un mot, pas un pourcentage', '« Libre » se lit en roulant. Juste en dessous, l\'âge de la dernière preuve et leur nombre. La probabilité calculée (<code>p_libre</code>) choisit le mot ; elle ne s\'affiche pas : « 88 % » se lit comme « peut-être » à côté de « Vérifiée ».'],
+    ['L\'opérateur, sans chiffre', '<code>operatorReliability</code> décide si l\'annonce de l\'opérateur compte ; il ne s\'affiche pas. Il baisse ou monte avec les réponses « elle marche ? ».'],
     ['Pas de promesse que l\'API ne tient pas', 'L\'ancienne maquette (écrans clés) montrait une prévision sur deux heures, un historique de charge et le prix avec ton badge. Aucune de ces données n\'existe : elles sont retirées.']],
   douteuse: [['Le repère dit la même chose que la fiche', 'Le chiffre du repère compte les points libres selon Zelo, pas selon l\'opérateur : 0/2 ici, puisque le seul point annoncé libre est peut-être en panne.'],
     ['Dire pourquoi c\'est douteux', 'Une phrase oppose les deux sources : l\'opérateur, un conducteur. Le conducteur juge lui-même.'],

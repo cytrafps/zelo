@@ -8,7 +8,7 @@
 <style>
 /* Carnet d'entretien léger (étude des huit applis, n° 6) dans Réglages › Ton véhicule : contrôle
    technique, révision, kilométrage, un seul rappel. Tout reste sur le téléphone.
-   Mêmes jetons que reserver.html et borne.html : un seul bleu #3E6AE1, gris carbone, filets. */
+   Mêmes jetons que reserver.html et borne.html : un seul bleu #0B57D0, gris carbone, filets. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -22,7 +22,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #0B57D0;outline-offset:2px}
 .why{border-top:1px solid var(--line);padding-top:18px}
 .why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
 .why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
@@ -31,12 +31,12 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
 
 /* ——— téléphone ——— */
-.tel{--k:1;--surface:#f2f2f4;--carte:#fff;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--alerte:#c8361f;--ok:#0b7a61;
+.tel{--k:1;--surface:#f2f2f4;--carte:#fff;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#0B57D0;--alerte:#c8361f;--ok:#0b7a61;
   --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
 .tel.grand{--k:1.35}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
-.tel.sombre{--surface:#0f1114;--carte:#1c1d21;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#8fb0ff;--alerte:#ff8a80;--ok:#5fd3b0}
+.tel.sombre{--surface:#0f1114;--carte:#1c1d21;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#A8C7FA;--sur-action:#062E6F;--alerte:#ff8a80;--ok:#5fd3b0}
 .sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative}
 .sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
 .ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
@@ -77,7 +77,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .radio[aria-checked=true] i{border:6px solid var(--action)}
 .radio b{display:block;font:500 calc(16px*var(--k))/1.35 var(--f)}
 .radio small{display:block;color:var(--t2);font-size:calc(14px*var(--k));line-height:1.4}
-.go{width:100%;min-height:52px;border:0;border-radius:26px;background:var(--action);color:#fff;font:600 calc(16px*var(--k)) var(--f);margin-top:4px}
+.go{width:100%;min-height:52px;border:0;border-radius:26px;background:var(--action);color:var(--sur-action,#fff);font:600 calc(16px*var(--k)) var(--f);margin-top:4px}
 .sombre .go{color:#111}
 .ios .go{border-radius:14px}
 .lien{display:block;width:100%;min-height:48px;border:0;background:none;color:var(--action);font:600 calc(15px*var(--k)) var(--f)}
@@ -86,7 +86,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .verrou .d{font:500 17px var(--f);opacity:.85;margin-top:8px}
 .notif{margin-top:auto;margin-bottom:120px;width:376px;background:#ffffffe8;color:#171a20;border-radius:24px;padding:14px 16px;display:flex;gap:12px}
 .ios .notif{width:370px;border-radius:22px}
-.notif .app{width:36px;height:36px;border-radius:10px;background:#3e6ae1;color:#fff;display:grid;place-items:center;font:700 18px var(--f);flex:none}
+.notif .app{width:36px;height:36px;border-radius:10px;background:#0B57D0;color:#fff;display:grid;place-items:center;font:700 18px var(--f);flex:none}
 .notif b{display:block;font:600 calc(15px*var(--k))/1.35 var(--f)}
 .notif span{font-size:calc(14px*var(--k));line-height:1.4;color:#3c3f45}
 .notif small{float:right;color:#5c5e62;font-size:13px}
@@ -120,7 +120,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
       <p><b>Motos aussi (V2).</b> Deux-roues et trois-roues : le premier contrôle dans les 6 mois avant les 5 ans, puis tous les 3 ans (ministère de la Transition écologique ; calendrier transitoire jusqu'à fin 2026).</p>
       <p><b>Un rappel par échéance, un mois avant.</b> Une notification locale pour le contrôle technique et une pour la révision, programmées sur le téléphone, sans compte ni serveur. Le rappel dit le vrai risque : 135 € d'amende sans contrôle valide (ministère de la Transition écologique). Pas de relance, pas de publicité, pas d'offre de centre partenaire.</p>
       <p><b>Le kilométrage sert la révision.</b> Il n'est demandé que pour une révision exprimée en kilomètres, et dit à quoi il sert.</p>
-      <p><b>Ici, pas dans « Ma voiture ».</b> « Ma voiture » parle de la voiture garée : elle se vide à chaque départ. L'entretien suit le véhicule, comme sa hauteur et son Crit'Air, dans Réglages › Ton véhicule. « Tout effacer » l'efface aussi.</p>
+      <p><b>Ici, pas dans « Ta voiture ».</b> « Ta voiture » parle de la voiture garée : elle se vide à chaque départ. L'entretien suit le véhicule, comme sa hauteur et son Crit'Air, dans Réglages › Ton véhicule. « Tout effacer » l'efface aussi.</p>
       <p><b>Pas de carte grise en photo.</b> Roole Premium propose une « boîte à gants » avec les papiers : données sensibles, sans lien avec le trajet. Zelo demande seulement une date, en montrant la case B de la carte grise.</p>
     </div>
   </div>
@@ -131,7 +131,7 @@ const chev = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill=
 const retour = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 const ligne = (titre, sous, val, cls = '') => `<li><button class="li ${cls}"><span class="txt"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}</span>${val ? `<span class="val">${val}</span>` : ''}${chev}</button></li>`;
 const inter = (titre, sous) => `<li><button class="li" role="switch" aria-checked="${S.rappel}" data-sw><span class="txt"><b>${titre}</b><small>${sous}</small></span><span class="sw" aria-hidden="true"></span></button></li>`;
-const vehicule = (moto) => `<div class="sect"><h3>Pour ce trajet</h3><ul class="grp">${moto ? ligne('Yamaha MT-07', 'Moto · Crit\'Air 1 · essence · 2022', '') : ligne('Volkswagen Polo', '1,46 m · Crit\'Air 1 · essence · 2016', '')}</ul></div>`;
+const vehicule = (moto) => `<div class="sect"><h3>Pour ce trajet</h3><ul class="grp">${moto ? ligne('Yamaha MT-07', 'Moto · Crit\'Air 1 · essence · 2022', '') : ligne('Volkswagen Polo', '1,44 m · Crit\'Air 1 · essence · 2016', '')}</ul></div>`;
 const regle = 'Tous les 2 ans ; le premier dans les 6 mois avant les 4 ans de la voiture. Ces dates restent sur ce téléphone.';
 
 function ecran() {
@@ -173,7 +173,7 @@ function ecran() {
       <button class="lien">Jamais passé : ma voiture a moins de 4 ans</button>
       <p class="sous" style="text-align:center;margin:0">Zelo te demandera alors la date de première immatriculation, en case B de la carte grise.</p></div>`;
   if (e === 'rappel') return `<div class="verrou"><div class="h">9:41</div><div class="d">Vendredi 14 avril 2028</div>
-      <div class="notif"><div class="app" aria-hidden="true">Z</div><div><small>9:00</small><b>Contrôle technique avant le 14 mai</b><span>Prends rendez-vous dans un centre agréé. Sans contrôle valide : 135 € d'amende.</span></div></div></div>`;
+      <div class="notif"><div class="app" aria-hidden="true">Z</div><div><small>9 h 00</small><b>Contrôle technique avant le 14 mai</b><span>Prends rendez-vous dans un centre agréé. Sans contrôle valide : 135 € d'amende.</span></div></div></div>`;
   return page;
 }
 function maj() {

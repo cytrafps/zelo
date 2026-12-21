@@ -119,7 +119,7 @@ const voie = []; for (let s = U0 * AL + 3; s <= AL; s += 2) { const k = Math.min
 const ruban = (() => { const cv = new THREE.CatmullRomCurve3(voie), N = 300, w = .95, pos = [], idx = [];
   for (let i = 0; i <= N; i++) { const t = i / N, p = cv.getPointAt(t), tg = cv.getTangentAt(t), nx = -tg.z, nz = tg.x; pos.push(p.x - nx * w / 2, .08, p.z - nz * w / 2, p.x + nx * w / 2, .08, p.z + nz * w / 2); if (i < N) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#3e6ae1', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 2; return m; })();
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#0B57D0', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 2; return m; })();
 scene.add(ruban);
 
 // ——— Marquages de la rue : passages piétons, lignes d'arrêt, flèches au sol.
@@ -190,7 +190,7 @@ function cadrage(etat) {
   return { cible: p.clone(), dist: 60, tangage: 30, lacet: place.yaw + Math.PI + .1, haut: .56 };
 }
 
-// scénario : jeudi 3 décembre à Reims ; lever du soleil 8:20, coucher 16:49 (calcul NOAA). La lumière suit l'heure.
+// scénario : jeudi 3 décembre à Reims ; lever du soleil 8 h 20, coucher 16 h 49 (calcul NOAA). La lumière suit l'heure.
 const QUAND = { matin: { lum: 'nuit', heure: '7:40' }, midi: { lum: 'jour', heure: '12:40' }, fin: { lum: 'crepuscule', heure: '16:40' }, soir: { lum: 'nuit', heure: '22:15' } };
 const S = { quand: 'matin', moment: 'nuit', etat: 'accueil', os: 'android', energie: 'essence', texte: 'normal' };
 let cur = null, from = null, to = null, t0 = 0, dur = 1, palCur = { ...PAL.nuit }, palFrom = null, palT0 = 0, dirty = true;
@@ -260,7 +260,7 @@ const WHY = {
             'La cathédrale toujours signalée', 'Hors du cadre, elle est épinglée en haut avec sa distance ; en dézoomant, elle apparaît en 3D.',
             'Des repères qui se lisent seuls', 'Chaque prix dit son carburant (« SP95 · 1,79 € »). Son âge ne s\'affiche qu\'après 15 minutes, comme dans la recherche ; hors ligne, « il y a 2 h ». En voiture électrique, les bornes libres remplacent les prix.',
             'La rue dessinée', 'Passages piétons, lignes d\'arrêt et flèches au sol avant chaque carrefour, et le nom des rues qui croisent (Rue Clovis, Rue Chabaud, d\'après OpenStreetMap).',
-            'Quand partir, pas seulement où', 'Le matin, Zelo lit ton agenda sur le téléphone (avec ta permission) : « Travail · 8:15 », donc « Partir à 7:52 ». Rien n\'est envoyé au serveur.',
+            'Quand partir, pas seulement où', 'Le matin, Zelo lit ton agenda sur le téléphone (avec ta permission) : « Travail · 8 h 15 », donc « Partir à 7 h 52 ». Rien n\'est envoyé au serveur.',
             'Des données fraîches et datées', 'Chaque prix affiche son âge (« 8 min »). C\'est ce que Waze ne fait pas.',
             'Réglages à côté de la recherche', 'Sans compte, pas d\'avatar : un bouton rond ouvre la vie privée et l\'accessibilité, au même endroit sur tous les écrans d\'accueil.'],
   voiture: ['Montée en voiture', 'Le téléphone vient de se connecter au Bluetooth de la Polo (détecté par zelo-auto). L\'accueil passe en mode départ, sans rien toucher.',
@@ -278,7 +278,7 @@ const WHY = {
             'Retour en un appui', 'Toucher la pastille carburant (ou recharge) revient à l\'affichage par défaut, choisi selon ta voiture.']
 };
 const MOMENT = { jour: 'Le jour, une scène claire où seules ta voiture et les repères ressortent.',
-  crepuscule: 'Au crépuscule, la lumière se réchauffe. Elle suit l\'heure réelle : le 3 décembre à Reims, le soleil se lève à 8:20 et se couche à 16:49. À 7:40, il fait donc encore nuit.',
+  crepuscule: 'Au crépuscule, la lumière se réchauffe. Elle suit l\'heure réelle : le 3 décembre à Reims, le soleil se lève à 8 h 20 et se couche à 16 h 49. À 7 h 40, il fait donc encore nuit.',
   nuit: 'La nuit, la ville s\'assombrit, la cathédrale reste éclairée, ta voiture passe en teinte sombre avec un contour clair et un halo de phares au sol.' };
 const FID = 'Caméra limitée à 60° d\'inclinaison et focale de 37°, comme MapLibre Native. Volumes extrudés et lignes, sans ombres portées. La voiture et la cathédrale seront des images Blender sous 36 angles, jour et nuit.';
 
@@ -286,10 +286,10 @@ const ICO_TRAVAIL = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"
   ICO_CINE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M3 9 19.5 4.5l.8 2.9L3.8 11.9M8 5.8l1.9 3.2M13 4.4l1.9 3.3"/></svg>',
   ICO_MAISON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>';
 const SUGG = {
-  matin: { kick: 'Travail · 8:15', titre: 'Bezannes', ligne: 'Partir à 7:52 · arrivée 8:13', off: 'Enregistré · partir à 7:52', bouton: 'Partir · arrivée 8:13', duree: '21 min', ico: 'agenda' },
-  midi: { kick: 'Agenda · cinéma 13:30', titre: 'Cinéma Opéraims', ligne: 'Partir à 13:14 · arrivée 13:21', off: 'Enregistré · partir à 13:14', bouton: 'Partir · arrivée 13:21', duree: '6 min', ico: 'cine' },
-  fin: { kick: 'Fin de journée', titre: 'Maison', ligne: '12 min · arrivée 16:52', off: 'Enregistré · 12 min', bouton: 'Partir · arrivée 16:52', duree: '12 min', ico: 'maison' },
-  soir: { kick: 'Retour', titre: 'Maison', ligne: '12 min · arrivée 22:27', off: 'Enregistré · 12 min', bouton: 'Partir · arrivée 22:27', duree: '12 min', ico: 'maison' } };
+  matin: { kick: 'Travail · 8 h 15', titre: 'Bezannes', ligne: '7 h 52 · à la porte 8 h 13', off: 'Enregistré · partir à 7 h 52', bouton: 'Partir', duree: '21 min', ico: 'agenda' },
+  midi: { kick: 'Agenda · cinéma 13 h 30', titre: 'Cinéma Opéraims', ligne: '13 h 14 · à la porte 13 h 21', off: 'Enregistré · partir à 13 h 14', bouton: 'Partir', duree: '6 min', ico: 'cine' },
+  fin: { kick: 'Fin de journée', titre: 'Maison', ligne: '12 min · à la porte 16 h 52', off: 'Enregistré · 12 min', bouton: 'Partir', duree: '12 min', ico: 'maison' },
+  soir: { kick: 'Retour', titre: 'Maison', ligne: '12 min · à la porte 22 h 27', off: 'Enregistré · 12 min', bouton: 'Partir', duree: '12 min', ico: 'maison' } };
 function majUI() {
   const g = SUGG[S.quand];
   for (const [id, v] of [['sKick', g.kick], ['sTitre', g.titre], ['sLigne', g.ligne], ['sOff', g.off], ['dKick', g.kick], ['dTitre', g.titre], ['dDuree', g.duree], ['dBouton', g.bouton]]) document.getElementById(id).textContent = v;
@@ -303,7 +303,7 @@ function majUI() {
   document.querySelectorAll('[data-act]').forEach(c => c.setAttribute('aria-pressed', (c.dataset.act === 'parking') === (S.etat === 'parking')));
   const w = WHY[S.etat]; let h = '<h2>Ce qui change</h2>';
   for (let i = 0; i < w.length; i += 2) h += `<p><b>${w[i]}.</b> ${w[i + 1]}</p>`;
-  document.getElementById('why').innerHTML = h + `<p><b>${{ matin: 'Le matin, 7:40', midi: 'Le midi, 12:40', fin: 'Fin de journée, 16:40', soir: 'Le soir, 22:15' }[S.quand]}.</b> ${MOMENT[S.moment]}</p><p><b>Fidèle à l'app.</b> ${FID}</p>`;
+  document.getElementById('why').innerHTML = h + `<p><b>${{ matin: 'Le matin, 7 h 40', midi: 'Le midi, 12 h 40', fin: 'Fin de journée, 16 h 40', soir: 'Le soir, 22 h 15' }[S.quand]}.</b> ${MOMENT[S.moment]}</p><p><b>Fidèle à l'app.</b> ${FID}</p>`;
 }
 document.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
