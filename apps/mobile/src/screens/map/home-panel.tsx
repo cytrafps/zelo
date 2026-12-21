@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition, useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 
@@ -41,6 +41,8 @@ type Props = {
   demande: string | null;
   onDemandeOui: () => void;
   onDemandeNon: () => void;
+  /** « Pour ton plein » (#346), quand la carte montre les prix : sous les suggestions, qui passent avant. */
+  encart?: ReactNode;
 };
 
 /**
@@ -50,7 +52,7 @@ type Props = {
  */
 export function HomePanel(props: Props) {
   const { c, bottomInset, near, recents, carParked, parking, carPrompt, onCarDetails, onCarLater, onSelect, onCar } = props;
-  const { partir, onPartir, demande, onDemandeOui, onDemandeNon } = props;
+  const { partir, onPartir, demande, onDemandeOui, onDemandeNon, encart } = props;
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const [detent, setDetent] = useState<Detent>('normal');
@@ -203,6 +205,8 @@ export function HomePanel(props: Props) {
             </View>
           </View>
         )}
+
+        {encart && !partir && !demande && !carPrompt && !focused && detent !== 'reduit' && encart}
 
         {parking && !focused && (
           <Pressable

@@ -5,7 +5,8 @@ import type { ChargeStation, FuelStation, Parking, Report } from '@/api/zelo';
 import { REPORT_META, type Couleurs } from '@/theme';
 import { allOutOfOrder, fitsCar } from '@/utils/charge';
 import { badge, freeShown } from '@/utils/trust';
-import { pickFuel } from '@/utils/format';
+import { ancien, datePrix } from '@/utils/detour';
+import { etiquette, type Mode } from '@/utils/prix-carte';
 import { formatMetres, passeSous } from '@/utils/vehicules';
 
 import { BADGE_OFFSET, chargePin, fuelPin, PIN_MIN_ZOOM, TEXT_OFFSET } from './pins';
@@ -23,27 +24,15 @@ const collection = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => (
   features,
 });
 
-/** Prix affiché sous le point : le carburant de la voiture, ou le plus courant sans fiche voiture. */
-function headlinePrice(prices: Record<string, number>, mine?: string | null) {
-  const fuel = pickFuel(prices, mine);
-  return fuel ? `${fuel} ${prices[fuel].toFixed(3).replace('.', ',')}` : '';
-}
-
 const radius = ['interpolate', ['linear'], ['zoom'], 11, 4, 15, 8] as const;
 const font = ['Noto Sans Bold'];
-
-/** Prix de la pastille : 2 décimales suffisent à comparer d'un coup d'œil. */
-function pinPrice(prices: Record<string, number>, mine?: string | null) {
-  const fuel = pickFuel(prices, mine);
-  return fuel ? prices[fuel].toFixed(2).replace('.', ',') : '';
-}
 
 /**
  * Pastille des maquettes au zoom de rue : image + valeur, dessinée par la carte (pas par React).
  * Toujours affichée, même sur un nom de rue, comme les vues qu'elle remplace ; quand deux
  * pastilles se chevauchent, `sort` met la plus intéressante au-dessus (la plus grande valeur).
  */
-function PinLayer({ id, c }: { id: string; c: Couleurs }) {
+function PinLayer({ id, c, textColor }: { id: string; c: Couleurs; textColor?: unknown[] }) {
   return (
     <Layer
       id={`${id}-pin`}
@@ -60,7 +49,7 @@ function PinLayer({ id, c }: { id: string; c: Couleurs }) {
         'text-anchor': 'left',
         'text-offset': TEXT_OFFSET as never,
       }}
-      paint={{ 'text-color': ['case', ['get', 'muted'], c.texte.secondaire, c.texte.principal] as never }}
+      paint={{ 'text-color': (textColor ?? ['case', ['get', 'muted'], c.texte.secondaire, c.texte.principal]) as never }}
     />
   );
 }
@@ -68,12 +57,22 @@ function PinLayer({ id, c }: { id: string; c: Couleurs }) {
 export function FuelLayer({
   stations,
   fuel,
+  mode,
+  plein,
+  moins,
+  now,
   c,
   onPress,
 }: {
   stations: FuelStation[];
-  /** Carburant de la fiche voiture ; null sans fiche. */
-  fuel: string | null;
+  /** Carburant affiché : celui choisi sur la carte, sinon celui de la fiche voiture. */
+  fuel: string;
+  mode: Mode;
+  /** Plein habituel (L), pour le mode « Le plein ». */
+  plein: number;
+  /** La station la moins chère (moinsChere) : en vert, avec « Le moins cher » écrit au-dessus. */
+  moins: string | null;
+  now: number;
   c: Couleurs;
   onPress: Press;
 }) {
@@ -81,20 +80,23 @@ export function FuelLayer({
     () =>
       collection(
         stations.map((s) => {
-          const pinLabel = pinPrice(s.prices, fuel);
+          const prix = s.prices[fuel];
+          const pinLabel = prix === undefined ? '' : etiquette(prix, mode, plein);
+          const vert = s.id === moins;
           return point(s.lon, s.lat, {
             id: s.id,
-            label: headlinePrice(s.prices, fuel),
-            pin: fuelPin(pinLabel),
+            label: prix === undefined ? '' : `${fuel} ${etiquette(prix, 'litre', plein)}`,
+            pin: fuelPin(pinLabel, mode, vert),
             pinLabel,
-            // Ne vend pas le carburant de la voiture, ou en rupture : grisée, sans prix.
-            muted: !pinLabel,
-            // La moins chère au-dessus quand les pastilles se chevauchent.
-            sort: pinLabel ? -Number(pinLabel.replace(',', '.')) : -99,
+            // Ne vend pas ce carburant, ou en rupture : grisée, sans prix. Prix de plus de 7 jours : en gris.
+            tone: vert ? 'moins' : !pinLabel || ancien(datePrix(s, fuel), now) ? 'gris' : '',
+            moins: vert,
+            // La moins chère au-dessus quand les pastilles se chevauchent, puis par prix croissant.
+            sort: vert ? 1000 : prix === undefined ? -99 : -prix,
           });
         }),
       ),
-    [stations, fuel],
+    [stations, fuel, mode, plein, moins, now],
   );
   return (
     <GeoJSONSource id="fuel" data={data} onPress={onPress}>
@@ -104,7 +106,7 @@ export function FuelLayer({
         maxzoom={PIN_MIN_ZOOM}
         paint={{
           'circle-radius': radius as never,
-          'circle-color': c.carburant.base,
+          'circle-color': ['case', ['get', 'moins'], c.moinsCher.base, c.carburant.base] as never,
           'circle-stroke-color': '#FFFFFF',
           'circle-stroke-width': 2,
         }}
@@ -117,7 +119,28 @@ export function FuelLayer({
         layout={{ 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top' }}
         paint={{ 'text-color': c.carburant.texte, 'text-halo-color': c.fond.surface, 'text-halo-width': 1.5 }}
       />
-      <PinLayer id="fuel" c={c} />
+      <PinLayer
+        id="fuel"
+        c={c}
+        textColor={['match', ['get', 'tone'], 'moins', c.moinsCher.texte, 'gris', c.texte.secondaire, c.texte.principal]}
+      />
+      {/* « Le moins cher » écrit, pas seulement la couleur (maquette : lisible en daltonien). */}
+      <Layer
+        id="fuel-moins"
+        type="symbol"
+        filter={['get', 'moins'] as never}
+        minzoom={PIN_MIN_ZOOM}
+        layout={{
+          'text-field': 'Le moins cher',
+          'text-font': font,
+          'text-size': 13,
+          'text-anchor': 'bottom',
+          'text-offset': [0, -1.45],
+          'text-allow-overlap': true,
+          'icon-allow-overlap': true,
+        }}
+        paint={{ 'text-color': c.moinsCher.base, 'text-halo-color': c.fond.surface, 'text-halo-width': 2 }}
+      />
     </GeoJSONSource>
   );
 }

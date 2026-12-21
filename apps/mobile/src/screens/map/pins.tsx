@@ -20,8 +20,12 @@ export const CATEGORY_ICON: Record<Category, SymbolViewProps['name']> = {
  */
 const LIGHT = {
   'pin-parking': require('../../../assets/map/pin-parking-light.png'),
-  'pin-fuel': require('../../../assets/map/pin-fuel-light.png'),
   'pin-fuel-icon': require('../../../assets/map/pin-fuel-icon-light.png'),
+  // Prix sur la carte (#346) : plus larges (« 1,709 », « 68,36 € »), en vert pour le moins cher.
+  'pin-fuel-l': require('../../../assets/map/pin-fuel-l-light.png'),
+  'pin-fuel-l-moins': require('../../../assets/map/pin-fuel-l-moins-light.png'),
+  'pin-fuel-p': require('../../../assets/map/pin-fuel-p-light.png'),
+  'pin-fuel-p-moins': require('../../../assets/map/pin-fuel-p-moins-light.png'),
   'pin-ev': require('../../../assets/map/pin-ev-light.png'),
   'pin-ev-s': require('../../../assets/map/pin-ev-s-light.png'),
   'pin-ev-l': require('../../../assets/map/pin-ev-l-light.png'),
@@ -34,8 +38,12 @@ const LIGHT = {
 
 const DARK: typeof LIGHT = {
   'pin-parking': require('../../../assets/map/pin-parking-dark.png'),
-  'pin-fuel': require('../../../assets/map/pin-fuel-dark.png'),
   'pin-fuel-icon': require('../../../assets/map/pin-fuel-icon-dark.png'),
+  // Prix sur la carte (#346) : plus larges (« 1,709 », « 68,36 € »), en vert pour le moins cher.
+  'pin-fuel-l': require('../../../assets/map/pin-fuel-l-dark.png'),
+  'pin-fuel-l-moins': require('../../../assets/map/pin-fuel-l-moins-dark.png'),
+  'pin-fuel-p': require('../../../assets/map/pin-fuel-p-dark.png'),
+  'pin-fuel-p-moins': require('../../../assets/map/pin-fuel-p-moins-dark.png'),
   'pin-ev': require('../../../assets/map/pin-ev-dark.png'),
   'pin-ev-s': require('../../../assets/map/pin-ev-s-dark.png'),
   'pin-ev-l': require('../../../assets/map/pin-ev-l-dark.png'),
@@ -78,8 +86,10 @@ const offset = (width: number): [number, number] => [(34 - width / 2) / 15, 0];
 export const TEXT_OFFSET = [
   'match',
   ['get', 'pin'],
-  'pin-fuel',
-  ['literal', offset(74)],
+  ['pin-fuel-l', 'pin-fuel-l-moins'],
+  ['literal', offset(92)],
+  ['pin-fuel-p', 'pin-fuel-p-moins'],
+  ['literal', offset(112)],
   ['pin-ev-s', 'pin-ev-s-off'],
   ['literal', offset(68)],
   ['pin-ev-l', 'pin-ev-l-off'],
@@ -101,8 +111,14 @@ export const BADGE_OFFSET = [
   ['literal', [30, -14]],
 ];
 
-/** Pastille d'une station : avec le prix, ou l'icône seule s'il n'est pas publié. */
-export const fuelPin = (label: string): PinImage => (label ? 'pin-fuel' : 'pin-fuel-icon');
+/**
+ * Pastille d'une station : l'icône seule sans prix ; sinon la largeur du mode (au litre, le plein),
+ * en vert pour la moins chère.
+ */
+export function fuelPin(label: string, mode: 'litre' | 'plein', moins: boolean): PinImage {
+  if (!label) return 'pin-fuel-icon';
+  return `pin-fuel-${mode === 'litre' ? 'l' : 'p'}${moins ? '-moins' : ''}`;
+}
 
 /** Pastille d'une borne : icône seule sans état publié, grise si aucun point n'est libre. */
 export function chargePin(label: string, free: boolean): PinImage {
