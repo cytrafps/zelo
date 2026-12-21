@@ -60,9 +60,9 @@ type Along struct {
 	Complete bool      `json:"complete"`
 }
 
-// AlongRoute lit les conditions tous les stepM mètres du tracé coords ([lon, lat]), jusqu'à maxM
-// mètres, et regroupe les points voisins qui partagent un danger en tronçons. Chaque point vaut
-// pour stepM/2 avant et après lui. inZone écarte les points où la météo n'est pas servie ; get
+// AlongRoute lit les conditions tous les stepM mètres du tracé coords ([lon, lat]) jusqu'à NearM,
+// plus espacées ensuite, jusqu'à maxM mètres, et regroupe les points voisins qui partagent un
+// danger en tronçons. Chaque point vaut pour la moitié de l'écart avant et après lui. inZone écarte les points où la météo n'est pas servie ; get
 // est en général Cache.Get, qui partage une lecture par maille entre tous les conducteurs.
 func AlongRoute(ctx context.Context, coords [][2]float64, stepM, maxM float64, inZone func(lat, lon float64) bool,
 	get func(ctx context.Context, lat, lon float64) (Conditions, error)) Along {
@@ -100,8 +100,8 @@ func AlongRoute(ctx context.Context, coords [][2]float64, stepM, maxM float64, i
 				start = i
 			}
 			if !has && start >= 0 {
-				from := max(samples[start].d-stepM/2, 0)
-				to := min(samples[i-1].d+stepM/2, total)
+				from := max(samples[start].d-samples[start].half, 0)
+				to := min(samples[i-1].d+samples[i-1].half, total)
 				out.Segments = append(out.Segments, Segment{Hazard: h, FromM: math.Round(from), ToM: math.Round(to),
 					From: round6(pointAt(coords, from)), To: round6(pointAt(coords, to)), Source: "meteo"})
 				start = -1
@@ -113,35 +113,54 @@ func AlongRoute(ctx context.Context, coords [][2]float64, stepM, maxM float64, i
 }
 
 type sampled struct {
-	p [2]float64
-	d float64
+	p    [2]float64
+	d    float64
+	half float64 // ce que le point couvre avant et après lui
 }
 
-// sample : le premier point, un point tous les stepM mètres, et le dernier (ou celui à maxM).
+// Au-delà de NearM mètres, un point tous les FarFactor × stepM : la météo à une heure de route
+// n'a pas besoin d'un point tous les 2 km, et un trajet de 300 km coûte deux fois moins d'appels à
+// Open-Meteo (#370).
+const (
+	NearM     = 60_000
+	FarFactor = 2.5
+)
+
+// stepAt : l'écart entre deux points à d mètres du départ.
+func stepAt(d, stepM float64) float64 {
+	if d >= NearM {
+		return stepM * FarFactor
+	}
+	return stepM
+}
+
+// sample : le premier point, un point tous les stepM mètres (plus espacés au-delà de NearM), et le
+// dernier (ou celui à maxM).
 func sample(coords [][2]float64, stepM, maxM float64) []sampled {
 	if len(coords) == 0 || stepM <= 0 {
 		return nil
 	}
-	out := []sampled{{coords[0], 0}}
+	out := []sampled{{coords[0], 0, stepM / 2}}
 	next, d := stepM, 0.0
 	for i := 1; i < len(coords); i++ {
 		a, b := coords[i-1], coords[i]
 		seg := meters(a, b)
 		for seg > 0 && next <= d+seg && next <= maxM {
 			t := (next - d) / seg
-			out = append(out, sampled{lerp(a, b, t), next})
-			next += stepM
+			st := stepAt(next, stepM)
+			out = append(out, sampled{lerp(a, b, t), next, st / 2})
+			next += st
 		}
 		if d+seg >= maxM {
 			if last := out[len(out)-1]; last.d < maxM {
-				out = append(out, sampled{lerp(a, b, (maxM-d)/seg), maxM})
+				out = append(out, sampled{lerp(a, b, (maxM-d)/seg), maxM, stepAt(maxM, stepM) / 2})
 			}
 			return out
 		}
 		d += seg
 	}
 	if last := out[len(out)-1]; d > last.d {
-		out = append(out, sampled{coords[len(coords)-1], d})
+		out = append(out, sampled{coords[len(coords)-1], d, stepAt(d, stepM) / 2})
 	}
 	return out
 }

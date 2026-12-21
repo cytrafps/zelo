@@ -7,6 +7,12 @@ import (
 )
 
 var (
+	// WeatherCalls : appels à Open-Meteo depuis minuit (heure de Paris), face au quota gratuit (#370).
+	WeatherCalls = promauto.NewGauge(prometheus.GaugeOpts{
+		Name: "zelo_open_meteo_calls_today",
+		Help: "Appels à Open-Meteo depuis minuit, heure de Paris (offre gratuite : 10 000 par jour).",
+	})
+
 	IngestRuns = promauto.NewCounterVec(prometheus.CounterOpts{
 		Name: "zelo_ingest_runs_total",
 		Help: "Collectes de données ouvertes, par source et résultat.",

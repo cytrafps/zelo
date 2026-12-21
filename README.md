@@ -269,6 +269,7 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 | `GTFS_RT_URL` | GTFS-RT Grand Reims Mobilités (transport.data.gouv.fr) | Temps réel du tram et des bus (heures prévues, courses supprimées), lu toutes les 30 s |
 | `AREAS_BBOX` | `IMPORT_BBOX` | Zone d'import des aires d'autoroute et des péages (OSM) sans départements, à caler sur celle du graphe routier |
 | `TRUSTED_PROXIES` | vide | Réseaux des proxys de confiance (ex. `10.42.0.0/16`, Traefik sur K3s ; `172.30.0.0/24`, réseau `proxys` de Compose) : l'IP cliente est lue dans `X-Forwarded-For` |
+| `OPEN_METEO_PER_DAY` | `9000` | Appels à Open-Meteo par jour (heure de Paris), partagés par la météo et les conditions ; au-delà, les points restent sans réponse (l'offre gratuite s'arrête à 10 000). Suivi dans `/metrics` : `zelo_open_meteo_calls_today` |
 | `METRICS_ADDR` | vide | `/metrics` sur cette adresse à part (ex. `:9090`), plus sur le port de l'API ; Compose l'utilise, le tunnel relayant tout le port 8080 |
 | `LIVE_MAX_CLIENTS` | `5000` | Clients du flux temps réel par instance, au-delà refusés (le client réessaie) |
 | `GOMEMLIMIT` | vide | Limite mémoire visée par Go, à ~90 % de la limite du conteneur |
