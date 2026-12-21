@@ -24,24 +24,26 @@ JS='''async ([v,R,dark])=>{ const m=new maplibregl.Map({container:'m',style:S.ma
  const P=c=>{const p=m.project(c);return [Math.round(p.x),Math.round(p.y)]};
  return {ici:P(v.ici||[4.0322,49.2535]),dep:R.length?P(R[0].coordinates[0]):0,arr:R.length?P(v.arr||R[0].coordinates.at(-1)):0,mid:R.map((r,i)=>P(r.coordinates[Math.floor(r.coordinates.length*(v.mid||[.66,.42,.72])[i])])),pts:(v.pts||[]).map(P),park:v.park?P(v.park):0} }'''
 C=R[0]['coordinates']
-def au(d): # point à d mètres avant la manœuvre « Chaussée Bocquaine » (index 75), et le cap
-    i=75
+def au(d,i=75): # point à d mètres avant la manœuvre d'index i (75 : Chaussée Bocquaine)
     while d>0:
         a,b=C[i-1],C[i]; k=math.hypot((b[0]-a[0])*72700,(b[1]-a[1])*111200)
         if k>=d: t=d/k; q=[b[0]+(a[0]-b[0])*t,b[1]+(a[1]-b[1])*t]; return q
         d-=k; i-=1
-q=au(150); q2=au(60); cap=math.degrees(math.atan2((q2[0]-q[0])*72700,(q2[1]-q[1])*111200))
+def scene(d,i=75,z=17.3):
+    q,q2=au(d,i),au(d*.4,i); return (dict(s=0,c=q,z=z,p=60,b=math.degrees(math.atan2((q2[0]-q[0])*72700,(q2[1]-q[1])*111200)),pad=dict(top=330,bottom=0,left=0,right=0),ici=q),R[:1])
 ap=dict(top=100,bottom=344,left=56,right=56); fv=dict(top=110,bottom=400,left=56,right=60)
 V={'accueil':(dict(c=[4.0322,49.2519],z=14.6),[]),'carburant':(dict(c=[4.036,49.236],z=11.85,pts=[[x['lon'],x['lat']] for x in F]),[]),
  **{f'trajet{i}':(dict(s=i,fit=ap),R) for i in range(3)},
  'ville':(dict(s=0,fit=fv,mid=[.5,.5,.5],park=[4.0292046,49.2526321]),V0['d'][:1]),'ville-p':(dict(s=0,fit=fv,mid=[.5],w=V0['w']['coordinates'],arr=[4.0335,49.2537],park=[4.0292046,49.2526321]),[V0['k']]),
- 'guidage':(dict(s=0,c=q,z=17.3,p=60,b=cap,pad=dict(top=330,bottom=0,left=0,right=0),ici=q),R[:1])}
+ 'guidage':scene(150),'sortie':scene(260,300,16.6),'rond':scene(110,340,17.4)}
 out={}
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--allow-file-access-from-files'])
     for n,(v,r) in V.items():
+        if len(sys.argv)>1 and n not in sys.argv[1:]: continue
         for d in (0,1):
             pg=br.new_page(viewport={'width':380,'height':824},device_scale_factor=2); pg.route('**/*',h); pg.on('console',lambda m:m.type=='error' and print(m.text[:120]))
             pg.goto('file:///tmp/mq/carte.html'); x=pg.evaluate(JS,[v,r,bool(d)]); out[n]=x; pg.screenshot(path=f'c-{n}-{d}.jpg',type='jpeg',quality=74); pg.close()
         print(n,x['ici'],x['dep'],x['arr'],x['mid'],x['park'],flush=True)
-json.dump(out,open('pos.json','w'))
+old=json.load(open('pos.json')) if len(sys.argv)>1 else {}
+json.dump(old|out,open('pos.json','w'))

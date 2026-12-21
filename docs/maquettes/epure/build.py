@@ -25,7 +25,7 @@ nom=lambda s:re.sub(r'\s+RN 51$','',s).title().replace('Bd ','Bd ')
 liste=[[nom(l[2]['address']),fr(l[0]),f'{l[1]:.1f}'.replace('.',','),'le moins cher' if i==0 else ''] for i,l in enumerate(L[:3])]
 P={k:{a:pos[k][a] for a in('ici','dep','arr','mid','park')} for k in pos}; P['prix']=prix; P['liste']=liste
 print(liste,len(prix),sum(bool(p['l']) for p in prix))
-sv={n:re.search(r' d="([^"]+)"',open(f'node_modules/@material-symbols/svg-500/rounded/{n}{s}.svg').read()).group(1) for n,s in dict(search='',local_gas_station='-fill',local_parking='',ev_station='-fill',history='',directions_car='-fill',warning='',my_location='',close='',straight='',chevron_right='',home='-fill',work='-fill',mic='-fill',turn_right='',roundabout_right='',volume_up='-fill',check_circle='-fill',add_circle='').items()}
+sv={n:re.search(r' d="([^"]+)"',open(f'node_modules/@material-symbols/svg-500/rounded/{n}{s}.svg').read()).group(1) for n,s in dict(search='',local_gas_station='-fill',local_parking='',ev_station='-fill',history='',directions_car='-fill',warning='',my_location='',close='',chevron_right='',home='-fill',work='-fill',mic='-fill',turn_right='',roundabout_right='',volume_up='-fill',straight='',ramp_right='',turn_slight_right='',check_circle='-fill',add_circle='').items()}
 t=open(D+'epure/template.html').read()
 for k,v in {'%FONT%':b('f.woff2','font/woff2'),'%IMG%':json.dumps({f[2:-4]:b(f,'image/jpeg') for f in sorted(os.listdir('.')) if f.startswith('c-')}),'%FLECHE%':b('fleche.webp','image/webp'),'%ICO%':json.dumps({f[:-5]:b('ico/'+f,'image/webp') for f in os.listdir('ico')}),'%SVG%':json.dumps(sv),'%POS%':json.dumps(P,ensure_ascii=False)}.items(): t=t.replace(k,v)
 open(D+'epure.html','w').write(t); print(len(t)//1024,'Ko')
