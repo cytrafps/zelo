@@ -39,8 +39,13 @@ services:
     build: ../services/api
     environment:
       DATABASE_URL: postgres://zelo:zelo@db:5432/zelo?sslmode=disable
-      # Bornes limitées à la zone de Reims pour le développement ; vide = toute la France.
-      IMPORT_BBOX: "3.85,49.15,4.25,49.35"
+      # Zone de la démo (ADR 0012, #361) : Grand Est + Hauts-de-France, comme le graphe routier.
+      # Découpe exacte par département (bornes, parkings, feux, aires, péages) ; la boîte englobante
+      # sert aux rues fermées et aux ZFE. Mêmes valeurs que deploy/overlays/homelab.
+      IMPORT_DEPARTEMENTS: "02,08,10,51,52,54,55,57,59,60,62,67,68,80,88"
+      IMPORT_BBOX: "1.37,47.41,8.24,51.09"
+      # Ce que l'app dit hors zone : « Pour l'instant, le guidage couvre … ».
+      ZONE_NOM: "le Grand Est et les Hauts-de-France"
       # true derrière Cloudflare : l'IP du client (quota de signalements) est lue dans CF-Connecting-IP,
       # seulement pour une connexion venue du réseau « proxys » (cloudflared, nginx du tableau de bord) :
       # le port 8080 publié sur le réseau local ne peut pas choisir son IP.
@@ -82,27 +87,23 @@ services:
     restart: unless-stopped
     depends_on: [api]
 
-  # Itinéraires. Au premier démarrage, télécharge l'extrait OpenStreetMap de la Marne et construit
-  # le graphe routier (~1 min, 600 Mo de mémoire au plus) ; ensuite il redémarre en moins d'une seconde.
+  # Itinéraires : l'image construite chaque semaine par la CI (services/valhalla), graphe du Grand Est
+  # et des Hauts-de-France embarqué, deux fils de calcul. Rien n'est construit sur la VM : démarrage
+  # en moins d'une seconde, pas de pic de mémoire. Même tag que deploy/overlays/homelab (à monter
+  # ensemble, la CI le met à jour là-bas) ; les données ont l'âge du tag.
   valhalla:
     logging: *journaux
-    # Même version que services/valhalla/Dockerfile (à changer ensemble). Après un changement de
-    # version, supprimer le volume « valhalla » pour reconstruire le graphe avec la nouvelle.
-    image: ghcr.io/valhalla/valhalla-scripted:3.9.3@sha256:d438516425e785442562852d2f38d048478b6895bb15850491b81332f85bc4be
-    environment:
-      tile_urls: https://download.openstreetmap.fr/extracts/europe/france/champagne_ardenne/marne.osm.pbf
-      build_elevation: "False"
-      server_threads: "1"
+    image: ghcr.io/cytrafps/zelo-valhalla:osm-20261221-5a6af37
     ports: ["127.0.0.1:8002:8002"]
-    volumes: [valhalla:/custom_files]
-    mem_limit: 1g
+    # Même limite que le cluster (deploy/base/valhalla.yaml) : à remesurer avec ce graphe.
+    mem_limit: 1536m
     restart: unless-stopped
     # Le premier démarrage construit le graphe : les échecs ne comptent qu'après start_period.
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8002/status"]
       interval: 60s
       timeout: 5s
-      start_period: 15m
+      start_period: 30s
       retries: 3
 
   # Sauvegarde quotidienne de la base (pg_dump de la même version que le serveur).
@@ -182,4 +183,3 @@ networks:
 
 volumes:
   db:
-  valhalla:

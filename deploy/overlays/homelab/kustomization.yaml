@@ -16,6 +16,7 @@ configMapGenerator:
       # les bornes, parkings, feux, aires et péages ; la boîte englobante sert aux rues fermées et ZFE.
       - IMPORT_DEPARTEMENTS=02,08,10,51,52,54,55,57,59,60,62,67,68,80,88
       - IMPORT_BBOX=1.37,47.41,8.24,51.09
+      - ZONE_NOM=le Grand Est et les Hauts-de-France
       # Réseau des pods K3s : Traefik y est, l'IP cliente est lue dans X-Forwarded-For.
       - TRUSTED_PROXIES=10.42.0.0/16
 patches:
