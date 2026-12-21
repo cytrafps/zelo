@@ -21,7 +21,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #0B57D0;outline-offset:2px}
 .why{border-top:1px solid var(--line);padding-top:18px}
 .why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
 .why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
@@ -30,12 +30,12 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
 
 /* ——— téléphone ——— */
-.tel{--k:1;--carte:#fff;--surface:#f2f2f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--ok:#0b7a61;--carbu:#a35200;
+.tel{--k:1;--carte:#fff;--surface:#f2f2f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#0B57D0;--ok:#0b7a61;--carbu:#a35200;
   --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:#dfe3e2;box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
 .tel.grand{--k:1.35}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
-.tel.sombre{--carte:#1c1d21;--surface:#0f1114;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#8fb0ff;--ok:#5fd3b0;--carbu:#ffb86b;background:#1b2124}
+.tel.sombre{--carte:#1c1d21;--surface:#0f1114;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#A8C7FA;--sur-action:#062E6F;--ok:#5fd3b0;--carbu:#ffb86b;background:#1b2124}
 .sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative;z-index:2}
 .sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
 .ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
@@ -51,7 +51,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .verdict.non{color:var(--t2);font-weight:500}
 .actions{display:grid;gap:8px;padding:16px 20px 8px}
 .go,.alt{width:100%;min-height:48px;border-radius:24px;font:600 calc(16px*var(--k)) var(--f)}
-.go{border:0;background:var(--action);color:#fff}
+.go{border:0;background:var(--action);color:var(--sur-action,#fff)}
 .alt{border:1px solid var(--line);background:none;color:var(--action)}
 .sombre .go{color:#111}.ios .go,.ios .alt{border-radius:14px}
 .grp{list-style:none;margin:8px 0 0;padding:0}
@@ -140,8 +140,8 @@ function feuille() {
     + '<div class="actions"><button class="go">Y aller</button></div>'
     + `<ul class="grp">${ligne('SP95-E10', '1,789 €', { gris: true })}${ligne('Gazole', '1,699 €', { gris: true })}</ul>${signaler}`;
   if (e === 'peage27') return '<div class="tete"><h2>Lille</h2><p>Voiture · 1 personne</p></div>'
-    + '<div class="route sel"><div class="txt"><span class="dur">2 h 05</span><small>Arrivée vers 11:46 · 205 km</small><small>≈ 32,90 € dont 14,60 € de péage (tarif 2026)</small></div><button class="y">Y aller</button></div>'
-    + '<div class="route"><div class="txt"><span class="dur">2 h 31</span><small>Arrivée vers 12:12 · 196 km</small><small class="moins">Le moins cher · ≈ 17,50 €</small></div><button class="y">Y aller</button></div>';
+    + '<div class="route sel"><div class="txt"><span class="dur">2 h 05</span><small>Arrivée vers 11 h 46 · 205 km</small><small>≈ 32,90 € dont 14,60 € de péage (tarif 2026)</small></div><button class="y">Y aller</button></div>'
+    + '<div class="route"><div class="txt"><span class="dur">2 h 31</span><small>Arrivée vers 12 h 12 · 196 km</small><small class="moins">Le moins cher · ≈ 17,50 €</small></div><button class="y">Y aller</button></div>';
   return tete('Electra Thillois', '150 kW · 3 libres sur 4')
     + '<div class="actions"><button class="go">Y aller</button></div>'
     + `<ul class="grp">${ligne('Prix', '0,59 €/kWh', { sous: 'Sans abonnement', gris: true })}${ligne('Carte bancaire', 'Acceptée', { gris: true })}${ligne('Prises', 'CCS', { gris: true })}</ul>`;
@@ -149,7 +149,7 @@ function feuille() {
 function vehicule() {
   return `<div class="page"><div class="barre"><button aria-label="Retour" style="width:48px;height:48px;border:0;background:none;color:var(--t1)">${retour}</button><h2>Ton véhicule</h2></div>
     <div class="sect"><h3>Pour ce trajet</h3><ul class="grp">
-      <li><div class="li"><span class="txt"><b>Volkswagen Polo</b><small>1,46 m · Crit’Air 1 · essence · 2016</small></span>${chev}</div></li>
+      <li><div class="li"><span class="txt"><b>Volkswagen Polo</b><small>1,44 m · Crit’Air 1 · essence · 2016</small></span>${chev}</div></li>
       <li><div class="li"><span class="txt"><b>Plein habituel</b></span><span class="val n">40 L</span>${chev}</div></li></ul></div>
     <div class="menu" role="menu">${[20, 30, 40, 50, 60, 70].map((l) => `<div role="menuitemradio" aria-checked="${l === 40}">${l} L</div>`).join('')}</div></div>`;
 }

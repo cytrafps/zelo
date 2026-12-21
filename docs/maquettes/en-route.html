@@ -8,11 +8,11 @@
 <style>
 /* En route (analyse Waze, n° 5, 7, 8, 10, 11) : limitation de vitesse et excès, distance qui reste
    jusqu'au signalement, le trajet en une frise, quatre niveaux de voix, le rappel à l'arrivée.
-   Mêmes jetons que partir.html et entretien.html : un seul bleu #3E6AE1, gris carbone, filets. */
+   Mêmes jetons que partir.html et entretien.html : un seul bleu #0B57D0, gris carbone, filets. */
 
 /* Quand partir (analyse Waze, n° 1) : l'heure de départ tirée de l'agenda, le rappel, partir plus tôt
    quand une fermeture ou une alerte météo est sur la route, prévoir un trajet, les réglages.
-   Mêmes jetons que entretien.html et prix-justes.html : un seul bleu #3E6AE1, gris carbone, filets. */
+   Mêmes jetons que entretien.html et prix-justes.html : un seul bleu #0B57D0, gris carbone, filets. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -26,7 +26,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #0B57D0;outline-offset:2px}
 .why{border-top:1px solid var(--line);padding-top:18px}
 .why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
 .why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
@@ -35,13 +35,13 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
 
 /* ——— téléphone ——— */
-.tel{--k:1;--surface:#f2f2f4;--carte:#fff;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--alerte:#b4541a;--ok:#0b7a61;
-  --sol:#e9e8e4;--rue:#ffffff;--bat:#d9d8d3;--trace:#3e6ae1;
+.tel{--k:1;--surface:#f2f2f4;--carte:#fff;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#0B57D0;--alerte:#b4541a;--ok:#0b7a61;
+  --sol:#e9e8e4;--rue:#ffffff;--bat:#d9d8d3;--trace:#0B57D0;
   --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
 .tel.grand{--k:1.35}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
-.tel.sombre{--surface:#0f1114;--carte:#1c1d21;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#8fb0ff;--alerte:#ffb37a;--ok:#5fd3b0;--sol:#16181c;--rue:#2a2d33;--bat:#202328;--trace:#8fb0ff}
+.tel.sombre{--surface:#0f1114;--carte:#1c1d21;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#A8C7FA;--sur-action:#062E6F;--alerte:#ffb37a;--ok:#5fd3b0;--sol:#16181c;--rue:#2a2d33;--bat:#202328;--trace:#A8C7FA}
 .sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative;z-index:3}
 .sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
 .ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
@@ -70,8 +70,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 /* carte */
 .carte{position:absolute;inset:0;background:var(--sol);overflow:hidden}
 .carte svg{position:absolute;inset:0;width:100%;height:100%}
-.tel{--sol:#e9e8e4;--rue:#ffffff;--bat:#d9d8d3;--trace:#3e6ae1;--danger:#b4541a}
-.tel.sombre{--sol:#16181c;--rue:#2a2d33;--bat:#202328;--trace:#8fb0ff;--danger:#ffb37a}
+.tel{--sol:#e9e8e4;--rue:#ffffff;--bat:#d9d8d3;--trace:#0B57D0;--danger:#b4541a}
+.tel.sombre{--sol:#16181c;--rue:#2a2d33;--bat:#202328;--trace:#A8C7FA;--danger:#ffb37a}
 /* bandeau de consigne */
 .consigne{position:absolute;top:56px;left:12px;right:12px;z-index:3;background:#171a20;color:#fff;border-radius:24px;padding:14px 18px;display:flex;gap:14px;align-items:center}
 .ios .consigne{top:62px;border-radius:26px;background:#171a20e6;backdrop-filter:blur(20px)}
@@ -135,7 +135,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .notif{margin-top:auto;margin-bottom:110px;width:376px;background:#ffffffeb;color:#171a20;border-radius:24px;padding:14px 16px}
 .ios .notif{width:370px;border-radius:22px}
 .notif .l1{display:flex;gap:12px}
-.notif .app{width:36px;height:36px;border-radius:10px;background:#3e6ae1;color:#fff;display:grid;place-items:center;font:700 18px var(--f);flex:none}
+.notif .app{width:36px;height:36px;border-radius:10px;background:#0B57D0;color:#fff;display:grid;place-items:center;font:700 18px var(--f);flex:none}
 .notif b{display:block;font:600 calc(15px*var(--k))/1.35 var(--f)}
 .notif span{font-size:calc(14px*var(--k));line-height:1.4;color:#3c3f45}
 .notif small{float:right;color:#5c5e62;font-size:13px}
@@ -200,12 +200,12 @@ const VOIX = [['normal', 'Normale', 'Chaque consigne et chaque alerte'], ['court
 
 function ecran() {
   const e = S.e, guid = carte() + consigne('300 m', 'Rue de Cernay');
-  if (e === 'guidage') return guid + vitesse(47, 50) + bas('8:12 à la porte', '19 min · 14 km');
-  if (e === 'inconnue') return guid + `<div class="vit" role="group" aria-label="Vitesse 32 km/h, limitation inconnue"><span class="v">32<small>km/h</small></span></div>` + bas('8:12 à la porte', '19 min · 14 km');
-  if (e === 'exces') return guid + vitesse(58, 50) + bas('8:12 à la porte', '19 min · 14 km');
-  if (e === 'alerte') return guid + `<div class="alerte" role="alert"><span class="ic">${I.travaux}</span><b>Voie fermée · travaux</b><span>Route de Witry, à droite après le virage</span><div class="reste" style="--p:60%"><span>400 m</span><i></i></div></div>` + vitesse(47, 50) + bas('8:12 à la porte', '19 min · 14 km');
+  if (e === 'guidage') return guid + vitesse(47, 50) + bas('8 h 12 à la porte', '19 min · 14 km');
+  if (e === 'inconnue') return guid + `<div class="vit" role="group" aria-label="Vitesse 32 km/h, limitation inconnue"><span class="v">32<small>km/h</small></span></div>` + bas('8 h 12 à la porte', '19 min · 14 km');
+  if (e === 'exces') return guid + vitesse(58, 50) + bas('8 h 12 à la porte', '19 min · 14 km');
+  if (e === 'alerte') return guid + `<div class="alerte" role="alert"><span class="ic">${I.travaux}</span><b>Voie fermée · travaux</b><span>Route de Witry, à droite après le virage</span><div class="reste" style="--p:60%"><span>400 m</span><i></i></div></div>` + vitesse(47, 50) + bas('8 h 12 à la porte', '19 min · 14 km');
   if (e === 'frise') return guid + `<div class="voile"></div><div class="feuille" role="dialog" aria-labelledby="f-t"><div class="poignee"></div>
-    <h2 id="f-t">Bezannes</h2><p class="sous">8:12 à la porte · encore 14 km</p>
+    <h2 id="f-t">Bezannes</h2><p class="sous">8 h 12 à la porte · encore 14 km</p>
     <div class="frise" aria-hidden="true"><div class="ligne"></div><div class="fait"></div>
       <div class="zone" style="left:46%;width:14%"></div>
       <div class="rep d" style="left:34%"><span class="p">${I.travaux.replace('22','16').replace('22','16')}</span></div>
@@ -216,15 +216,15 @@ function ecran() {
     <ul class="liste">
       <li class="d"><span class="ic">${I.travaux.replace(/22/g,'18')}</span><span>Voie fermée · travaux</span><span>400 m</span></li>
       <li class="d"><span class="ic">${I.zone}</span><span>Zone de danger, sur 2 km</span><span>4 km</span></li>
-      <li><span class="ic">${I.meteo}</span><span>Pluie forte vers Bezannes</span><span>8:05</span></li>
-      <li><span class="ic">${I.park}</span><span>Parking du site, 2 min à pied</span><span>8:10</span></li>
+      <li><span class="ic">${I.meteo}</span><span>Pluie forte vers Bezannes</span><span>8 h 05</span></li>
+      <li><span class="ic">${I.park}</span><span>Parking du site, 2 min à pied</span><span>8 h 10</span></li>
     </ul>
     <button class="lien">Ajouter un arrêt</button></div>`;
   if (e === 'voix') return guid + vitesse(47, 50) + `<div class="voile"></div><div class="feuille" role="dialog" aria-labelledby="v-t"><div class="poignee"></div>
     <h2 id="v-t">Voix</h2><p class="sous">Accidents et secours : toujours affichés.</p>
     <div class="choix" role="radiogroup" aria-labelledby="v-t">${VOIX.map(([v, t, s]) => `<button class="opt" role="radio" aria-checked="${S.voix === v}" data-voix="${v}"><span class="txt"><b>${t}</b><small>${s}</small></span>${I.ok}</button>`).join('')}</div></div>`;
   if (e === 'arrivee') return `<div class="verrou"><div class="h">8:10</div><div class="d">Lundi 14 décembre</div>
-    <div class="notif" role="group" aria-label="Notification Zelo"><div class="l1"><div class="app" aria-hidden="true">Z</div><div style="flex:1"><small>8:10</small><b>Rien oublié à l'arrière&nbsp;?</b><span>Garé à Bezannes.</span></div></div></div></div>`;
+    <div class="notif" role="group" aria-label="Notification Zelo"><div class="l1"><div class="app" aria-hidden="true">Z</div><div style="flex:1"><small>8 h 10</small><b>Rien oublié à l'arrière&nbsp;?</b><span>Garé à Bezannes.</span></div></div></div></div>`;
   return `<div class="barre"><button aria-label="Retour">${retour}</button><h2>Guidage</h2></div><div class="defile">
     <div class="sect"><ul class="grp">${ligne('Voix', '', VOIX.find(([v]) => v === S.voix)[1])}</ul></div>
     <div class="sect"><h3>Vitesse</h3><ul class="grp">

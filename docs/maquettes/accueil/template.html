@@ -36,11 +36,11 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
 
 /* ——— téléphone : discipline du DESIGN.md Tesla (un seul bleu, gris carbone, blanc pur, filets plutôt qu'ombres) ——— */
-.tel{--surface:#ffffff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eeeeee;--action:#3e6ae1;--ease:.33s cubic-bezier(.5,0,0,.75);--fuel:#c2570c;--ev:#0b7a61;--park:#1d5fd1;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+.tel{--surface:#ffffff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eeeeee;--action:#0B57D0;--ease:.33s cubic-bezier(.5,0,0,.75);--fuel:#c2570c;--ev:#0b7a61;--park:#1d5fd1;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:linear-gradient(var(--zen,#bcd3ec),var(--hor,#eef1f2) 38%,var(--hor,#eef1f2));box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);isolation:isolate;user-select:none}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
-.tel.nuit{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#30333a;--action:#3e6ae1;--fuel:#f97316;--ev:#2bd46a;--park:#5b8def}
-.tel.nuit .ghost,.tel.nuit .lienb,.tel.nuit .chip.add{color:#8fb0ff}
+.tel.nuit{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#30333a;--action:#0B57D0;--fuel:#f97316;--ev:#2bd46a;--park:#A8C7FA}
+.tel.nuit .ghost,.tel.nuit .lienb,.tel.nuit .chip.add{color:#A8C7FA}
 
 .tel canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sb{position:absolute;inset:0 0 auto;height:48px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);z-index:9;color:var(--t1)}
@@ -64,7 +64,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .sugg .ic{width:48px;height:48px;border-radius:24px;background:var(--surface2);display:grid;place-items:center}
 .sugg b{display:block;font:600 20px/26px var(--f)}
 .sugg span{display:block;font:400 15px/20px var(--f);color:var(--t2);white-space:nowrap}
-.go{height:52px;padding:0 26px;border:0;border-radius:26px;background:var(--action);color:#fff;font:600 17px var(--f);cursor:pointer}
+.go{height:52px;padding:0 26px;border:0;border-radius:26px;background:var(--action);color:var(--sur-action,#fff);font:600 17px var(--f);cursor:pointer}
 
 .row{display:flex;gap:10px;align-items:center}
 .field{flex:1;display:flex;align-items:center;gap:12px;height:48px;padding:0 16px;border-radius:24px;background:var(--surface2);color:var(--t2);font:400 16px var(--f)}
@@ -161,10 +161,10 @@ button.chip{border:0;cursor:pointer;font-family:var(--f)}
         <div class="grip"></div>
         <!-- accueil -->
         <div data-etat="accueil parking horsligne">
-          <div class="kick"><svg class="ico-agenda" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><svg class="ico-maison" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span id="sKick">Travail · 8:15</span></div>
+          <div class="kick"><svg class="ico-agenda" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><svg class="ico-maison" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span id="sKick">Travail · 8 h 15</span></div>
           <div class="sugg">
             <span class="ic" id="sIco"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8"/></svg></span>
-            <span><b id="sTitre">Bezannes</b><span class="t-on" id="sLigne">Partir à 7:52 · arrivée 8:13</span><span class="t-off" id="sOff">Trajet enregistré</span></span>
+            <span><b id="sTitre">Bezannes</b><span class="t-on" id="sLigne">7 h 52 · à la porte 8 h 13</span><span class="t-off" id="sOff">Trajet enregistré</span></span>
             <button class="go">Partir</button>
           </div>
           <div class="row">
@@ -181,7 +181,7 @@ button.chip{border:0;cursor:pointer;font-family:var(--f)}
         <div data-etat="voiture" class="depart" hidden>
                     <div class="kick"><svg class="ico-agenda" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><svg class="ico-maison" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span id="dKick"></span></div>
           <div class="d"><b id="dTitre">Bezannes</b><strong id="dDuree">21 min</strong></div>
-          <button class="go big" id="dBouton">Partir · arrivée 8:13</button>
+          <button class="go big" id="dBouton">Partir</button>
           <div class="alt"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>Autre destination</span><span>Par l’A344</span></div>
         </div>
         <!-- premier lancement -->
@@ -200,7 +200,7 @@ button.chip{border:0;cursor:pointer;font-family:var(--f)}
           <div class="voit">
             <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M5 11 6.6 6.5A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.5L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1.2-3.5H8.4z"/></svg></span>
             <span><b>Ta voiture</b><span>Rue Libergier · 2 min à pied</span></span>
-            <button class="ghost">Guider</button>
+            <button class="ghost">Retour à la voiture</button>
           </div>
           <div class="row">
             <div class="field"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Où vas-tu&nbsp;?</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><button class="prof" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -212,7 +212,7 @@ button.chip{border:0;cursor:pointer;font-family:var(--f)}
 
   <div class="panel">
     <div class="ctl">
-      <div><label>Jeudi 3 décembre · jour de 8:20 à 16:49</label><div class="seg" data-k="quand"><button data-v="matin" aria-pressed="true">Le matin · 7:40</button><button data-v="midi">Le midi · 12:40</button><button data-v="fin">Fin de journée · 16:40</button><button data-v="soir">Le soir · 22:15</button></div></div>
+      <div><label>Jeudi 3 décembre · jour de 8 h 20 à 16 h 49</label><div class="seg" data-k="quand"><button data-v="matin" aria-pressed="true">Le matin · 7 h 40</button><button data-v="midi">Le midi · 12 h 40</button><button data-v="fin">Fin de journée · 16 h 40</button><button data-v="soir">Le soir · 22 h 15</button></div></div>
       <div><label>État</label><div class="seg" data-k="etat"><button data-v="accueil" aria-pressed="true">Accueil</button><button data-v="voiture">Montée en voiture</button><button data-v="loin">Voiture garée loin</button><button data-v="parking">Parking affiché</button><button data-v="premier">Premier lancement</button><button data-v="gps">Localisation refusée</button><button data-v="horsligne">Hors ligne</button></div></div>
       <div><label>Ta voiture</label><div class="seg" data-k="energie"><button data-v="essence" aria-pressed="true">Essence</button><button data-v="electrique">Électrique</button></div></div>
       <div><label>Taille du texte du téléphone</label><div class="seg" data-k="texte"><button data-v="normal" aria-pressed="true">Normale</button><button data-v="grand">Très grande</button></div></div>

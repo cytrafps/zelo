@@ -13,8 +13,8 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tel = document.getElementById('tel'), canvas = document.getElementById('c');
 
 const PAL = {
-  jour: { marq: '#ffffff', ciel: '#eef1f4', sol: '#e8ebee', rue: '#bcc3cb', pieton: '#e2e6ea', toit: '#f5f6f8', mur: '#cdd3db', parc: '#d7ebd9', trajet: '#3e6ae1', alt: '#a9b0ba', hemiH: '#ffffff', hemiB: '#cfd2d6', hemi: 1.05, sI: 1.3, env: .45, caisse: '#f4f4f2', phares: 0, ombre: .35 },
-  nuit: { marq: '#c9ccd2', ciel: '#151a24', sol: '#1a1d22', rue: '#383d46', pieton: '#262a31', toit: '#3a4150', mur: '#2d333d', parc: '#1f2924', trajet: '#5b8def', alt: '#59606b', hemiH: '#8597bb', hemiB: '#0b0c0f', hemi: .75, sI: .3, env: .16, caisse: '#d9dbe0', phares: 1, ombre: .5 },
+  jour: { marq: '#ffffff', ciel: '#eef1f4', sol: '#e8ebee', rue: '#bcc3cb', pieton: '#e2e6ea', toit: '#f5f6f8', mur: '#cdd3db', parc: '#d7ebd9', trajet: '#0B57D0', alt: '#a9b0ba', hemiH: '#ffffff', hemiB: '#cfd2d6', hemi: 1.05, sI: 1.3, env: .45, caisse: '#f4f4f2', phares: 0, ombre: .35 },
+  nuit: { marq: '#c9ccd2', ciel: '#151a24', sol: '#1a1d22', rue: '#383d46', pieton: '#262a31', toit: '#3a4150', mur: '#2d333d', parc: '#1f2924', trajet: '#A8C7FA', alt: '#59606b', hemiH: '#8597bb', hemiB: '#0b0c0f', hemi: .75, sI: .3, env: .16, caisse: '#d9dbe0', phares: 1, ombre: .5 },
 };
 
 const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -235,11 +235,11 @@ const bip = () => { try { const ac = new AudioContext(); [[880, 0], [660, .18]].
 const brume = u => Math.max(0, Math.min(1, (u - BROUILLARD[0] + 30) / 60, (BROUILLARD[1] + 30 - u) / 60));
 const ZONE = [440, 740];   // zone de danger d'exemple (environ 300 m), jamais un point précis
 let recul = 0, tangLisse = 30, sCar = POS.parking, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.nuit }, palFrom = null, palT0 = 0;
-const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;   // départ 19:57, 8 min de route, 1 min à pied (aperçu)
-// scénario : mercredi 2 décembre ; il fait nuit dès 16:49 à Reims. « L'après-midi » rejoue le même trajet cinq heures plus tôt.
+const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;   // départ 19 h 57, 8 min de route, 1 min à pied (aperçu)
+// scénario : mercredi 2 décembre ; il fait nuit dès 16 h 49 à Reims. « L'après-midi » rejoue le même trajet cinq heures plus tôt.
 const DEC = () => S.moment === 'jour' ? -300 : 0;
 const decale = t => DEC() ? t.replace(/\b(\d{1,2}):(\d\d)\b/g, (_, a, b) => hm(+a * 60 + +b + DEC())) : t;
-const hm = m => { const t = Math.round(m); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const hm = m => { const t = Math.round(m); return `${Math.floor(t / 60)} h ${String(t % 60).padStart(2, '0')}`; };
 const distTxt = d => d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : (d < 100 ? Math.max(10, Math.round(d / 10) * 10) : Math.round(d / 50) * 50) + ' m';
 const ICO = {
   droite: '<path d="M8 40V22c0-6 4-10 10-10h14m0 0-8-8m8 8-8 8"/>',
@@ -293,7 +293,7 @@ function feuilleBas() {
   for (const id of ['heureP', 'aaH', 'cpH']) document.getElementById(id).textContent = hm(T0 + DEC() + DUREE + PIED);
   for (const id of ['aaS', 'cpS']) document.getElementById(id).textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
   document.getElementById('resteP').textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
-  document.getElementById('horloge').textContent = hm(T0 + DEC() + DUREE * sCar / LONG);
+  document.getElementById('horloge').textContent = hm(T0 + DEC() + DUREE * sCar / LONG).replace(/\u00a0h\u00a0/, ':');
   { let v = null; for (const [u, x] of D.vmax) if (u <= sCar) v = x; const l = document.getElementById('lim'); l.hidden = !v; if (v) l.textContent = v; }
   document.getElementById('vit').textContent = roule || S.etat !== 'feuille' ? (sCar > LONG - 30 ? 12 : 31) : 31;
 }
@@ -402,7 +402,7 @@ const WHY = {
   parking: [
     ['Zelo décide, tu peux annuler', 'Le parking choisi vient d\'être complet, ou ta borne prise : par défaut, Zelo passe au parking le plus proche de la porte qui te convient. La voix le dit, « sauf si tu gardes Erlon », et le décompte remplit le bouton « OK » : sans rien faire, la bascule a lieu en 8 s.'],
     ['Ton véhicule, ta hauteur', 'La voiture en 3D est la tienne : berline, SUV haut, utilitaire, camping-car ou camion. Sa hauteur choisit le parking de repli : Erlon est limité à 1,90 m (OpenStreetMap), Joffre à 2,10 m ; un camping-car va à l\'aire du Centre international de séjour. Un coffre de toit ou des vélos ajoutent 45 cm : un SUV chargé ne passe plus à Joffre, ni à Boulingrin (portique à 2,00 m) : Zelo l\'envoie vers les places en voirie, sans limite de hauteur. Zelo garde 5 cm de marge sous la barre et ne propose jamais un parking trop bas ; un camion, lui, est guidé vers les places poids lourds à 5 km, bandeau compris ; si tu en as choisi un toi-même, il te le dit avant l\'entrée, sans bouton « Garder » puisque tu ne passerais pas.'],
-    ['Ce qui compte pour toi', 'Avec le profil fauteuil, la carte annonce des places adaptées (Buirette en a, OpenStreetMap). Après le coucher du soleil (16:49 le 2 décembre), Zelo préfère un parking couvert ou éclairé, et le dit : « Buirette · couvert » (parking à étages, OpenStreetMap). Buirette a la même grille qu\'Erlon (Champagne Parc Auto, `tarifs.json`) : « même tarif » le dit en deux mots, pour qu\'on ne craigne pas de payer plus.'],
+    ['Ce qui compte pour toi', 'Avec le profil fauteuil, la carte annonce des places adaptées (Buirette en a, OpenStreetMap). Après le coucher du soleil (16 h 49 le 2 décembre), Zelo préfère un parking couvert ou éclairé, et le dit : « Buirette · couvert » (parking à étages, OpenStreetMap). Buirette a la même grille qu\'Erlon (Champagne Parc Auto, `tarifs.json`) : « même tarif » le dit en deux mots, pour qu\'on ne craigne pas de payer plus.'],
     ['Voir avant de changer, sans surprise', 'Par défaut la carte recule doucement, nord en haut : ta voiture, Erlon barré, le parking de repli et le trajet en gris. Si ce mouvement te gêne, la vue d\'ensemble tient dans un encart, assez grand pour lire le nom du parking de repli, et la caméra reste derrière ta voiture (réglage).'],
     ['Dans ta langue', 'La carte, la voix, le bandeau et la fiche suivent la langue du téléphone : français, anglais ou allemand pour commencer, les visiteurs les plus nombreux à Reims.'],
   ],
@@ -451,17 +451,17 @@ const ICON_EV = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentCo
 const ICON_TRAV = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 20h16M6 20l3-12h6l3 12M9.5 12h5"/></svg>';
 // ——— langues : la carte de notification, la voix, le bandeau et la fiche suivent la langue du téléphone
 const LG = {
-  fr: { garder: 'Garder Erlon', ok: 'OK', non: 'Non', oui: 'Oui', porte: 'à la porte', libres: n => `${n} libres`, maint: 'maintenant', guid: 'Guidage',
+  fr: { garder: 'Garder Erlon', ok: 'Y aller', non: 'Non', oui: 'Oui', porte: 'à la porte', libres: n => `${n} libres`, maint: 'maintenant', guid: 'Guidage',
     droite: 'À droite', gauche: 'À gauche', feu: s => `Au feu, ${s.toLowerCase()}`, arrivee: 'Arrivée', puis: (s, r) => `puis ${s.toLowerCase()}, ${r}`, puisA: 'puis arrivée au parking',
     zone: 'Zone de danger', trav: 'Travaux toujours là ?', travS: 'Rue Jeanne-d\'Arc, que tu viens de passer', travV: 'Ou dis « oui » ou « non »', prise: 'borne prise', complet: 'complet', erlonLibres: ' · 2 min à pied',
     secours: 'Secours sur la voie', consigne: 'Ralentis, change de voie si tu peux, sinon écarte-toi dans ta voie', ralentis: 'ralentis', voixS: '« Secours sur la voie, à 50 mètres. Ralentis. »',
     brouillard: 'Brouillard', dans: d => `dans ${d}`, sur: d => `sur ${d}`, encore: d => `encore ${d}` },
-  en: { garder: 'Keep Erlon', ok: 'OK', non: 'No', oui: 'Yes', porte: 'at the door', libres: n => `${n} free`, maint: 'now', guid: 'Navigation',
+  en: { garder: 'Keep Erlon', ok: 'Go there', non: 'No', oui: 'Yes', porte: 'at the door', libres: n => `${n} free`, maint: 'now', guid: 'Navigation',
     droite: 'Turn right', gauche: 'Turn left', feu: s => `At the light, ${s.toLowerCase()}`, arrivee: 'Arrive', puis: (s, r) => `then ${s.toLowerCase()}, ${r}`, puisA: 'then arrive at the car park',
     zone: 'Danger zone', trav: 'Roadworks still there?', travS: 'Rue Jeanne-d\'Arc, just passed', travV: 'Or say "yes" or "no"', prise: 'charger taken', complet: 'full', erlonLibres: ' · 2 min walk',
     secours: 'Emergency vehicles ahead', consigne: 'Slow down, change lanes if you can, otherwise keep clear within your lane', ralentis: 'slow down', voixS: '"Emergency vehicles ahead, in 50 metres. Slow down."',
     brouillard: 'Fog', dans: d => `in ${d}`, sur: d => `for ${d}`, encore: d => `${d} left` },
-  de: { garder: 'Erlon behalten', ok: 'OK', non: 'Nein', oui: 'Ja', porte: 'an der Tür', libres: n => `${n} frei`, maint: 'jetzt', guid: 'Navigation',
+  de: { garder: 'Erlon behalten', ok: 'Hinfahren', non: 'Nein', oui: 'Ja', porte: 'an der Tür', libres: n => `${n} frei`, maint: 'jetzt', guid: 'Navigation',
     droite: 'Rechts abbiegen', gauche: 'Links abbiegen', feu: s => `An der Ampel ${s.replace(' abbiegen', '').toLowerCase()}`, arrivee: 'Ankunft', puis: (s, r) => `dann ${s.replace(' abbiegen', '').toLowerCase()}, ${r}`, puisA: 'dann Ankunft am Parkhaus',
     zone: 'Gefahrenbereich', trav: 'Baustelle noch da?', travS: 'Rue Jeanne-d\'Arc, gerade passiert', travV: 'Oder sag „ja“ oder „nein“', prise: 'Ladesäule belegt', complet: 'voll', erlonLibres: ' · 2 Min. zu Fuß',
     secours: 'Rettungskräfte auf der Fahrbahn', consigne: 'Langsamer, Spur wechseln wenn möglich, sonst in deiner Spur Abstand halten', ralentis: 'langsamer', voixS: '„Rettungskräfte auf der Fahrbahn, in 50 Metern. Langsamer.“',
@@ -470,19 +470,19 @@ const L = () => LG[S.langue];
 // véhicules : hauteur (profil de la voiture) et parking de repli qui l'accepte
 const VEH = { voiture: { h: 1.45 }, suv: { h: 1.70 }, utilitaire: { h: 1.97 }, campingcar: { h: 2.90 }, camion: { h: 3.70 } };
 const REPLI = {
-  buirette: { nom: 'Buirette', heure: '20:06', reste: '5 min · 430 m', mrk: { fr: 'Buirette · 87', en: 'Buirette · 87', de: 'Buirette · 87' }, man: ['50 m', 'droite', 'Rue de Thillois'] },
-  joffre: { nom: 'Joffre', heure: '20:12', reste: '6 min · 1,2 km', mrk: { fr: 'Joffre · 2,10 m', en: 'Joffre · 2.10 m', de: 'Joffre · 2,10 m' }, man: ['320 m', 'droite', 'Bd du Général Leclerc'] },
-  bouling: { nom: 'Voirie, Boulingrin', heure: '20:15', reste: '8 min · 1,4 km', mrk: { fr: 'Voirie · sans limite', en: 'Street · no height limit', de: 'Straße · ohne Höhenlimit' }, man: ['320 m', 'droite', 'Bd du Général Leclerc'] },
-  cis: { nom: 'Aire camping-cars', heure: '20:15', reste: '2 min · 390 m', mrk: { fr: 'Aire · 7 places', en: 'Motorhome area · 7', de: 'Stellplatz · 7' }, man: ['40 m', 'droite', 'Rue de Vesle'] } };
+  buirette: { nom: 'Buirette', heure: '20 h 06', reste: '5 min · 430 m', mrk: { fr: 'Buirette · 87', en: 'Buirette · 87', de: 'Buirette · 87' }, man: ['50 m', 'droite', 'Rue de Thillois'] },
+  joffre: { nom: 'Joffre', heure: '20 h 12', reste: '6 min · 1,2 km', mrk: { fr: 'Joffre · 2,10 m', en: 'Joffre · 2.10 m', de: 'Joffre · 2,10 m' }, man: ['320 m', 'droite', 'Bd du Général Leclerc'] },
+  bouling: { nom: 'Voirie, Boulingrin', heure: '20 h 15', reste: '8 min · 1,4 km', mrk: { fr: 'Voirie · sans limite', en: 'Street · no height limit', de: 'Straße · ohne Höhenlimit' }, man: ['320 m', 'droite', 'Bd du Général Leclerc'] },
+  cis: { nom: 'Aire camping-cars', heure: '20 h 15', reste: '2 min · 390 m', mrk: { fr: 'Aire · 7 places', en: 'Motorhome area · 7', de: 'Stellplatz · 7' }, man: ['40 m', 'droite', 'Rue de Vesle'] } };
 // le scénario dépend du véhicule (hauteur), de l'énergie et du profil
 const SCN = () => { const c = SCN0(); c.s = decale(c.s); c.fin = { ...c.fin, heure: decale(c.fin.heure) }; return c; };
 const SCN0 = () => {
   const v = S.vehicule, ev = S.energie === 'electrique', f = S.profil === 'fauteuil', lg = S.langue;
   if (v === 'camion') return { ic: ICON_P, cls: 'p', alt: null, un: true,
     t: { fr: 'Pas de parking pour ton camion ici', en: 'No car park for your truck here', de: 'Kein Parkplatz für deinen Lkw hier' }[lg],
-    s: { fr: 'Places poids lourds à 5 km · 20:21', en: 'Truck parking 5 km away · 20:21', de: 'Lkw-Parkplätze in 5 km · 20:21' }[lg],
+    s: { fr: 'Places poids lourds à 5 km · 20 h 21', en: 'Truck parking 5 km away · 20 h 21', de: 'Lkw-Parkplätze in 5 km · 20 h 21' }[lg],
     v: { fr: '« Pas de parking pour ton camion près d\'Erlon. On va au parking poids lourds, à cinq kilomètres. »', en: '"No car park for your truck near Erlon. Heading to the truck parking, five kilometres away."', de: '„Kein Parkplatz für deinen Lkw bei Erlon. Wir fahren zum Lkw-Parkplatz, fünf Kilometer entfernt.“' }[lg],
-    eM: ' · 1,90 m', fin: { heure: '20:21', reste: '9 min · 5,1 km', chip: ['Parking poids lourds', ' · 12 places'] } };
+    eM: ' · 1,90 m', fin: { heure: '20 h 21', reste: '9 min · 5,1 km', chip: ['Parking poids lourds', ' · 12 places'] } };
   // hauteur réelle : celle du véhicule, plus le coffre de toit ou les vélos ; 5 cm de marge sous la barre
   const H = VEH[v].h + (S.toit === 'oui' ? .45 : 0), passe = lim => H + .05 <= lim;
   if (v === 'campingcar' || !passe(1.90)) { const a = v === 'campingcar' ? 'cis' : passe(2.10) ? 'joffre' : 'bouling', R = REPLI[a];
@@ -498,10 +498,10 @@ const SCN0 = () => {
   const soir = S.moment === 'nuit' && !ev && !f, info = soir ? { fr: 'couvert, même tarif', en: 'covered, same price', de: 'überdacht, gleicher Preis' }[lg] : ev ? { fr: '2 bornes libres', en: '2 chargers free', de: '2 Ladesäulen frei' }[lg] : f ? { fr: 'places adaptées', en: 'accessible spaces', de: 'Behindertenplätze' }[lg] : { fr: '87 places, même tarif', en: '87 spaces, same price', de: '87 Plätze, gleicher Preis' }[lg];
   return { ic: ev ? ICON_EV : ICON_P, cls: ev ? 'ev' : 'p', alt: 'buirette',
     t: ev ? { fr: 'Ta borne vient d\'être prise', en: 'Your charger was just taken', de: 'Deine Ladesäule ist gerade belegt' }[lg] : { fr: 'Parking Erlon complet', en: 'Erlon car park is full', de: 'Parkhaus Erlon ist voll' }[lg],
-    s: { fr: `On va à Buirette · ${info} · 20:06`, en: `Going to Buirette · ${info} · 20:06`, de: `Nach Buirette · ${info} · 20:06` }[lg],
+    s: { fr: `On va à Buirette · ${info} · 20 h 06`, en: `Going to Buirette · ${info} · 20 h 06`, de: `Nach Buirette · ${info} · 20 h 06` }[lg],
     v: ev ? { fr: '« Ta borne vient d\'être prise. On va au parking Buirette, sauf si tu gardes Erlon. »', en: '"Your charger was just taken. Heading to Buirette car park, unless you keep Erlon."', de: '„Deine Ladesäule ist gerade belegt. Wir fahren zum Parkhaus Buirette, außer du behältst Erlon.“' }[lg]
           : { fr: '« Le parking Erlon est complet. On va au parking Buirette, sauf si tu gardes Erlon. »', en: '"Erlon car park is full. Heading to Buirette car park, unless you keep Erlon."', de: '„Das Parkhaus Erlon ist voll. Wir fahren zum Parkhaus Buirette, außer du behältst Erlon.“' }[lg],
-    eM: ' · ' + (ev ? L().prise : L().complet), fin: { heure: '20:06', reste: '5 min · 430 m', chip: ['Parking Buirette', ' · ' + (ev ? L().libres(2) : L().libres(87))] } };
+    eM: ' · ' + (ev ? L().prise : L().complet), fin: { heure: '20 h 06', reste: '5 min · 430 m', chip: ['Parking Buirette', ' · ' + (ev ? L().libres(2) : L().libres(87))] } };
 };
 // une seule notification à la fois ; titre, ligne, boutons (le dernier est le choix par défaut, pris à la fin du décompte)
 const NOTIF = () => { const c = SCN(), l = L();

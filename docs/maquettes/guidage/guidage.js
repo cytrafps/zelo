@@ -8,8 +8,8 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tel = document.getElementById('tel'), canvas = document.getElementById('c');
 
 const PAL = {
-  jour: { marq: '#ffffff', ciel: '#eef1f4', sol: '#e8ebee', rue: '#bcc3cb', pieton: '#e2e6ea', toit: '#f5f6f8', mur: '#cdd3db', parc: '#d7ebd9', trajet: '#3e6ae1', alt: '#7f8896', hemiH: '#ffffff', hemiB: '#cfd2d6', hemi: 1.05, sI: 1.3, env: .45, caisse: '#f4f4f2', phares: 0, ombre: .35 },
-  nuit: { marq: '#c9ccd2', ciel: '#151a24', sol: '#1a1d22', rue: '#383d46', pieton: '#262a31', toit: '#323844', mur: '#252a32', parc: '#1f2924', trajet: '#5b8def', alt: '#7a8290', hemiH: '#8597bb', hemiB: '#0b0c0f', hemi: .75, sI: .3, env: .16, caisse: '#d9dbe0', phares: 1, ombre: .5 },
+  jour: { marq: '#ffffff', ciel: '#eef1f4', sol: '#e8ebee', rue: '#bcc3cb', pieton: '#e2e6ea', toit: '#f5f6f8', mur: '#cdd3db', parc: '#d7ebd9', trajet: '#0B57D0', alt: '#7f8896', hemiH: '#ffffff', hemiB: '#cfd2d6', hemi: 1.05, sI: 1.3, env: .45, caisse: '#f4f4f2', phares: 0, ombre: .35 },
+  nuit: { marq: '#c9ccd2', ciel: '#151a24', sol: '#1a1d22', rue: '#383d46', pieton: '#262a31', toit: '#323844', mur: '#252a32', parc: '#1f2924', trajet: '#A8C7FA', alt: '#7a8290', hemiH: '#8597bb', hemiB: '#0b0c0f', hemi: .75, sI: .3, env: .16, caisse: '#d9dbe0', phares: 1, ombre: .5 },
 };
 
 const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -217,8 +217,8 @@ const MAN = D.man.filter(m => m.sens !== 'tout droit').map(m => m.sens === 'arri
 const S = { texte: 'normal', signal: 'non', etat: 'guidage', moment: 'jour', os: 'android', support: 'tel' };
 const POS = { repere: 855, guidage: 515, feuille: 515, rapide: 160, alerte: 640 };   // trajet plus rapide : proposé avant l'embranchement (s ≈ 284), pas après
 let zoomBis = 0, recul = 0, tangLisse = 30, sCar = POS.guidage, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.jour }, palFrom = null, palT0 = 0;
-const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;   // départ 19:57, 8 min de route, 1 min à pied (aperçu)
-const hm = m => { const t = Math.round(m); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;   // départ 19 h 57, 8 min de route, 1 min à pied (aperçu)
+const hm = m => { const t = Math.round(m); return `${Math.floor(t / 60)} h ${String(t % 60).padStart(2, '0')}`; };
 const distTxt = d => { const m = d < 100 ? Math.max(10, Math.round(d / 10) * 10) : Math.round(d / 50) * 50; return m >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : m + ' m'; };
 const ICO = {
   droite: '<path d="M8 40V22c0-6 4-10 10-10h14m0 0-8-8m8 8-8 8"/>',
@@ -291,7 +291,7 @@ function feuilleBas() {
   for (const id of ['aaS', 'cpS']) document.getElementById(id).textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
   document.getElementById('resteP').textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
   { const tf = document.getElementById('trafic'), lent = S.etat === 'rapide'; tf.className = 'trafic ' + (lent ? 'lent' : 'fluide'); tf.textContent = lent ? '+2 min de ralentissement' : ''; }
-  document.getElementById('horloge').textContent = hm(T0 + DUREE * sCar / LONG);
+  document.getElementById('horloge').textContent = hm(T0 + DUREE * sCar / LONG).replace(/\u00a0h\u00a0/, ':');
   { let v = null; for (const [u, x] of D.vmax) if (u <= sCar) v = x; const l = document.getElementById('lim'); l.hidden = !v; if (v) l.textContent = v; }
   document.getElementById('vit').textContent = roule || S.etat !== 'feuille' ? (sCar > LONG - 30 ? 12 : 31) : 31;
 }
@@ -390,7 +390,7 @@ const WHY = {
     ['Confirmer en passant', 'En passant devant, Zelo demande « Toujours là ? » d\'un seul appui (écran Signaler). Une alerte non confirmée disparaît.'],
   ],
   guidage: [
-    ['La continuité avec l\'aperçu', 'Même voiture, même trajet bleu, même heure à la porte (20:06). On a appuyé sur « Partir » : rien ne change d\'aspect, la caméra a seulement plongé derrière la voiture.'],
+    ['La continuité avec l\'aperçu', 'Même voiture, même trajet bleu, même heure à la porte (20 h 06). On a appuyé sur « Partir » : rien ne change d\'aspect, la caméra a seulement plongé derrière la voiture.'],
     ['Une consigne, une seule phrase', 'Le bandeau dit la distance, le sens et la rue, et ce qui suit si c\'est proche (« puis à gauche »). Les manœuvres sont les vrais virages du trajet calculé (plus de 30°) : quand la rue change seulement de nom (rue Hincmar, puis rue Chabaud, puis rue des Poissonniers), rien n\'est annoncé.'],
     ['Dans la bonne voie, au bon feu', 'Sur une rue à double sens, le trajet et la voiture roulent à droite ; 80 m avant une manœuvre, ils rejoignent la voie de la flèche peinte au sol. Quand un feu est au carrefour (OpenStreetMap), la consigne le dit : « Au feu, à droite ».'],
     ['L\'heure qui compte', 'En bas, l\'heure à la porte et ce qui reste. Le parking choisi est rappelé : on sait où l\'on va se garer avant d\'y être.'],

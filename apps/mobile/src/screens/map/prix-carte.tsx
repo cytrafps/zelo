@@ -54,7 +54,7 @@ export function CarburantSheet(props: { isPresented: boolean; fuel: Fuel; onChoo
       <BottomSheet isPresented={isPresented} onDismiss={onDismiss} snapPoints={['half']}>
         <Column spacing={4} style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 4 }}>
           <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Carburant</Text>
-          <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Celui de Ton véhicule, sauf si tu changes ici.</Text>
+          <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Celui de ton véhicule, sauf si tu changes ici.</Text>
         </Column>
         <RNHostView matchContents={{ vertical: true }} style={{ width: '100%' }}>
           <View style={styles.choix} accessibilityRole="radiogroup">

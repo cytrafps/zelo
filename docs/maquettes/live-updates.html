@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
 /* Live Updates d'Android 16 (#222) : le minuteur de stationnement et le trajet, hors de l'app.
-   Mêmes jetons que les autres maquettes : un seul bleu d'action #3E6AE1, gris carbone, filets, pas d'ombre. */
+   Mêmes jetons que les autres maquettes : un seul bleu d'action #0B57D0, gris carbone, filets, pas d'ombre. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -21,7 +21,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg button:focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.seg button:focus-visible{outline:2px solid #0B57D0;outline-offset:2px}
 .why{border-top:1px solid var(--line);padding-top:18px}
 .why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
 .why p{margin:0 0 14px;color:var(--mute);font-size:15px;max-width:62ch}
@@ -32,7 +32,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
 /* ——— téléphone (Pixel 9a, Android 16 QPR1) ——— */
-.tel{--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;--action:#3e6ae1;--park:#1d5fd1;--ambre:#e8a33d;--rouge:#d93025;
+.tel{--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;--action:#0B57D0;--park:#1d5fd1;--ambre:#e8a33d;--rouge:#d93025;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);display:flex;flex-direction:column}
 .sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0 26px;font:500 15px var(--f);position:relative;z-index:2}
 .sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
@@ -69,12 +69,12 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .pile .n:first-child{border-radius:28px 28px 8px 8px}.pile .n:last-child{border-radius:8px 8px 28px 28px}.pile .n:only-child{border-radius:28px}
 .tel[data-ou=verrou] .n{background:#ffffffeb}
 .n .h{display:flex;align-items:center;gap:8px;font:500 13px var(--f);color:#4a4f59;margin-bottom:8px}
-.n .z{width:24px;height:24px;border-radius:50%;background:var(--action);color:#fff;display:grid;place-items:center;font:700 13px var(--f);flex:none}
+.n .z{width:24px;height:24px;border-radius:50%;background:var(--action);color:var(--sur-action,#fff);display:grid;place-items:center;font:700 13px var(--f);flex:none}
 .n .t{font:500 17px/1.3 var(--f);margin:0 0 2px}
 .n .s{font:400 15px/1.35 var(--f);color:#3d424c;margin:0}
 .n .act{display:flex;gap:8px;margin-top:12px}
 .n .act button{font:500 14px var(--f);height:40px;padding:0 18px;border-radius:20px;border:0;background:#e3e7f3;color:#1b2b5c;cursor:pointer}
-.n .act button.p{background:var(--action);color:#fff}
+.n .act button.p{background:var(--action);color:var(--sur-action,#fff)}
 .n.autre{padding:14px 16px}.n.autre .t{font-size:15px}.n.autre .s{font-size:14px}
 
 /* ProgressStyle : segments colorés, points, icône qui avance, icônes de début et de fin */
@@ -125,11 +125,11 @@ const CAS = {
     titre: 'Stationnement',
     moments: [
       { k: 'debut', nom: 'Il reste 42 min', h: '14:48', promu: true, puce: '42 min',
-        t: 'Payé jusqu\'à 15:30', s: 'Rue de Vesle · il reste 42 min',
+        t: 'Payé jusqu\'à 15 h 30', s: 'Rue de Vesle · il reste 42 min',
         bar: { max: 60, pos: 18, segs: [[60, 'var(--park)']], pts: [[50, 'var(--ambre)'], [60, 'var(--rouge)']], trk: I.p, debut: I.horloge },
         act: ['Retour à la voiture', 'Prolonger'] },
       { k: 'alerte', nom: '10 min avant la fin', h: '15:20', promu: true, puce: '10 min',
-        t: 'Plus que 10 min', s: 'Payé jusqu\'à 15:30 · ta voiture est à 6 min à pied',
+        t: 'Plus que 10 min', s: 'Payé jusqu\'à 15 h 30 · ta voiture est à 6 min à pied',
         bar: { max: 60, pos: 50, segs: [[60, 'var(--park)']], pts: [[50, 'var(--ambre)'], [60, 'var(--rouge)']], trk: I.p, debut: I.horloge },
         act: ['Retour à la voiture', 'Prolonger'] },
       { k: 'fin', nom: 'Temps dépassé', h: '15:34', promu: false,
@@ -141,11 +141,11 @@ const CAS = {
     titre: 'Guidage',
     moments: [
       { k: 'route', nom: 'En route', h: '19:59', promu: true, puce: '300 m',
-        t: 'À droite dans 300 m · Rue Hincmar', s: 'Arrivée 20:06 à la porte · Parking Erlon',
+        t: 'À droite dans 300 m · Rue Hincmar', s: 'Arrivée 20 h 06 à la porte · Parking Erlon',
         bar: { max: 9, pos: 2, segs: [[8, 'var(--action)'], [1, '#7c8190']], pts: [[8, 'var(--park)']], trk: I.voiture, fin: I.porte },
         act: ['Couper la voix', 'Arrêter'] },
       { k: 'bascule', nom: 'Parking complet', h: '20:01', promu: true, puce: 'Buirette',
-        t: 'Erlon complet · on va à Buirette', s: 'Couvert, même tarif · arrivée 20:06 · bascule dans 8 s',
+        t: 'Erlon complet · on va à Buirette', s: 'Couvert, même tarif · à la porte 20 h 06 · bascule dans 8 s',
         bar: { max: 9, pos: 4, segs: [[8, 'var(--action)'], [1, '#7c8190']], pts: [[7.6, 'var(--park)']], trk: I.voiture, fin: I.porte },
         act: ['Garder Erlon', 'OK'], defaut: 1 },
       { k: 'arrivee', nom: 'Presque arrivé', h: '20:04', promu: true, puce: '50 m',
@@ -193,7 +193,7 @@ function rendre() {
   const notif = `<div class="n"><div class="h"><span class="z">Z</span>Zelo · ${c.titre}${promu ? '' : ` · ${m.h}`}</div>
     <p class="t">${m.t}</p><p class="s">${m.s}</p>${m.bar ? barre(m.bar, ancien) : ''}
     <div class="act">${m.act.map((a, i) => `<button class="${i === (m.defaut ?? -1) ? 'p' : ''}">${a}</button>`).join('')}</div></div>`;
-  const autre = `<div class="n autre"><div class="h"><span class="z" style="background:#1e8e3e">M</span>Messages · 14:21</div><p class="t">Léa</p><p class="s">Je suis au café en face de la cathédrale</p></div>`;
+  const autre = `<div class="n autre"><div class="h"><span class="z" style="background:#1e8e3e">M</span>Messages · 14 h 21</div><p class="t">Léa</p><p class="s">Je suis au café en face de la cathédrale</p></div>`;
   tel.innerHTML = `<div class="sb"><span class="g">${m.h}${puce}</span><span class="cam"></span>${SB_DROITE}</div>
     <div class="ecran">
       <div class="horloge"><b>${m.h}</b><span>${S.cas === 'stat' ? 'Mercredi 2 décembre' : 'Mercredi 2 décembre'}</span></div>
