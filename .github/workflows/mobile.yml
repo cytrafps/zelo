@@ -107,6 +107,19 @@ jobs:
               END { for (d in s) printf "%d %s\n", s[d], d }' | sort -rn | head -12 |
               while read -r n d; do echo "| \`$d\` | $(numfmt --to=iec-i --suffix=o "$n") |"; done
           } | tee -a "$GITHUB_STEP_SUMMARY"
+      # R8 peut retirer ce que le code n'appelle que par réflexion : l'app compile, puis se ferme à l'ouverture.
+      # WorkManager (expo-background-task) instancie ainsi sa base Room au démarrage.
+      - name: Base de WorkManager après R8
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          rm -rf /tmp/dex && unzip -q "$apk" 'classes*.dex' -d /tmp/dex
+          "$(command -v dexdump || ls "$ANDROID_HOME"/build-tools/*/dexdump | tail -1)" /tmp/dex/classes*.dex |
+            awk "/\(in Landroidx\/work\/impl\/WorkDatabase_Impl;\)/ { dans = 1; next }
+                 /\(in L/ { dans = 0 }
+                 dans && /name +: '<init>'/ { init = 1; next }
+                 init { if (/type +: '\(\)V'/) ok = 1; init = 0 }
+                 END { exit !ok }" ||
+            { echo "::error title=R8::constructeur de WorkDatabase_Impl absent : l'app planterait à l'ouverture"; exit 1; }
       # Pisteurs (#246) : analyse statique d'εxodus sur le même APK. Zelo promet « sans publicité, sans
       # pisteur » : une dépendance qui embarque un SDK de pub, de mesure d'audience ou de rapport de
       # plantage fait échouer la CI. Le rapport (pisteurs et permissions) va dans le résumé du passage.

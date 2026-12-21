@@ -89,6 +89,14 @@
         }
       ],
       "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { void <init>(); }"
+          }
+        }
+      ],
       "expo-background-task",
       [
         "expo-audio",
