@@ -11,6 +11,7 @@ import { getChargeStations, getParkings, getParkRides, getZones, type BBox, type
 import { Glass } from '@/components/glass';
 import { useLive } from '@/hooks/use-live';
 import { useMapData, type DataStatus, type Place as DataPlace } from '@/hooks/use-map-data';
+import { useHorsZone } from '@/hooks/use-zone';
 import { useCarEvents } from '@/hooks/use-car-events';
 import { useNow } from '@/hooks/use-now';
 import { useChargePoints } from '@/hooks/use-charge-points';
@@ -92,6 +93,8 @@ export function MapScreen() {
   // Le dernier endroit regardé, gardé d'un lancement à l'autre : la carte ne rouvre pas sur Reims à Lyon.
   const [center, setCenter] = useStored<[number, number]>('zelo.carte.centre', REIMS);
   const [category, setCategory] = useStored<Category>('zelo.categorie', 'stationnement');
+  /** Maquette etats.html : hors de la zone couverte, la pastille dit ce qui manque. */
+  const horsZone = useHorsZone(center);
   // Même clé que la fiche voiture du trajet : la carte montre le prix du carburant de la voiture.
   const [combustion] = useStored<Combustion | null>('zelo.carburant', null);
   // Prix sur la carte (#346) : carburant choisi ici (sinon celui de la voiture), au litre ou le plein.
@@ -512,7 +515,7 @@ export function MapScreen() {
       </Map>
 
       {!guiding && (
-        <StatusPill status={data.status} live={live} notice={notice} c={c} top={!trip && category === 'carburant' ? top + 52 : top} onRetry={data.reload} />
+        <StatusPill status={data.status} live={live} notice={notice} horsZone={horsZone && !trip} c={c} top={!trip && category === 'carburant' ? top + 52 : top} onRetry={data.reload} />
       )}
       {!trip && <Filters value={category} onChange={setCategory} c={c} top={top} />}
       {!trip && category === 'carburant' && <PrixPills fuel={fuel} mode={mode} c={c} top={top} onFuel={() => setChoixCarburant(true)} onMode={setMode} />}
@@ -749,9 +752,10 @@ const MESSAGES: Partial<Record<DataStatus, string>> = {
   'zoom-out': 'Zoome pour voir les stations',
 };
 
-function StatusPill(props: { status: DataStatus; live: boolean; notice: string | null; c: Couleurs; top: number; onRetry: () => void }) {
-  const { status, live, notice, c, top, onRetry } = props;
-  const message = notice ?? MESSAGES[status] ?? (live ? null : 'Signalements en direct indisponibles');
+function StatusPill(props: { status: DataStatus; live: boolean; notice: string | null; horsZone: boolean; c: Couleurs; top: number; onRetry: () => void }) {
+  const { status, live, notice, horsZone, c, top, onRetry } = props;
+  // Hors zone passe après le chargement et les erreurs, avant le direct : sans zone, pas de direct à attendre.
+  const message = notice ?? MESSAGES[status] ?? (horsZone ? 'Ici, Zelo n’a que les prix des carburants' : live ? null : 'Signalements en direct indisponibles');
   if (!message) return null;
   return (
     <Pressable

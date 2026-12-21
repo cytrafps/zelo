@@ -24,6 +24,8 @@ import { cheapestRoute, FUELS, fuelLabel, HOME_KWH, LITRE_STEPS, routeCost, trip
 import { arrivalPercent, LOW_PERCENT, type EvModel } from '@/utils/ev';
 import { CRITAIR, critairLabel, paris, refused, ruleActive, zoneAt, zoneCrossed, type Critair, type Zone } from '@/utils/zfe';
 
+import { driveTo } from './car-sheet';
+
 const ios = Platform.OS === 'ios';
 
 /** Signalements qui comptent pour choisir un itinéraire. */
@@ -384,6 +386,21 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
               </Pressable>
             );
           })}
+        </View>
+      ) : trip.horsZone != null ? (
+        // Maquette etats.html : le dire, et passer la main à l'app de cartes du téléphone.
+        <View style={styles.horsZone}>
+          <Text style={[texte.corpsFort, { color: c.texte.principal }]}>{`Zelo ne guide pas encore jusqu’à ${trip.destination.name}`}</Text>
+          <Text style={[texte.corps, { color: c.texte.secondaire }]}>
+            {`${trip.horsZone ? `Pour l’instant, le guidage couvre ${trip.horsZone}. ` : ''}Ouvre ce trajet dans l’app de cartes de ton téléphone.`}
+          </Text>
+          <Pressable
+            onPress={() => driveTo(trip.destination)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.cartes, { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 }]}
+          >
+            <Text style={[texte.corpsFort, { color: c.texte.inverse }]}>{Platform.OS === 'ios' ? 'Ouvrir dans Plans' : 'Ouvrir dans Maps'}</Text>
+          </Pressable>
         </View>
       ) : trip.error ? (
         <Text style={[texte.corps, styles.message, { color: c.alerte.base }]}>{trip.error}</Text>
@@ -960,5 +977,7 @@ const styles = StyleSheet.create({
   report: { flexDirection: 'row', alignItems: 'center', gap: espace[2], marginTop: 2 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   go: { height: 44, paddingHorizontal: espace[5], borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
+  horsZone: { gap: espace[2], paddingVertical: espace[4] },
+  cartes: { minHeight: 52, marginTop: espace[2], borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
 });
 
