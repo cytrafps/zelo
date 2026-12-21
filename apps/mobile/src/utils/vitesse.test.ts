@@ -21,7 +21,7 @@ test('limitation le long du tracé, rien quand elle est inconnue', () => {
 
 test('vitesse du GPS', () => {
   assert.equal(kmh(13.9), 50);
-  assert.equal(kmh(0.5), null, "à l'arrêt");
+  assert.equal(kmh(0.5), 0, "à l'arrêt : 0, le compteur reste");
   assert.equal(kmh(-1), null, 'inconnue (Android)');
   assert.equal(kmh(null), null);
 });
