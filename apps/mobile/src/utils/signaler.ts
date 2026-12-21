@@ -1,32 +1,21 @@
 import type { ReportKind } from '@/api/zelo';
 
-/** En roulant : sept tuiles (maquette Signaler V4). Trois ouvrent un second niveau. */
-export const TOP = ['accident', 'bouchon', 'danger', 'travaux', 'route', 'meteo', 'zone_danger'] as const;
-export type Tile = (typeof TOP)[number];
+/** En roulant (maquette epure.html V2) : huit cases visibles d'un coup, chacune envoie en un appui. */
+export const CASES = ['accident', 'bouchon', 'travaux', 'danger', 'vehicule', 'route_fermee', 'meteo', 'zone_danger'] as const satisfies readonly ReportKind[];
 
-export const SUB: Partial<Record<Tile, readonly ReportKind[]>> = {
-  danger: ['objet', 'vehicule', 'vehicule_bascote', 'nid', 'animal', 'feu'],
-  route: ['route_fermee', 'voie'],
-  meteo: ['verglas', 'inondation', 'neige', 'brouillard'],
+/** Après l'appui, ce qu'on peut préciser tant que rien n'est parti. Sans réponse, le type général part tel quel. */
+export const PRECISER: Partial<Record<ReportKind, readonly ReportKind[]>> = {
+  danger: ['objet', 'animal', 'nid', 'feu'],
+  vehicule: ['vehicule_bascote'],
+  route_fermee: ['voie'],
+  meteo: ['verglas', 'brouillard', 'inondation', 'neige'],
 };
 
-/** Sans choix au second niveau, le type général part tel quel. « Route » : voie bloquée, la moins radicale. */
-export const DEFAUT: Record<Tile, ReportKind> = {
-  accident: 'accident',
-  bouchon: 'bouchon',
-  danger: 'danger',
-  travaux: 'travaux',
-  route: 'voie',
-  meteo: 'meteo',
-  zone_danger: 'zone_danger',
-};
+/** À l'arrêt, depuis la fiche du lieu ; « Place libérée » est proposée en repartant. */
+export const FICHE = {
+  charge: ['borne_hs', 'borne_bloquee'],
+  fuel: ['station_sec'],
+} as const satisfies Record<string, readonly ReportKind[]>;
 
-/** À l'arrêt, depuis une fiche, ou en repartant. */
-export const FICHE = ['place_liberee', 'borne_hs', 'borne_bloquee', 'station_sec'] as const satisfies readonly ReportKind[];
-
-/** Délai avant l'envoi du type général au second niveau, et pour annuler un envoi. */
-export const AUTO_MS = 4000;
+/** Délai pour annuler ou préciser avant l'envoi. */
 export const UNDO_MS = 5000;
-
-/** Libellé d'une tuile : « Route » n'est pas un type de l'API. */
-export const tileLabel = (t: Tile, label: (k: ReportKind) => string) => (t === 'route' ? 'Route' : label(DEFAUT[t]));
