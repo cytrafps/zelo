@@ -9,11 +9,11 @@ import { getWeather, type Avoid, type Outlook, type Parking, type Report, type V
 import { useNow } from '@/hooks/use-now';
 import { useEnergyPrice, type EnergyPrice, type EnergySource } from '@/hooks/use-energy-price';
 import { useStored } from '@/hooks/use-stored';
-import type { Trip, TripTarget } from '@/hooks/use-trip';
+import { afterDrive, type Trip, type TripTarget } from '@/hooks/use-trip';
 import { espace, police, rayon, REPORT_META, texte, type Couleurs } from '@/theme';
 import { stationName } from '@/utils/charge';
 import { areaCharge, areaFuel, areaName, areaServices } from '@/utils/areas';
-import { linesLabel, relayDuration, stopName } from '@/utils/transit';
+import { linesLabel, stopName } from '@/utils/transit';
 import { formatCents, formatStay } from '@/utils/format';
 import { formatDistance, walkingMinutes } from '@/utils/geo';
 import { along, cumulative, formatClock, formatDuration, type Area, type Route } from '@/utils/route';
@@ -79,15 +79,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
   // Heure de départ : choisie, ou maintenant.
   const start = trip.depart ?? now;
   const walkTime = trip.walk?.duration ?? 0;
-  /**
-   * Après la conduite : la marche, ou par le relais la marche au quai, l'attente, le tram et la
-   * marche finale ; null s'il n'y a plus de départ à l'arrivée au relais (l'heure serait fausse).
-   */
-  const afterDrive = (r: Route) => {
-    const t = trip.target;
-    if (t.kind !== 'parkride') return walkTime;
-    return relayDuration(t.relay.journeys, start + r.duration * 1000, walkTime);
-  };
+  const apres = (r: Route) => afterDrive(trip, r, start);
 
   // Coût du trajet (voiture) : carburant de la fiche voiture, ou électricité pour une électrique.
   const [ev] = useStored<EvModel | null>('zelo.ve', null);
@@ -114,7 +106,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
   const share = () => {
     const route = trip.routes[trip.selected];
     if (!route) return;
-    const after = afterDrive(route);
+    const after = apres(route);
     if (after === null) return void Share.share({ message: `Je pars pour ${trip.destination.name}.` });
     const eta = formatClock(new Date((trip.depart ?? Date.now()) + (route.duration + after) * 1000));
     void Share.share({ message: `J'arrive à ${trip.destination.name} vers ${eta}.` });
@@ -198,7 +190,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
             <RouteRow
               cheapest={trip.selected === cheapest}
               route={route}
-              walk={afterDrive(route)}
+              walk={apres(route)}
               now={start}
               reports={reports}
               selected
@@ -413,7 +405,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
               cheapest={i === cheapest}
               key={i}
               route={r}
-              walk={afterDrive(r)}
+              walk={apres(r)}
               now={start}
               reports={reports}
               selected={i === trip.selected}

@@ -18,13 +18,13 @@ type Props = {
   selected: number;
   walk: Route | null;
   c: Couleurs;
-  /** En aperçu : durée posée sur chaque itinéraire, touchable pour le choisir. */
-  badges?: boolean;
+  /** En aperçu : durée totale (s) posée sur chaque itinéraire, la même que dans la liste ; touchable pour le choisir. */
+  durations?: number[];
   onSelect?: (i: number) => void;
 };
 
 /** Itinéraires des maquettes 03/04 : le choisi en bleu par-dessus les alternatives, la marche en pointillés. */
-export function RouteLayer({ routes, selected, walk, c, badges, onSelect }: Props) {
+export function RouteLayer({ routes, selected, walk, c, durations, onSelect }: Props) {
   const drive = useMemo<GeoJSON.FeatureCollection>(
     () => ({
       type: 'FeatureCollection',
@@ -73,19 +73,16 @@ export function RouteLayer({ routes, selected, walk, c, badges, onSelect }: Prop
           paint={{ 'line-color': c.action, 'line-width': 4, 'line-dasharray': [0, 2] }}
         />
       </GeoJSONSource>
-      {badges &&
-        routes.map((r, i) => (
+      {durations &&
+        durations.map((d, i) => (
           <ViewAnnotation key={`duree-${i}`} id={`duree-${i}`} lngLat={labels[i]} anchor="bottom">
             <Pressable
               onPress={() => onSelect?.(i)}
               accessibilityRole="button"
-              accessibilityLabel={`Itinéraire de ${formatDuration(r.duration)}`}
+              accessibilityLabel={`Itinéraire de ${formatDuration(d)}`}
               style={[styles.badge, { backgroundColor: i === selected ? c.action : c.fond.surface }]}
             >
-              <Text style={[styles.time, { color: i === selected ? '#FFFFFF' : c.texte.principal }]}>{formatDuration(r.duration)}</Text>
-              {i === 0 && routes.length > 1 && (
-                <Text style={[styles.hint, { color: i === selected ? '#FFFFFF' : c.texte.secondaire }]}>Plus rapide</Text>
-              )}
+              <Text style={[styles.time, { color: i === selected ? '#FFFFFF' : c.texte.principal }]}>{formatDuration(d)}</Text>
             </Pressable>
           </ViewAnnotation>
         ))}
@@ -106,7 +103,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   time: { fontFamily: police, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  hint: { fontFamily: police, fontSize: 11, fontWeight: '500' },
 });
 
 /**

@@ -24,7 +24,7 @@ import { preparerRappels } from '@/partir/notifications';
 import { isCovered, nearestCovered } from '@/utils/parked';
 import { ACTION_PIED, useParkingTimer } from '@/hooks/use-parking-timer';
 import { useStored } from '@/hooks/use-stored';
-import { useTrip, type TripTarget } from '@/hooks/use-trip';
+import { afterDrive, useTrip, type TripTarget } from '@/hooks/use-trip';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { espace, rayon, texte, useTheme, type Couleurs } from '@/theme';
 import { FREED_FOR_MS } from '@/utils/car-events';
@@ -484,7 +484,7 @@ export function MapScreen() {
             selected={trip.phase === 'preview' ? trip.selected : 0}
             walk={trip.phase === 'drive' || trip.phase === 'preview' ? trip.walk : null}
             c={c}
-            badges={trip.phase === 'preview' && trip.routes.length > 1}
+            durations={trip.phase === 'preview' && trip.routes.length > 1 ? trip.routes.map((r) => r.duration + (afterDrive(trip, r, trip.depart ?? now) ?? 0)) : undefined}
             onSelect={trip.phase === 'preview' ? trips.select : undefined}
           />
         )}
