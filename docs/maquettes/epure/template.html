@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo, version épurée</title>
+<style>
+/* Version épurée (retour de Luka après le premier essai sur le téléphone, 21/12/2026).
+   Règle : un écran répond à une question. Le reste s'ouvre si on le demande. */
+@font-face{font-family:GSF;src:url(%FONT%) format("woff2");font-weight:400 700}
+:root{color-scheme:light;--bg:#fff;--ink:#141518;--mute:#5c6068;--line:#e6e7ea;--chip:#f1f2f4;--a:#0B57D0;--vert:#0B7A61}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 GSF,Roboto,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+main{max-width:1120px;margin:0 auto;padding:40px 24px 64px;display:grid;grid-template-columns:404px minmax(0,1fr);gap:64px;align-items:start}
+h1{font-size:36px;line-height:42px;font-weight:600;margin:0 0 12px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 28px;max-width:54ch}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.nav button{min-height:44px;padding:0 16px;border-radius:22px;background:var(--chip);font-weight:500}
+.nav button[aria-pressed=true]{background:var(--ink);color:#fff}
+.note{border-top:1px solid var(--line);margin-top:24px;padding-top:20px}
+.note h2{font-size:20px;line-height:28px;font-weight:600;margin:0 0 12px}
+.note dl{margin:0;display:grid;gap:16px}
+.note dt{font-weight:600}
+.note dd{margin:0;color:var(--mute);max-width:60ch}
+.src{color:var(--mute);font-size:14px;margin-top:24px;max-width:60ch}
+.stage{position:sticky;top:24px}
+/* téléphone : 380 × 824 pt */
+.tel{width:404px;border:12px solid #101114;border-radius:52px;overflow:hidden;background:#101114}
+.ecran{position:relative;width:380px;height:824px;border-radius:40px;overflow:hidden;background:#ECE9E3;--t1:#1C1B19;--t2:#5F5B54;--f:#F2F1EE;--sep:#E5E3DE}
+.ecran>img.carte{position:absolute;inset:0;width:380px;height:824px}
+.barre{position:absolute;z-index:5;top:0;left:0;right:0;height:44px;padding:12px 24px 0;display:flex;justify-content:space-between;font-size:14px;font-weight:600;line-height:20px}
+.trou{position:absolute;z-index:6;top:14px;left:180px;width:20px;height:20px;border-radius:50%;background:#101114}
+.vue{position:absolute;inset:0;color:var(--t1)}
+.feuille{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:8px 16px 28px;box-shadow:0 -2px 16px #0000001f}
+.poignee{width:36px;height:4px;border-radius:2px;background:#cfccc6;margin:4px auto 16px}
+.cats{position:absolute;top:56px;left:16px;right:16px;display:flex;gap:8px}
+.cat{height:44px;padding:0 16px 0 12px;border-radius:22px;background:#fff;box-shadow:0 1px 6px #0000002e;display:flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap}
+.cat[aria-pressed=true]{background:var(--t1);color:#fff}
+svg.i{width:20px;height:20px;fill:currentColor;flex:none}
+.chercher{height:56px;border-radius:28px;background:var(--f);display:flex;align-items:center;gap:12px;padding:0 16px;color:var(--t2);flex:1}
+.rang{display:flex;gap:8px}
+.rond{width:56px;height:56px;border-radius:28px;background:var(--f);display:grid;place-items:center;flex:none}
+.rec{display:flex;gap:8px;margin-top:12px;overflow:hidden}
+.rec>*{height:44px;padding:0 16px;border-radius:22px;background:var(--f);display:flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap}
+.fab{position:absolute;right:16px;width:56px;height:56px;border-radius:28px;background:#fff;box-shadow:0 1px 6px #0000002e;display:grid;place-items:center}
+.fab svg{width:24px;height:24px}
+.moi{position:absolute;width:20px;height:20px;border-radius:50%;background:var(--a);border:3px solid #fff;box-shadow:0 0 0 12px #0b57d026,0 1px 4px #0006;transform:translate(-50%,-50%)}
+.prix{position:absolute;transform:translate(-50%,-100%);height:32px;padding:0 10px;border-radius:16px;background:#fff;box-shadow:0 1px 5px #00000040;font-size:15px;font-weight:600;line-height:32px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prix.v{background:var(--vert);color:#fff;z-index:2}
+.pt{position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #8A857C;transform:translate(-50%,-50%)}
+.tete{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tete b{font-size:20px;line-height:28px;font-weight:600}
+.lien{color:var(--a);font-weight:500;min-height:44px;display:flex;align-items:center}
+.st{display:grid;grid-template-columns:1fr auto;padding:12px 0;border-top:1px solid var(--sep);width:100%}
+.st span:nth-child(-n+2){font-weight:500}.st span:nth-child(n+3){color:var(--t2);font-size:14px;line-height:20px}
+.st span:nth-child(2n){text-align:right;font-variant-numeric:tabular-nums}
+.temps{position:absolute;transform:translate(-50%,-50%);height:36px;padding:0 12px;border-radius:18px;background:#fff;box-shadow:0 1px 6px #00000040;font-weight:600;font-size:16px;line-height:36px;white-space:nowrap}
+.temps.on{background:var(--a);color:#fff}
+.but{position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;border:6px solid var(--t1);transform:translate(-50%,-50%)}
+.dep{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid var(--a);transform:translate(-50%,-50%)}
+.grand{font-size:36px;line-height:44px;font-weight:600;font-variant-numeric:tabular-nums}
+.sec{color:var(--t2)}
+.bt{height:56px;border-radius:28px;background:var(--a);color:#fff;font-weight:600;font-size:18px;flex:1;text-align:center}
+.bt2{height:56px;border-radius:28px;background:var(--f);font-weight:500;padding:0 24px}
+.park{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border-top:1px solid var(--sep);margin-top:16px;padding-top:8px}
+.park span{flex:1}
+.lg{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:56px;border-top:1px solid var(--sep);width:100%}
+.lg:first-of-type{border-top:0}.lg span+span{color:var(--t2);text-align:right}
+.consigne{position:absolute;top:52px;left:12px;right:12px;background:#0B57D0;color:#fff;border-radius:24px;padding:16px 20px;display:flex;gap:16px;align-items:center}
+.consigne svg{width:40px;height:40px;fill:#fff}.consigne b{display:block;font-size:28px;line-height:32px;font-weight:600}
+.grille{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tuile{height:124px;border-radius:20px;background:var(--f);display:grid;justify-items:center;align-content:center;gap:4px;font-weight:500;font-size:14px;line-height:20px;text-align:center}
+.tuile img{width:78px;height:62px}
+.tuile:active{background:#e3e1dc}
+.envoi{display:flex;align-items:center;gap:12px}
+.envoi img{width:78px;height:62px}.envoi div{flex:1}
+.envoi b{font-size:20px;line-height:28px;font-weight:600;display:block}
+.fil{height:4px;border-radius:2px;background:var(--f);margin:16px 0 0;overflow:hidden}.fil i{display:block;height:100%;background:var(--t1);transform-origin:left;transform:scaleX(.7)}
+.joue .fil i{animation:vide 5s linear forwards}@keyframes vide{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.prec{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.prec button{height:92px;border-radius:16px;background:var(--f);display:grid;justify-items:center;align-content:center;font-size:14px;font-weight:500}
+.prec img{width:58px;height:46px}
+/* avant */
+.pu{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.pu span{border:1px solid var(--sep);border-radius:22px;height:40px;padding:0 12px;display:flex;align-items:center;font-weight:600;font-size:15px;white-space:nowrap}
+.av{border-top:1px solid var(--sep);padding:10px 0;display:flex;justify-content:space-between;align-items:center;font-size:14px;line-height:20px;color:var(--t2)}
+.av b{display:block;font-size:20px;line-height:26px;color:var(--t1)}
+.av i{font-style:normal;background:var(--f);color:var(--t1);border-radius:24px;padding:12px 16px;font-weight:600;font-size:16px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);gap:32px;padding:24px 16px}.stage{position:static;justify-self:center}h1{font-size:28px;line-height:34px}}
+@media(max-width:436px){.stage{zoom:.84}}
+@media(prefers-reduced-motion:reduce){.joue .fil i{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<div class="stage"><div class="tel"><div class="ecran" id="ecran"></div></div></div>
+<div>
+<h1>Zelo, version épurée</h1>
+<p class="lead">Un écran répond à une question. Le reste s’ouvre si tu le demandes. Les boutons du téléphone marchent : essaie-les.</p>
+<div class="nav" id="nav" role="group" aria-label="Écran"></div>
+<div class="note" id="note" aria-live="polite"></div>
+<p class="src">Fond de carte : style de l’app, tuiles OpenFreeMap © OpenMapTiles, données © OpenStreetMap. Itinéraires et prix : API de Zelo, relevés le 21/12/2026. L’heure et le coût du trajet sont des exemples.</p>
+</div>
+</main>
+<script>
+const M=%IMG%, I=%ICO%, S=%SVG%, P=%POS%;
+const svg=n=>`<svg class="i" viewBox="0 -960 960 960" aria-hidden="true"><path d="${S[n]}"/></svg>`;
+const cats=(on)=>`<div class="cats">${[['carburant','local_gas_station',on?'SP95-E10':'Carburant'],['parkings','local_parking','Parkings'],['bornes','ev_station','Bornes']].map(([k,i,l])=>`<button class="cat" aria-pressed="${on===k}" ${k==='carburant'?`data-va="${on?'accueil':'carburant'}"`:''}>${svg(i)}${l}</button>`).join('')}</div>`;
+const cherche=`<div class="rang"><button class="chercher" data-va="apercu">${svg('search')}Où vas-tu ?</button><button class="rond" aria-label="Ma voiture">${svg('directions_car')}</button></div>`;
+const fab=(b,i,l,va)=>`<button class="fab" style="bottom:${b}px" aria-label="${l}" ${va?`data-va="${va}"`:''}>${svg(i)}</button>`;
+const xy=([x,y])=>`left:${x}px;top:${y}px`;
+const T=['33 min','34 min','39 min'];
+const temps=(k,sel)=>P[k].mid.map((p,i)=>`<button class="temps ${i===sel?'on':''}" style="${xy(p)}" aria-label="Itinéraire de ${T[i]}">${T[i]}</button>`).join('');
+const bouts=k=>`<i class="dep" style="${xy(P[k].dep)}"></i><i class="but" style="${xy(P[k].arr)}"></i>`;
+const consigne=`<div class="consigne">${svg('straight')}<div><b>1,2 km</b>Tout droit</div></div>`;
+const G=[['accident','Accident'],['bouchon','Bouchon'],['travaux','Travaux'],['danger','Danger'],['vehicule','Véhicule arrêté'],['objet','Objet'],['route_fermee','Route fermée'],['meteo','Météo'],['zone_danger','Zone de danger']];
+const E={
+accueil:{t:'Accueil',img:'accueil',h:()=>cats()+`<i class="moi" style="left:196px;top:424px"></i>`+fab(268,'warning','Signaler','signaler')+fab(204,'my_location','Me recentrer')+
+`<div class="feuille"><div class="poignee"></div>${cherche}<div class="rec"><button data-va="apercu">${svg('history')}Bazancourt</button><button>${svg('history')}Gare de Reims</button></div></div>`,
+n:[['Aucun prix sans l’avoir demandé','L’app gardait la dernière catégorie touchée, même après un redémarrage. Elle s’ouvre maintenant sur une carte vide : tu cherches une destination, c’est tout.'],['Trois boutons, écrits','Carburant, Parkings, Bornes. Un appui allume, un second éteint. Ils remplacent la colonne d’icônes et les pastilles « Au litre » et « Le plein ».'],['Glisser vers le haut','Ouvre tes destinations récentes, et rien d’autre. Les réglages passent dans Ma voiture.']]},
+carburant:{t:'Carburant',img:'carburant',h:()=>cats('carburant')+P.prix.map(p=>p.l?`<span class="prix ${p.v?'v':''}" style="${xy(p.p)}">${p.l}</span>`:`<i class="pt" style="${xy(p.p)}"></i>`).join('')+`<i class="moi" style="${xy(P.carburant.dep)}"></i>`+
+`<div class="feuille"><div class="poignee"></div><div class="tete"><b>Le moins cher autour de toi</b><button class="lien">Changer</button></div>${P.liste.map(l=>`<button class="st"><span>${l[0]}</span><span>${l[1]} €</span><span>${l[2]} km</span><span>${l[3]}</span></button>`).join('')}</div>`,
+n:[['Parce que tu as touché « Carburant »','La liste et les prix n’apparaissent qu’ici.'],['Les prix dès la vue de la ville','L’app attendait un zoom de rue. Ici, le prix s’affiche dès que toute la ville tient à l’écran. Quand deux prix se gênent, le moins cher gagne et l’autre devient un point.'],['« Changer »','Ouvre le choix du carburant, et du prix au litre ou du plein.']]},
+apercu:{t:'Trajet',img:'apercu',h:()=>temps('apercu',0)+bouts('apercu')+
+`<div class="feuille"><div class="poignee"></div><div class="tete"><b>Bazancourt</b><button aria-label="Fermer" data-va="accueil" style="width:44px;height:44px;display:grid;place-items:center">${svg('close')}</button></div><div class="grand">33 min</div><div class="sec">Arrivée à 8 h 25, 25 km</div><div class="rang" style="margin-top:20px"><button class="bt" data-va="signaler">Partir</button><button class="bt2" data-va="options">Options</button></div></div>`,
+n:[['De ta position à la destination, en voiture','Le relais et les transports ne sont plus jamais choisis à ta place. Ce point est déjà corrigé dans le code (PR #393).'],['Le même temps partout','33, 34 et 39 minutes : le temps total, sur chaque tracé. Plus de « Plus rapide ». Touche un temps pour prendre cette route.'],['Un tracé qui se lit','Trait plus large au contour bleu foncé, autres routes en bleu pâle, noms des villes par-dessus, autoroutes teintées. Les feux et les stops ne s’affichent qu’en conduisant.'],['Une seule alerte, si elle change ta décision','Route fermée, vignette refusée, batterie trop basse. La pluie et le prix du litre n’en sont pas.']]},
+ville:{t:'Trajet avec parking',img:'apercu',h:()=>temps('apercu',0)+bouts('apercu')+
+`<div class="feuille"><div class="poignee"></div><div class="tete"><b>Bazancourt</b><button aria-label="Fermer" data-va="accueil" style="width:44px;height:44px;display:grid;place-items:center">${svg('close')}</button></div><div class="grand">33 min</div><div class="sec">Arrivée à 8 h 25, 25 km</div><button class="park">${svg('local_parking')}<span>Me garer au parking<br><small class="sec">à 120 m, 2 min à pied</small></span>${svg('chevron_right')}</button><div class="rang" style="margin-top:12px"><button class="bt" data-va="signaler">Partir</button><button class="bt2" data-va="options">Options</button></div></div>`,
+n:[['Le parking se propose, il ne s’impose pas','Quand un parking existe tout près de la destination, une ligne le propose. Un appui l’ajoute au trajet et met les temps à jour. Exemple fictif ici : Bazancourt n’en a pas dans nos données.']]},
+options:{t:'Options',img:'apercu',h:()=>`<div class="feuille" style="top:96px"><div class="poignee"></div><div class="tete" style="margin-bottom:8px"><b>Options du trajet</b><button class="lien" data-va="apercu">OK</button></div>${[['Départ','Maintenant'],['Véhicule','Voiture'],['Éviter','Rien'],['Me garer','À la destination'],['Passagers','Seul'],['Coût du trajet','environ 3 €'],['Météo à l’arrivée','Pluie']].map(([a,b])=>`<button class="lg"><span>${a}</span><span>${b}</span></button>`).join('')}</div>`,
+n:[['Tout est encore là','Départ, véhicule, péages, parking, passagers, coût, météo : une ligne chacun, dans un seul écran. Avant, ces réglages occupaient jusqu’à trois rangées au-dessus des itinéraires.'],['Tes choix restent','Véhicule, péages et consommation se règlent une fois. Tu n’as pas à revenir ici à chaque trajet.']]},
+signaler:{t:'Signaler',img:'route',h:()=>consigne+`<div class="feuille"><div class="poignee"></div><div class="grille">${G.map(([k,l])=>`<button class="tuile" data-envoi="${k}"><img src="${I[k]}" alt="">${l}</button>`).join('')}</div></div>`,
+n:[['Neuf boutons, tout de suite','La feuille s’ouvre à sa taille finale : rien à faire glisser. Les cases font 110 sur 124 points, contre 72 avant.'],['Un appui, c’est envoyé','Plus de second niveau à traverser. Tu peux préciser après, si tu es passager ou à l’arrêt.'],['Rangé ailleurs','Place libérée, borne en panne et station à sec quittent cet écran. On les signale depuis la fiche du lieu, à l’arrêt.']]},
+envoye:{t:'Envoyé',img:'route',h:()=>{const k=E.k||'meteo',l=G.find(g=>g[0]===k)[1],f=['route_fermee','meteo','zone_danger'].includes(k)?'signalée':'signalé';return consigne+`<div class="feuille joue"><div class="poignee"></div><div class="envoi"><img src="${I[k]}" alt=""><div><b>${l} ${f}</b></div><button class="bt2" data-va="signaler">Annuler</button></div><div class="fil"><i></i></div>${k==='meteo'?`<div class="prec">${[['verglas','Verglas'],['brouillard','Brouillard'],['inondation','Inondation'],['neige','Neige']].map(([a,b])=>`<button><img src="${I[a]}" alt="">${b}</button>`).join('')}</div>`:''}</div>`},
+n:[['Cinq secondes pour annuler','La ligne se vide, puis le signalement part. Rien à confirmer.'],['Préciser, si tu veux','Pour la météo, un danger ou une route, quatre précisions au plus. Sans réponse, le signalement part tel quel.']]},
+avant:{t:'Avant : le trajet',img:'apercu-avant',h:()=>`<span class="temps on" style="${xy(P['apercu-avant'].mid[0])};height:44px;line-height:18px;padding-top:4px;font-size:15px;text-align:center">19 min<br><small style="font-size:11px">Plus rapide</small></span>`+
+`<div class="feuille" style="height:510px"><div class="poignee"></div><div class="tete"><b>Bazancourt</b></div><div class="pu"><span>Voiture ▾</span><span>Relais + transport ▾</span><span>Maintenant ▾</span><span>SP95-E10 ▾</span><span>6,5 L/100 km ▾</span><span>Seul ▾</span></div><div class="sec" style="font-size:14px">1,839 €/L, le moins cher autour du départ<br>Pluie prévue à l’arrivée</div><div style="margin-top:8px">${['29 min','31 min','34 min'].map(t=>`<div class="av"><div><b>${t}</b>Arrivée vers…, distance<br>Coût du trajet</div><i>Y aller</i></div>`).join('')}</div></div>`,
+n:[['Ce que tu as vu sur ton téléphone','Reconstitution à partir du code et de ton retour, pas une capture. Six menus, deux lignes d’informations et trois boutons « Y aller » avant de pouvoir partir.'],['19 ou 29 minutes ?','La carte comptait la conduite seule, la liste ajoutait le relais et la marche. Deux chiffres pour la même route.']]}
+};
+const nav=document.getElementById('nav'),ec=document.getElementById('ecran'),no=document.getElementById('note');
+nav.innerHTML=Object.entries(E).map(([k,e])=>`<button data-va="${k}">${e.t}</button>`).join('');
+function va(k){const e=E[k];ec.innerHTML=`<img class="carte" src="${M[e.img]}" alt=""><div class="barre"><span>7:52</span><span>5G</span></div><i class="trou"></i><div class="vue">${e.h()}</div>`;
+no.innerHTML=`<h2>${e.t}</h2><dl>${e.n.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.va===k))}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-va],[data-envoi]');if(!b)return;if(b.dataset.envoi){E.k=b.dataset.envoi;return va('envoye')}va(b.dataset.va)});
+va(E[location.hash.slice(1)]?location.hash.slice(1):'apercu');
+</script>
+</body>
+</html>
