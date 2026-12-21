@@ -295,8 +295,8 @@ export function Guidance(props: Props) {
 
   // Prochaine aire d'autoroute, à moins de 50 km : de quoi décider où s'arrêter.
   const area = phase === 'drive' ? nextArea(route.areas, traveled) : undefined;
-  /** Carte de l'aire ou « Je suis garé » au-dessus de la barre : le compteur monte d'autant. */
-  const basOccupe = !question && ((!!fix && where === 'near' && phase === 'drive' && target.kind !== 'dropoff') || !!area);
+  /** Hauteur de la barre du bas, mesurée : la pile au-dessus la suit en très grand texte. */
+  const [barre, setBarre] = useState(72);
 
   return (
     <>
@@ -388,9 +388,12 @@ export function Guidance(props: Props) {
           <Text style={styles.thenStreet}>Garde Zelo à l’écran : en arrière-plan, le guidage s’arrête.</Text>
         </View>
       )}
+      {/* Maquette en-route V3 : en bas à gauche, au-dessus de la barre, la carte du moment (question,
+          « Je suis garé » ou l'aire) puis le compteur, empilés : ils suivent la taille du texte. */}
+      <View style={[styles.pile, { bottom: bottomInset + espace[3] + barre + espace[2] }]}>
       {question ? (
         <View
-          style={[styles.ask, { backgroundColor: c.fond.surface, bottom: bottomInset + espace[3] + 72 + espace[2] }]}
+          style={[styles.ask, { backgroundColor: c.fond.surface }]}
           accessible={false}
           accessibilityLiveRegion="polite"
         >
@@ -424,7 +427,7 @@ export function Guidance(props: Props) {
           style={({ pressed }) => [
             styles.area,
             styles.parked,
-            { backgroundColor: c.action, bottom: bottomInset + espace[3] + 72 + espace[2], opacity: pressed ? 0.85 : 1 },
+            { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 },
           ]}
         >
           <SymbolView name={{ ios: 'parkingsign', android: 'local_parking' }} tintColor="#FFFFFF" size={18} />
@@ -432,14 +435,14 @@ export function Guidance(props: Props) {
         </Pressable>
       ) : area && (
         <View
-          style={[styles.area, { backgroundColor: c.fond.surface, bottom: bottomInset + espace[3] + 72 + espace[2] }]}
+          style={[styles.area, { backgroundColor: c.fond.surface }]}
           accessible
           accessibilityLabel={`Prochaine aire : ${areaName(area)}, dans ${formatDistance(area.along - traveled)}`}
         >
-          <Text numberOfLines={1} style={[styles.areaName, { color: c.texte.principal }]}>
+          <Text numberOfLines={2} style={[styles.areaName, { color: c.texte.principal }]}>
             {areaName(area)}
           </Text>
-          <Text numberOfLines={1} style={[styles.areaFacts, { color: c.texte.secondaire }]}>
+          <Text numberOfLines={2} style={[styles.areaFacts, { color: c.texte.secondaire }]}>
             {[formatDistance(area.along - traveled), areaFuel(area)].filter(Boolean).join(' · ')}
           </Text>
         </View>
@@ -447,7 +450,7 @@ export function Guidance(props: Props) {
 
       {(compteur || limite !== null) && (
         <View
-          style={[styles.vitesse, { bottom: bottomInset + espace[3] + 72 + espace[2] + (basOccupe ? 64 : 0) }]}
+          style={styles.vitesse}
           accessible
           accessibilityLabel={[compteur && (vitesse !== null ? `Vitesse ${vitesse} km/h` : 'Vitesse inconnue'), limite !== null && `limitation ${limite}`].filter(Boolean).join(', ')}
         >
@@ -464,8 +467,9 @@ export function Guidance(props: Props) {
           )}
         </View>
       )}
+      </View>
 
-      <View style={[styles.bar, { backgroundColor: c.fond.surface, bottom: bottomInset + espace[3] }]}>
+      <View onLayout={(e) => setBarre(e.nativeEvent.layout.height)} style={[styles.bar, { backgroundColor: c.fond.surface, bottom: bottomInset + espace[3] }]}>
         <View style={styles.flex}>
           <Text style={[styles.remaining, { color: c.recharge.base }]}>{formatDuration(remaining)}</Text>
           <Text style={[styles.eta, { color: c.texte.secondaire }]}>{`Vers ${eta} · ${km}`}</Text>
@@ -615,10 +619,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: espace[3],
     paddingVertical: espace[2],
   },
+  pile: { position: 'absolute', pointerEvents: 'box-none', left: espace[2], right: espace[2], flexDirection: 'column-reverse', alignItems: 'flex-start', gap: espace[2] },
   ask: {
-    position: 'absolute',
-    left: espace[2],
-    right: espace[2],
+    alignSelf: 'stretch',
     borderRadius: 20,
     borderCurve: 'continuous',
     padding: espace[3],
@@ -637,8 +640,6 @@ const styles = StyleSheet.create({
   askButton: { flex: 1, height: 56, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   askLabel: { fontFamily: police, fontSize: 19, fontWeight: '700' },
   area: {
-    position: 'absolute',
-    left: espace[2],
     maxWidth: '80%',
     borderRadius: rayon.m,
     paddingHorizontal: espace[4],
@@ -647,8 +648,8 @@ const styles = StyleSheet.create({
   },
   parked: { flexDirection: 'row', alignItems: 'center', gap: espace[2], paddingVertical: espace[3] },
   parkedText: { color: '#FFFFFF', fontFamily: police, fontSize: 17, fontWeight: '600' },
-  areaName: { fontFamily: police, fontSize: 15, fontWeight: '600' },
-  areaFacts: { fontFamily: police, fontSize: 13, fontVariant: ['tabular-nums'] },
+  areaName: { fontFamily: police, fontSize: 16, fontWeight: '600' },
+  areaFacts: { fontFamily: police, fontSize: 16, fontVariant: ['tabular-nums'] },
   warning: { backgroundColor: 'rgba(160,82,0,0.95)' },
   alert: {
     position: 'absolute',
@@ -689,7 +690,7 @@ const styles = StyleSheet.create({
   tile: { width: 22, height: 22, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   tileLetter: { color: '#FFFFFF', fontFamily: police, fontSize: 14, fontWeight: '700' },
   close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  vitesse: { position: 'absolute', left: espace[3], flexDirection: 'row', alignItems: 'center', gap: espace[2] },
+  vitesse: { marginLeft: espace[1], flexDirection: 'row', alignItems: 'center', gap: espace[2] },
   compteur: { minWidth: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: espace[2], ...shadow },
   compteurV: { fontFamily: police, fontSize: 24, fontWeight: '700', fontVariant: ['tabular-nums'], lineHeight: 26 },
   compteurU: { fontFamily: police, fontSize: 11, fontWeight: '500' },
