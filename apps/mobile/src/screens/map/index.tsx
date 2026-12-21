@@ -3,7 +3,7 @@ import * as Calendar from 'expo-calendar';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Place } from '@/api/geocode';
@@ -489,6 +489,7 @@ export function MapScreen() {
         {trip && route && (trip.phase === 'preview' || trip.phase === 'drive') && <ZoneLayer route={route} reports={data.reports} />}
         <ReportLayer
           reports={data.reports}
+          pause={data.status === 'offline'}
           onPress={(e) => {
             e.stopPropagation();
             const id = e.nativeEvent.features[0]?.properties?.id;
@@ -743,6 +744,8 @@ function pick<K extends Selection['kind']>(kind: K, list: { id: string }[], id: 
 const MESSAGES: Partial<Record<DataStatus, string>> = {
   loading: 'Chargement…',
   error: 'Connexion impossible · Réessayer',
+  // Rien à toucher : l'app réessaie seule toutes les 15 s, et signaler part au retour du réseau.
+  offline: 'Pas de réseau · signalements en pause',
   'zoom-out': 'Zoome pour voir les stations',
 };
 
@@ -757,7 +760,8 @@ function StatusPill(props: { status: DataStatus; live: boolean; notice: string |
       style={[styles.pillPosition, { top }]}
       accessibilityRole={status === 'error' ? 'button' : 'text'}
     >
-      <Glass style={styles.pill}>
+      <Glass style={[styles.pill, styles.pillRow]}>
+        {status === 'loading' && !notice && <ActivityIndicator size="small" color={c.texte.secondaire} />}
         <Text style={[texte.petit, { color: status === 'error' ? c.alerte.base : c.texte.secondaire }]}>{message}</Text>
       </Glass>
     </Pressable>
@@ -797,4 +801,5 @@ const styles = StyleSheet.create({
   troisD: { fontSize: 15, fontWeight: '700', letterSpacing: 0.2 },
   pillPosition: { position: 'absolute', alignSelf: 'center' },
   pill: { paddingHorizontal: espace[4], paddingVertical: espace[2], borderRadius: rayon.pilule },
+  pillRow: { flexDirection: 'row', alignItems: 'center', gap: espace[2] },
 });
