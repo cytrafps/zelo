@@ -25,10 +25,14 @@ resource "proxmox_virtual_environment_vm" "k3s" {
   vm_id       = var.vm_id
   on_boot     = true
 
-  # Arrêt propre à la destruction ; l'agent est installé par Ansible.
   stop_on_destroy = true
+  # Le port de l'agent existe dès la création, Ansible installe ensuite le paquet : sans lui, le
+  # service ne démarre pas. Ne pas attendre l'IP évite que apply bloque sur un agent encore absent.
   agent {
-    enabled = false
+    enabled = true
+    wait_for_ip {
+      disabled = true
+    }
   }
 
   cpu {
