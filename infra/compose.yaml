@@ -52,13 +52,21 @@ services:
       # Vigilances Météo-France (facultatif) : METEOFRANCE_API_KEY=… dans infra/.env, jamais commité.
       METEOFRANCE_API_KEY: ${METEOFRANCE_API_KEY:-}
       # Clé des empreintes d'appareil et de réseau (ADR 0023) : VOTER_KEY=… (openssl rand -hex 32) dans
-      # infra/.env. Sans elle, SHA-256 sans clé. Ne plus la changer ensuite.
+      # infra/.env. Sans elle, SHA-256 sans clé : toléré en local, refusé avec TRUST_PROXY=true (API
+      # publique), où l'API ne démarre pas. Ne plus la changer ensuite.
       VOTER_KEY: ${VOTER_KEY:-}
       # Jeton des interdictions préfectorales (ADR 0027) : ADMIN_TOKEN=… dans infra/.env. Sans lui, /v1/admin répond 404.
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
     ports: ["8080:8080"]
     networks: [default, proxys]
     restart: unless-stopped
+    # L'image n'a pas de shell : le binaire interroge lui-même /healthz (API et base).
+    healthcheck:
+      test: ["CMD", "/api", "-healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
     depends_on:
       db:
         condition: service_healthy
@@ -89,6 +97,13 @@ services:
     volumes: [valhalla:/custom_files]
     mem_limit: 1g
     restart: unless-stopped
+    # Le premier démarrage construit le graphe : les échecs ne comptent qu'après start_period.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8002/status"]
+      interval: 60s
+      timeout: 5s
+      start_period: 15m
+      retries: 3
 
   # Sauvegarde quotidienne de la base (pg_dump de la même version que le serveur).
   backup:

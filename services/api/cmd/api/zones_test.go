@@ -43,3 +43,22 @@ func TestCollect(t *testing.T) {
 		t.Fatalf("erreur attendue avec la zone, got %v", err)
 	}
 }
+
+// Sans clé, l'API publique (TRUST_PROXY=true) refuse de démarrer ; en local, elle démarre (#360).
+func TestVoterKeyFrom(t *testing.T) {
+	key := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	for _, c := range []struct {
+		env    string
+		public bool
+		ok     bool
+	}{
+		{key, true, true}, {key, false, true},
+		{"", false, true}, {"", true, false},
+		{"abcd", false, false}, {"pas-hexa", true, false},
+	} {
+		got, err := voterKeyFrom(c.env, c.public)
+		if (err == nil) != c.ok || (c.ok && len(got) != len(c.env)/2) {
+			t.Errorf("VOTER_KEY=%q public=%v : %d octets, %v", c.env, c.public, len(got), err)
+		}
+	}
+}

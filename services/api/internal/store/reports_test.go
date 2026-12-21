@@ -121,6 +121,22 @@ func TestOccultationHidesEverything(t *testing.T) {
 		}
 	}
 
+	// Sur une base déjà utilisée, l'interdiction (2 h) et les signalements (1 h) d'une exécution
+	// précédente restent dans la zone de ce test et faussent les événements attendus : on la vide
+	// avant, et après.
+	purge := func() {
+		const near = `ST_DWithin(%s, ST_SetSRID(ST_MakePoint(3.5, 44.05), 4326)::geography, 20000)`
+		for _, q := range []string{
+			`DELETE FROM occultation WHERE ` + fmt.Sprintf(near, "center"),
+			`DELETE FROM report WHERE ` + fmt.Sprintf(near, "geom"),
+		} {
+			if _, err := s.db.Exec(context.Background(), q); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	purge()
+	t.Cleanup(purge)
 	lat, lon := uniqueLat(44.0), 3.5
 	run := fmt.Sprint(time.Now().UnixNano())
 	before, _, err := s.AddReport(ctx, NewReport{Kind: "accident", Lat: lat, Lon: lon, TTL: time.Hour}, Voter{Device: "alice-" + run, Net: "net-a"})
