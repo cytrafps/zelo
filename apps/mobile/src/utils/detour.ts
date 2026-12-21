@@ -3,7 +3,7 @@
 import { distance, type LatLon } from './geo.ts';
 
 /** Ce que la fiche lit d'une station (forme de l'API /v1/fuel-stations). */
-type Station = LatLon & { id: string; prices: Record<string, number>; pricedAt?: Record<string, string>; updatedAt: string };
+type Station = LatLon & { id: string; prices: Record<string, number>; pricedAt?: Record<string, string>; updatedAt: string; open?: boolean | null };
 
 /** Plein habituel (L), réglé dans Ton véhicule. */
 export const CLE_PLEIN = 'zelo.plein';
@@ -26,10 +26,13 @@ export const ageJours = (iso: string, now: number) => Math.floor((now - Date.par
 
 export const ancien = (iso: string, now: number) => ageJours(iso, now) > JOURS_ANCIEN;
 
-/** Prix utilisable pour comparer : publié, vendu (pas en rupture) et de moins de 7 jours. */
+/**
+ * Prix utilisable pour comparer : publié, vendu (pas en rupture), de moins de 7 jours, et station
+ * ouverte. `open` vaut déjà vrai pour un automate 24/24 ; inconnu (null), la station reste comparée.
+ */
 function prixFrais(s: Station, fuel: string, now: number) {
   const p = s.prices[fuel];
-  return p === undefined || ancien(datePrix(s, fuel), now) ? undefined : p;
+  return p === undefined || s.open === false || ancien(datePrix(s, fuel), now) ? undefined : p;
 }
 
 export type Verdict<S extends Station = Station> = { vaut: true; gain: number } | { vaut: false; plutot: S; metres: number };
