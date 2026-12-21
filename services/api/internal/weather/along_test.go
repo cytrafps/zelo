@@ -96,3 +96,17 @@ func TestHazards(t *testing.T) {
 		}
 	}
 }
+
+// Au-delà de 60 km, un point tous les 5 km : 300 km coûtent 79 lectures au plus, pas 151 (#370).
+func TestAlongRouteFarSpacing(t *testing.T) {
+	var reads atomic.Int32
+	get := func(context.Context, float64, float64) (Conditions, error) { reads.Add(1); return Conditions{}, nil }
+	got := AlongRoute(context.Background(), line(0.00, 5.00), 2000, 300_000, everywhere, get)
+	if n := reads.Load(); got.CheckedM != 300_000 || n != 79 {
+		t.Errorf("300 km : %v m lus en %d points, veut 79", got.CheckedM, n)
+	}
+	s := sample([][2]float64{{0, 49}, {3, 49}}, 2000, 100_000)
+	if s[30].d != 60_000 || s[31].d != 65_000 || s[31].half != 2500 || s[1].half != 1000 {
+		t.Errorf("écarts : %+v %+v %+v", s[1], s[30], s[31])
+	}
+}

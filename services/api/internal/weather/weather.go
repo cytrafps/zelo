@@ -117,6 +117,8 @@ type Cache[T any] struct {
 	Fetch func(ctx context.Context, lat, lon float64) (T, error)
 	TTL   time.Duration
 	Mesh  float64
+	// Budget : quota d'appels partagé ; nil, sans limite.
+	Budget *Budget
 
 	mu       sync.Mutex
 	cells    map[[2]int]cell[T]
@@ -186,7 +188,11 @@ func (c *Cache[T]) fill(k [2]int, f *call[T]) {
 	defer cancel()
 	// Centre de la maille : tous les points de la maille partagent la même valeur.
 	m := c.mesh()
-	f.v, f.err = c.Fetch(ctx, (float64(k[0])+0.5)*m, (float64(k[1])+0.5)*m)
+	if c.Budget.Take(time.Now()) {
+		f.v, f.err = c.Fetch(ctx, (float64(k[0])+0.5)*m, (float64(k[1])+0.5)*m)
+	} else {
+		f.err = ErrBudget
+	}
 	c.mu.Lock()
 	delete(c.inflight, k)
 	if c.cells == nil {

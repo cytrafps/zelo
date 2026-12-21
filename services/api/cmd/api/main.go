@@ -332,6 +332,13 @@ func run(log *slog.Logger, once bool) error {
 	} else {
 		log.Warn("METEOFRANCE_API_KEY vide : pas de vigilance Météo-France")
 	}
+	// Quota gratuit d'Open-Meteo : 10 000 appels par jour. On s'arrête à 9 000 pour garder de la marge
+	// (autres instances, relances) ; au-delà, les points restent sans réponse et l'app le sait.
+	perDay, err := strconv.Atoi(envOr("OPEN_METEO_PER_DAY", "9000"))
+	if err != nil || perDay < 0 {
+		return fmt.Errorf("OPEN_METEO_PER_DAY : un nombre d'appels par jour")
+	}
+	meteo := &weather.Budget{PerDay: perDay, OnCall: func(n int) { metrics.WeatherCalls.Set(float64(n)) }}
 	cfg := httpapi.Config{
 		VoterKey:       voterKey,
 		AdminToken:     os.Getenv("ADMIN_TOKEN"),
@@ -341,11 +348,11 @@ func run(log *slog.Logger, once bool) error {
 		Realtime:       realtime.Load,
 		Vigilance:      vigil.Load,
 		Zone:           store.BBox{MinLon: areasBox.MinLon, MinLat: areasBox.MinLat, MaxLon: areasBox.MaxLon, MaxLat: areasBox.MaxLat},
-		Weather: &weather.Cache[[]weather.Slot]{TTL: 15 * time.Minute, Fetch: func(ctx context.Context, lat, lon float64) ([]weather.Slot, error) {
+		Weather: &weather.Cache[[]weather.Slot]{TTL: 15 * time.Minute, Budget: meteo, Fetch: func(ctx context.Context, lat, lon float64) ([]weather.Slot, error) {
 			return weather.Fetch(ctx, weatherClient, envOr("WEATHER_URL", weather.BaseURL), lat, lon)
 		}},
 		// Maille de 0,02° (environ 2 km) : le brouillard et les averses sont locaux.
-		Conditions: &weather.Cache[weather.Conditions]{TTL: 15 * time.Minute, Mesh: 0.02, Fetch: func(ctx context.Context, lat, lon float64) (weather.Conditions, error) {
+		Conditions: &weather.Cache[weather.Conditions]{TTL: 15 * time.Minute, Mesh: 0.02, Budget: meteo, Fetch: func(ctx context.Context, lat, lon float64) (weather.Conditions, error) {
 			return weather.FetchConditions(ctx, weatherClient, envOr("WEATHER_URL", weather.BaseURL), lat, lon)
 		}},
 		Zones: func() []zfe.Zone {
