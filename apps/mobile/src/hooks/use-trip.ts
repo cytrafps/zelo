@@ -32,6 +32,8 @@ export type Trip = {
   stale: boolean;
   loading: boolean;
   error: string | null;
+  /** Destination hors de la zone guidée : la zone couverte (vide si l'API ne la nomme pas). */
+  horsZone?: string | null;
 };
 
 type Request = {
@@ -80,7 +82,7 @@ export function useTrip() {
   /** Aperçu : itinéraires jusqu'au point d'arrêt et marche jusqu'à la destination, ensemble. */
   const load = useCallback(async ({ from, destination, target, depart, avoid, vehicle }: Request, alternates: number) => {
     const ctl = abortable();
-    setTrip((t) => (t ? { ...t, target, depart, loading: true, error: null } : t));
+    setTrip((t) => (t ? { ...t, target, depart, loading: true, error: null, horsZone: null } : t));
     try {
       const stop = targetPoint(target, destination);
       // Par le tram, la marche part de l'arrêt d'arrivée, pas du parking.
@@ -101,7 +103,9 @@ export function useTrip() {
       // Guidage lancé entre-temps : cette réponse ne vaut plus.
       setTrip((t) => (t?.phase === 'preview' ? { ...t, routes, selected: 0, walk, loading: false } : t));
     } catch (e) {
-      if (!ctl.signal.aborted) setTrip((t) => (t ? { ...t, loading: false, error: message(e) } : t));
+      if (ctl.signal.aborted) return;
+      const horsZone = e instanceof ApiError && e.code === 'hors_zone' ? (e.zone ?? '') : null;
+      setTrip((t) => (t ? { ...t, loading: false, error: horsZone === null ? message(e) : null, horsZone } : t));
     }
   }, []);
 

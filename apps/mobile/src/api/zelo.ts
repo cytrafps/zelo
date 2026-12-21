@@ -183,9 +183,14 @@ export type LiveEvent =
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** Erreur nommée par l'API (« hors_zone ») et la zone couverte, si elle les donne. */
+  readonly code: string | null;
+  readonly zone: string | null;
+  constructor(status: number, message: string, code: string | null = null, zone: string | null = null) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.zone = zone;
   }
 }
 
@@ -196,7 +201,7 @@ async function request<T>(path: string, init: RequestInit = {}, anonymous = fals
   if (init.method === 'POST' && !anonymous) headers['X-Zelo-Device'] = deviceId();
   return fetchWithin(API_URL + path, { ...init, headers }, async (res) => {
     const body = await res.json().catch(() => null);
-    if (!res.ok) throw new ApiError(res.status, body?.error ?? `HTTP ${res.status}`);
+    if (!res.ok) throw new ApiError(res.status, body?.error ?? `HTTP ${res.status}`, body?.code ?? null, body?.zone || null);
     return body as T;
   });
 }
@@ -312,7 +317,11 @@ export type RouteOptions = {
   avoid?: readonly Avoid[];
 };
 
-/** Itinéraires (Valhalla), du plus rapide au plus lent. 422 : point hors de la zone couverte. */
+/** Le point est-il dans la zone que Zelo couvre (guidage, bornes, parkings) ? name : la zone dite à l'utilisateur. */
+export const getZone = (lat: number, lon: number, signal?: AbortSignal) =>
+  request<{ covered: boolean; name: string }>(`/v1/zone?at=${lat.toFixed(3)},${lon.toFixed(3)}`, { signal });
+
+/** Itinéraires (Valhalla), du plus rapide au plus lent. 422 : point hors de la zone couverte (code « hors_zone »). */
 export function getRoutes(
   from: { lat: number; lon: number },
   to: { lat: number; lon: number },

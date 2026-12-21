@@ -56,6 +56,15 @@ type Props = {
   onDetails: (d: Details) => void;
 };
 
+/** Itinéraire en voiture dans l'app de cartes du système : hors de la zone que Zelo guide. */
+export function driveTo({ lat, lon }: LatLon) {
+  const url = Platform.select({
+    ios: `https://maps.apple.com/?daddr=${lat},${lon}&dirflg=d`,
+    default: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=driving`,
+  });
+  void Linking.openURL(url);
+}
+
 /** Itinéraire à pied dans l'app de cartes du système (Plans sur iOS, Google Maps ailleurs). */
 export function walkTo({ lat, lon }: LatLon) {
   const url = Platform.select({
