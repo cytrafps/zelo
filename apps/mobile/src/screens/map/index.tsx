@@ -402,19 +402,20 @@ export function MapScreen() {
   };
 
   // Guidage : vue inclinée prise derrière la voiture, qui se trouve aux trois quarts bas de l'écran
-  // pour montrer la route devant ; la marge haute décale le point suivi vers le bas.
+  // pour montrer la route devant ; la marge haute décale le point suivi vers le bas. Pendant un signalement,
+  // la voiture remonte au-dessus de la feuille.
   // En sortant du guidage, la marge est retirée (l'aperçu cadre avec la sienne).
   const { height } = useWindowDimensions();
   const wasGuiding = useRef(false);
   useEffect(() => {
     if (guiding) {
       const zoom = trip?.phase === 'walk' ? 18 : 17.5;
-      void camera.current?.setStop({ zoom, pitch: 60, padding: { ...NO_PADDING, top: Math.round(height * 0.45) }, duration: 600 });
+      void camera.current?.setStop({ zoom, pitch: 60, padding: { ...NO_PADDING, top: Math.round(height * (reporting ? 0.12 : 0.45)) }, duration: reporting ? 300 : 600 });
     } else if (wasGuiding.current) {
       void camera.current?.setStop({ padding: NO_PADDING, duration: 300 });
     }
     wasGuiding.current = guiding;
-  }, [guiding, trip?.phase, height]);
+  }, [guiding, trip?.phase, height, reporting]);
 
   const arrive = (at: LatLon) => {
     if (!trip) return;
@@ -671,6 +672,13 @@ export function MapScreen() {
         from={location.position}
         onDismiss={() => setSelection(null)}
         onGo={goToSelection}
+        onReport={(kind, lieu) => {
+          setSelection(null);
+          sendReport(kind, lieu.lat, lieu.lon).then(
+            (r) => r && flash('Merci, c’est signalé'),
+            () => flash('Signalement refusé, réessaie dans un instant.'),
+          );
+        }}
       />
       <CarSheet
         isPresented={carOpen}
