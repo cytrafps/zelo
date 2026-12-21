@@ -58,7 +58,7 @@ patches:
           traefik.ingress.kubernetes.io/router.middlewares: zelo-compress@kubernetescrd
 images:
   - name: ghcr.io/cytrafps/zelo-api
-    newTag: sha-5cf629a
+    newTag: sha-81d5ebf
   - name: ghcr.io/cytrafps/zelo-web
     newTag: sha-cc18157
   - name: ghcr.io/cytrafps/zelo-valhalla
