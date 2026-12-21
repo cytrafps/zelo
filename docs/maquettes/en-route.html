@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zelo — En route (V2)</title>
+<title>Zelo — En route (V3)</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
 /* En route (analyse Waze, n° 5, 7, 8, 10, 11) : limitation de vitesse et excès, distance qui reste
@@ -78,11 +78,17 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .consigne .d{font:600 calc(30px*var(--k))/1 var(--f);font-variant-numeric:tabular-nums}
 .consigne .r{font:500 calc(18px*var(--k))/1.25 var(--f);opacity:.92}
 /* vitesse */
-.vit{position:absolute;left:14px;bottom:150px;z-index:3;display:flex;align-items:center;gap:8px}
+.vit{display:flex;align-items:center;gap:8px}
 .vit .v{min-width:64px;height:64px;border-radius:32px;background:var(--carte);display:grid;place-items:center;font:600 calc(24px*var(--k))/1 var(--f);font-variant-numeric:tabular-nums;box-shadow:0 1px 0 var(--line)}
 .vit .v small{display:block;font:500 calc(11px*var(--k)) var(--f);color:var(--t2);margin-top:-6px}
 .vit .pan{width:56px;height:56px;border-radius:28px;background:#fff;border:7px solid #d62b20;display:grid;place-items:center;font:700 calc(20px*var(--k))/1 Inter,sans-serif;color:#111}
 .vit.exces .v{background:#d62b20;color:#fff}.vit.exces .v small{color:#ffffffcc}
+/* pile en bas à gauche : la carte de l'aire ou « Je suis garé », le compteur au-dessus */
+.pile{position:absolute;left:14px;bottom:calc(100% + 12px);z-index:3;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:10px;max-width:80%}
+.aire{background:var(--carte);border-radius:20px;padding:10px 16px;box-shadow:0 0 0 1px var(--line)}
+.aire b{display:block;font:600 calc(16px*var(--k))/1.35 var(--f)}
+.aire span{display:block;font:400 calc(16px*var(--k))/1.4 var(--f);color:var(--t2);font-variant-numeric:tabular-nums}
+.gare{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 18px;border:0;border-radius:26px;background:var(--action);color:var(--sur-action,#fff);font:600 calc(17px*var(--k)) var(--f);cursor:pointer}
 /* bas du guidage */
 .bas{position:absolute;left:0;right:0;bottom:0;z-index:3;background:var(--carte);border-radius:28px 28px 0 0;padding:14px 20px 26px;display:flex;align-items:center;gap:12px}
 .ios .bas{left:8px;right:8px;bottom:8px;border-radius:30px;background:color-mix(in srgb,var(--carte) 86%,transparent);backdrop-filter:blur(24px)}
@@ -156,6 +162,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
         <button data-v="guidage" aria-pressed="true">Limitation</button>
         <button data-v="exces">Au-dessus</button>
         <button data-v="inconnue">Limite inconnue</button>
+        <button data-v="aire">Une aire à 12 km</button>
+        <button data-v="gare">Presque arrivé</button>
         <button data-v="alerte">Travaux à 400 m</button>
         <button data-v="frise">Le trajet en entier</button>
         <button data-v="voix">La voix</button>
@@ -193,17 +201,19 @@ const carte = () => `<div class="carte" aria-hidden="true"><svg viewBox="0 0 412
 </svg></div>`;
 const consigne = (d, r) => `<div class="consigne">${I.droite}<div><div class="d">${d}</div><div class="r">${r}</div></div></div>`;
 const vitesse = (v, lim) => `<div class="vit ${v > lim ? 'exces' : ''}" role="group" aria-label="Vitesse ${v} km/h, limitation ${lim}"><span class="v">${v}<small>km/h</small></span><span class="pan">${lim}</span></div>`;
-const bas = (eta, sous) => `<div class="bas"><div class="eta"><b>${eta}</b><small>${sous}</small></div><button class="rond" aria-label="Voix : ${S.voix}">${I.son}</button><button class="rond" aria-label="Le trajet en entier">${I.frise}</button></div>`;
+const bas = (eta, sous, pile = '') => `<div class="bas">${pile ? `<div class="pile">${pile}</div>` : ''}<div class="eta"><b>${eta}</b><small>${sous}</small></div><button class="rond" aria-label="Voix : ${S.voix}">${I.son}</button><button class="rond" aria-label="Le trajet en entier">${I.frise}</button></div>`;
 const ligne = (titre, sous, val) => `<li><button class="li"><span class="txt"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}</span>${val ? `<span class="val">${val}</span>` : ''}${chev}</button></li>`;
 const inter = (k, titre, sous) => `<li><button class="li" role="switch" aria-checked="${S[k]}" data-sw="${k}"><span class="txt"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ''}</span><span class="sw" aria-hidden="true"></span></button></li>`;
 const VOIX = [['normal', 'Normale', 'Chaque consigne et chaque alerte'], ['courte', 'Moins bavarde', 'Une consigne par manœuvre, juste avant'], ['alertes', 'Alertes seulement', 'Dangers et travaux, pas les consignes'], ['coupee', 'Coupée', 'Tout reste à l\'écran']];
 
 function ecran() {
   const e = S.e, guid = carte() + consigne('300 m', 'Rue de Cernay');
-  if (e === 'guidage') return guid + vitesse(47, 50) + bas('8 h 12 à la porte', '19 min · 14 km');
-  if (e === 'inconnue') return guid + `<div class="vit" role="group" aria-label="Vitesse 32 km/h, limitation inconnue"><span class="v">32<small>km/h</small></span></div>` + bas('8 h 12 à la porte', '19 min · 14 km');
-  if (e === 'exces') return guid + vitesse(58, 50) + bas('8 h 12 à la porte', '19 min · 14 km');
-  if (e === 'alerte') return guid + `<div class="alerte" role="alert"><span class="ic">${I.travaux}</span><b>Voie fermée · travaux</b><span>Route de Witry, à droite après le virage</span><div class="reste" style="--p:60%"><span>400 m</span><i></i></div></div>` + vitesse(47, 50) + bas('8 h 12 à la porte', '19 min · 14 km');
+  if (e === 'guidage') return guid + bas('8 h 12 à la porte', '19 min · 14 km', vitesse(47, 50));
+  if (e === 'inconnue') return guid + bas('8 h 12 à la porte', '19 min · 14 km', `<div class=\"vit\" role=\"group\" aria-label=\"Vitesse 32 km/h, limitation inconnue\"><span class=\"v\">32<small>km/h</small></span></div>`);
+  if (e === 'aire') return carte() + consigne('12 km', 'A4 · Paris') + bas('8 h 31 à la porte', '38 min · 52 km', `<div class="aire" role="group" aria-label="Prochaine aire : aire de la Vesle, dans 12 km"><b>Aire de la Vesle</b><span>12 km · Gazole 1,82 € · E10 1,79 €</span></div>${vitesse(126, 130)}`);
+  if (e === 'gare') return carte() + consigne('40 m', 'Place d’Erlon') + bas('8 h 12 à la porte', '1 min · 40 m', `<button class="gare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3"/></svg>Je suis garé</button>${vitesse(8, 30)}`);
+  if (e === 'exces') return guid + bas('8 h 12 à la porte', '19 min · 14 km', vitesse(58, 50));
+  if (e === 'alerte') return guid + `<div class="alerte" role="alert"><span class="ic">${I.travaux}</span><b>Voie fermée · travaux</b><span>Route de Witry, à droite après le virage</span><div class="reste" style="--p:60%"><span>400 m</span><i></i></div></div>` + bas('8 h 12 à la porte', '19 min · 14 km', vitesse(47, 50));
   if (e === 'frise') return guid + `<div class="voile"></div><div class="feuille" role="dialog" aria-labelledby="f-t"><div class="poignee"></div>
     <h2 id="f-t">Bezannes</h2><p class="sous">8 h 12 à la porte · encore 14 km</p>
     <div class="frise" aria-hidden="true"><div class="ligne"></div><div class="fait"></div>
@@ -220,7 +230,7 @@ function ecran() {
       <li><span class="ic">${I.park}</span><span>Parking du site, 2 min à pied</span><span>8 h 10</span></li>
     </ul>
     <button class="lien">Ajouter un arrêt</button></div>`;
-  if (e === 'voix') return guid + vitesse(47, 50) + `<div class="voile"></div><div class="feuille" role="dialog" aria-labelledby="v-t"><div class="poignee"></div>
+  if (e === 'voix') return guid + `<div class="voile"></div><div class="feuille" role="dialog" aria-labelledby="v-t"><div class="poignee"></div>
     <h2 id="v-t">Voix</h2><p class="sous">Accidents et secours : toujours affichés.</p>
     <div class="choix" role="radiogroup" aria-labelledby="v-t">${VOIX.map(([v, t, s]) => `<button class="opt" role="radio" aria-checked="${S.voix === v}" data-voix="${v}"><span class="txt"><b>${t}</b><small>${s}</small></span>${I.ok}</button>`).join('')}</div></div>`;
   if (e === 'arrivee') return `<div class="verrou"><div class="h">8:10</div><div class="d">Lundi 14 décembre</div>
@@ -236,6 +246,7 @@ function ecran() {
 }
 const WHY = `<h2>Pourquoi</h2>
   <p><b>La limitation, seulement quand on la connaît.</b> Waze affiche toujours un panneau ; Zelo l'affiche quand OpenStreetMap la donne (tag maxspeed) et n'en invente pas ailleurs : sans limitation connue, seule ta vitesse reste. Ta vitesse vient du GPS, plus juste que le compteur de la voiture, qui surestime toujours un peu.</p>
+  <p><b>Une aire ou « Je suis garé » : le compteur monte, il ne se cache pas.</b> Les deux cartes prennent la place en bas à gauche, au-dessus de la barre. Le compteur et le panneau se posent juste au-dessus, alignés sur le même bord, 10 px plus haut : on lit de bas en haut ce qui arrive (l'aire) puis la vitesse. Ils empilent au lieu d'un décalage fixe : en très grand texte, la carte de l'aire grandit et le compteur suit. Dans l'app, le décalage fixe de 64 px (<code>basOccupe</code>) devient cette pile. La carte de l'aire passe en 16 px, comme tout le texte lu en roulant. L'aire de la Vesle et ses prix sont inventés pour la maquette.</p>
   <p><b>Au-dessus : rouge fixe et un son bref.</b> Pas de clignotement (épilepsie), pas de répétition tant que la vitesse ne repasse pas sous la limite. Un seul seuil, la limite elle-même : Zelo n'aide pas à rouler « un peu » au-dessus.</p>
   <p><b>La distance qui reste, en barre.</b> Repris de Waze : « 400 m » et une barre qui se vide, sans lire de chiffre qui change. La zone de danger reste un tronçon, jamais un point (ADR 0027).</p>
   <p><b>Tout le trajet en une ligne.</b> Une frise avec ce qui t'attend, dans l'ordre : travaux, zone de danger sur sa longueur, météo, et le parking à la fin. La liste dessous donne les distances ; on lit l'une ou l'autre.</p>

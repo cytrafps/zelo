@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zelo — Les prix sur la carte (V2)</title>
+<title>Zelo — Les prix sur la carte (V3)</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
 /* Les prix sur la carte (analyse Waze, n° 2 et 3) : la station la moins chère se voit sans lire,
@@ -94,6 +94,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .st small{color:var(--t2);font-size:calc(14px*var(--k));line-height:1.4}
 .st small.r{text-align:right;font-variant-numeric:tabular-nums}
 .st .g{color:var(--moins);font-weight:600}
+.st.ferme b,.st.ferme .p{color:var(--t2);font-weight:500}
 .grand .st{grid-template-columns:1fr}.grand .st .p,.grand .st small.r{text-align:left}
 .choix{display:grid;gap:8px}
 .opt{display:flex;gap:12px;align-items:center;padding:0 14px;min-height:52px;border-radius:16px;border:1px solid var(--line);background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
@@ -117,6 +118,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
       <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="e">
         <button data-v="litre" aria-pressed="true">Au litre</button>
         <button data-v="plein">Le plein</button>
+        <button data-v="nuit">La nuit, 23 h 10</button>
         <button data-v="carbu">Changer de carburant</button>
         <button data-v="e85">E85, rien autour</button>
       </div></div>
@@ -131,34 +133,39 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 const S = { e: 'litre', o: 'android', x: 'normal', t: 'clair', carbu: 'E10' };
 // Stations de démonstration autour de la place d'Erlon ; prix au litre de SP95-E10. Plein habituel : 40 L (Ton véhicule).
 const ST = [
-  { n: 'Leclerc Reims Cernay', x: 300, y: 300, p: 1.709, d: 6, age: 0 },
-  { n: 'Total Jean-Jaurès', x: 120, y: 250, p: 1.789, d: 2, age: 0 },
-  { n: 'Esso Express Clairmarais', x: 90, y: 430, p: 1.769, d: 3, age: 0 },
-  { n: 'Intermarché Tinqueux', x: 330, y: 470, p: 1.739, d: 9, age: 12 },
-  { n: 'Avia Rue de Vesle', x: 220, y: 560, p: 1.819, d: 1, age: 0 }
+  // auto : automate 24/24 ; ouvre : heure d'ouverture le matin (état « La nuit »).
+  { n: 'Leclerc Reims Cernay', x: 300, y: 300, p: 1.709, d: 6, age: 0, auto: true },
+  { n: 'Total Jean-Jaurès', x: 120, y: 250, p: 1.789, d: 2, age: 0, ouvre: 7 },
+  { n: 'Esso Express Clairmarais', x: 90, y: 430, p: 1.769, d: 3, age: 0, auto: true },
+  { n: 'Intermarché Tinqueux', x: 330, y: 470, p: 1.739, d: 9, age: 12, ouvre: 8 },
+  { n: 'Avia Rue de Vesle', x: 220, y: 560, p: 1.819, d: 1, age: 0, ouvre: 7 }
 ];
+const ferme = (s) => S.e === 'nuit' && !s.auto;
 const PLEIN = 40, CONSO = 6; // L ; L/100 km : le détour coûte aussi du carburant
 const eur = (v, d = 2) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }) + ' €';
 const cout = (s) => s.p * PLEIN + s.p * CONSO / 100 * s.d * 0.8; // détour aller-retour ≈ 0,8 km par minute en ville
-const moins = () => [...ST].filter((s) => s.age <= 7).sort((a, b) => a.p - b.p)[0];
+const moins = () => [...ST].filter((s) => s.age <= 7 && !ferme(s)).sort((a, b) => a.p - b.p)[0];
 const carte = () => `<div class="carte" aria-hidden="true"><svg viewBox="0 0 412 917" preserveAspectRatio="xMidYMid slice">
   <g fill="var(--bat)">${[[30,90,90,60],[150,80,80,90],[260,100,110,70],[40,200,70,110],[140,220,100,70],[270,210,90,120],[30,360,120,80],[190,340,80,110],[300,370,90,80],[50,480,90,90],[170,490,110,60],[310,480,80,100]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`).join('')}</g>
   <g stroke="var(--rue)" stroke-width="14" stroke-linecap="round" fill="none"><path d="M0 170H412M0 310H412M0 460H412M120 0V700M250 0V700M380 0V700M0 50 412 570"/></g></svg>
   <span class="moi" style="left:206px;top:390px"></span></div>`;
 const bulles = (mode) => { const m = moins(); return ST.map((s) => {
+  if (ferme(s)) return `<span class="bulle vieux" style="left:${s.x}px;top:${s.y}px">Fermée</span>`;
   const cls = s === m ? 'moins' : s.age > 7 ? 'vieux' : '';
   const txt = mode === 'plein' ? eur(s.p * PLEIN) : eur(s.p, 3);
   return `<span class="bulle ${cls}" style="left:${s.x}px;top:${s.y}px">${s === m ? '<span class="tag">Le moins cher</span>' : ''}${txt}</span>`; }).join(''); };
 const NOMS = { E10: 'SP95-E10', SP95: 'SP95', SP98: 'SP98', Gazole: 'Gazole', E85: 'E85', GPLc: 'GPL' };
 const haut = (mode) => `<div class="haut"><button class="pill">${NOMS[S.carbu]} ▾</button><button class="pill ${mode === 'litre' ? 'on' : ''}">Au litre</button><button class="pill ${mode === 'plein' ? 'on' : ''}">Le plein</button></div>`;
-const liste = () => { const m = moins(), ref = cout([...ST].sort((a, b) => a.d - b.d)[0]);
-  return [...ST].sort((a, b) => (a.age > 7) - (b.age > 7) || cout(a) - cout(b)).slice(0, 3).map((s) => { const g = ref - cout(s);
-    return `<div class="st"><b>${s.n}</b><span class="p">${eur(s.p, 3)}</span><small>${s.d} min de détour${s.age > 7 ? ` · prix d'il y a ${s.age} jours` : ''}</small><small class="r">${g >= 1 ? `<span class="g">${eur(g)} de moins</span>` : 'La plus proche'}</small></div>`; }).join(''); };
+const liste = () => { const ouv = ST.filter((s) => !ferme(s)), ref = cout([...ouv].sort((a, b) => a.d - b.d)[0]);
+  return [...ST].sort((a, b) => ferme(a) - ferme(b) || (a.age > 7) - (b.age > 7) || cout(a) - cout(b)).slice(0, 3).map((s) => {
+    if (ferme(s)) return `<div class="st ferme"><b>${s.n}</b><span class="p">${eur(s.p, 3)}</span><small>Fermée · ouvre à ${s.ouvre} h</small><small class="r"></small></div>`;
+    const g = ref - cout(s), quand = S.e === 'nuit' && s.auto ? ' · automate 24/24' : '';
+    return `<div class="st"><b>${s.n}</b><span class="p">${eur(s.p, 3)}</span><small>${s.d} min de détour${quand}${s.age > 7 ? ` · prix d'il y a ${s.age} jours` : ''}</small><small class="r">${g >= 1 ? `<span class="g">${eur(g)} de moins</span>` : 'La plus proche'}</small></div>`; }).join(''); };
 
 function ecran() {
   const e = S.e;
-  if (e === 'litre' || e === 'plein') return carte() + bulles(e) + haut(e) + `<div class="feuille"><div class="poignee"></div>
-    <h2>Pour ton plein</h2><p class="sous">40 L de SP95-E10, détour compris, face à la plus proche</p>${liste()}</div>`;
+  if (e === 'litre' || e === 'plein' || e === 'nuit') return carte() + bulles(e === 'plein' ? e : 'litre') + haut(e === 'plein' ? e : 'litre') + `<div class="feuille"><div class="poignee"></div>
+    <h2>Pour ton plein</h2><p class="sous">${e === 'nuit' ? '40 L de SP95-E10, stations ouvertes maintenant' : '40 L de SP95-E10, détour compris, face à la plus proche'}</p>${liste()}</div>`;
   if (e === 'carbu') return carte() + bulles('litre') + haut('litre') + `<div class="voile"></div><div class="feuille" role="dialog" aria-labelledby="c-t" style="z-index:4"><div class="poignee"></div>
     <h2 id="c-t">Carburant</h2><p class="sous">Celui de ton véhicule, sauf si tu changes ici.</p>
     <div class="choix" role="radiogroup" aria-labelledby="c-t">${['E10', 'SP95', 'SP98', 'Gazole', 'E85', 'GPLc'].map((k) => `<button class="opt" role="radio" aria-checked="${S.carbu === k}" data-c="${k}"><span class="txt"><b>${NOMS[k]}</b></span></button>`).join('')}</div></div>`;
@@ -171,12 +178,13 @@ const WHY = `<h2>Pourquoi</h2>
   <p><b>Ce que tu paies vraiment.</b> La liste est triée par le plein plus le carburant du détour, comme la recherche (« plein trié par économie réelle »). La plus proche sert de référence, et le sous-titre le dit ; le gain ne s'affiche qu'au-delà de 1 €, comme dans prix-justes. Un prix de plus de 7 jours passe en fin de liste.</p>
   <p><b>Un prix ancien en gris.</b> Au-delà de 7 jours, la bulle passe en gris et ne peut pas être « le moins cher ». Même règle que la fiche station (prix-justes V4).</p>
   <p><b>Ton carburant, et seulement lui.</b> Pris dans Ton véhicule (déjà dans l'app : <code>pickFuel</code>), avec le SP98, l'E85 et le GPL que Waze oublie en partie. Prix à trois décimales, à la française, comme à la pompe et dans l'app (<code>formatPrice</code>).</p>
+  <p><b>La nuit, fermée se lit sans prix.</b> Une station fermée garde sa place sur la carte, en gris, avec « Fermée » à la place du prix : on ne roule pas vers un prix qu'on ne peut pas payer. Elle ne peut pas être « le moins cher » et passe en fin de liste avec son heure d'ouverture, « Fermée · ouvre à 7 h ». Un automate 24/24 reste ouvert et le dit dans la liste. Horaires et automate viennent du même flux officiel (API, PR #374).</p>
   <p><b>Données de démonstration.</b> Stations et prix inventés pour la maquette ; dans l'app, ils viennent du flux officiel des prix des carburants.</p>
   <p><b>Rien autour : on le dit.</b> L'E85 est rare : plutôt qu'une carte vide, la station la plus proche et un seul bouton.</p>`;
 function maj() {
   const tel = document.getElementById('tel');
   tel.className = 'tel' + (S.o === 'ios' ? ' ios' : '') + (S.x === 'grand' ? ' grand' : '') + (S.t === 'sombre' ? ' sombre' : '');
-  tel.innerHTML = `<div class="sb"><span>17:42</span><span class="cam"></span><span>5G</span></div>${ecran()}`;
+  tel.innerHTML = `<div class="sb"><span>${S.e === 'nuit' ? '23:10' : '17:42'}</span><span class="cam"></span><span>5G</span></div>${ecran()}`;
   document.getElementById('why').innerHTML = WHY;
 }
 document.addEventListener('click', (ev) => {
