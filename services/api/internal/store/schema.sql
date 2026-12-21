@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS fuel_station (
     seen_at     timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS fuel_station_geom ON fuel_station USING gist (geom);
+-- Horaires publiés (fuel.Hours en JSON) ; NULL : la station n'en publie pas.
+ALTER TABLE fuel_station ADD COLUMN IF NOT EXISTS hours jsonb;
 
 CREATE TABLE IF NOT EXISTS fuel_price (
     station_id  text NOT NULL REFERENCES fuel_station (id) ON DELETE CASCADE,

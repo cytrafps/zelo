@@ -795,6 +795,53 @@ func TestFuelOutages(t *testing.T) {
 	}
 }
 
+// Horaires : enregistrés, relus, et l'état du moment calculé à la lecture (#367).
+func TestFuelHours(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	var closed fuel.Hours
+	for i := range closed.Days {
+		closed.Days[i].Closed = true
+	}
+	at := func(id string, lon float64, h *fuel.Hours) fuel.Station {
+		return fuel.Station{ID: id, Lat: 49.60, Lon: lon, Hours: h}
+	}
+	save := func(st ...fuel.Station) {
+		t.Helper()
+		if err := s.SaveFuel(ctx, st); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save(at("T-H-AUTO", 4.601, &fuel.Hours{Automate: true, Days: closed.Days}), at("T-H-FERMEE", 4.602, &closed), at("T-H-INCONNUE", 4.603, nil))
+	read := func() map[string]FuelStation {
+		t.Helper()
+		got, err := s.FuelStations(ctx, BBox{4.60, 49.59, 4.61, 49.61}, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		by := map[string]FuelStation{}
+		for _, f := range got {
+			by[f.ID] = f
+		}
+		return by
+	}
+	by := read()
+	if f := by["T-H-AUTO"]; f.Open == nil || !*f.Open || !f.Automate {
+		t.Errorf("automate 24/24 : %+v", f)
+	}
+	if f := by["T-H-FERMEE"]; f.Open == nil || *f.Open || f.Automate || f.OpensAt != nil {
+		t.Errorf("toujours fermée : %+v", f)
+	}
+	if f := by["T-H-INCONNUE"]; f.Open != nil || f.OpensAt != nil {
+		t.Errorf("sans horaires : %+v", f)
+	}
+	// Un changement d'horaires seul est bien réécrit.
+	save(at("T-H-AUTO", 4.601, &fuel.Hours{Automate: true}), at("T-H-FERMEE", 4.602, &fuel.Hours{Automate: true}), at("T-H-INCONNUE", 4.603, nil))
+	if f := read()["T-H-FERMEE"]; f.Open == nil || !*f.Open {
+		t.Errorf("après passage à l'automate : %+v", f)
+	}
+}
+
 // Les contours réels de la Marne s'enregistrent tous (aucun perdu à la validation).
 func TestSaveAreasMarne(t *testing.T) {
 	s := testStore(t)

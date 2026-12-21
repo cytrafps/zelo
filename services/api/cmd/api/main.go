@@ -333,15 +333,14 @@ func run(log *slog.Logger, once bool) error {
 		log.Warn("METEOFRANCE_API_KEY vide : pas de vigilance Météo-France")
 	}
 	cfg := httpapi.Config{
-		VoterKey:            voterKey,
-		AdminToken:          os.Getenv("ADMIN_TOKEN"),
-		TrustProxy:          os.Getenv("TRUST_PROXY") == "true",
-		TrustedProxies:      trusted,
-		Transit:             timetable.Load,
-		Realtime:            realtime.Load,
-		Vigilance:           vigil.Load,
-		VigilanceDepartment: envOr("VIGILANCE_DEPARTMENT", "51"),
-		Zone:                store.BBox{MinLon: areasBox.MinLon, MinLat: areasBox.MinLat, MaxLon: areasBox.MaxLon, MaxLat: areasBox.MaxLat},
+		VoterKey:       voterKey,
+		AdminToken:     os.Getenv("ADMIN_TOKEN"),
+		TrustProxy:     os.Getenv("TRUST_PROXY") == "true",
+		TrustedProxies: trusted,
+		Transit:        timetable.Load,
+		Realtime:       realtime.Load,
+		Vigilance:      vigil.Load,
+		Zone:           store.BBox{MinLon: areasBox.MinLon, MinLat: areasBox.MinLat, MaxLon: areasBox.MaxLon, MaxLat: areasBox.MaxLat},
 		Weather: &weather.Cache[[]weather.Slot]{TTL: 15 * time.Minute, Fetch: func(ctx context.Context, lat, lon float64) ([]weather.Slot, error) {
 			return weather.Fetch(ctx, weatherClient, envOr("WEATHER_URL", weather.BaseURL), lat, lon)
 		}},

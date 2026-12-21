@@ -16,4 +16,4 @@ La zone couverte se décrit par une liste de départements (`IMPORT_DEPARTEMENTS
 - Environ 720 Mo d'extraits au lieu d'un seul département : temps de construction du graphe, mémoire de Valhalla et taille de l'image sont à mesurer au premier lancement. Repli prévu : `EXTRACTS="champagne-ardenne picardie"`.
 - 15 requêtes Overpass par import au lieu d'une, sur l'instance publique : à remplacer par une instance dédiée, ou par une extraction depuis les fichiers du graphe.
 - Ajouter une région = ajouter des codes de département et un extrait, sans toucher au code.
-- La vigilance météo reste sur un seul département (`VIGILANCE_DEPARTMENT`) : à faire suivre la position.
+- La vigilance météo suit le département du point demandé (contours IGN embarqués, `internal/departement`, #361) ; `VIGILANCE_DEPARTMENT` n'existe plus.
