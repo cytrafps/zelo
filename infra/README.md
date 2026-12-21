@@ -61,7 +61,7 @@ Une fois le cluster créé, mais avant d'arrêter la VM 101 :
 
 1. **Clé des empreintes** : relis-la dans `infra/.env` de la VM 101 (`VOTER_KEY=…`), puis passe-la à Ansible pour que les appareils déjà vus restent reconnus (ADR 0023). Sans la variable, Ansible génère une clé neuve.
    ```sh
-   ansible-playbook site.yml -e zelo_voter_key=… -e meteofrance_api_key=…   # ou ansible-vault
+   ansible-playbook site.yml -e zelo_voter_key=… -e meteofrance_api_key=… -e zelo_admin_token=… -e cloudflare_tunnel_token=…   # ou ansible-vault
    ```
 2. **Base** : sur la VM 101, `sudo docker compose exec -T db pg_dump -U zelo -Fc --no-owner zelo > zelo-101.dump`. Copie le fichier sur le PC, puis lance :
    ```sh

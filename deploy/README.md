@@ -88,7 +88,7 @@ Ensuite :
 - **Argo CD** : `kubectl -n argocd port-forward svc/argocd-server 8443:443`. Le mot de passe `admin` se lit avec `kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`.
 - **Grafana** : `kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80`, tableau de bord « Zelo · API ». Le mot de passe `admin` se lit avec `kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.password}' | base64 -d`.
 
-Pour exposer l'API sur Internet en HTTPS sans ouvrir de port, on prévoit un Cloudflare Tunnel, avec `TRUST_PROXY=true` et le réseau de cloudflared dans `TRUSTED_PROXIES` pour lire la vraie IP des clients. Traefik tourne en DaemonSet avec `externalTrafficPolicy: Local` (rôle Ansible `k3s`) : sans ça, il ne voit que l'IP d'un nœud et tous les clients partagent le même quota.
+L'API est publiée sur Internet en HTTPS, sans ouvrir de port, par un Cloudflare Tunnel (`overlays/homelab/tunnel.yaml`, deux pods `cloudflared`). Son jeton est le secret `zelo-tunnel` (clé `token`), créé par Ansible (`-e cloudflare_tunnel_token=…`). Dans Cloudflare Zero Trust, le nom public pointe vers `http://api.zelo.svc.cluster.local`. L'API tourne avec `TRUST_PROXY=true` : elle lit la vraie IP des clients dans `CF-Connecting-IP`, pour les connexions venues des pods (`TRUSTED_PROXIES`). Traefik tourne en DaemonSet avec `externalTrafficPolicy: Local` (rôle Ansible `k3s`) : sans ça, il ne voit que l'IP d'un nœud et tous les clients partagent le même quota.
 
 ## Vérifier en local
 
