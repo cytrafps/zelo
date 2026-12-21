@@ -23,6 +23,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/store"
 	"github.com/cytrafps/zelo/services/api/internal/toll"
 	"github.com/cytrafps/zelo/services/api/internal/trust"
+	"github.com/cytrafps/zelo/services/api/internal/vigilance"
 	"github.com/cytrafps/zelo/services/api/internal/vma"
 	"github.com/cytrafps/zelo/services/api/internal/weather"
 )
@@ -812,5 +813,28 @@ func TestWeatherOutsideZone(t *testing.T) {
 	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/v1/weather?at=49.25,4.03", nil))
 	if calls != 1 {
 		t.Fatalf("échec rappelé : %d appels", calls)
+	}
+}
+
+// La vigilance est celle du département du point, plus toujours celle de la Marne (#361).
+func TestWeatherVigilanceOfPoint(t *testing.T) {
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	now := time.Now()
+	m := &vigilance.Map{Spans: map[string][]vigilance.Span{
+		"51": {{Phenomenon: "5", Color: 2, From: now.Add(-time.Hour), To: now.Add(time.Hour)}},
+		"13": {{Phenomenon: "1", Color: 3, From: now.Add(-time.Hour), To: now.Add(time.Hour)}},
+	}}
+	h := New(&fakeStore{}, live.NewHub(0), quiet, Config{Vigilance: func() *vigilance.Map { return m }})
+	for _, c := range []struct{ name, at, want string }{
+		{"Reims", "49.25,4.03", `"department":"51"`},
+		{"Marseille", "43.30,5.37", `"department":"13"`},
+		{"Laon (vert)", "49.56,3.62", `"vigilance":null`},
+		{"Bruxelles", "50.85,4.35", `"vigilance":null`},
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/weather?at="+c.at, nil))
+		if rec.Code != 200 || !strings.Contains(rec.Body.String(), c.want) {
+			t.Errorf("%s : %d %s, veut %s", c.name, rec.Code, rec.Body.String(), c.want)
+		}
 	}
 }
