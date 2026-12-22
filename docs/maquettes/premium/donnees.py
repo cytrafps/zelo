@@ -1,5 +1,6 @@
-"""Relève les données de la maquette sur l'API de Zelo : trajets, stations, parkings et bornes. Sortie : donnees.json."""
-import json, math, pathlib, urllib.parse, urllib.request
+"""Relève les données de la maquette sur l'API de Zelo : trajets, stations, parkings et bornes. Sortie : donnees.json.
+Les enseignes des stations viennent d'OpenStreetMap (lieux-brut.json de lieux.py) : python3 donnees.py <dossier de travail>."""
+import json, math, pathlib, sys, time, urllib.parse, urllib.request
 H = pathlib.Path(__file__).parent
 API = 'https://zelo.skadetweaks.com/v1/'
 def api(p, **q): return json.load(urllib.request.urlopen(urllib.request.Request(API + p + '?' + urllib.parse.urlencode(q), headers={'User-Agent': 'zelo-maquette'}), timeout=40))
@@ -35,9 +36,15 @@ out['pied'] = dict(c=w['coordinates'], d=round(w['distance']), t=round(w['durati
 st = [s for s in api('fuel-stations', bbox='3.975,49.222,4.088,49.29')['items'] if 'E10' in s['prices']]
 st.sort(key=lambda s: math.hypot((s['lon'] - ICI[0]) * 72700, (s['lat'] - ICI[1]) * 111200))
 out['stations'] = [dict(id=s['id'], lon=round(s['lon'], 5), lat=round(s['lat'], 5), adr=s['address'], p=s['prices'], le=s['pricedAt']['E10'][:10], r=routes(s['lon'], s['lat'], 0)[:1]) for s in st[:12]]
-for s in out['stations']: print(s['adr'], s['p']['E10'], s['r'][0]['t'])
-out['parkings'] = [dict(id=p['id'], nom=p['name'].replace('Parking ', ''), lon=p['lon'], lat=p['lat'], places=p['capacity'], offert=p['tariff']['free'], t=p['tariff'].get('stays') or p['tariff']['prices'], type=p['kind'], r=routes(p['lon'], p['lat'], 0)[:1]) for p in api('parkings', bbox='4.015,49.247,4.045,49.263')['items'] if p['tariff']]
-print([(p['nom'], p['t']) for p in out['parkings']])
+osm = [e for v in json.loads((pathlib.Path(sys.argv[1]) / 'lieux-brut.json').read_text()).values() if isinstance(v, list) for e in v if (e.get('tags') or {}).get('amenity') == 'fuel']
+def enseigne(s):
+    """La station OpenStreetMap la plus proche, à moins de 150 m ; sinon rien, plutôt qu'une mauvaise enseigne."""
+    d = lambda e: math.hypot(((e.get('lon') or e['center']['lon']) - s['lon']) * 72660, ((e.get('lat') or e['center']['lat']) - s['lat']) * 111240); m = min(osm, key=d); t = m['tags']
+    return (t.get('brand') or t.get('name') or '') if d(m) < 150 else ''
+for s in out['stations']: s['nom'] = enseigne(s); print(s['adr'], s['p']['E10'], s['r'][0]['t'])
+out['parkings'] = [dict(id=p['id'], nom=p['name'].replace('Parking ', ''), lon=p['lon'], lat=p['lat'], places=p['capacity'], h=p['maxHeight'], offert=p['tariff']['free'], t=p['tariff'].get('stays') or p['tariff']['prices'], type=p['kind'], r=routes(p['lon'], p['lat'], 0)[:1]) for p in api('parkings', bbox='4.015,49.247,4.045,49.263')['items'] if p['tariff']]
+for p in out['parkings']: p['pied'] = round(api('route', **{'from': f"{p['lat']},{p['lon']}", 'to': '49.25586,4.02709', 'mode': 'walk'})['routes'][0]['duration']); time.sleep(1.1)      # à pied jusqu'à la place d'Erlon
+print([(p['nom'], p['h'], p['pied'], p['t']) for p in out['parkings']])
 b = api('charge-stations', bbox='4.01,49.243,4.05,49.267')['items']; print(len(b), json.dumps(b[0])[:900])
 out['bornes'] = b
 json.dump(out, open(H / 'donnees.json', 'w'), ensure_ascii=False, separators=(',', ':'))

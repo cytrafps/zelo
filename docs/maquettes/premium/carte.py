@@ -1,10 +1,10 @@
 """La ville de la maquette, en tuiles vectorielles que MapLibre sait afficher sans moteur 3D en plus.
 
-IGN (Licence Ouverte 2.0) : BD TOPO (murs, bas et haut du toit, matériau, largeur des rues), LiDAR HD (arbres).
+IGN (Licence Ouverte 2.0) : BD TOPO (murs, bas et haut du toit, matériau, largeur des rues, branches des ronds-points).
 OpenStreetMap (ODbL) : passages piétons.
     python3 carte.py <dossier de travail>        # lit ign/*.json (carte.sh), écrit ville.json
-Deux jeux de tuiles : `loin` (z14 : murs, ombres, chaussées, végétation) pour toute la zone, `pres` (z16 : marquages,
-ombres des arbres) le long des trajets de la maquette. Les toits en pente et les arbres sont un maillage à part."""
+Deux jeux de tuiles : `loin` (z14 : murs, ombres, chaussées, végétation) pour toute la zone, `pres` (z16 : marquages)
+le long des trajets de la maquette. Les toits en pente sont un maillage à part."""
 import base64, collections, glob, gzip, json, math, pathlib, random, sys
 import mapbox_vector_tile as mvt, numpy as np, shapely
 from scipy import ndimage
@@ -25,6 +25,9 @@ polys = lambda g: [] if g.is_empty else [g] if g.geom_type == 'Polygon' else [p 
 D = json.loads((H / 'donnees.json').read_text()); L = {l['id']: l for l in D['lieux']}
 traces = [r['c'] for r in L['operaims']['r']] + [D['pied']['c']]
 for k, m in (('matin', 'travail'), ('soir', 'maison')): traces.append(D['moments'][k]['r'][m][0]['c'][:45])
+VR = D['moments']['soir']['r']['gare'][0]      # voie rapide : rond-point, bretelle, sortie
+_s = np.r_[0, np.cumsum([math.hypot((b[0] - a[0]) * 72660, (b[1] - a[1]) * 111240) for a, b in zip(VR['c'], VR['c'][1:])])]
+traces += [[c for c, d in zip(VR['c'], _s) if a <= d <= z] for a, z in ((1330, 2250), (4380, 5400), (6800, 9000))]
 pres = unary_union([metres(LineString(c)).buffer(230) for c in traces] + [Point(MX(4.0301), MY(49.25165)).buffer(420), Point(MX(4.0341), MY(49.2538)).buffer(260)])
 
 # ————— bâtiments —————
@@ -107,20 +110,46 @@ for l, w, voies, sens, n in axes:
 print('voies', {k: f'{v / sum(compte.values()):.0%}' for k, v in compte.most_common()})
 # Les trajets de la maquette, recalés sur la chaussée dessinée et posés dans la voie de droite.
 Tx = shapely.STRtree([a[0] for a in axes]); LONLAT = lambda x, y: [round(math.degrees(x / (R * K)), 6), round(math.degrees(2 * math.atan(math.exp(y / (R * K))) - math.pi / 2), 6)]
-def cale(c):
+def cale(r):
+    c = r['c']; prises = []      # (abscisse de la manœuvre, part de la chaussée où sont les voies à prendre)
+    a = np.r_[0, np.cumsum([math.hypot((v[0] - u[0]) * 72660, (v[1] - u[1]) * 111240) for u, v in zip(c, c[1:])])]
+    for e in r['e']:
+        if e['v']: k = [i for i, v in enumerate(e['v']) if v['take']]; prises.append((a[e['i']], (sum(k) / len(k) + .5) / len(e['v'])))
     p = np.array([(MX(x), MY(y)) for x, y in c]); s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; l = LineString(p); n = max(2, int(l.length / 3)); t = np.linspace(0, l.length, n); q = np.array([l.interpolate(u).coords[0] for u in t]); d = np.zeros(n); ok = np.zeros(n)
     for i in range(n):
         a, b = l.interpolate(max(0, t[i] - 4)), l.interpolate(min(l.length, t[i] + 4)); L_ = math.hypot(b.x - a.x, b.y - a.y) or 1; ux, uy = (b.x - a.x) / L_, (b.y - a.y) / L_; best = None
         for k in Tx.query(Point(q[i]).buffer(9)):
             ax, w, v, sens, nat = axes[k]; z = ax.project(Point(q[i])); e = ax.interpolate(z); f, g = ax.interpolate(max(0, z - 2)), ax.interpolate(min(ax.length, z + 2)); lg = math.hypot(g.x - f.x, g.y - f.y) or 1; cos = ((g.x - f.x) * ux + (g.y - f.y) * uy) / lg
             if abs(cos) < .82 or e.distance(Point(q[i])) > 8: continue
-            lat = (e.x - q[i][0]) * uy - (e.y - q[i][1]) * ux; m = w / 2 - w / max(v, 1) / 2 if sens == 'Double sens' and w >= 5 else 0; h = abs(lat)      # positif : vers la droite
+            lat = (e.x - q[i][0]) * uy - (e.y - q[i][1]) * ux; voie = next((f_ for x, f_ in prises if 0 < x - t[i] < 260), None); m = (w / 2 - w / max(v, 1) / 2 if w >= 5 else 0) if sens == 'Double sens' or v > 1 else 0; m = w * (voie - .5) if voie is not None and sens != 'Double sens' and v > 1 else m; h = abs(lat)      # positif : vers la droite
             if best is None or h < best[0]: best = (h, lat + m)
         if best: d[i], ok[i] = best[1], 1
     if ok.sum() > 1: d = np.interp(t, t[ok > 0], d[ok > 0]); d = ndimage.gaussian_filter1d(ndimage.median_filter(d, 7, mode='nearest'), 3, mode='nearest')
     v = np.gradient(q, axis=0); v /= np.maximum(np.hypot(*v.T), 1e-6)[:, None]; q = np.column_stack([q[:, 0] + v[:, 1] * d, q[:, 1] - v[:, 0] * d]); q = ndimage.gaussian_filter1d(q, 1.2, axis=0, mode='nearest')
     return dict(c=[LONLAT(*x) for x in q], i=[int(np.argmin(abs(t - x))) for x in s])
-cales = {f'{l}{n}': cale(r['c']) for l in ('operaims',) for n, r in enumerate(L[l]['r'])} | {f'{k}{n}': cale(r['c']) for k, m in (('matin', 'travail'), ('soir', 'maison')) for n, r in enumerate(D['moments'][k]['r'][m])}
+CALES = {f'{l}{n}': r for l in ('operaims',) for n, r in enumerate(L[l]['r'])} | {f'{k}{n}': r for k, m in (('matin', 'travail'), ('soir', 'maison')) for n, r in enumerate(D['moments'][k]['r'][m])} | {'vr0': VR}
+cales = {k: cale(r) for k, r in CALES.items()}
+# Ronds-points : les vraies branches, vues depuis l'entrée. Angles en degrés, dans le sens de la marche (0 = l'entrée, en bas).
+anneaux = [a for a in axes if a[4] == 'Rond-point']; TA = shapely.STRtree([a[0] for a in anneaux])
+def branches(r, i, j):
+    p = [Point(MX(x), MY(y)) for x, y in r['c'][i:j + 1]]; m = LineString(p) if len(p) > 1 else p[0]; vus = set(TA.query(m.buffer(4))); g = unary_union([anneaux[k][0] for k in vus])
+    for _ in range(6): vus |= set(k for k in TA.query(g.buffer(1.5)) if anneaux[k][0].distance(g) < 1.5); g = unary_union([anneaux[k][0] for k in vus])
+    if g.is_empty: return None
+    c = g.convex_hull.centroid; R_ = g.convex_hull.exterior.distance(c); ang = lambda q: math.degrees(math.atan2(q.y - c.y, q.x - c.x)); l = []
+    for ax, w, v, sens, nat in axes:
+        if nat == 'Rond-point': continue
+        for q, z in ((0, 1), (ax.length, -1)):
+            if Point(ax.interpolate(q)).distance(g) < 1.6: l.append((ang(ax.interpolate(q + z * min(14, ax.length))), sens == 'Double sens' or (sens == 'Sens direct') == (z == 1)))
+    T_ = LineString([(MX(x), MY(y)) for x, y in r['c']]); av = LineString([(MX(x), MY(y)) for x, y in r['c'][:i + 1]]).length if i else 0; ap = av + (m.length if len(p) > 1 else 0); e0, s0 = ang(T_.interpolate(max(0, av - 14))), ang(T_.interpolate(ap + 14)); rel = lambda a: (a - e0) % 360; l = sorted((rel(a), s) for a, s in l); gr = []
+    for a, s_ in l:
+        if gr and a - gr[-1][-1][0] < 26: gr[-1].append((a, s_))
+        else: gr.append([(a, s_)])
+    if len(gr) > 1 and gr[0][0][0] + 360 - gr[-1][-1][0] < 26: gr[0] = [(a - 360, s_) for a, s_ in gr.pop()] + gr[0]
+    t = [(round(sum(a for a, _ in q) / len(q)), any(s_ for _, s_ in q)) for q in gr]; ec = lambda a, b: abs((a - b + 180) % 360 - 180); so = rel(s0); sortie = min((a for a, s_ in t if s_), key=lambda a: ec(a, so), default=so); entree = min((a for a, _ in t), key=lambda a: ec(a, 0), default=0)
+    if ec(entree, 0) > 40: entree = 0
+    q = lambda a: round((a - entree) % 360); return dict(b=sorted(q(a) for a, s_ in t if s_ and a != entree), s=q(sortie), n=sum(1 for a, s_ in t if s_ and 0 < q(a) <= q(sortie)), r=round(R_))
+rp = {k: {str(n): b for n, e in enumerate(r['e']) if e['k'] == 26 and (b := branches(r, e['i'], r['e'][n + 1]['i']))} for k, r in CALES.items()}
+for k, v in rp.items(): print(k, {n: (b, CALES[k]['e'][int(n)]['x']) for n, b in v.items()})
 # Passages piétons : des bandes de 50 cm, dans le sens de la rue
 bandes = []; T = shapely.STRtree([a[0] for a in axes])
 for e in json.load(open(I / 'osm.json'))['elements'] if (I / 'osm.json').exists() else []:
@@ -135,23 +164,6 @@ for e in json.load(open(I / 'osm.json'))['elements'] if (I / 'osm.json').exists(
         bandes.append(Polygon([(x + ux * i * 1.5 - uy * j * .25, y + uy * i * 1.5 + ux * j * .25) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]))
 print(len(lignes), 'lignes au sol,', len(bandes), 'bandes')
 
-# ————— arbres : les pics du LiDAR hors bâtiments —————
-arbres = []
-for f in sorted(I.glob('mnh_*.npz')):
-    z = np.load(f); a, (o, s_, e, n) = z['h'].astype('f4'), z['b']; hh, ww = a.shape; bb = box(MX(o), MY(s_), MX(e), MY(n)); kx, ky = ww / (bb.bounds[2] - bb.bounds[0]), hh / (bb.bounds[3] - bb.bounds[1])
-    from PIL import Image, ImageDraw
-    m = Image.new('L', (ww, hh)); dr = ImageDraw.Draw(m)
-    for b in bat:
-        if b['g'].intersects(bb): dr.polygon([((x - bb.bounds[0]) * kx, (bb.bounds[3] - y) * ky) for x, y in b['g'].exterior.coords], fill=255)
-    veg = np.where(ndimage.binary_dilation(np.array(m) > 0, iterations=2), 0, ndimage.gaussian_filter(np.clip(a, 0, 45), 1.3)); pic = (veg == ndimage.maximum_filter(veg, size=7)) & (veg > 3.2)
-    for y, x in zip(*np.where(pic)): arbres.append((bb.bounds[0] + x / kx, bb.bounds[3] - y / ky, float(veg[y, x])))
-arbres.sort(key=lambda t: -t[2]); grille = collections.defaultdict(list); gardes = []
-for x, y, h in arbres:
-    if not pres.contains(Point(x, y)): continue
-    r = min(5.2, max(1.5, .24 * h + .7)); k = (int(x // 10), int(y // 10))
-    if any(math.hypot(x - a, y - b) < .74 * (r + c) for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, c in grille[k[0] + i, k[1] + j]): continue
-    grille[k].append((x, y, r)); gardes.append((x, y, h, r))
-print(len(gardes), 'arbres')
 # ————— tuiles —————
 def tuile(z, x, y):
     n = 2 ** z; t = 2 * math.pi * R * K / n; o = -math.pi * R * K; return o + x * t, -o - (y + 1) * t, o + (x + 1) * t, -o - y * t
@@ -176,15 +188,13 @@ for x, y in sorted({(x, y) for z in zones for xs, ys in [index(14, z.bounds)] fo
         g = encode({'vegetation': [(veg[i][0], dict(f=int('bois' in veg[i][1].lower() or 'for' in veg[i][1].lower())), 1) for i in Tv.query(c)], 'trottoir': [(trottoirs.intersection(cb).simplify(.3), {}, 1)], 'chaussee': [(rues.intersection(cb).simplify(.2), {}, 1)], 'ombre': [(om.simplify(.4), {}, 1)],
                     'bati': [(v['g'], dict(h=v['m'], t=v['t'], v=v['v'], **({'r': 1} if v['p'] > .7 and pres.intersects(v['g']) else {})), 0) for v in ici]}, b)
         if g: out['loin'][f'14/{x}/{y}'] = base64.b64encode(g).decode(); tot['loin'] += len(g)
-Ta = shapely.STRtree([Point(a[:2]) for a in gardes]) if gardes else None; Tl = shapely.STRtree([l[0] for l in lignes]); Tz = shapely.STRtree(bandes) if bandes else None
+Tl = shapely.STRtree([l[0] for l in lignes]); Tz = shapely.STRtree(bandes) if bandes else None
 xs, ys = index(16, pres.bounds)
 for x in xs:
     for y in ys:
         b = tuile(16, x, y); c = box(*b)
         if not c.intersects(pres): continue
-        ta = [gardes[i] for i in Ta.query(c, predicate='contains')] if gardes else []
         fs = {'ligne': [(lignes[i][0], dict(k=lignes[i][1]), 1) for i in Tl.query(c)], 'bande': [(bandes[i], {}, 0) for i in (Tz.query(c) if bandes else []) if c.contains(bandes[i].centroid)]}
-        if ta: fs['ombre_arbre'] = [(unary_union([unary_union([Point(q[0] + SX * q[2] * .16, q[1] + SY * q[2] * .16).buffer(q[3] * .62, 5), Point(q[0] + SX * q[2] * .62, q[1] + SY * q[2] * .62).buffer(q[3], 6)]).convex_hull for q in ta]), {}, 0)]
         g = encode(fs, b)
         if g: out['pres'][f'16/{x}/{y}'] = base64.b64encode(g).decode(); tot['pres'] += len(g)
 # ————— maillage : toits et arbres, dessinés en une fois par la carte graphique —————
@@ -196,7 +206,6 @@ for i, v in enumerate(bat):
     if not t: continue
     o = len(V); V += t[0]; d = len(T); T += [(q[0] + o, q[1] + o, q[2] + o, len(q) - 3) for q in t[1]]; B.append((d, len(T) - d, v['t'], v['v'])); nb += 1
 V = np.array(V); V = np.round((V - [X0, Y0, 0]) * 20).astype('<i4'); T = np.array(T, '<i4'); u, inv = np.unique(V, axis=0, return_inverse=True); T[:, :3] = inv.ravel()[T[:, :3]]
-A = np.round((np.array([(x - X0, y - Y0, h, r) for x, y, h, r in sorted(gardes)])) * 10).astype('<i4')
 delta = lambda a: np.vstack([a[:1], np.diff(a, axis=0)]).astype('<i4').T.copy()      # par colonne, en écarts : se compresse trois fois mieux
-out['mesh'] = dict(o=[4.0301, 49.2517], k=K, v=b64(delta(u)), t=b64(delta(T)), b=b64(delta(np.array(B, '<i4'))), a=b64(delta(A))); print(nb, 'toits,', len(T), 'triangles,', {k: round(len(v) / 1e3) for k, v in out['mesh'].items() if isinstance(v, str)}, 'Ko')
-out['cales'] = cales; (W / 'ville.json').write_text(json.dumps(out)); print({k: (len(out[k]), f'{tot[k] / 1e6:.2f} Mo') for k in ('loin', 'pres')})
+out['mesh'] = dict(o=[4.0301, 49.2517], k=K, v=b64(delta(u)), t=b64(delta(T)), b=b64(delta(np.array(B, '<i4')))); print(nb, 'toits,', len(T), 'triangles,', {k: round(len(v) / 1e3) for k, v in out['mesh'].items() if isinstance(v, str)}, 'Ko')
+out['cales'] = cales; out['rp'] = rp; (W / 'ville.json').write_text(json.dumps(out)); print({k: (len(out[k]), f'{tot[k] / 1e6:.2f} Mo') for k in ('loin', 'pres')})
