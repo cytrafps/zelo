@@ -41,19 +41,31 @@ function vib(t) {
   clearTimeout(vibT); vibT = setTimeout(() => { $('span', v).textContent = 'Vibration : aucune'; v.classList.remove('on'); }, 1500);
 }
 
+/* ————— appui : le bouton s'enfonce dès que le doigt touche, puis revient avec un léger rebond ————— */
+{ let b = null, x, y, t, fait; const ressort = el => el._r ??= new Ressort(1, 1100, 62, v => { el.style.scale = Math.abs(v - 1) < .0006 ? '' : v.toFixed(4); }), fond = el => Math.max(.88, 1 - 7 / Math.max(40, el.offsetWidth));
+  const enfonce = () => { fait = true; b.classList.add('app'); const q = ressort(b); q.k = 1100; q.c = 62; q.vers(fond(b)); };
+  const relache = () => { clearTimeout(t); if (!b) return; const el = b; b = null; if (!fait) return; el.classList.remove('app'); const q = ressort(el), p = 1 - fond(el); q.k = 520; q.c = 21; q.vers(1, q.v > 1 - p * .6 ? -p * 24 : q.w); };   // appui bref : le bouton plonge quand même
+  tel.addEventListener('pointerdown', e => { relache(); const c = e.target.closest('.moment .bt') ?? e.target.closest('button,a.puce'); if (!c || c.closest('#clavier')) return; b = c; fait = false; x = e.clientX; y = e.clientY; c.closest('.defile') ? t = setTimeout(enfonce, 55) : enfonce(); }, true);
+  addEventListener('pointermove', e => { if (b && Math.hypot(e.clientX - x, e.clientY - y) > 9) relache(); }); addEventListener('pointerup', () => { if (b && !fait) enfonce(); relache(); }); addEventListener('pointercancel', relache); }
+
 /* ————— carte ————— */
 const octets = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 maplibregl.addProtocol('z', async ({ url }) => {
   const [, type, ...r] = url.replace('z://', '/').split('/');
   if (type === 'g') return { data: octets(GLYPHES[decodeURIComponent(r.join('/')).replace('.pbf', '')] ?? '').buffer };
-  const t = TUILES[r.join('/')]; if (!t) throw Object.assign(new Error('hors zone'), { status: 404 });
+  const t = (type === 'l' ? VILLE.loin : type === 'p' ? VILLE.pres : TUILES)[r.join('/')]; if (!t) throw Object.assign(new Error('hors zone'), { status: 404 });
   return { data: await new Response(new Blob([octets(t)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() };
 });
 const TRAJET = { jour: { trait: '#1B6EF3', bord: '#083C94', autre: '#B4C7E4', autreBord: '#7C97BF', ombre: '#4a4030' }, nuit: { trait: '#5C9BFF', bord: '#0A2A66', autre: '#3C5371', autreBord: '#5B7699', ombre: '#000' } };
+/* Couleurs de la ville : murs, toits (sans matériau, tuile, ardoise, zinc, béton), feuillages du bas vers le haut. */
+const VILLES = {
+  // Presque tout est gris : la seule couleur forte est ton trajet.
+  jour: { sol: '#E9EAEC', trottoir: '#F3F4F5', chaussee: '#CDD0D5', trait: '#FFFFFF', murs: ['#F4F5F6', '#EEF0F2', '#F8F9FA'], toits: ['#E1E4E8', '#D9D5D3', '#CFD4DB', '#D7DCE1', '#E6E8EB'], arbres: ['#8FA893', '#C2D3C0'], pelouse: '#D9E3D8', bois: '#CEDBCD', ombre: '#1d2430', force: .13, lumiere: .15, pierre: ['#E4DFD5', '#F1EEE8'] },
+  nuit: { sol: '#0B0D11', trottoir: '#12151A', chaussee: '#20242C', trait: '#5A6371', murs: ['#262B34', '#22272F', '#2B313B'], toits: ['#2F353F', '#34343A', '#2D3541', '#353C47', '#2F343D'], arbres: ['#141F1C', '#263832'], pelouse: '#10181A', bois: '#0E1617', ombre: '#000000', force: .42, lumiere: .3, pierre: ['#C9A876', '#8E7857'] } };
 const vide = () => ({ type: 'FeatureCollection', features: [] });
 const ligne = (c, p = {}) => ({ type: 'Feature', properties: p, geometry: { type: 'LineString', coordinates: c } });
 /** Hauteur selon le zoom : tout près de la voiture (premier lancement) la ville est à plat, elle se lève quand on recule. */
-const leve = h => ['interpolate', ['linear'], ['zoom'], 13, 0, 14.5, h, 18.9, h, 20.6, 0];
+const leve = h => ['interpolate', ['linear'], ['zoom'], 13, 0, 14.5, h, 20.5, h, 21.6, 0];
 function style() {
   const s = ZStyle.mapStyle(nuit()), T = TRAJET[nuit() ? 'nuit' : 'jour'], W = (...a) => ['interpolate', ['linear'], ['zoom'], ...a];
   s.glyphs = 'z://g/{fontstack}/{range}.pbf';
@@ -68,18 +80,30 @@ function style() {
     for (const l of s.layers) { const c = C[l.id]; if (c) l.paint[l.type === 'background' ? 'background-color' : `${l.type}-color`] = c; else if (l.type === 'line') l.paint['line-color'] = /autoroute/.test(l.id) ? (/bord/.test(l.id) ? '#1B2430' : '#36445A') : /bord/.test(l.id) ? '#14171C' : '#2B3039'; else if (l.type === 'symbol') { l.paint['text-color'] = '#AEB6C2'; l.paint['text-halo-color'] = '#0D0F13'; } }
     bat.paint['fill-extrusion-color'] = ['interpolate', ['linear'], H, 0, '#262B34', 30, '#3A4250']; }
   // La cathédrale en pierre, éclairée la nuit.
-  bat.paint['fill-extrusion-color'] = ['case', ['==', ['get', 'c'], 1], nuit() ? ['interpolate', ['linear'], H, 10, '#E0B877', 80, '#9A8059'] : ['interpolate', ['linear'], H, 10, '#EFE0C4', 80, '#F7EFDF'], bat.paint['fill-extrusion-color']];
+  bat.paint['fill-extrusion-color'] = ['case', ['==', ['get', 'c'], 1], ['interpolate', ['linear'], H, 10, VILLES[nuit() ? 'nuit' : 'jour'].pierre[0], 80, VILLES[nuit() ? 'nuit' : 'jour'].pierre[1]], bat.paint['fill-extrusion-color']];
+  const V = VILLES[nuit() ? 'nuit' : 'jour']; s.sources.loin = { type: 'vector', tiles: ['z://l/{z}/{x}/{y}'], minzoom: 14, maxzoom: 14 }; s.sources.pres = { type: 'vector', tiles: ['z://p/{z}/{x}/{y}'], minzoom: 16, maxzoom: 16 };
+  s.layers.find(l => l.id === 'sol').paint['background-color'] = V.sol; s.light.intensity = V.lumiere; s.light.position = [1.5, 228, 42]; bat.filter = ['==', ['get', 'c'], 1];   // OpenStreetMap ne garde que la cathédrale
+  if (!nuit()) { const C = { parcs: V.pelouse, verdure: V.pelouse, eau: '#BFD3E6', 'cours-eau': '#BFD3E6', chemins: '#F6F7F8' }; for (const l of s.layers) { const c = C[l.id]; if (c) l.paint[`${l.type}-color`] = c; else if (l.type === 'line') l.paint['line-color'] = /bord/.test(l.id) ? '#D3D6DB' : '#FFFFFF'; } }
+  // De loin, les rues sont des traits ; de près, elles prennent leur vraie largeur.
+  for (const l of s.layers) if (/^(rues|routes|axes|autoroutes)/.test(l.id)) l.paint['line-opacity'] = W(15.5, 1, 16.2, 0);
+  const nuance = (l, k = 'v') => ['match', ['get', k], ...l.slice(1).flatMap((c, i) => [i + 1, c]), l[0]], sur = (id, couche, type, paint, x = {}) => ({ id, type, source: x.pres ? 'pres' : 'loin', 'source-layer': couche, minzoom: x.z ?? 14, paint, ...(x.filter ? { filter: x.filter } : {}), ...(x.layout ? { layout: x.layout } : {}) });
+  const av = s.layers.findIndex(l => l.id === 'chemins'), m1 = m => ['interpolate', ['exponential', 2], ['zoom'], 15, m * .3205, 22, m * 41.02];   // m mètres au sol, à cette latitude
+  s.layers.splice(av, 0, sur('pelouses', 'vegetation', 'fill', { 'fill-color': ['case', ['==', ['get', 'f'], 1], V.bois, V.pelouse] }));
+  const der = s.layers.findLastIndex(l => /^autoroutes/.test(l.id)) + 1;
+  s.layers.splice(der, 0, sur('trottoirs', 'trottoir', 'fill', { 'fill-color': V.trottoir, 'fill-opacity': W(15.5, 0, 16.2, 1) }, { z: 15.5 }), sur('chaussees', 'chaussee', 'fill', { 'fill-color': V.chaussee, 'fill-opacity': W(15.5, 0, 16.2, 1) }, { z: 15.5 }),
+    sur('voies', 'ligne', 'line', { 'line-color': V.trait, 'line-width': m1(.17), 'line-dasharray': [18, 24], 'line-opacity': W(16.2, 0, 16.9, 1) }, { pres: 1, z: 16.2, filter: ['==', ['get', 'k'], 0] }), sur('axes-rue', 'ligne', 'line', { 'line-color': V.trait, 'line-width': m1(.2), 'line-dasharray': [30, 12], 'line-opacity': W(16.2, 0, 16.9, 1) }, { pres: 1, z: 16.2, filter: ['==', ['get', 'k'], 1] }), sur('passages', 'bande', 'fill', { 'fill-color': V.trait, 'fill-opacity': W(16.6, 0, 17.2, nuit() ? .8 : .95) }, { pres: 1, z: 16.6 }));
   const i = s.layers.indexOf(bat), noms = () => s.layers.findIndex(l => l.id === ZStyle.PREMIERS_NOMS);
-  // Ombre portée : l'emprise des bâtiments, décalée d'une hauteur moyenne. Pas de calcul d'ombre, une couche de plus.
-  s.layers.splice(i, 0, { id: 'ombres', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 14.5, paint: { 'fill-color': T.ombre, 'fill-opacity': W(14.5, 0, 15.5, nuit() ? .35 : .13, 19.2, nuit() ? .35 : .13, 20.4, 0), 'fill-antialias': false,
-    'fill-translate': ['interpolate', ['exponential', 2], ['zoom'], 14.5, ['literal', [3, -2]], 19.5, ['literal', [96, -64]]], 'fill-translate-anchor': 'map' } });
+  // Ombres : le vrai volume de chaque bâtiment, projeté au sol à l'avance.
+  const force = W(14.4, 0, 15.4, V.force, 20.5, V.force, 21.5, 0);
+  s.layers.splice(i, 0, sur('ombres', 'ombre', 'fill', { 'fill-color': V.ombre, 'fill-opacity': force, 'fill-antialias': false }), sur('ombres-arbres', 'ombre_arbre', 'fill', { 'fill-color': V.ombre, 'fill-opacity': force, 'fill-antialias': false }, { pres: 1, z: 16 }));
+  s.layers.splice(s.layers.indexOf(bat), 0, sur('bati', 'bati', 'fill-extrusion', { 'fill-extrusion-color': ['interpolate', ['linear'], ['zoom'], 14.6, nuance(V.toits, 't'), 16, nuance(V.murs)], 'fill-extrusion-height': leve(['get', 'h']), 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true }));
   const trait = (id, src, col, l, x = {}) => ({ id, type: 'line', source: src, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': col, 'line-width': W(...l), ...x } });
   s.layers.splice(s.layers.findIndex(l => l.id === 'ombres'), 0,
-    trait('a-bord', 'autre', T.autreBord, [9, 5.5, 12, 7, 17, 20]), trait('a-trait', 'autre', T.autre, [9, 3.5, 12, 5, 17, 16]),
-    trait('t-bord', 'trajet', T.bord, [9, 7, 12, 9.5, 17, 26, 19, 40]), trait('t-trait', 'trajet', T.trait, [9, 4.6, 12, 6.8, 17, 20.5, 19, 32]));
+    trait('a-bord', 'autre', T.autreBord, [9, 5.5, 12, 7, 17, 11]), trait('a-trait', 'autre', T.autre, [9, 3.5, 12, 5, 17, 8.5]),
+    trait('t-bord', 'trajet', T.bord, [9, 7, 12, 9.5, 16, 12, 18, 13, 18.5, 14, 19, 18, 19.5, 25, 20, 35, 20.5, 49, 21, 68, 22, 134]), trait('t-trait', 'trajet', T.trait, [9, 4.6, 12, 6.8, 16, 9, 18, 10, 18.5, 10.8, 19, 14.5, 19.5, 20.5, 20, 29, 20.5, 41, 21, 58, 22, 116]));
   s.layers.splice(noms(), 0, { id: 'pied', type: 'line', source: 'pied', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': T.trait, 'line-width': W(15, 5, 18, 9), 'line-dasharray': [0, 1.9] } });
-  s.layers.push({ id: 'voile', type: 'background', paint: { 'background-color': nuit() ? '#0D0F13' : '#ECE9E3', 'background-opacity': 0 } });
-  for (const l of s.layers) if (l.type === 'symbol') { l.paint['text-opacity'] = l.id === 'villes' ? 1 : W(15, .9, 18.8, .9, 19.6, 0); if (l.id === 'lieux-reperes') l.filter = ['all', l.filter, ['match', ['get', 'class'], ['place_of_worship', 'museum', 'town_hall'], true, false]]; }   // sans les arrêts de tram, que l'app affiche aujourd'hui
+  s.layers.push({ id: 'voile', type: 'background', paint: { 'background-color': V.sol, 'background-opacity': 0 } });
+  for (const l of s.layers) if (l.type === 'symbol') { l.paint['text-opacity'] = l.id === 'villes' ? 1 : W(15, .9, 20.4, .9, 21, 0); if (l.id === 'lieux-reperes') l.filter = ['all', l.filter, ['match', ['get', 'class'], ['place_of_worship', 'museum', 'town_hall'], true, false]]; }   // sans les arrêts de tram, que l'app affiche aujourd'hui
   return s;
 }
 const [LON, LAT] = DATA.lieux[0].r[0].c[0];
@@ -115,9 +139,39 @@ const texOmbreF = toile(256, 256, (x, w, h) => { x.filter = 'blur(11px)'; x.fill
 const texHalo = toile(128, 128, (x, w, h) => { const g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(60,130,255,.9)'); g.addColorStop(1, 'rgba(60,130,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
 const texFaisceau = toile(256, 256, (x, w, h) => { for (const s of [-1, 1]) { const g = x.createRadialGradient(w / 2 + s * 26, h, 4, w / 2 + s * 34, h * .72, h * .74); g.addColorStop(0, 'rgba(255,248,228,.95)'); g.addColorStop(.35, 'rgba(255,246,222,.36)'); g.addColorStop(1, 'rgba(255,246,222,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(w / 2 + s * 20, h); x.lineTo(w / 2 + s * 26 - 62, 0); x.lineTo(w / 2 + s * 26 + 62, 0); x.closePath(); x.filter = 'blur(9px)'; x.fill(); } });
 const lumieres = sc => { const k = new THREE.DirectionalLight('#fff6e6', 2.1); k.position.set(-5, 9, 4); const r = new THREE.DirectionalLight('#dfe8ff', .7); r.position.set(6, 4, -5); sc.add(k, r); return k; };
+/* Toits en pente et arbres : un seul maillage, éclairé d'avance, qui partage la profondeur des bâtiments de MapLibre. */
+let moteur3d; const moteur = (m, gl) => { if (!moteur3d) { moteur3d = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true }); moteur3d.autoClear = false; moteur3d.toneMapping = THREE.NeutralToneMapping; moteur3d.toneMappingExposure = 1; } return moteur3d; };
+const degonfle = async (t, n) => { const a = new Int32Array(await new Response(new Blob([octets(t)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), N = a.length / n; for (let c = 0; c < n; c++) for (let i = 1, k = c * N; i < N; i++) a[k + i] += a[k + i - 1]; const f = (i, c) => a[c * N + i]; f.n = N; return f; };
+const TOITS = { id: 'toits', type: 'custom', renderingMode: '3d',
+  async charge() { const M = VILLE.mesh, [v, t, b, a] = await Promise.all([degonfle(M.v, 3), degonfle(M.t, 4), degonfle(M.b, 4), degonfle(M.a, 4)]); this.d = { v, t, b, a, nt: t.n, nb: b.n, na: a.n }; },
+  onAdd(m, gl) { this.r = moteur(m, gl); this.cam ??= new THREE.Camera(); this.refaire(); },
+  refaire() {
+    const V = VILLES[nuit() ? 'nuit' : 'jour'], { v, t, b, a, nt, nb, na } = this.d, C = c => new THREE.Color(c), toits = V.toits.map(C), murs = V.murs.map(C), nn = nuit(); this.sc = new THREE.Scene(); this.g = new THREE.Group(); this.sc.add(this.g);
+    const L = new THREE.Vector3(-.55, -.5, .67).normalize(), P = new Float32Array(nt * 9), K = new Float32Array(nt * 9), n = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), O = new THREE.Vector3(), c = new THREE.Color();
+    for (let q = 0; q < nb; q++) { const d = b(q, 0), f = d + b(q, 1), base = toits[b(q, 2)], mur = murs[b(q, 3)], nu = 1 + (b(q, 3) - 1) * .035;
+      for (let i = d; i < f; i++) { const p = [0, 1, 2].map(k => t(i, k)); O.set(v(p[0], 0), v(p[0], 1), v(p[0], 2)); A.set(v(p[1], 0), v(p[1], 1), v(p[1], 2)).sub(O); B.set(v(p[2], 0), v(p[2], 1), v(p[2], 2)).sub(O); n.crossVectors(A, B); if (n.lengthSq() < 1e-6) continue; n.normalize(); const pignon = t(i, 3); if (!pignon && n.z < 0) n.negate();
+        const l = pignon ? (nn ? .9 : .9) : (nn ? .82 : .80) + (nn ? .34 : .27) * Math.max(0, n.dot(L)); c.copy(pignon ? mur : base).multiplyScalar(l * (pignon ? 1 : nu)); for (let k = 0; k < 3; k++) { P.set([v(p[k], 0) / 20, v(p[k], 1) / 20, v(p[k], 2) / 20], i * 9 + k * 3); K.set([c.r, c.g, c.b], i * 9 + k * 3); } } }
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false }), G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('color', new THREE.BufferAttribute(K, 3)); const m = new THREE.Mesh(G, mat); m.frustumCulled = false; this.g.add(m);
+    // Trois feuillages, ronds et irréguliers, plus sombres en bas ; un tronc court.
+    const [bas, haut] = V.arbres.map(C), tronc = C(nn ? '#17191C' : '#A9A39B'), formes = [0, 1, 2, 3, 4, 5].map(q => { const k = q % 3, g = new THREE.IcosahedronGeometry(1, q < 3 ? 1 : 2), p = g.attributes.position, col = new Float32Array(p.count * 3), al = (x, y, z) => .5 + .5 * Math.sin(x * 3.1 + k * 2.3) * Math.cos(y * 2.7 - k) * Math.sin(z * 3.7 + k * 1.1);
+      for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const f = .86 + .24 * al(x, y, z), lum = borne(.36 + z * .42 + (x * L.x + y * L.y) * .34, 0, 1); p.setXYZ(i, x * f, y * f, z * f * (z < 0 ? .8 : 1.02)); c.copy(bas).lerp(haut, lum); col.set([c.r, c.g, c.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('normal'); g.deleteAttribute('uv'); return g; });
+    const feuil = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), cyl = new THREE.CylinderGeometry(.5, .7, 1, 5, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5), I = formes.map(f => new THREE.InstancedMesh(f, feuil, na)), tr = new THREE.InstancedMesh(cyl, new THREE.MeshBasicMaterial({ color: tronc, toneMapped: false }), na);
+    for (const m of [...I, tr]) { m.frustumCulled = false; this.g.add(m); } this.bois = null;
+    /** Ne garde que les arbres à portée de vue, plus fins de près. En roulant, aucun ne passe entre la caméra et la flèche. */
+    this.plante = (cx, cy, R, px, py, cap) => { const b = this.bois, roule = cap != null, sx = Math.sin(cap * Math.PI / 180), sy = Math.cos(cap * Math.PI / 180), pres = R < 520 ? 3 : 0; if (b && b[3] === roule && Math.hypot(b[0] - cx, b[1] - cy) < (roule ? 5 : 60) && Math.abs(b[2] / R - 1) < .25) return; this.bois = [cx, cy, R, roule]; const n = [0, 0, 0, 0, 0, 0, 0], mt = new THREE.Matrix4(), rot = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
+      for (let i = 0; i < na; i++) { const x = a(i, 0) / 10, y = a(i, 1) / 10; if (Math.hypot(x - cx, y - cy) > R) continue; if (roule) { const av = (x - px) * sx + (y - py) * sy, cote = Math.abs((x - px) * sy - (y - py) * sx); if (av < 26 && cote < 15) continue; } const h = a(i, 2) / 10, r = a(i, 3) / 10, pied = Math.min(2.2, h * .24), hz = (h - pied) / 1.86, k = (i * 7) % 3 + pres, te = .93 + ((i * 37) % 17) / 100;
+        rot.setFromAxisAngle(Z, i * 1.7); I[k].setMatrixAt(n[k], mt.compose(A.set(x, y, pied + hz * .84), rot, B.set(r, r, hz))); I[k].setColorAt(n[k]++, c.setRGB(te, te, te * .985)); tr.setMatrixAt(n[6]++, mt.compose(A.set(x, y, 0), rot, B.set(.34, .34, pied + hz * .4))); }
+      [...I, tr].forEach((m, k) => { m.count = n[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }); };
+  },
+  render(gl, a) {
+    const z = carte.getZoom(), h = z < 15 ? 0 : z < 15.7 ? (z - 15) / .7 : z < 20.5 ? 1 : Math.max(0, 1 - (z - 20.5) / 1.1); if (h < .02) return;
+    const o = maplibregl.MercatorCoordinate.fromLngLat(VILLE.mesh.o, 0), u = 1 / (2 * Math.PI * 6378137 * VILLE.mesh.k); this.g.scale.set(1, 1, h); { const q = maplibregl.MercatorCoordinate.fromLngLat(carte.getCenter(), 0); this.plante((q.x - o.x) / u, (o.y - q.y) / u, borne(900 * 2 ** (17 - z), 330, 1500), ...(conduite ? [MX * (auto.p[0] - VILLE.mesh.o[0]), MY * (auto.p[1] - VILLE.mesh.o[1]), auto.cap] : [])); }
+    this.cam.projectionMatrix.fromArray(a.defaultProjectionData.mainMatrix).multiply(new THREE.Matrix4().makeTranslation(o.x, o.y, 0)).multiply(new THREE.Matrix4().makeScale(u, -u, u)); this.cam.projectionMatrixInverse.copy(this.cam.projectionMatrix).invert();
+    this.r.resetState(); this.r.setRenderTarget(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); this.r.setViewport(0, 0, gl.drawingBufferWidth / this.r.getPixelRatio(), gl.drawingBufferHeight / this.r.getPixelRatio()); this.r.render(this.sc, this.cam); this.r.resetState();
+  } };
 const VOITURE = { id: 'voiture', type: 'custom', renderingMode: '2d',
   onAdd(m, gl) {
-    if (!this.r) { this.r = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true }); this.r.autoClear = false; this.r.toneMapping = THREE.NeutralToneMapping; this.r.toneMappingExposure = 1;
+    if (!this.r) { this.r = moteur(m, gl);
       this.sc = new THREE.Scene(); const pm = new THREE.PMREMGenerator(this.r); this.sc.environment = pm.fromScene(new THREE.RoomEnvironment(), .035).texture; this.r.setRenderTarget(null); this.cle = lumieres(this.sc);
       this.cam = new THREE.PerspectiveCamera(); this.m = matieres(); this.pivot = new THREE.Group(); this.sc.add(this.pivot);
       const plan = (w, l, t, o) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, ...o })); this.pivot.add(q); return q; };
@@ -140,7 +194,7 @@ const VOITURE = { id: 'voiture', type: 'custom', renderingMode: '2d',
     this.cam.projectionMatrixInverse.copy(this.cam.projectionMatrix).invert();
     this.pivot.rotation.y = -(auto.cap + auto.tourne) * Math.PI / 180; const lat = auto.cote.v; this.pivot.position.set(Math.cos(b) * lat, 0, Math.sin(b) * lat);
     // La voiture se retire, la flèche se lève : jamais les deux à pleine taille.
-    const kv = borne(1 - k * 1.7, 0, 1), kf = Math.max(0, (k - .25) / .75); this.g.visible = this.ombre.visible = this.faisceau.visible = kv > .02; this.g.scale.setScalar(Math.max(.001, e * kv)); this.ombre.scale.setScalar(Math.max(.001, e * kv)); this.faisceau.scale.setScalar(e);
+    const kv = borne(1 - k * 1.7, 0, 1), kf = Math.max(0, (k - .25) / .75); this.g.visible = this.ombre.visible = this.faisceau.visible = kv > .02; this.g.scale.setScalar(Math.max(.001, e * kv)); this.ombre.scale.setScalar(Math.max(.001, e * kv)); this.faisceau.scale.setScalar(e); this.faisceau.position.z = -10.2 * e;
     const pp = pi / (Math.PI / 3), vol = ef * kf * (.26 + .12 * pp); this.fl.visible = this.ombreF.visible = kf > .01; this.fl.scale.setScalar(Math.max(.001, ef * kf)); this.fl.position.y = vol; this.fl.rotation.set(.27 * pp + auto.tangage.v, 0, auto.roulis.v);
     this.ombreF.scale.setScalar(Math.max(.001, ef * kf)); this.ombreF.position.set(.10 * ef, .015, .12 * ef); this.halo.visible = kf > .01 && nuit(); this.halo.scale.setScalar(Math.max(.001, ef * kf)); this.halo.material.opacity = .34; this.ombreF.material.opacity = nuit() ? .6 : .36;
     const n = nuit(), ph = Math.max(auto.phares.v, 0); this.sc.environmentIntensity = n ? .32 : .6; this.cle.intensity = n ? .5 : 2.1; this.ombre.material.opacity = n ? .6 : .5;
@@ -177,18 +231,18 @@ let main = false; { const z = $('#carte'); z.addEventListener('pointerdown', () 
 let verrou = true;
 function verrouille(v) { verrou = v; for (const h of ['dragPan', 'scrollZoom', 'touchZoomRotate', 'dragRotate', 'touchPitch']) carte[h][v ? 'disable' : 'enable'](); }
 /** Cadre qui contient des points, au-dessus de la feuille. */
-function autour(pts, { h = 120, m = 54, p = 0, b = 0, zmax = 16.5 } = {}) {
-  const { w, h: H } = pas(), d = F.crans[0] ?? 0, R = Math.PI / 180, X = l => (l + 180) / 360, Y = l => (1 - Math.log(Math.tan(l * R) + 1 / Math.cos(l * R)) / Math.PI) / 2;
+function autour(pts, { h = 120, m = 54, p = 0, b = 0, zmax = 16.5, d = F.crans[0] ?? 0 } = {}) {
+  const { w, h: H } = pas(), R = Math.PI / 180, X = l => (l + 180) / 360, Y = l => (1 - Math.log(Math.tan(l * R) + 1 / Math.cos(l * R)) / Math.PI) / 2;
   const q = pts.map(([x, y]) => { const a = X(x), c = Y(y), s = Math.sin(-b * R), k = Math.cos(-b * R); return [a * k - c * s, a * s + c * k]; });
   const x0 = Math.min(...q.map(a => a[0])), x1 = Math.max(...q.map(a => a[0])), y0 = Math.min(...q.map(a => a[1])), y1 = Math.max(...q.map(a => a[1]));
-  const z = Math.min(Math.log2((w - 2 * m) / 512 / (x1 - x0 + 1e-9)), Math.log2((H - h - d - m) / 512 / (y1 - y0 + 1e-9) / Math.max(.7, Math.cos(p * R)))), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, s = Math.sin(b * R), k = Math.cos(b * R), mx = cx * k - cy * s, my = cx * s + cy * k;
+  const z = Math.min(Math.log2((w - 2 * m) / 512 / (x1 - x0 + 1e-9)), Math.log2(Math.max(90, H - h - d - m) / 512 / (y1 - y0 + 1e-9) / Math.max(.7, Math.cos(p * R)))), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, s = Math.sin(b * R), k = Math.cos(b * R), mx = cx * k - cy * s, my = cx * s + cy * k;
   return { c: [mx * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * my))) / R], z: Math.min(z, zmax), p, b, h, d };
 }
 
 /* ————— repères posés sur la carte ————— */
 const reps = new Set();
 function repere(html, p, { bas = false, delai = 0, clic, mou = 24, k = 380 } = {}) {
-  const el = document.createElement(clic ? 'button' : 'div'); el.className = 'rep'; el.innerHTML = html; if (clic) el.onclick = clic; $('#reperes').append(el);
+  const el = document.createElement(clic ? 'button' : 'div'); el.className = 'rep'; el.innerHTML = html; if (clic) el.onclick = clic; else el.style.pointerEvents = 'none'; $('#reperes').append(el);
   const r = { el, p, bas, e: new Ressort(0, k, mou), hors: 0, retire() { r.e.k = 420; r.e.c = 41; r.e.vers(0); r.mort = 1; } }; reps.add(r); const g = gen; delai ? dort(delai).then(() => g === gen && r.e.vers(1)) : r.e.vers(1); return r;
 }
 function reperes() {
@@ -208,20 +262,26 @@ function roule(el, t) {
 
 /* ————— feuille : elle suit le doigt, puis rejoint le cran le plus proche ————— */
 const fe = $('#feuille');
-F.y.maj = v => { if (F.crans.length > 1 && F.page) $$('[data-cran]', F.page).forEach((e, i) => { if (i) e.style.opacity = borne((v - F.crans[i - 1]) / Math.max(1, F.crans[i] - F.crans[i - 1]) * 1.8, 0, 1); }); fe.style.transform = `translateY(${(pas().h - v).toFixed(1)}px)`; $('#cotes').style.transform = `translateY(${(-Math.min(v, pas().h * .62) - 16).toFixed(1)}px)`; $('#compteur').style.transform = `translateY(${(-v - 16).toFixed(1)}px)`; };
-function feuille(html, { cran = 0, ferme = null, apres, w, garde } = {}) {
-  const old = F.page, p = document.createElement('div'); p.className = 'page'; p.innerHTML = html; fe.append(p); F.page = p; suitPage.disconnect(); suitPage.observe(p); F.ferme = ferme; F.garde = garde;
+/** Tirée vers le haut, la feuille sort ses icônes une à une sous le doigt, et la carte s'éteint un peu derrière. */
+function porte1(v) {
+  const H = pas().h; $('#ombrage').style.opacity = (borne((v - 330) / (H - 400), 0, 1) * (nuit() ? .4 : .13)).toFixed(3); const p = F.page; if (!p || F.crans.length < 3) return;
+  const l = p._l ??= $$('.cat,.li', p), q = borne((v - F.crans[1]) / Math.max(1, F.crans[2] - F.crans[1]), 0, 1.1); if (p._q === q) return; p._q = q;
+  l.forEach((e, i) => { const k = calme ? 1 : doux(borne(q * 2.1 - .12 - i * .07, 0, 1)); e.style.translate = k === 1 ? '' : `0 ${((1 - k) * 34).toFixed(1)}px`; e.style.opacity = k === 1 ? '' : k.toFixed(3); });
+}
+F.y.maj = v => { { const k = borne((v - pas().h + 250) / 90, 0, 1), z = $('#pastilles').style; z.opacity = k ? 1 - k : ''; z.visibility = k === 1 ? 'hidden' : ''; } F.page?.classList.toggle('bas', F.crans.length > 1 && v < F.crans.at(-1) - 6); porte1(v); if (F.crans.length > 1 && F.page) $$('[data-cran]', F.page).forEach((e, i) => { if (i) e.style.opacity = borne((v - F.crans[i - 1]) / Math.max(1, F.crans[i] - F.crans[i - 1]) * 1.8, 0, 1); }); fe.style.transform = `translateY(${(pas().h - v).toFixed(1)}px)`; $('#cotes').style.transform = `translateY(${(-Math.min(v, pas().h * .62) - 16).toFixed(1)}px)`; $('#compteur').style.transform = `translateY(${(-v - 16).toFixed(1)}px)`; };
+function feuille(html, { cran = 0, ferme = null, apres, w, crans = null } = {}) {
+  const old = F.page, p = document.createElement('div'); p.className = 'page'; p.innerHTML = html; fe.append(p); F.page = p; suitPage.disconnect(); suitPage.observe(p); F.ferme = ferme; F.mesCrans = crans;
   if (old) { old.classList.remove('la'); old.classList.add('sort'); setTimeout(() => old.remove(), 240 * ralenti); }
   mesure(); F.cran = Math.min(cran, F.crans.length - 1); F.y.vers(F.crans[F.cran], w); apres?.(p, old); void p.offsetWidth; p.classList.add('la'); return p;
 }
 function mesure() {
   const p = F.page, bas = parseFloat(getComputedStyle(p).paddingBottom), c = $$('[data-cran]', p).map(e => e.offsetTop + e.offsetHeight + bas);
-  F.crans = p.dataset.plein != null || $('[data-plein]', p) ? [pas().h - (tel.clientWidth < 392 ? 14 : 56)] : c.length ? c : [p.offsetHeight]; F.crans = F.crans.map(v => Math.min(v, pas().h - 60));
+  F.crans = p.dataset.plein != null || $('[data-plein]', p) ? [pas().h - (tel.clientWidth < 392 ? 14 : 56)] : c.length ? c : [p.offsetHeight]; if (F.mesCrans) F.crans = F.mesCrans(p); F.crans = F.crans.map(v => Math.min(v, pas().h - 60));
 }
 const suitPage = new ResizeObserver(() => { if (F.page && !tire && !F.page.dataset.libre) retaille(); });
 const retaille = () => { mesure(); F.cran = Math.min(F.cran, F.crans.length - 1); F.y.vers(F.crans[F.cran]); };
 let tire = null, tireFini = 0;
-fe.addEventListener('pointerdown', e => { if (e.button) return; tire = { y: e.clientY, x: e.clientX, v: F.y.v, h: [[e.timeStamp, e.clientY]], ok: false, dans: e.target.closest('.defile,.glisse,.etages,input') }; });
+fe.addEventListener('pointerdown', e => { if (e.button) return; tire = { y: e.clientY, x: e.clientX, v: F.y.v, h: [[e.timeStamp, e.clientY]], ok: false, dans: e.target.closest(F.page?.classList.contains('bas') ? '.glisse,.etages,input' : '.defile,.glisse,.etages,input') }; });
 addEventListener('pointermove', e => {
   if (!tire) return; const s = tel.getBoundingClientRect().height / tel.clientHeight, dy = (e.clientY - tire.y) / s, dx = (e.clientX - tire.x) / s;
   if (!tire.ok) { if (Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy)) return void (tire = null); if (Math.abs(dy) < 6) return; if (tire.dans && !(tire.dans.matches('.defile') && tire.dans.scrollTop <= 0 && dy > 0)) return void (tire = null); tire.ok = true; tire.y = e.clientY; tire.v = F.y.v; document.activeElement?.blur?.(); return; }
@@ -236,6 +296,7 @@ const lache = () => {
 };
 addEventListener('pointerup', lache); addEventListener('pointercancel', lache);
 fe.addEventListener('click', e => { if (performance.now() - tireFini < 80) { e.stopPropagation(); e.preventDefault(); } }, true);
+let molette = 0; fe.addEventListener('wheel', e => { const d = e.target.closest('.defile'), haut = e.deltaY > 0; if (F.crans.length < 2 || (!haut && d && d.scrollTop > 0) || Math.abs(e.deltaY) < 8) return; const c = borne(F.cran + (haut ? 1 : -1), 0, F.crans.length - 1); if (c === F.cran || performance.now() - molette < 380) return; molette = performance.now(); vib('cran'); F.cran = c; F.y.vers(F.crans[c]); }, { passive: true });
 /** Raccord : `b` part de la place de `a`, puis rejoint la sienne. */
 function glisse(a, b, { k = 300, c = 33, taille = false } = {}) {
   if (!a || !b || calme) return; const s = tel.getBoundingClientRect().height / tel.clientHeight, f = fe.getBoundingClientRect(), A = a.getBoundingClientRect(), pb = b.closest('.page').getBoundingClientRect(), B = b.getBoundingClientRect();
@@ -245,7 +306,7 @@ function glisse(a, b, { k = 300, c = 33, taille = false } = {}) {
 /* ————— boutons de côté, message, heure ————— */
 let cotes = [];
 function mesBoutons(l) { cotes = l; $('#cotes').innerHTML = [['centre', 'my_location', 'Revenir sur ma position'], ['signaler', 'warning', 'Signaler']].map(([k, i, t]) => `<button class="rond ${l.includes(k) ? '' : 'non'}" data-k="${k}" aria-label="${t}">${svg(i)}</button>`).join(''); bouger(); }
-function bouger() { const b = $('#cotes [data-k=centre]'); b?.classList.toggle('non', !(libre && cotes.includes('centre'))); }
+function bouger() { $('#ici').classList.toggle('la', libre && etape === 'resultats'); const b = $('#cotes [data-k=centre]'); b?.classList.toggle('non', !(libre && cotes.includes('centre'))); }
 $('#cotes').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (k === 'centre') { vib('appui'); cadre(plan, 700); } if (k === 'signaler') signaler(); };
 let motT; function mot(t) { const m = $('#mot'); m.textContent = t; m.classList.add('on'); clearTimeout(motT); motT = setTimeout(() => m.classList.remove('on'), 2400); }
 let horloge = 14 * 60 + 2; const poseHeure = m => { horloge = m; $('#hr').textContent = `${Math.floor(m / 60)}:${String(Math.floor(m) % 60).padStart(2, '0')}`; };
@@ -262,7 +323,7 @@ function adoucit(c) {
 }
 /** Distance le long de `r` du point le plus proche de `p`, sans revenir avant `min`. */
 function abscisse(r, p, min) { let best = min, m = 1e9; for (let i = 1; i < r.c.length; i++) { if (r.s[i] < min) continue; const a = r.c[i - 1], b = r.c[i], L = r.s[i] - r.s[i - 1] || 1e-9, t = borne((((p[0] - a[0]) * (b[0] - a[0])) * MX * MX + ((p[1] - a[1]) * (b[1] - a[1])) * MY * MY) / L / L, 0, 1), d = ecart(p, [mel(a[0], b[0], t), mel(a[1], b[1], t)]); if (d < m - .5) { m = d; best = r.s[i - 1] + L * t; } } return best; }
-function prepare(r) { if (r.s) return r; const brut = r.c; r.c = adoucit(brut); r.s = [0]; for (let i = 1; i < r.c.length; i++) r.s.push(r.s[i - 1] + ecart(r.c[i - 1], r.c[i])); r.L = r.s.at(-1); r.k = r.L / (r.d || r.L); let av = 0; r.m = r.e.map((e, i) => { av = i === r.e.length - 1 ? r.L : i ? abscisse(r, brut[e.i], av) : 0; return { ...e, at: av }; }); return r; }
+function prepare(r) { if (r.s) return r; if (r.cale) { r.c = r.cale.c; for (const e of r.e) e.i = r.cale.i[e.i]; } const brut = r.c; r.c = adoucit(brut); r.s = [0]; for (let i = 1; i < r.c.length; i++) r.s.push(r.s[i - 1] + ecart(r.c[i - 1], r.c[i])); r.L = r.s.at(-1); r.k = r.L / (r.d || r.L); let av = 0; r.m = r.e.map((e, i) => { av = i === r.e.length - 1 ? r.L : i ? abscisse(r, brut[e.i], av) : 0; return { ...e, at: av }; }); return r; }
 function point(r, s) { s = borne(s, 0, r.L); let i = 1; while (i < r.s.length - 1 && r.s[i] < s) i++; const k = (s - r.s[i - 1]) / Math.max(1e-6, r.s[i] - r.s[i - 1]); return [mel(r.c[i - 1][0], r.c[i][0], k), mel(r.c[i - 1][1], r.c[i][1], k)]; }
 const capA = (r, s, d = 7) => capDe(point(r, Math.max(0, s - d)), point(r, Math.min(r.L, s + d)));
 /** Partie visible du tracé, entre deux fractions : il se dessine à l'aperçu, il s'efface derrière la voiture. */
@@ -278,6 +339,13 @@ function auSol(v) { auSol.v = v; if (!carte.getLayer('t-trait')) return; for (co
 const pose = (src, f) => { pose[src] = f; carte.getSource(src)?.setData(f ?? vide()); };
 
 /* ————— état ————— */
+/** Ce que l'app devine à l'ouverture : chez toi le matin, tu pars au travail ; au travail le soir, tu rentres.
+    Dans l'app : position, jour, heure et trajets déjà faits, tout reste sur le téléphone. */
+let moment = null, refuse = false;
+const MOM = DATA.moments; { const C = VILLE.cales, pose1 = (k, l) => l.forEach((r, i) => { r.cale = C[k + i]; }); pose1('operaims', DATA.lieux.find(l => l.id === 'operaims').r); pose1('matin', MOM.matin.r.travail); pose1('soir', MOM.soir.r.maison); }
+const MOMENT = { matin: { vers: 'travail', h: 8 * 60 + 5, titre: 'Tu vas au travail ?' }, soir: { vers: 'maison', h: 17 * 60 + 35, titre: 'Tu rentres ?' } };
+const quitte = () => { if (!moment) return; moment = null; refuse = false; poseHeure(14 * 60 + 2); };
+const ici = l => { const r = moment && MOM[moment].r[l.id]?.[0]; return r ? { sec: r.t, m: r.d } : { sec: l.sec ?? l.r[0].t, m: l.m ?? l.r[0].d }; };
 let trip = null, route = null, garee = null, conduite = null, etape = 'premier';
 const LIEU = Object.fromEntries(DATA.lieux.map(l => [l.id, l]));
 const joli = s => s.toLowerCase().replace(/\s*rn 51$/, '').replace(/,/g, '').replace(/(^|[\s'’-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(De|Du|La|Des|Le)\b/g, x => x.toLowerCase()).replace(/\bBd\b/, 'Boulevard').replace('Aout', 'Août').replace(/(\d) (Bis )?/, (m, a, b) => a + (b ? ' bis ' : ' '));
@@ -285,12 +353,12 @@ const pastilles = on => $('#pastilles').classList.toggle('non', !on);
 $('#pastilles').innerHTML = [['carburant', 'local_gas_station', 'Carburant'], ['parkings', 'local_parking', 'Parkings'], ['bornes', 'ev_station', 'Bornes']].map(([k, i, t]) => `<button class="past" data-k="${k}" aria-pressed="false">${svg(i)}${t}</button>`).join('');
 const presse = k => $$('#pastilles .past').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
 $('#pastilles').onclick = e => { const b = e.target.closest('button'); if (!b) return; vib('appui'); const on = b.getAttribute('aria-pressed') !== 'true'; if (!on) { accueil(); } else autourDeToi(b.dataset.k); };
-const sortVoiture = () => { auto.mue.vers(0); auto.roulis.vers(0); auto.tangage.vers(0); auto.p = [LON, LAT]; auto.cap = capA(prepare(LIEU.operaims.r[0]), 3, 4); auto.tourne = 0; auto.frein = 0; auto.phares.vers(0); };
-function debut(nom) { gen++; for (const a of [...actifs]) if (!(a instanceof Ressort)) actifs.delete(a); etape = nom; marque(nom); clearInterval(debut.t); $('#titre').classList.add('non'); presse(null); mesBoutons([]); compteur(false); }
+const sortVoiture = () => { auto.mue.vers(0); auto.roulis.vers(0); auto.tangage.vers(0); const o = moment ? MOM[moment].r[MOMENT[moment].vers][0] : LIEU.operaims.r[0]; auto.p = moment ? MOM[moment].p : [LON, LAT]; auto.cap = capA(prepare(o), 3, 4); auto.tourne = 0; auto.frein = 0; auto.phares.vers(0); };
+function debut(nom) { gen++; for (const a of [...actifs]) if (!(a instanceof Ressort)) actifs.delete(a); etape = nom; marque(nom); clearInterval(debut.t); $('#titre').classList.add('non'); $('#ici').classList.remove('la'); clavier(false); presse(null); mesBoutons([]); compteur(false); }
 
 /* ————— 1. premier lancement ————— */
 function premier() {
-  debut('premier'); verrouille(true); pastilles(false); efface(); pose('trajet'); pose('autre'); pose('pied'); bandeauFerme(); sortVoiture(); poseHeure(14 * 60 + 2); auto.taille = 60; garee = null; libre = false;
+  moment = null; refuse = false; debut('premier'); verrouille(true); pastilles(false); efface(); pose('trajet'); pose('autre'); pose('pied'); bandeauFerme(); sortVoiture(); poseHeure(14 * 60 + 2); auto.taille = 60; garee = null; libre = false;
   $('#titre').innerHTML = '<h2>Quelle est ta voiture ?</h2><p>Zelo te montre les parkings où elle passe.</p>'; $('#titre').classList.remove('non');
   const large = () => ({ c: auto.p, z: auto.forme === 'citadine' ? 21.95 : 21.8, p: 57, b: auto.cap + 180 - 34, h: 110 }); voile.vers(1); cadre(large, etape0 ? 1100 : 0); etape0 = 1;
   auto.tourne = 0; const p = feuille(`<div class="puces" style="margin-top:0" role="group" aria-label="Forme">${Object.entries(FORMES).map(([k, f]) => `<button class="puce" data-f="${k}" aria-pressed="${k === auto.forme}">${f.nom}</button>`).join('')}</div>
@@ -310,56 +378,68 @@ async function allume() { auto.phares.vers(1); await dort(1500); if (!nuit()) au
 
 /* ————— 2. accueil ————— */
 const vueAccueil = () => ({ c: auto.p, z: 16.8, p: 60, b: 45, h: borne(pas().h - F.y.v - 150, 60, 372) });
-const champ = '<button class="champ" data-chercher>' + svg('search') + 'Où vas-tu ?</button>';
+const champ = `<div class="champ"><button class="plat" data-chercher>${svg('search')}Où vas-tu ?</button><button class="mic" data-mic aria-label="Parler">${svg('mic')}</button></div>`;
+const pucesAccueil = () => favoris.filter(k => !moment || MOM[moment].r[k] && (refuse || k !== MOMENT[moment].vers)).map(puceFav).join('') + puceAjout;
 function pageAccueil() {
-  const o = prepare(LIEU.operaims.r[0]), t = minutes(o.t) + 1;
-  const moment = garee ? `<button class="moment plat" data-voiture><span class="vig">${imgAuto()}</span><span class="tx"><b>Ta voiture</b><span>${garee.niveau ? `Sous-sol ${garee.niveau}, ` : ''}${garee.pay ? euros(garee.pay) : garee.nom}</span></span><span class="bt">Y aller</span></button>`
+  const o = prepare(LIEU.operaims.r[0]), t = minutes(o.t) + 1, M = moment && MOMENT[moment], mt = M && minutes(MOM[moment].r[M.vers][0].t);
+  const carte1 = garee ? `<button class="moment plat" data-voiture><span class="vig">${imgAuto()}</span><span class="tx"><b>Ta voiture</b><span>${garee.niveau ? `Sous-sol ${garee.niveau}, ` : ''}${garee.pay ? euros(garee.pay) : garee.nom}</span></span><span class="bt">Y aller</span></button>`
+    : refuse ? '' : M ? `<button class="moment plat" data-habitude><span class="vig">${svg(M.vers === 'maison' ? 'home' : 'work')}</span><span class="tx"><b>${M.titre}</b><span>${mt}${NB}min, arrivée à ${heure(horloge + mt)}</span></span><span class="bt">Y aller</span></button>`
     : `<button class="moment plat" data-rdv><span class="vig">${svg('theaters')}</span><span class="tx"><b>Cinéma Opéraims</b><span>${t}${NB}min, séance à ${heure(14 * 60 + 15)}</span></span><span class="bt">Y aller</span></button>`;
-  return `${moment}<div class="chercher" data-cran>${champ}<button class="mavoit" data-garage aria-label="Ta voiture">${imgAuto()}</button></div>
-  <div class="puces" data-cran>${[['maison', 'home'], ['travail', 'work'], ['gare', 'train']].map(([k, i]) => `<button class="puce" data-lieu="${k}">${svg(i)}${LIEU[k].nom.replace(' de Reims', '')}<em>${porte(LIEU[k])}</em></button>`).join('')}</div>
-  <div data-cran><div class="st" style="margin-top:38px">Récents</div>${['halles', 'stade', 'champagne'].map(k => ligneLieu(LIEU[k])).join('')}</div>`;
+  return `${carte1}<div class="chercher" data-cran>${champ}<button class="mavoit" data-garage aria-label="Ta voiture">${imgAuto()}</button></div>
+  <div class="puces" data-cran>${pucesAccueil()}</div>
+  <div data-cran style="padding-top:14px">${blocCats()}${blocRecents(3)}</div>`;
 }
 /** Durée jusqu'à la porte, marche comprise : la même partout. */
 const porte = l => duree(l.r[0].t + (l.id === 'operaims' ? 60 : 0));
-const ligneLieu = (l, n, q) => `<button class="li ${n == null ? '' : 'pose'}" style="--n:${n ?? 0}" data-lieu="${l.id}"><span class="ic">${svg(l.ico)}</span><span class="a"><b>${q ? surligne(l.nom, q) : ech(l.nom)}</b><span>${ech(l.adr)}</span></span><span class="z"><b>${porte(l)}</b><span>${dist(l.r[0].d)}</span></span></button>`;
 function accueil(ms = 1100) {
   const vient = etape; debut('accueil'); efface(); bandeauFerme(); pose('autre'); pose('pied'); trip = route = conduite = null; anim(260, k => trace(trace.ab?.[0] ?? 0, mel(trace.ab?.[1] ?? 0, 0, k))).then(() => pose('trajet')); voile.vers(0);
   if (!garee) sortVoiture(); else { auto.mue.vers(0); auto.p = garee.p; auto.cap = garee.cap; } if (vient === 'premier') auto.tourne = ((auto.tourne + 180) % 360 + 360) % 360 - 180, new Ressort(auto.tourne, 40, 12.5, v => auto.tourne = v).vers(0);
   auto.taille = 54; pastilles(true); verrouille(false); mesBoutons(['centre', 'signaler']);
   const g = garee; cadre(g ? () => ({ c: DATA.pied.c.at(-1), z: 17.9, p: 56, b: 330, h: 220 }) : vueAccueil, ms, { arc: vient === 'premier' ? 0 : .25 });
   if (g) repere('<div class="moi"></div>', DATA.pied.c.at(-1), { delai: 300 });
-  feuille(pageAccueil(), { cran: 1, apres: (p, old) => glisse(old && $('.champ', old), $('.champ', p)) }).onclick = e => { const b = e.target.closest('button'); if (!b) return; vib('appui');
-    if ('chercher' in b.dataset) return recherche(); if ('rdv' in b.dataset) return apercu(LIEU.operaims, $('.moment b', F.page)); if (b.dataset.lieu) return apercu(LIEU[b.dataset.lieu], $('.a b', b)); if ('garage' in b.dataset) return premier(); if ('voiture' in b.dataset) return retour(); };
+  if (moment && !refuse) devine();
+  feuille(pageAccueil(), { cran: 1, crans: p => [...$$('[data-cran]', p).slice(0, 2).map(e => e.offsetTop + e.offsetHeight + parseFloat(getComputedStyle(p).paddingBottom)), pas().h - (innerWidth <= 820 ? 14 : 56)], apres: (p, old) => glisse(old && $('.champ', old), $('.champ', p)) }).onclick = e => { const b = e.target.closest('button'); if (!b) return; vib('appui');
+    if ('chercher' in b.dataset) return recherche(); if ('mic' in b.dataset) return recherche({ parle: true }); if ('rdv' in b.dataset) return apercu(LIEU.operaims, $('.moment b', F.page)); if ('garage' in b.dataset) return premier(); if ('voiture' in b.dataset) return retour(); if ('habitude' in b.dataset) { const x = e.target.closest('.bt'); return x ? fonce(x) : apercu(LIEU[MOMENT[moment].vers], $('b', b)); } clicLieu(b, F.page); };
+  const c1 = $('.moment:not([data-voiture])', F.page); if (c1) balaye(c1);
 }
 
-/* ————— 3. recherche ————— */
-const plat = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[-’']/g, ' ');
-const surligne = (n, q) => { const i = plat(n).search(new RegExp('(^|\\s)' + plat(q).replace(/[^\w ]/g, ''))); if (i < 0) return ech(n); const a = i + (plat(n)[i] === ' ' ? 1 : 0); return ech(n.slice(0, a)) + '<mark>' + ech(n.slice(a, a + q.length)) + '</mark>' + ech(n.slice(a + q.length)); };
-function recherche() {
-  debut('recherche'); pastilles(false); verrouille(true); const ordre = ['operaims', 'gare', 'halles', 'stade', 'champagne', 'chu', 'maison', 'travail'];
-  const p = feuille(`<div data-plein></div><div class="chercher"><label class="champ">${svg('search')}<input id="q" placeholder="Où vas-tu ?" autocomplete="off" enterkeyhint="search" aria-label="Où vas-tu ?"></label><button class="mavoit" data-x aria-label="Fermer">${svg('close')}</button></div><div class="defile"></div>`, { ferme: accueil, apres: (p, old) => glisse(old && $('.champ', old), $('.champ', p)) });
-  const l = $('.defile', p), h = () => { l.style.height = `${F.crans[0] - 88}px`; }; h();
-  const liste = q => { const r = ordre.map(k => LIEU[k]).filter(x => !q || (' ' + plat(x.nom + ' ' + x.adr)).includes(' ' + plat(q).trim())); l.innerHTML = r.length ? r.map((x, i) => ligneLieu(x, q ? null : i, q)).join('') : `<p style="padding:28px 0">Aucun lieu trouvé. Vérifie l’orthographe ou écris l’adresse.</p>`; };
-  liste(''); $('#q').oninput = e => liste(e.target.value.trim()); $('#q').onkeydown = e => { if (e.key === 'Enter') $('.li', l)?.click(); }; if (matchMedia('(pointer:fine)').matches) dort(380).then(() => $('#q')?.focus({ preventScroll: true }));
-  p.onclick = e => { const b = e.target.closest('button'); if (!b) return; vib('appui'); if ('x' in b.dataset) return accueil(700); if (b.dataset.lieu) apercu(LIEU[b.dataset.lieu], $('.a b', b)); };
+/** L'app s'ouvre sur ta voiture, puis recule : le trajet est déjà là. */
+async function devine() {
+  const g = gen, r = prepare(MOM[moment].r[MOMENT[moment].vers][0]); await dort(620); if (g !== gen || refuse) return; auSol(false); pose('trajet', ligne(r.c)); trace(0, 0); route = r;
+  cadre(() => autour(r.c, { h: 196, m: 58, d: F.crans[1] }), 1500, { arc: .1 }); new Ressort(auto.taille, 30, 11, v => { if (g === gen) auto.taille = v; }).vers(42); await dort(420); if (g !== gen) return; repere(`<span class="epingle"><i></i>${svg(MOMENT[moment].vers === 'maison' ? 'home' : 'work')}</span>`, r.c.at(-1), { bas: true, delai: 760 }); await anim(1150, k => trace(0, k), vol);
 }
+/** Trajet connu : pas d'aperçu, on part. */
+function fonce(bt) { const id = MOMENT[moment].vers, r = MOM[moment].r[id]; trip = { ...LIEU[id], r, parking: null, depart: 0 }; route = prepare(r[0]); pose('trajet', ligne(route.c)); partir(bt); }
+/** La carte du haut s'écarte du doigt : on n'en veut pas, elle s'en va. */
+function balaye(el) {
+  let d = null; const x = new Ressort(0, 420, 36, v => { el.style.translate = `${v.toFixed(1)}px 0`; el.style.opacity = borne(1 - Math.abs(v) / 300, 0, 1); });
+  el.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, t: e.timeStamp, ok: false }; });
+  const suit = e => { if (!d) return; const s = tel.getBoundingClientRect().height / tel.clientHeight, dx = (e.clientX - d.x) / s, dy = (e.clientY - d.y) / s; if (!d.ok) { if (Math.abs(dy) > 9 && Math.abs(dy) > Math.abs(dx)) return void (d = null); if (Math.abs(dx) < 9) return; d.ok = true; } d.v = dx / Math.max(30, e.timeStamp - d.t) * 1000; actifs.delete(x); x.pose(dx); };
+  const fin = () => { const q = d; d = null; if (!q?.ok) return; tireFini = performance.now(); if (Math.abs(x.v) < 96 && Math.abs(q.v) < 520) return void x.vers(0, q.v); vib('appui'); refuse = true; x.vers(Math.sign(x.v) * 460, q.v); const h = el.offsetHeight; el.style.pointerEvents = 'none'; el.style.overflow = 'hidden'; anim(300, k => { el.style.height = `${h * (1 - k)}px`; el.style.paddingBottom = `${16 * (1 - k)}px`; }).then(() => el.remove());
+    if (moment) { $('.puces', F.page).innerHTML = pucesAccueil(); efface(); anim(240, k => trace(k, 1)).then(() => pose('trajet')); auto.taille = 54; cadre(vueAccueil, 900); } };
+  const ac = new AbortController(), o = { signal: ac.signal }, si = f => e => el.isConnected ? f(e) : ac.abort(); addEventListener('pointermove', si(suit), o); addEventListener('pointerup', si(fin), o); addEventListener('pointercancel', si(fin), o);
+}
+
+/* ————— 3. recherche : recherche.js ————— */
 
 /* ————— 4. trajet ————— */
 let sel = 0, apTimers = [];
 async function apercu(l, depuis, { parking = l.id === 'operaims' ? DATA.parkings[0] : null } = {}) {
-  debut('trajet'); trip = { ...l, parking, depart: 0 }; sel = 0; l.r.forEach(prepare); route = l.r[0]; auSol(false); pastilles(false); efface(); pose('pied'); garee = null; sortVoiture(); auto.taille = 38; voile.vers(0);
+  if (moment) MOM[moment].r[l.id] ? l = { ...l, r: MOM[moment].r[l.id] } : quitte();
+  const retourA = { resultats: () => resultats(resultats.s), recherche: () => recherche({ texte: recherche.q }), choisir: surCarte }[etape] ?? accueil;
+  debut('trajet'); bandeauFerme(); trip = { ...l, parking, depart: 0 }; sel = 0; l.r.forEach(prepare); route = l.r[0]; auSol(false); pastilles(false); efface(); pose('pied'); garee = null; sortVoiture(); auto.taille = 38; voile.vers(0);
   const marche = parking ? 1 : 0, arr = r => heure(horloge + trip.depart + minutes(r.t) + marche);
-  const p = feuille(`<div class="tete"><div><h2><span data-nom style="display:inline-block">${ech(l.nom)}</span></h2></div><button class="ferme" data-x aria-label="Fermer">${svg('close')}</button></div>
+  const p = feuille(`<div class="tete"><div><h2><span data-nom style="display:inline-block">${ech(l.nom)}</span></h2>${l.fixe ? '' : '<p data-etat></p>'}</div><button class="ferme" data-garder aria-label="Garder dans tes favoris" aria-pressed="${favoris.includes(l.id)}">${svg(favoris.includes(l.id) ? 'bookmark_plein' : 'bookmark')}</button><button class="ferme" data-x aria-label="Fermer">${svg('close')}</button></div>
     <div style="display:flex"><div class="grand"><span data-min></span><small>min</small></div>${l.r.length > 1 ? `<button class="points plat" aria-label="Changer de route">${l.r.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</button>` : ''}</div>
-    <p data-arr></p><div class="fil"><span class="bout">${imgAuto()}</span><span class="seg" style="flex:1"><em data-v></em></span>${parking ? `<span class="bout p">P</span><span class="seg m"><em>1${NB}min</em></span>` : ''}<span class="bout">${svg(l.ico ?? 'local_gas_station')}</span></div>
+    <p data-arr></p>${parking ? '' : '<div style="height:16px"></div>'}<div class="fil" ${parking ? '' : 'hidden'}><span class="bout">${imgAuto()}</span><span class="seg" style="flex:1"><em data-v></em></span>${parking ? `<span class="bout p">P</span><span class="seg m"><em>1${NB}min</em></span>` : ''}<span class="bout">${svg(l.ico ?? 'local_gas_station')}</span></div>
     ${parking ? `<div class="li" style="border:0;border-top:1px solid var(--sep);min-height:70px"><span class="a"><b>Parking ${ech(parking.nom)}</b><span>À 1${NB}min de la porte</span></span><span class="z"><b>${euros(parking.t.find(x => x.minutes === 150).cents)}</b><span>pour 2${NB}h${NB}30</span></span></div>` : ''}
     <div class="rang" data-cran><button class="bt" data-go>Partir</button><button class="bt2" data-plus>Options</button></div>
-    <div data-cran><div class="regl" style="margin-top:36px"><span>Départ</span><div class="puces" role="group" aria-label="Départ">${[[0, 'Maintenant'], [15, `15${NB}min`], [30, `30${NB}min`]].map(([m, t]) => `<button class="puce" data-dep="${m}" aria-pressed="${!m}">${t}</button>`).join('')}</div></div>
+    <div data-cran><div style="height:36px"></div>${l.fixe ? '' : `<div class="regl"><span>${ech(l.adr === l.ville || l.cat === 'adresse' ? l.adr : `${l.adr}, ${l.ville}`)}</span>${l.tel ? `<a class="puce" href="tel:${l.tel}">${svg('call')}Appeler</a>` : ''}</div>`}<div class="regl"><span>Départ</span><div class="puces" role="group" aria-label="Départ">${[[0, 'Maintenant'], [15, `15${NB}min`], [30, `30${NB}min`]].map(([m, t]) => `<button class="puce" data-dep="${m}" aria-pressed="${!m}">${t}</button>`).join('')}</div></div>
     <div class="regl"><span>Éviter</span><div class="puces" role="group" aria-label="Éviter">${['Péages', 'Autoroutes'].map(t => `<button class="puce" data-ev aria-pressed="false">${t}</button>`).join('')}</div></div>
     <div class="regl"><span>Repère</span><div class="puces" role="group" aria-label="Repère">${[['fleche', 'Flèche'], ['voiture', 'Ta voiture']].map(([k, t]) => `<button class="puce" data-rep="${k}" aria-pressed="${auto.repere === k}">${t}</button>`).join('')}</div></div></div>`,
-    { ferme: accueil, apres: p => { glisse(depuis, $('[data-nom]', p), { taille: true }); } });
-  const maj = () => { const r = l.r[sel]; roule($('[data-min]', p), minutes(r.t) + marche); $('[data-arr]', p).textContent = `Tu arrives à ${arr(r)}`; $('[data-v]', p).textContent = `${minutes(r.t)}${NB}min`; $$('.points i', p).forEach((x, i) => x.classList.toggle('on', i === sel)); };
-  const fin = () => l.r[sel].c.at(-1), but = l.id === 'operaims' ? DATA.pied.c.at(-1) : fin(); let bulles = [];
+    { ferme: retourA, apres: p => { glisse(depuis, $('[data-nom]', p), { taille: true }); } });
+  const maj = () => { const z = $('[data-etat]', p), h = etat(l, horloge + trip.depart + l.r[sel].t / 60); if (z) { z.textContent = h ? h.long[0].toUpperCase() + h.long.slice(1) : l.lib || l.adr; z.className = h ? h.o ? h.vite ? 'tot' : 'ouv' : 'ferm' : ''; } const r = l.r[sel]; roule($('[data-min]', p), minutes(r.t) + marche); $('[data-arr]', p).textContent = `Tu arrives à ${arr(r)}`; $('[data-v]', p).textContent = `${minutes(r.t)}${NB}min`; $$('.points i', p).forEach((x, i) => x.classList.toggle('on', i === sel)); };
+  const fin = () => l.r[sel].c.at(-1), but = l.id === 'operaims' ? DATA.pied.c.at(-1) : l.p && ecart(l.p, fin()) < 90 ? l.p : fin(); let bulles = [];
   const montre = async (i, neuf) => { sel = i; route = l.r[i]; pose('autre', { type: 'FeatureCollection', features: l.r.filter((_, j) => j !== i).map(r => ligne(r.c)) }); pose('trajet', ligne(route.c)); trace(0, 0); maj(); bulles.forEach((b, j) => $('.bulle', b.el)?.classList.toggle('on', j === i)); await anim(neuf ? 1050 : 520, k => trace(0, k), neuf ? vol : doux); };
   const choix = i => { if (i === sel) return; vib('cran'); montre(i); };
   cadre(() => autour([...l.r.flatMap(r => r.c), but], { h: 96, m: 58, b: 0 }), 1150, { arc: 0 }); maj();
@@ -367,8 +447,8 @@ async function apercu(l, depuis, { parking = l.id === 'operaims' ? DATA.parkings
     repere(`<span class="epingle"><i></i>${svg(l.ico ?? 'local_gas_station')}</span>`, but, { bas: true, delai: 620 }); });
   dort(260).then(() => montre(0, true));
   p.onclick = e => { const b = e.target.closest('button'); if (!b) return;
-    if ('x' in b.dataset) { vib('appui'); return accueil(); } if (b.matches('.points')) return choix((sel + 1) % l.r.length); if ('go' in b.dataset) return partir(b); if ('plus' in b.dataset) { vib('cran'); F.cran = F.cran ? 0 : 1; return F.y.vers(F.crans[F.cran]); }
-    if (b.dataset.dep) { vib('cran'); trip.depart = +b.dataset.dep; $$('[data-dep]', p).forEach(x => x.setAttribute('aria-pressed', x === b)); $('[data-arr]', p).textContent = `Tu arrives à ${arr(l.r[sel])}`; $('[data-go]', p).textContent = trip.depart ? 'Me prévenir' : 'Partir'; }
+    if ('x' in b.dataset) { vib('appui'); return retourA(); } if ('garder' in b.dataset) { const on = !favoris.includes(l.id); vib(on ? 'reussi' : 'cran'); favoris = on ? [...favoris, l.id] : favoris.filter(x => x !== l.id); if (on && !LIEU[l.id]) memoire.set(l.id, l); b.setAttribute('aria-pressed', on); b.innerHTML = svg(on ? 'bookmark_plein' : 'bookmark'); return; } if (b.matches('.points')) return choix((sel + 1) % l.r.length); if ('go' in b.dataset) return partir(b); if ('plus' in b.dataset) { vib('cran'); F.cran = F.cran ? 0 : 1; return F.y.vers(F.crans[F.cran]); }
+    if (b.dataset.dep) { vib('cran'); trip.depart = +b.dataset.dep; $$('[data-dep]', p).forEach(x => x.setAttribute('aria-pressed', x === b)); maj(); $('[data-go]', p).textContent = trip.depart ? 'Me prévenir' : 'Partir'; }
     if (b.dataset.rep) { vib('cran'); auto.repere = b.dataset.rep; $$('[data-rep]', p).forEach(x => x.setAttribute('aria-pressed', x === b)); }
     if ('ev' in b.dataset) { vib('cran'); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); } };
 }
@@ -389,11 +469,11 @@ async function partir(bouton) {
   // Le bouton devient le bandeau : même rectangle, même bleu.
   $('.in', bd).style.opacity = 0; $('.puis', bd).style.opacity = 0; $('#jauge').style.opacity = 0; bdOuvert = true; const y = hautBd(), z = [12, y, w - 24, BD.h, 28];
   bd.vole = true; const m = new Ressort(0, 120, 21.5, v => { const e = i => mel(a[i], z[i], i === 1 ? v : Math.min(1, v * 1.02)); rectBd(e(0), e(1), e(2), e(3), 28); }); m.pose(0); m.vers(1); hBd.pose(BD.h); dort(760).then(() => { bd.vole = false; hBd.maj(hBd.v); });
-  anim(300, k => { for (const i of ['a-bord', 'a-trait']) carte.setPaintProperty(i, 'line-opacity', 1 - k); }).then(() => { pose('autre'); for (const i of ['a-bord', 'a-trait']) carte.setPaintProperty(i, 'line-opacity', 1); }); dort(1050).then(() => auSol(true)); demarre(r, 0); feuille(pageGuidage(), {}).onclick = clicGuidage; auto.taille = 38; const tl = new Ressort(auto.taille, 30, 11, v => auto.taille = v); tl.vers(66); allume(); if (auto.repere === 'fleche') dort(620).then(() => auto.mue.vers(1));
+  anim(300, k => { for (const i of ['a-bord', 'a-trait']) carte.setPaintProperty(i, 'line-opacity', 1 - k); }).then(() => { pose('autre'); for (const i of ['a-bord', 'a-trait']) carte.setPaintProperty(i, 'line-opacity', 1); }); dort(1050).then(() => auSol(true)); demarre(r, 0); feuille(pageGuidage(), {}).onclick = clicGuidage; auto.taille = 38; const tl = new Ressort(auto.taille, 30, 11, v => auto.taille = v); tl.vers(46); allume(); if (auto.repere === 'fleche') dort(620).then(() => auto.mue.vers(1));
   cadre(suivre, 1700, { arc: .15 }); await dort(520); $('.in', bd).style.opacity = 1; $('#jauge').style.opacity = 1; await dort(620); compteur(true); mesBoutons(['centre', 'signaler']); conduite.ok = true;
 }
 const bCam = new Ressort(0, 26, 10.4);
-function suivre() { const v = conduite?.v ?? 0; return { c: auto.p, z: mel(18.05, 17.45, borne(v / 14, 0, 1)), p: 60, b: bCam.v, h: pas().h * .40 }; }
+function suivre() { const v = conduite?.v ?? 0; return { c: auto.p, z: mel(20.05, 19.3, borne((v - 5) / 9, 0, 1)), p: 60, b: bCam.v, h: pas().h * .44 }; }
 const pageGuidage = () => `<div class="tete" style="align-items:center"><div><h2 style="font-size:30px;line-height:34px;font-variant-numeric:tabular-nums" data-h></h2><p data-r></p></div><button class="rond" style="background:var(--att);box-shadow:none" data-son aria-label="Voix" aria-pressed="true">${svg('volume_up')}</button><button class="rond" style="background:var(--att);box-shadow:none" data-x aria-label="Arrêter">${svg('close')}</button></div>`;
 function clicGuidage(e) { const b = e.target.closest('button'); if (!b) return; vib('appui'); if ('x' in b.dataset) return accueil(); if ('son' in b.dataset) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.innerHTML = svg(on ? 'volume_up' : 'volume_off'); } }
 function demarre(r, s) { prepare(r); conduite = { r, s, v: 0, i: -1, dit: -1, ok: false, reste: 1, debut: horloge }; auto.p = point(r, s); auto.cap = capA(r, s, 4); bCam.pose(capA(r, s + 12, 14)); }
@@ -424,7 +504,7 @@ const compteur = on => $('#compteur').classList.toggle('non', !on);
 /** Saute au prochain virage (réglage de la maquette, pas de l'app). */
 function guidage(s = 0) {
   if (!trip) { trip = { ...LIEU.operaims, parking: DATA.parkings[0], depart: 0 }; route = prepare(trip.r[0]); }
-  const r = route; debut('guidage'); route = prepare(r); auSol(true); efface(); pastilles(false); verrouille(false); pose('autre'); pose('pied'); pose('trajet', ligne(r.c)); voile.vers(0); auto.taille = 66; auto.mue.vers(auto.repere === 'fleche' ? 1 : 0); auto.tourne = 0; const deb = 14 * 60 + 2; demarre(r, s); conduite.debut = deb; conduite.v = s ? 9 : 0; conduite.ok = true; conduite.i = -1;
+  const r = route; debut('guidage'); route = prepare(r); auSol(true); efface(); pastilles(false); verrouille(false); pose('autre'); pose('pied'); pose('trajet', ligne(r.c)); voile.vers(0); auto.taille = 46; auto.mue.vers(auto.repere === 'fleche' ? 1 : 0); auto.tourne = 0; const deb = 14 * 60 + 2; demarre(r, s); conduite.debut = deb; conduite.v = s ? 9 : 0; conduite.ok = true; conduite.i = -1;
   bdOuvert = true; bd.vole = false; rectBd(12, hautBd(), pas().w - 24, BD.h, 28); $('.in', bd).style.opacity = 1; $('#jauge').style.opacity = 1; feuille(pageGuidage()).onclick = clicGuidage; cadre(suivre, 900, { arc: .3 }); compteur(true); mesBoutons(['centre', 'signaler']);
 }
 
@@ -450,7 +530,7 @@ async function arrivee() {
   const r = route, t = trip; debut('arrivee'); route = r; trip = t; pastilles(false); verrouille(false); vib('reussi'); if (!conduite) { pose('trajet', ligne(r.c)); poseHeure(14 * 60 + 2 + r.t / 60); } conduite = null; voile.vers(0); efface(); pose('autre');
   auto.p = point(r, r.L); auto.cap = capA(r, r.L - 6, 6); auto.frein = 1; const cap0 = auto.cap; bandeauFerme(); auto.roulis.vers(0); auto.tangage.vers(0); dort(520).then(() => auto.mue.vers(0)); anim(700, k => trace(mel(.97, .9995, k), 1)).then(() => pose('trajet')); new Ressort(auto.taille, 40, 13, v => auto.taille = v).vers(72);
   cadre(() => ({ c: auto.p, z: 18.35, p: 54, b: cap0 + 148, h: 100 }), 2000, { arc: .35 }); dort(900).then(() => { auto.frein = 0; auto.phares.vers(0); }); mesBoutons([]); garee = { p: auto.p, cap: cap0, nom: t.parking ? `Parking ${t.parking.nom}` : t.nom, niveau: 0, pay: 0 };
-  await dort(500); if (!t.parking) { feuille(`<h2>Tu es arrivé</h2><p>Zelo garde ta voiture en mémoire.</p><button class="bt" style="width:100%;margin-top:18px" data-fin>Terminé</button>`).onclick = e => { if (e.target.closest('[data-fin]')) { vib('appui'); garee = null; accueil(); } }; return; }
+  await dort(500); if (!t.parking) { feuille(`<h2>Tu es arrivé</h2><p>Zelo garde ta voiture en mémoire.</p><button class="bt" style="width:100%;margin-top:18px" data-fin>Terminé</button>`).onclick = e => { if (e.target.closest('[data-fin]')) { vib('appui'); garee = null; if (moment === 'matin') return vaAu('soir'); quitte(); accueil(); } }; return; }
   const p = feuille(`<h2>À quel étage es-tu ?</h2><p>Parking ${ech(t.parking.nom)}</p><div class="etages" role="slider" tabindex="0" aria-label="Étage" aria-valuemin="1" aria-valuemax="4" aria-valuenow="${niveau}">${[4, 3, 2, 1].map(n => `<i class="pl" data-n="${n}"></i>`).join('')}${imgAuto()}<div class="nv">${[1, 2, 3, 4].map(n => `<b data-n="${n}">-${n}</b>`).join('')}</div></div><button class="bt" style="width:100%" data-ok>Finir à pied</button>`);
   etages($('.etages', p)); p.onclick = e => { if (e.target.closest('[data-ok]')) { vib('net'); garee.niveau = niveau; aPied(); } };
 }
@@ -486,7 +566,7 @@ const mel2 = (a, b, k) => [mel(a[0], b[0], k), mel(a[1], b[1], k)];
 /* ————— 10 et 11. carburant, parkings, bornes ————— */
 const loin = s => ecart([LON, LAT], [s.lon, s.lat]);
 function autourDeToi(type) {
-  debut(type); presse(type); if (garee) { garee = null; poseHeure(14 * 60 + 2); } sortVoiture(); efface(); bandeauFerme(); pose('trajet'); pose('autre'); pose('pied'); voile.vers(0); verrouille(false); pastilles(true); auto.taille = type === 'carburant' ? 34 : 40; mesBoutons([]);
+  quitte(); debut(type); presse(type); if (garee) { garee = null; poseHeure(14 * 60 + 2); } sortVoiture(); efface(); bandeauFerme(); pose('trajet'); pose('autre'); pose('pied'); voile.vers(0); verrouille(false); pastilles(true); auto.taille = type === 'carburant' ? 34 : 40; mesBoutons([]);
   if (type === 'carburant') {
     const l = [...DATA.stations].sort((a, b) => a.p.E10 - b.p.E10 || a.r[0].t - b.r[0].t), best = l[0], pr = v => v.toFixed(3).replace('.', ','); const vus = [...DATA.stations].sort((a, b) => loin(a) - loin(b));
     const p = feuille(`<h2>Le moins cher autour de toi</h2><div style="margin-top:6px">${l.slice(0, 3).map((s, i) => `<button class="li" data-i="${s.id}"><span class="a"><b>${ech(joli(s.adr))}</b><span>${duree(s.r[0].t)}</span></span><span class="z"><b ${i ? '' : 'style="color:var(--vert)"'}>${pr(s.p.E10)}${NB}€</b></span></button>`).join('')}</div>`, { ferme: accueil });
@@ -524,11 +604,16 @@ function parking(s) {
 }
 
 /* ————— étapes et réglages de la maquette ————— */
-const versOperaims = () => { conduite = null; trip = null; garee = null; poseHeure(14 * 60 + 2); };
+const vaAu = m => { etape = 'accueil'; conduite = trip = garee = null; moment = m; refuse = false; poseHeure(MOMENT[m].h); voile.pose(1); accueil(0); marque(m); };   // comme une app qu'on ouvre
+const versOperaims = () => { etape = 'accueil'; moment = null; refuse = false; conduite = null; trip = null; garee = null; poseHeure(14 * 60 + 2); };
 const ETAPES = [
   ['premier', 'Ta voiture', 'Fais tourner la voiture avec le doigt, change sa forme et sa couleur, puis valide. <b>La ville se lève autour d’elle.</b>', premier],
-  ['accueil', 'L’accueil', 'Tire le panneau et lâche-le à mi-chemin : il suit ton doigt et la carte bouge avec lui.', () => { versOperaims(); accueil(); }],
-  ['recherche', 'La recherche', 'Le champ monte, la durée est sur chaque ligne. Écris « gare » ou « ciné ».', () => { versOperaims(); if (etape !== 'accueil') accueil(400); recherche(); }],
+  ['matin', 'Le matin, chez toi', 'Il est 8 h, tu es à la maison : ton trajet est déjà là. <b>Un appui et tu pars.</b> Si ce n’est pas ça, écarte la carte du doigt.', () => vaAu('matin')],
+  ['soir', 'Le soir, au travail', 'Même chose dans l’autre sens. L’app se sert de ta position, de l’heure et de tes trajets, qui restent sur le téléphone.', () => vaAu('soir')],
+  ['accueil', 'L’accueil', '<b>Tire le panneau jusqu’en haut</b> : tes lieux, ce qu’il y a autour de toi et tes derniers trajets. Il suit ton doigt et la carte bouge avec lui.', () => { versOperaims(); accueil(); }],
+  ['recherche', 'La recherche', 'Elle cherche vraiment dans Reims. <b>Essaie une adresse, une enseigne ou « pharmacie ».</b>', () => { versOperaims(); if (!$('.champ', F.page)) accueil(400); recherche(); }],
+  ['resultats', 'Autour de toi', 'La liste et la carte montrent les mêmes lieux. <b>Déplace la carte et cherche ici.</b>', () => { versOperaims(); resultats({ cat: 'pharmacie' }); }],
+  ['choisir', 'Choisir sur la carte', 'Fais glisser la carte sous l’épingle : l’adresse et la durée suivent.', () => { versOperaims(); surCarte(); }],
   ['trajet', 'Le trajet', 'La route se dessine. Touche l’autre durée sur la carte pour changer de route.', () => { versOperaims(); apercu(LIEU.operaims); }],
   ['guidage', 'Partir', '<b>Le bouton devient le bandeau, ta voiture devient la flèche.</b> Elle s’incline dans les virages et pique du nez quand tu freines. Pour garder ta voiture, ouvre les options du trajet.', async () => { versOperaims(); await apercu(LIEU.operaims); await dort(1700); partir($('[data-go]', F.page)); }],
   ['signaler', 'Signaler', 'Un appui suffit : l’icône s’envole vers la route et reste là où tu l’as vue.', () => { if (!conduite) { versOperaims(); guidage(120); } signaler(); }],
@@ -544,14 +629,14 @@ const marque = k => $$('#etapes li').forEach(l => { const on = l.dataset.e === k
 const bascule = (id, f) => $(id).onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); f(on); };
 bascule('#r-lent', on => { ralenti = on ? 4 : 1; document.documentElement.style.setProperty('--l', ralenti); });
 bascule('#r-calme', on => { calme = on; }); $('#r-calme').setAttribute('aria-pressed', calme);
-bascule('#r-nuit', on => { tel.classList.toggle('nuit', on); const v = voile.v; carte.setStyle(style(), { diff: false }); carte.once('style.load', () => { carte.addLayer(VOITURE); voile.maj(v); for (const s of ['trajet', 'autre', 'pied']) if (pose[s]) pose(s, pose[s]); auSol(auSol.v); trace(...(trace.ab ?? [0, 0])); }); auto.phares.vers(on && etape !== 'arrivee' ? .8 : 0); });
+bascule('#r-nuit', on => { tel.classList.toggle('nuit', on); const v = voile.v; carte.setStyle(style(), { diff: false }); carte.once('style.load', () => { carte.addLayer(TOITS, 'batiments'); carte.addLayer(VOITURE); voile.maj(v); for (const s of ['trajet', 'autre', 'pied']) if (pose[s]) pose(s, pose[s]); auSol(auSol.v); trace(...(trace.ab ?? [0, 0])); }); auto.phares.vers(on && etape !== 'arrivee' ? .8 : 0); });
 $('#menu').innerHTML = svg('menu'); $('#menu').onclick = () => $('#notes').classList.toggle('on');
 const taille = () => { document.documentElement.style.setProperty('--e', innerWidth > 820 ? Math.min(1, (innerHeight - 60) / 850).toFixed(4) : 1); carte.resize(); if (F.page) { mesure(); F.y.vers(F.crans[Math.min(F.cran, F.crans.length - 1)]); } if (bdOuvert && bd.style.display === 'block') bd.style.width = `${pas().w - 24}px`; }; addEventListener('resize', taille);
 
 /* ————— départ ————— */
 let verrou0 = true, der = 0, manuel = false;
 function tic(dt) { dt /= ralenti; conduire(dt); for (const a of [...actifs]) a.pas(dt); camera(dt); reperes(); $('#brume').style.opacity = borne((cam.p - 34) / 22, 0, 1) * borne((20.2 - cam.z) / 1.2, 0, 1); if (actifs.size || conduite || trans) carte.triggerRepaint(); }
-const boucle = t => { if (!manuel) tic(Math.min(48, t - der)); der = t; requestAnimationFrame(boucle); };
+const boucle = t => { requestAnimationFrame(boucle); const dt = Math.min(48, t - der); der = t; if (!manuel) tic(dt); };
 taille(); vignette(); const police = document.fonts.load('600 20px GSF');
-carte.once('load', async () => { await police; carte.addLayer(VOITURE); voile.pose(1); verrou0 = false; premier(); requestAnimationFrame(t => { der = t; boucle(t); }); });
+carte.once('load', async () => { await Promise.all([police, ouvreBase(), TOITS.charge()]); carte.addLayer(TOITS, 'batiments'); carte.addLayer(VOITURE); voile.pose(1); verrou0 = false; premier(); requestAnimationFrame(t => { der = t; boucle(t); }); });
 window.Z = { ETAPES, F, carte, cam, auto, avance(ms) { manuel = true; for (let t = 0; t < ms; t += 16) tic(16); }, reprend() { manuel = false; }, va: k => ETAPES.find(e => e[0] === k)[3](), get etat() { return { etape, conduite, trip, garee }; } };

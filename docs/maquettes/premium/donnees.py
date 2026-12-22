@@ -22,6 +22,14 @@ out = {'ici': ICI, 'lieux': []}
 def routes(lon, lat, alt=1): return [trajet(r) for r in api('route', **{'from': f'{ICI[1]},{ICI[0]}', 'to': f'{lat},{lon}', 'mode': 'car', 'alternates': alt})['routes'][:2]]
 for k, n, a, i, lon, lat in LIEUX:
     out['lieux'].append(dict(id=k, nom=n, adr=a, ico=i, r=routes(lon, lat))); print(n, [(r['t'], r['d']) for r in out['lieux'][-1]['r']])
+# Le matin chez soi, le soir au travail : les mêmes lieux, vus de là-bas.
+def moment(de):
+    a = next(l for l in out['lieux'] if l['id'] == de)['r'][0]['c'][-1]; o = {}
+    for l in out['lieux']:
+        if l['id'] in ('maison', 'travail', 'gare', 'halles', 'stade', 'champagne') and l['id'] != de:
+            z = l['r'][0]['c'][-1]; o[l['id']] = [trajet(r) for r in api('route', **{'from': f'{a[1]},{a[0]}', 'to': f'{z[1]},{z[0]}', 'mode': 'car', 'alternates': int(l['id'] in ('maison', 'travail'))})['routes'][:2]]
+    return {'de': de, 'p': o['gare'][0]['c'][0], 'r': o}
+out['moments'] = {'matin': moment('maison'), 'soir': moment('travail')}
 w = api('route', **{'from': '49.25664,4.02628', 'to': '49.25637,4.02672', 'mode': 'walk'})['routes'][0]
 out['pied'] = dict(c=w['coordinates'], d=round(w['distance']), t=round(w['duration']))
 st = [s for s in api('fuel-stations', bbox='3.975,49.222,4.088,49.29')['items'] if 'E10' in s['prices']]
