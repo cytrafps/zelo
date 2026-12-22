@@ -15,6 +15,12 @@ export type Step = {
   lanes?: Lane[];
   /** La manœuvre se fait à un feu, un stop ou un cédez-le-passage (OpenStreetMap). */
   control?: 'feu' | 'stop' | 'cédez';
+  /** Numéro de la sortie à prendre (1, 2…), sur l'entrée d'un rond-point. */
+  roundaboutExit?: number;
+  /** Numéro de sortie écrit sur le panneau (« 23 », « 9a »). */
+  exit?: string;
+  /** Directions du panneau : routes (« A 34 ») puis villes, trois au plus. */
+  toward?: string[];
   /** Annonces vocales rédigées par Valhalla, la plus lointaine d'abord. */
   voice?: Voice[];
 };
