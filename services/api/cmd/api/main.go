@@ -422,16 +422,28 @@ func (j job) runOnce(ctx context.Context, log *slog.Logger) error {
 	return nil
 }
 
-// loop lance la collecte tout de suite puis à intervalle régulier ; une erreur n'arrête pas la boucle.
+// Attente après un échec, doublée à chaque nouvel échec : une source qui ne répond pas au démarrage
+// ne doit pas priver l'app d'un import quotidien jusqu'au lendemain.
+const (
+	retryFirst = 5 * time.Minute
+	retryMax   = time.Hour
+)
+
+// loop lance la collecte tout de suite puis à intervalle régulier, plus tôt après un échec.
 func (j job) loop(ctx context.Context, log *slog.Logger) {
-	t := time.NewTicker(j.every)
-	defer t.Stop()
+	retry := retryFirst
 	for {
-		_ = j.runOnce(ctx, log)
+		wait := j.every
+		if j.runOnce(ctx, log) == nil {
+			retry = retryFirst
+		} else {
+			wait = min(retry, j.every)
+			retry = min(2*retry, retryMax)
+		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-t.C:
+		case <-time.After(wait):
 		}
 	}
 }
