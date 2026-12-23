@@ -129,21 +129,21 @@ var ZStyle = (() => {
   };
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // ../../../apps/mobile/src/screens/map/map-style.ts
+  // apps/mobile/src/screens/map/map-style.ts
   var map_style_exports = {};
   __export(map_style_exports, {
     PREMIERS_NOMS: () => PREMIERS_NOMS,
     mapStyle: () => mapStyle
   });
 
-  // ../../../../../../tmp/px/stub/ml.js
+  // ../../../tmp/px/stub/ml.js
   var TransformRequestManager = { addHeader() {
   } };
 
-  // ../../../../../../tmp/px/stub/cst.js
+  // ../../../tmp/px/stub/cst.js
   var cst_default = {};
 
-  // ../../../apps/mobile/src/screens/map/map-style.ts
+  // apps/mobile/src/screens/map/map-style.ts
   var SOURCE = "omt";
   var TUILES = "https://tiles.openfreemap.org";
   TransformRequestManager.addHeader({
@@ -446,10 +446,13 @@ $('#pan').addEventListener('click', e => {
 for (const [t, on] of [['mouseover', true], ['mouseout', false]]) $('#pan').addEventListener(t, e => { const b = e.target.closest('.li[data-i]'); b && survol(LIEUX[b.dataset.i], on); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('[data-p=ville]').classList.contains('la')) revient(); });
 /** Le tableau du sujet affiché, prêt pour un tableur français. */
+/** Dans la visionneuse de Claude, une page ne peut pas enregistrer un fichier elle-même : elle le confie à la visionneuse. */
+let enregistreur = null; window.claude?.use?.('downloads').then(d => enregistreur = d);
 $('#csv').onclick = () => {
   const c = { parking: ['nom,latitude,longitude,places,hauteur,tarif_1h', p => [p.n, p.lat, p.lon, p.places, p.h, heure(p) && heure(p) / 100]], recharge: ['nom,operateur,latitude,longitude,puissance_kw,prises,libres', b => [b.n, b.op, b.lat, b.lon, b.kw, b.total, b.connus ? b.libres : null]], carburant: ['adresse,ville,latitude,longitude,gazole,e10,sp98,e85', s => [s.n, s.ville, s.lat, s.lon, ...Object.keys(CARB).map(f => s.prix[f]?.[0])]], rues: ['rue,depuis,jusqu_au,fermee_maintenant,arrete', r => [r.n, r.de, r.a, r.ferme ? 'oui' : 'non', r.url]] }[E.s];
-  const l = [c[0].split(','), ...(E.s === 'parking' ? V().parking : LIEUX).map(c[1])].map(x => x.map(v => typeof v === 'number' ? String(v).replace('.', ',') : `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n'), a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + l], { type: 'text/csv' })); a.download = `zelo-${E.v}-${E.s}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const l = [c[0].split(','), ...(E.s === 'parking' ? V().parking : LIEUX).map(c[1])].map(x => x.map(v => typeof v === 'number' ? String(v).replace('.', ',') : `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n'), nom = `zelo-${E.v}-${E.s}.csv`;
+  if (enregistreur) return void enregistreur.save({ filename: nom, data: '\ufeff' + l }).catch(() => {});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + l], { type: 'text/csv' })); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
 $('#csv').innerHTML = `${ic('download')}Télécharger`; $('#api').innerHTML = `${ic('code')}Utiliser ces données`; $('#api').onclick = donnees;
 const lumiere = () => { document.documentElement.classList.toggle('nuit', E.nuit); $('#jn').innerHTML = ic(E.nuit ? 'light_mode' : 'dark_mode'); }; $('#jn').onclick = () => { E.nuit = !E.nuit; lumiere(); carte.setStyle(style(), { diff: false }); };
