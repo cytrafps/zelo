@@ -81,7 +81,7 @@ import { PrevoirSheet } from './prevoir-sheet';
 import { ReportDetailSheet } from './report-detail-sheet';
 import { ReportSheet } from './report-sheet';
 import { TransitCard } from './transit-card';
-import { ControlLayer, DrivingPuck, HomePuck, RouteLayer, ZoneLayer } from './route-layer';
+import { ControlLayer, DrivingPuck, HomePuck, RouteLayer, TollLayer, ZoneLayer } from './route-layer';
 import { TripPanel } from './trip-panel';
 
 const REIMS: [number, number] = [4.0317, 49.2583];
@@ -491,6 +491,7 @@ export function MapScreen() {
         )}
         {trip && route?.controls && trip.phase === 'drive' && <ControlLayer controls={route.controls} />}
         {trip && route && (trip.phase === 'preview' || trip.phase === 'drive') && <ZoneLayer route={route} reports={data.reports} />}
+        {trip && route?.toll?.stops && (trip.phase === 'preview' || trip.phase === 'drive') && <TollLayer stops={route.toll.stops} c={c} />}
         <ReportLayer
           reports={data.reports}
           pause={data.status === 'offline'}

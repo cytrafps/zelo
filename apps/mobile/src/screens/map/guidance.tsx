@@ -20,6 +20,7 @@ import { areaFuel, areaName, nextArea } from '@/utils/areas';
 import type { TripTarget } from '@/hooks/use-trip';
 import { espace, police, rayon, REPORT_META, type Couleurs } from '@/theme';
 import { course, distance, formatDistance, keepFix, type Fix, type LatLon, type TimedFix } from '@/utils/geo';
+import { nextToll, tollsOn, tollText } from '@/utils/peages';
 import { ASK_MS, passedOn, toAsk, type Passed } from '@/utils/toujours-la';
 import { CLE_VITESSE, exces, kmh, limiteA, VITESSE, VITESSE_PERIMEE_MS, type ReglagesVitesse } from '@/utils/vitesse';
 import {
@@ -50,6 +51,7 @@ const REROUTE_EVERY_MS = 15_000;
 const ROUGE_EXCES = '#D62B20';
 const PANNEAU_CHANGE = ZoomIn.duration(260).withInitialValues({ transform: [{ scale: 0.78 }] });
 const ROND_POINT = require('../../../assets/guidage/rond-point.png');
+const PEAGE = require('../../../assets/signaler/peage.webp');
 const SON_EXCES = require('../../../assets/sounds/exces.wav');
 /** Au départ, le tracé peut commencer par un demi-tour : le contresens ne compte qu'ensuite (m parcourus). */
 const WRONG_WAY_AFTER_M = 100;
@@ -169,6 +171,9 @@ export function Guidance(props: Props) {
   // Zone de danger : la pastille dit ce qui reste, sans voix (maquette notifications).
   const zones = useMemo(() => zonesOn(route, cum, reports), [route, cum, reports]);
   const zone = drive && !rerouting && alertes.zones ? zoneAlert(zones, traveled, roadKind) : null;
+  // Un péage avant la prochaine manœuvre prend sa place dans le bandeau.
+  const peages = useMemo(() => tollsOn(route, cum), [route, cum]);
+  const peage = drive && !rerouting && p ? nextToll(peages, traveled, p.toNext, roadKind) : null;
   const alertShown = incidentShown != null || zone != null || meteo != null;
 
   // « Toujours là ? » : un signalement passé, une question, au calme (pas d'alerte, pas de manœuvre proche).
@@ -268,7 +273,10 @@ export function Guidance(props: Props) {
   // « Puis » : seulement si la manœuvre suivante suit de près (< 260 m), à moins de 300 m du virage,
   // et pas quand la bande de voies prend la place (< 150 m).
   const apres = p && !rerouting ? suivante(route.steps, index) : null;
-  const then = apres && p && apres.distance < 260 && p.toNext < 300 && !(step?.lanes && p.toNext < 150) ? apres.consigne : null;
+  // Au péage, « puis » est la manœuvre elle-même, si elle suit d'aussi près.
+  const then = peage
+    ? p && p.toNext - peage.dans < 260 && peage.dans < 300 ? ici : null
+    : apres && p && apres.distance < 260 && p.toNext < 300 && !(step?.lanes && p.toNext < 150) ? apres.consigne : null;
   const remaining = p?.remainingTime ?? route.duration;
   const eta = formatClock(new Date(now + remaining * 1000));
   const km = formatDistance(p?.remaining ?? route.distance);
@@ -311,16 +319,20 @@ export function Guidance(props: Props) {
         onLayout={(e) => setBannerHeight(e.nativeEvent.layout.height)}
       >
         <View style={styles.bannerRow}>
-          {ici?.sortie ? <RondPoint sortie={ici.sortie} /> : <SymbolView name={maneuverIcon(step?.type ?? 0)} tintColor="#FFFFFF" size={40} />}
+          {peage ? <Image source={PEAGE} style={styles.peage} /> : ici?.sortie ? <RondPoint sortie={ici.sortie} /> : <SymbolView name={maneuverIcon(step?.type ?? 0)} tintColor="#FFFFFF" size={40} />}
           <View style={styles.flex}>
             <Text style={styles.distance}>
               {rerouting
                 ? 'Nouvel itinéraire…'
-                : [formatDistance(p?.toNext ?? step?.distance ?? 0), ici?.sortie ? sortieTexte(ici.sortie) : step?.control && CONTROL[step.control]]
+                : peage
+                  ? formatDistance(peage.dans)
+                  : [formatDistance(p?.toNext ?? step?.distance ?? 0), ici?.sortie ? sortieTexte(ici.sortie) : step?.control && CONTROL[step.control]]
                     .filter(Boolean)
                     .join(', ')}
             </Text>
-            {ici?.panneau ? (
+            {peage ? (
+              <Text style={styles.street}>{tollText(peage.toll)}</Text>
+            ) : ici?.panneau ? (
               <View style={styles.sign} accessible accessibilityLabel={enToutesLettres({ ...ici, sortie: undefined })}>
                 {ici.panneau.numero && <Text style={[styles.signNumber, { color: c.bandeau }]}>{ici.panneau.numero}</Text>}
                 {ici.panneau.vers && (
@@ -336,7 +348,7 @@ export function Guidance(props: Props) {
             )}
           </View>
         </View>
-        {!rerouting && step?.lanes && <Lanes lanes={step.lanes} type={step.type} />}
+        {!rerouting && !peage && step?.lanes && <Lanes lanes={step.lanes} type={step.type} />}
         {then && (
           <View style={styles.next}>
             <SymbolView name={maneuverIcon(then.step.type)} tintColor="#FFFFFF" size={24} />
@@ -607,6 +619,7 @@ const styles = StyleSheet.create({
   },
   signNumber: { backgroundColor: '#FFFFFF', borderRadius: 4, paddingHorizontal: 6, fontFamily: police, fontSize: 17, lineHeight: 22, fontWeight: '700', overflow: 'hidden' },
   signText: { color: '#FFFFFF', fontFamily: police, fontSize: 17, lineHeight: 22, fontWeight: '600', flexShrink: 1 },
+  peage: { width: 52, height: 52 },
   rond: { width: 60, height: 60, marginHorizontal: -espace[2] },
   // Centre de l'anneau : 22/48 de la hauteur du dessin (assets/guidage/rond-point.svg).
   rondNumber: { position: 'absolute', left: 0, right: 0, top: 16.5, textAlign: 'center', color: '#FFFFFF', fontFamily: police, fontSize: 17, lineHeight: 22, fontWeight: '700' },

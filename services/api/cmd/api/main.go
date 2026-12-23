@@ -185,58 +185,31 @@ func run(log *slog.Logger, once bool) error {
 			return 0, err
 		}})
 	}
-	// Overpass ne sert qu'une zone limitée : sans département ni IMPORT_BBOX, pas d'import de
-	// parkings ni de feux.
-	osmURL := envOr("OVERPASS_URL", overpass.URL)
-	if zones := zonesFor(deps, overpass.BBox(bbox)); len(zones) > 0 {
-		jobs = append(jobs, job{"parkings", 24 * time.Hour, func(ctx context.Context) (int, error) {
-			p, err := collect(zones, func(z overpass.Zone) ([]parking.Parking, error) {
-				return parking.Fetch(ctx, client, osmURL, z)
-			}, func(p parking.Parking) string { return p.ID })
-			if err != nil {
-				return 0, err
-			}
-			return len(p), db.SaveParkings(ctx, p)
-		}}, job{"feux_stops", 24 * time.Hour, func(ctx context.Context) (int, error) {
-			c, err := collect(zones, func(z overpass.Zone) ([]junction.Control, error) {
-				return junction.Fetch(ctx, client, osmURL, z)
-			}, func(c junction.Control) string { return c.ID })
-			if err != nil {
-				return 0, err
-			}
-			return len(c), db.SaveControls(ctx, c)
-		}})
-	} else {
-		log.Warn("ni IMPORT_DEPARTEMENTS ni IMPORT_BBOX : import des parkings et des feux désactivé")
-	}
-
-	// Les aires servent les trajets : leur zone suit celle du graphe routier. Avec des
+	// OpenStreetMap : l'extrait de la France préparé chaque semaine en CI (services/osm) ; à défaut
+	// Overpass, qui ne sert qu'une zone limitée (départements ou IMPORT_BBOX).
+	osm := osmSource{client: client, extraits: strings.TrimRight(os.Getenv("OSM_EXTRAITS_URL"), "/"), overpass: envOr("OVERPASS_URL", overpass.URL)}
+	// Les aires et les péages servent les trajets : leur zone suit celle du graphe routier. Avec des
 	// départements, ce sont les mêmes ; sinon AREAS_BBOX, à défaut IMPORT_BBOX.
 	areasBox, err := parseBBox(envOr("AREAS_BBOX", os.Getenv("IMPORT_BBOX")))
 	if err != nil {
 		return fmt.Errorf("AREAS_BBOX: %w", err)
 	}
-	if zones := zonesFor(deps, overpass.BBox(areasBox)); len(zones) > 0 {
-		jobs = append(jobs, job{"aires", 24 * time.Hour, func(ctx context.Context) (int, error) {
-			a, err := collect(zones, func(z overpass.Zone) ([]servicearea.Area, error) {
-				return servicearea.Fetch(ctx, client, osmURL, z)
-			}, func(a servicearea.Area) string { return a.ID })
-			if err != nil {
-				return 0, err
-			}
-			return len(a), db.SaveAreas(ctx, a)
-		}}, job{"peages", 24 * time.Hour, func(ctx context.Context) (int, error) {
-			booths, err := collect(zones, func(z overpass.Zone) ([]toll.Booth, error) {
-				return toll.Fetch(ctx, client, osmURL, z)
-			}, func(b toll.Booth) string { return b.ID })
-			if err != nil {
-				return 0, err
-			}
-			points, unmatched := matchBooths(booths)
-			// Les postes sans gare (nom absent de la grille, sortie ambiguë) : à relire pour compléter.
-			log.Info("péages", "postes", len(booths), "rattachés", len(booths)-len(unmatched), "sans_gare", unmatched)
-			return len(points), db.SaveTollPoints(ctx, points)
-		}})
+	if zones := zonesFor(deps, overpass.BBox(bbox)); osm.extraits != "" || len(zones) > 0 {
+		jobs = append(jobs,
+			osmJob(osm, zones, "parkings", osmBatch, parking.FromElements, parking.Fetch, func(p parking.Parking) string { return p.ID }, db.SaveParkings),
+			osmJob(osm, zones, "feux_stops", osmBatch, junction.FromElements, junction.Fetch, func(c junction.Control) string { return c.ID }, db.SaveControls))
+	} else {
+		log.Warn("ni OSM_EXTRAITS_URL, ni IMPORT_DEPARTEMENTS, ni IMPORT_BBOX : import des parkings et des feux désactivé")
+	}
+	if zones := zonesFor(deps, overpass.BBox(areasBox)); osm.extraits != "" || len(zones) > 0 {
+		jobs = append(jobs,
+			osmJob(osm, zones, "aires", 0, servicearea.FromElements, servicearea.Fetch, func(a servicearea.Area) string { return a.ID }, db.SaveAreas),
+			osmJob(osm, zones, "peages", 0, toll.FromElements, toll.Fetch, func(b toll.Booth) string { return b.ID }, func(ctx context.Context, booths []toll.Booth) error {
+				points, unmatched := matchBooths(booths)
+				// Les postes sans gare (nom absent de la grille, sortie ambiguë) : à relire pour compléter.
+				log.Info("péages", "postes", len(booths), "rattachés", len(booths)-len(unmatched), "sans_gare", unmatched)
+				return db.SaveTollPoints(ctx, points)
+			}))
 	}
 
 	if once {
@@ -426,6 +399,12 @@ func (j job) runOnce(ctx context.Context, log *slog.Logger) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	n, err := j.fn(ctx)
+	if errors.Is(err, overpass.ErrUnchanged) {
+		// Rien de neuf à la source : les données en place sont les bonnes.
+		metrics.IngestRuns.WithLabelValues(j.name, "ok").Inc()
+		metrics.IngestLastSuccess.WithLabelValues(j.name).SetToCurrentTime()
+		return nil
+	}
 	metrics.IngestDuration.WithLabelValues(j.name).Observe(time.Since(start).Seconds())
 	if err != nil {
 		metrics.IngestRuns.WithLabelValues(j.name, "erreur").Inc()
@@ -451,6 +430,51 @@ func (j job) loop(ctx context.Context, log *slog.Logger) {
 		case <-t.C:
 		}
 	}
+}
+
+// osmBatch : objets d'un extrait convertis à la fois. Assez pour aller vite, sans garder en mémoire
+// les étiquettes de tous les parkings de France.
+const osmBatch = 10_000
+
+// osmSource : d'où viennent les données d'OpenStreetMap.
+type osmSource struct {
+	client   *http.Client
+	extraits string // adresse des extraits de la France ; vide : Overpass
+	overpass string
+}
+
+// osmJob importe un thème chaque jour : l'extrait de la France s'il a changé, sinon Overpass, une
+// requête par zone. batch : voir overpass.Extract (0 quand les objets se lisent ensemble : une aire
+// et ses services, un péage et la sortie voisine).
+func osmJob[T any](
+	src osmSource, zones []overpass.Zone, name string, batch int,
+	convert func([]overpass.Element) []T,
+	fetch func(context.Context, *http.Client, string, overpass.Zone) ([]T, error),
+	id func(T) string,
+	save func(context.Context, []T) error,
+) job {
+	var etag string // de la dernière version enregistrée
+	return job{name, 24 * time.Hour, func(ctx context.Context) (int, error) {
+		if src.extraits == "" {
+			items, err := collect(zones, func(z overpass.Zone) ([]T, error) { return fetch(ctx, src.client, src.overpass, z) }, id)
+			if err != nil {
+				return 0, err
+			}
+			return len(items), save(ctx, items)
+		}
+		var items []T
+		next, err := overpass.Extract(ctx, src.client, src.extraits+"/"+name+".ndjson.gz", etag, batch, func(els []overpass.Element) {
+			items = append(items, convert(els)...)
+		})
+		if err != nil {
+			return 0, err
+		}
+		if err := save(ctx, items); err != nil {
+			return 0, err
+		}
+		etag = next
+		return len(items), nil
+	}}
 }
 
 // zonesFor : un département par requête Overpass (découpe exacte), à défaut la boîte.
