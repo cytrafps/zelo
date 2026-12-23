@@ -4,6 +4,7 @@
 # vérifie leurs empreintes. Lancé par EAS avant chaque build (eas-build-pre-install) et par la CI.
 # Échec bruyant : un APK sans modèle n'a pas de mode caméra, il ne doit pas partir.
 # Un nouveau modèle (YOLO26n, #227) passe par une nouvelle release et une mise à jour de ce fichier.
+# EAS copie le fichier tel qu'il est sur le PC : .gitattributes impose les fins de ligne LF, sans quoi bash s'arrête à « set ».
 set -euo pipefail
 [ "${EAS_BUILD_PLATFORM:-android}" = android ] || exit 0   # la vision n'existe que sur Android
 cd "$(dirname "$0")/../modules/zelo-vision/android/src/main/assets"
