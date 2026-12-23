@@ -45,18 +45,22 @@ type Passage struct {
 	Lat, Lon float64
 }
 
-// Compute : péage des postes franchis. Un ticket va d'une gare à la suivante sur un même réseau,
-// tant que le trajet reste sur l'autoroute ; on paie de la première gare du ticket à la dernière.
-// Un péage à prix fixe se paie seul. Un poste inconnu, une gare seule ou une paire sans tarif
-// rendent le total incomplet (un minimum). nil si aucun poste n'est franchi.
+// Compute : péage des postes franchis. Un ticket va d'une gare à la plus lointaine avec laquelle une
+// grille lui connaît un prix, tant que le trajet reste sur l'autoroute : Fleury – Villefranche est
+// un ticket APRR, et le suivant commence après. Un péage à prix fixe se paie seul. Un poste
+// inconnu, une gare seule ou une paire sans tarif rendent le total incomplet (un minimum).
+// nil si aucun poste n'est franchi.
 func Compute(c Class, passed []Passage) *Fare {
 	if len(passed) == 0 {
 		return nil
 	}
 	f := &Fare{Complete: true, AsOf: GridDate}
-	var ticket []Gare   // gares du ticket en cours, sans répétition
-	var first, last int // péages (indices dans Stops) où le ticket commence et finit
-	var plaza float64   // abscisse du dernier péage ajouté
+	type crossed struct {
+		*Gate
+		stop int // péage (indice dans Stops)
+	}
+	var run []crossed // gares franchies sans quitter l'autoroute, sans répétition
+	var plaza float64 // abscisse du dernier péage ajouté
 	stop := func(p Passage) int {
 		if len(f.Stops) == 0 || p.Along-plaza > samePlaza {
 			f.Stops = append(f.Stops, Stop{Lat: p.Lat, Lon: p.Lon})
@@ -64,56 +68,57 @@ func Compute(c Class, passed []Passage) *Fare {
 		}
 		return len(f.Stops) - 1
 	}
-	close := func() {
-		switch {
-		case len(ticket) == 1:
-			f.Complete = false // barrière seule : son tarif dépend d'une gare hors de la grille
-		case len(ticket) > 1:
-			f.Stops[first].Kind, f.Stops[last].Kind = Ticket, Payment
-			net := Sanef[ticket[0].Net]
-			if p, ok := net.Price(c, ticket[0].Index, ticket[len(ticket)-1].Index); ok {
-				f.Price += p
-				// Une gare au milieu (barrière de Thillois ou de Taissy) partage le prix : on ne sait pas comment.
-				if len(ticket) == 2 {
-					f.Stops[last].Price = p
+	pay := func(at int, price float64) {
+		f.Price += price
+		f.Stops[at].Kind, f.Stops[at].Price = Payment, price
+	}
+	settle := func() {
+		for i := 0; i < len(run); i++ {
+			from, j := run[i], len(run)-1
+			for ; j > i; j-- {
+				if p, ok := from.price(c, run[j].Gate); ok {
+					f.Stops[from.stop].Kind = Ticket
+					pay(run[j].stop, p)
+					if j > i+1 {
+						// Une gare au milieu (barrière de Thillois ou de Taissy) partage le prix : on ne sait pas comment.
+						f.Stops[run[j].stop].Price = 0
+					}
+					break
 				}
+			}
+			if j > i {
+				i = j
+			} else if p, _, ok := from.flat(c); ok {
+				pay(from.stop, p)
 			} else {
-				f.Complete = false
+				f.Complete = false // son tarif dépend d'une gare hors des grilles
 			}
 		}
-		ticket = ticket[:0]
+		run = run[:0]
 	}
 	for _, p := range passed {
 		g, ok := Lookup(p.Gare)
 		if !ok {
-			close()
+			settle()
 			stop(p)
 			f.Complete = false
 			continue
 		}
-		net := Sanef[g.Net]
-		name := net.Gares[g.Index]
-		if price, flat := net.Flat(c, name); flat {
-			close()
-			f.Price += price
-			at := stop(p)
-			f.Stops[at].Kind, f.Stops[at].Price = Payment, price
-			f.Gares = append(f.Gares, name)
-			continue
+		if p.Break {
+			settle()
 		}
-		if len(ticket) > 0 && (p.Break || ticket[0].Net != g.Net) {
-			close()
-		}
-		if len(ticket) > 0 && ticket[len(ticket)-1] == g {
+		if len(run) > 0 && run[len(run)-1].Gate == g {
 			continue // le même poste vu deux fois (deux voies, deux chaussées)
 		}
-		last = stop(p)
-		if len(ticket) == 0 {
-			first = last
+		at := stop(p)
+		f.Gares = append(f.Gares, g.Name)
+		if price, only, flat := g.flat(c); flat && only {
+			settle()
+			pay(at, price)
+			continue
 		}
-		ticket = append(ticket, g)
-		f.Gares = append(f.Gares, name)
+		run = append(run, crossed{g, at})
 	}
-	close()
+	settle()
 	return f
 }

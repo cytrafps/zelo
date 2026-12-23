@@ -4,6 +4,10 @@
 // (www.autoroutes.sanef.com/fr/grilles-tarifs-de-peage) par scripts/sanef-grid/extract.py.
 // Une paire absente de la grille n'a pas de tarif : section gratuite (Verdun, Sarreguemines),
 // trajet impossible, ou colonne que la grille ne permet pas d'attribuer sans deviner.
+//
+// Grilles APRR et AREA à la même date (data.gouv.fr, Licence Ouverte), et place officielle des
+// gares, par scripts/toll-grid/build.py. La grille APRR va aussi jusqu'aux gares des réseaux
+// voisins : Reims – Dijon se paie d'un seul ticket.
 package toll
 
 import (
@@ -13,10 +17,16 @@ import (
 	"slices"
 )
 
-//go:embed sanef-2026.json
-var sanef []byte
+var (
+	//go:embed sanef-2026.json
+	sanef []byte
+	//go:embed aprr-2026.json
+	aprr []byte
+	//go:embed area-2026.json
+	area []byte
+)
 
-// GridDate : entrée en vigueur de la grille embarquée. À changer avec sanef-AAAA.json.
+// GridDate : entrée en vigueur des grilles embarquées. À changer avec les fichiers -AAAA.json.
 const GridDate = "2026-02-01"
 
 // Class : classe de péage (1 véhicule léger, 2 intermédiaire, 3 et 4 poids lourds, 5 moto).
@@ -27,7 +37,7 @@ const (
 	Moto Class = 5
 )
 
-// Network : un réseau de la grille (A4 – A26 Sud, A1 – A2 – A26 Nord – A29, A16 – A29).
+// Network : un réseau d'une grille (Sanef A4 – A26 Sud, Sanef A16 – A29, APRR, AREA…).
 type Network struct {
 	Name  string
 	Gares []string
@@ -35,6 +45,8 @@ type Network struct {
 	prices map[Class]map[[2]int]float64
 	// flat[class][gare] : péage à prix fixe (bretelle sans ticket).
 	flat map[Class]map[string]float64
+	// paired : gares (indices) où l'on peut prendre un ticket.
+	paired map[int]bool
 }
 
 // Price : tarif entre deux gares du réseau (indices dans Gares), dans un sens ou dans l'autre.
@@ -52,8 +64,11 @@ func (n *Network) Flat(c Class, gare string) (float64, bool) {
 	return p, ok
 }
 
-// Sanef : les réseaux de la grille Sanef.
-var Sanef = mustLoad(sanef)
+// Sanef : les réseaux de la grille Sanef. Networks : tous, ceux de Sanef d'abord.
+var (
+	Sanef    = mustLoad(sanef)
+	Networks = slices.Concat(Sanef, mustLoad(aprr), mustLoad(area))
+)
 
 func mustLoad(raw []byte) []*Network {
 	var f struct {
@@ -74,7 +89,7 @@ func mustLoad(raw []byte) []*Network {
 		}
 		for i, b := range blocks {
 			if len(nets) <= i {
-				nets = append(nets, &Network{Gares: b.Gares, prices: map[Class]map[[2]int]float64{}, flat: map[Class]map[string]float64{}})
+				nets = append(nets, &Network{Gares: b.Gares, prices: map[Class]map[[2]int]float64{}, flat: map[Class]map[string]float64{}, paired: map[int]bool{}})
 			}
 			n := nets[i]
 			n.prices[c] = make(map[[2]int]float64, len(b.Pairs))
@@ -84,16 +99,20 @@ func mustLoad(raw []byte) []*Network {
 					a, z = z, a
 				}
 				n.prices[c][[2]int{a, z}] = p[2]
+				n.paired[a], n.paired[z] = true, true
 			}
 			n.flat[c] = b.Flat
 		}
 	}
 	for _, n := range nets {
 		// Les péages à prix fixe sont des gares comme les autres pour le rattachement des postes.
+		known := len(n.Gares)
 		for g := range n.flat[Car] {
-			n.Gares = append(n.Gares, g)
+			if !slices.Contains(n.Gares[:known], g) {
+				n.Gares = append(n.Gares, g)
+			}
 		}
-		slices.Sort(n.Gares[len(n.Gares)-len(n.flat[Car]):])
+		slices.Sort(n.Gares[known:])
 		n.Name = n.Gares[0] + " – " + n.Gares[len(n.Gares)-1]
 	}
 	return nets
