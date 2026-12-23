@@ -274,7 +274,8 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 | `METRICS_ADDR` | vide | `/metrics` sur cette adresse à part (ex. `:9090`), plus sur le port de l'API ; Compose l'utilise, le tunnel relayant tout le port 8080 |
 | `LIVE_MAX_CLIENTS` | `5000` | Clients du flux temps réel par instance, au-delà refusés (le client réessaie) |
 | `GOMEMLIMIT` | vide | Limite mémoire visée par Go, à ~90 % de la limite du conteneur |
-| `OVERPASS_URL` | `https://overpass-api.de/api/interpreter` | Instance Overpass pour l'import des parkings (exige `IMPORT_DEPARTEMENTS` ou `IMPORT_BBOX`) |
+| `OSM_EXTRAITS_URL` | vide | Adresse des extraits OpenStreetMap de la France entière (parkings, feux et stops, aires, péages), refaits chaque semaine par `services/osm` : `https://github.com/cytrafps/zelo/releases/download/osm-france`. Relus chaque jour, réimportés seulement s'ils ont changé. Vide : Overpass, zone par zone |
+| `OVERPASS_URL` | `https://overpass-api.de/api/interpreter` | Instance Overpass pour ces mêmes données sans `OSM_EXTRAITS_URL` (exige `IMPORT_DEPARTEMENTS` ou `IMPORT_BBOX`), et pour les noms des arrêts |
 | `WS_ORIGINS` | vide | Origines web autorisées pour le WebSocket (ex. `dashboard.zelo.app`) |
 | `VALHALLA_URL` | vide (itinéraires désactivés) | Service Valhalla, ex. `http://valhalla:8002` ; jamais exposé directement |
 
@@ -287,7 +288,7 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 | [Bornes IRVE statiques](https://transport.data.gouv.fr/datasets/685965d0ab901919e14a4a1b) | 24 h | Licence Ouverte 2.0 |
 | [Horaires du réseau Grand Reims Mobilités](https://transport.data.gouv.fr/datasets/offre-de-transport-du-reseau-grand-reims-mobilites-communaute-urbaine-du-grand-reims) (GTFS, tram et bus) | 24 h | Licence Ouverte 2.0 |
 | [Temps réel du réseau Grand Reims Mobilités](https://transport.data.gouv.fr/datasets/offre-de-transport-du-reseau-grand-reims-mobilites-communaute-urbaine-du-grand-reims) (GTFS-RT) | 30 s | Licence Ouverte 2.0 |
-| [OpenStreetMap](https://www.openstreetmap.org/copyright) via Overpass (parkings, feux et stops, aires d'autoroute, noms des arrêts) | 24 h | ODbL (attribution « © contributeurs OpenStreetMap ») |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright), extraits de `services/osm` (parkings, feux et stops, aires d'autoroute, péages) ; Overpass pour les noms des arrêts | 7 j | ODbL (attribution « © contributeurs OpenStreetMap ») ; les extraits sont publiés sous la même licence |
 | [Bornes IRVE dynamiques](https://transport.data.gouv.fr/) (bêta) | 5 min | Licence Ouverte 2.0 |
 | Tarifs des parkings du centre, relevés sur les sites de [Champagne Parc Auto](https://www.cpa-champagneparcauto.com/parkings/) et d'[Effia](https://www.effia.com/) | Chaque jour, lus sur la page de chaque parking (dernier relevé manuel en secours), datés | Seul le tarif affiché sur place fait foi |
 | Rues fermées : arrêtés publiés dans [DiaLog](https://dialog.beta.gouv.fr/) (base nationale de la réglementation de circulation), routes nationales fermées publiées par Bison Futé, et routes fermées signalées par les conducteurs | Chaque jour pour DiaLog, toutes les 10 min pour Bison Futé, en direct pour les signalements | Contournées par les itinéraires voiture, moto et vélo pendant qu'elles s'appliquent (créneaux horaires compris) ; pour Bison Futé, le début et la fin du tronçon fermé |

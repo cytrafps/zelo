@@ -34,3 +34,8 @@ web-build/
 
 # Mesures sur téléphone (scripts/mesure-app.mjs) : sorties brutes, propres à chaque appareil
 /mesures/
+
+# Extraits OSM (services/osm) : refaits par la CI
+/services/osm/sortie/
+/services/osm/travail/
+__pycache__/
