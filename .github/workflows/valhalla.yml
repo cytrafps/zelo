@@ -58,7 +58,7 @@ jobs:
       - name: Vérifier des itinéraires partout en France
         run: |
           trajet() { # nom, départ, arrivée, km minimum, km maximum, puis minutes minimum et maximum si la durée est connue
-            curl -fsS -o r.json -w "$1 : %{time_total} s, " localhost:8002/route -d "{\"locations\":[{\"lat\":${2%,*},\"lon\":${2#*,}},{\"lat\":${3%,*},\"lon\":${3#*,}}],\"costing\":\"auto\",\"alternates\":2}"
+            curl -fsS -o r.json -w "$1 : %{time_total} s, " localhost:8002/route -d "{\"locations\":[{\"lat\":${2%,*},\"lon\":${2#*,}},{\"lat\":${3%,*},\"lon\":${3#*,}}],\"costing\":\"${COSTING:-auto}\",\"alternates\":2}"
             jq -r '"\(.trip.summary.length | round) km, \(.trip.summary.time / 3600 * 10 | round / 10) h"' r.json
             jq -e ".trip.summary | .length > $4 and .length < $5 and .time / 60 > ${6:-0} and .time / 60 < ${7:-1e9}" r.json >/dev/null
           }
@@ -66,6 +66,7 @@ jobs:
           trajet "Soissons, Reims" 49.3887,3.3198 49.2593,4.0249 50 80 42 56
           trajet "Aurillac, Rodez" 44.9285,2.4433 44.3512,2.5728 80 105 65 88
           trajet "Reims, Marseille" 49.2593,4.0249 43.3027,5.3804 720 950
+          COSTING=motorcycle trajet "Reims, Marseille à moto" 49.2593,4.0249 43.3027,5.3804 720 950
           trajet "Brest, Nice" 48.3881,-4.4806 43.7046,7.2619 1300 1700
           trajet "Lille, Biarritz" 50.6366,3.0706 43.4595,-1.5457 900 1150
           trajet "Bastia, Ajaccio" 42.7028,9.4470 41.9273,8.7376 120 200
