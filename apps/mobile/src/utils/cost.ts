@@ -36,7 +36,8 @@ export const energyUsed = (per100: number, meters: number) => (meters / 100_000)
 /** Coût (euros) pour `meters`, à `per100` unités aux 100 km et `price` euros l'unité. */
 export const tripCost = (per100: number, price: number, meters: number) => energyUsed(per100, meters) * price;
 
-const euros = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Un montant en euros, au centime : « 14,60 ». */
+export const euros = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** « ≈ 4,20 € », ou « ≈ 4,20 € · 2,10 €/pers. » à plusieurs. Sous 10 centimes : « < 0,10 € ». */
 export function formatCost(total: number, people = 1) {

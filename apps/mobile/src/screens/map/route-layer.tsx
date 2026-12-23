@@ -5,8 +5,9 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import type { Report } from '@/api/zelo';
 import { police, REPORT_META, type Couleurs } from '@/theme';
 import { sliceRoute, zonesOn } from '@/utils/dangers';
+import { tollPrice } from '@/utils/peages';
 import { PREMIERS_NOMS } from './map-style';
-import { cumulative, formatDuration, pointAt, type Control, type Route } from '@/utils/route';
+import { cumulative, formatDuration, pointAt, type Control, type Route, type TollStop } from '@/utils/route';
 
 const line = (coords: [number, number][], props: Record<string, unknown>): GeoJSON.Feature => ({
   type: 'Feature',
@@ -140,6 +141,41 @@ export function ControlLayer({ controls }: { controls: Control[] }) {
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
         }}
+      />
+    </GeoJSONSource>
+  );
+}
+
+/** Péages du trajet : l'icône sur le tracé, et au-dessus ce qu'on y paiera quand c'est sûr. */
+export function TollLayer({ stops, c }: { stops: readonly TollStop[]; c: Couleurs }) {
+  const data = useMemo<GeoJSON.FeatureCollection>(
+    () => ({
+      type: 'FeatureCollection',
+      features: stops.map((t) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [t.lon, t.lat] }, properties: { prix: tollPrice(t) } })),
+    }),
+    [stops],
+  );
+  return (
+    <GeoJSONSource id="trajet-peages" data={data}>
+      <Layer id="trajet-peages-icones" type="symbol" layout={{ 'icon-image': 'peage', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} />
+      <Layer
+        id="trajet-peages-prix"
+        type="symbol"
+        filter={['!=', ['get', 'prix'], ''] as never}
+        layout={{
+          // L'étiquette et son texte sont centrés 38 pt au-dessus du péage (l'image porte 2 pt d'ombre de plus en bas).
+          'icon-image': 'peage-prix',
+          'icon-offset': [0, -36],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+          'text-field': ['get', 'prix'] as never,
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 15,
+          'text-offset': [0, -38 / 15],
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
+        }}
+        paint={{ 'text-color': c.texte.principal }}
       />
     </GeoJSONSource>
   );

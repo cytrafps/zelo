@@ -21,6 +21,7 @@ const flocon = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" str
 const PANNEAU = {
   danger: TRI(.98, 40, 41),
   accident: pc('rouge', net(etoile(40, 25, 21, 9, '#FFD12B', .56) + profil(10, 66, 1.02, -9) + profil(70, 66, 1.02, 9, -1))),
+  peage: past('#6E4BE8', '#5836CC', net(`<path d="M22 66V34h22v32z" fill="#fff"/><path d="M22 52h22v14H22z" fill="${OMB}"/><rect x="26.500" y="39" width="13" height="9.500" rx="2" fill="${VIT}"/><path d="M14 34 18 24h30l4 10z" fill="#FFC20E"/><path d="M14 31.500 13 34h40l-1-2.500z" fill="#F0A400"/><circle cx="51" cy="55" r="4.600" fill="${N0}"/><path d="M52 54 73 21" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M55.500 48.500l4-6.300M62.500 37.500l4-6.300M69.500 26.500l2.200-3.500" stroke="#E5322B" stroke-width="7"/><path d="M8 66h64" stroke="${N0}" stroke-width="4"/>`)),
   bouchon: pc('orange', net(dos(20, 40, .64, '#FFE3CC', '#F2C39D') + dos(60, 40, .64, '#FFE3CC', '#F2C39D') + dos(40, 69.500, 1.18))),
   travaux: pc('ardoise', cone(40, 66, 1)),
   vehicule: pc('petrole', profil(36, 58, .9) + TRI(.4, 62, 57)),
