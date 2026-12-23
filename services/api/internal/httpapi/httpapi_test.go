@@ -17,6 +17,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/testutil"
 
 	"github.com/cytrafps/zelo/services/api/internal/junction"
+	"github.com/cytrafps/zelo/services/api/internal/lieu"
 	"github.com/cytrafps/zelo/services/api/internal/live"
 	"github.com/cytrafps/zelo/services/api/internal/metrics"
 	"github.com/cytrafps/zelo/services/api/internal/route"
@@ -43,6 +44,7 @@ type fakeStore struct {
 	checks    []string // preuves terrain reçues : type + appareil
 	last      store.NewReport
 	occ       []store.Occultation
+	search    lieu.Query // dernière recherche de lieux
 }
 
 func (f *fakeStore) Ping(context.Context) error { return nil }
@@ -78,6 +80,11 @@ func (f *fakeStore) AddCheck(_ context.Context, id string, kind trust.Kind, v st
 	f.checks = append(f.checks, string(kind)+v.Device)
 	return "FR-S1", true, nil
 }
+func (f *fakeStore) Places(_ context.Context, q lieu.Query, _, _ float64, _ int) ([]store.Place, error) {
+	f.search = q
+	return nil, nil
+}
+
 func (f *fakeStore) Parkings(_ context.Context, _ store.BBox, _ int, vehicle string) ([]store.Parking, error) {
 	f.vehicle = vehicle
 	if f.parkings != nil {

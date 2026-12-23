@@ -1,6 +1,6 @@
 name: Extraits OSM
 
-# Parkings, feux et stops, aires et péages de la France entière, tirés chaque semaine des fichiers d'OpenStreetMap
+# Parkings, feux et stops, aires, péages et lieux de la France entière, tirés chaque semaine des fichiers d'OpenStreetMap
 # (services/osm) et publiés dans la version GitHub « osm-france ». L'API les lit là (OSM_EXTRAITS_URL).
 on:
   schedule:
@@ -44,6 +44,7 @@ jobs:
           au_moins feux_stops 200000
           au_moins aires 1000
           au_moins peages 3000
+          au_moins lieux 400000
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: osm-france
@@ -68,5 +69,5 @@ jobs:
         run: |
           gh release view osm-france >/dev/null 2>&1 || gh release create osm-france --latest=false \
             --title "Extraits OpenStreetMap" \
-            --notes "Parkings, feux et stops, aires et péages de France, refaits chaque semaine (services/osm). © contributeurs OpenStreetMap, licence ODbL."
+            --notes "Parkings, feux et stops, aires, péages et lieux de France, refaits chaque semaine (services/osm). © contributeurs OpenStreetMap, licence ODbL."
           gh release upload osm-france sortie/* --clobber
