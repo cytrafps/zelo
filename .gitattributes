@@ -1,0 +1,2 @@
+# Les scripts shell tournent sous Linux (EAS, CI, serveur) : jamais de CRLF, même depuis un Git sous Windows.
+*.sh text eol=lf
