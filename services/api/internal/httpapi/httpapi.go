@@ -1055,8 +1055,7 @@ func (a *API) route(w http.ResponseWriter, r *http.Request) {
 		if mode != route.Walk {
 			a.annotate(ctx, res, mode.Motorized())
 			if mode.Motorized() {
-				a.tolls(ctx, res, mode)
-				a.limits(ctx, res, mode)
+				a.tolls(ctx, res, mode, a.edges(ctx, res, mode))
 			}
 		}
 		w.Header().Set("Cache-Control", "no-store")
@@ -1064,23 +1063,26 @@ func (a *API) route(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// limits ajoute les limitations de vitesse du tracé (maquette en-route) quand le calculateur sait
-// les lire. Sans elles, l'app n'affiche que la vitesse : une erreur est seulement journalisée.
-func (a *API) limits(ctx context.Context, routes []route.Route, mode route.Mode) {
+// edges ajoute les limitations de vitesse du tracé (maquette en-route) quand le calculateur sait les
+// lire, et renvoie les morceaux à péage de chaque trajet. Sans eux, l'app n'affiche que la vitesse et
+// les péages connus : une erreur est seulement journalisée.
+func (a *API) edges(ctx context.Context, routes []route.Route, mode route.Mode) [][]toll.Stretch {
+	tolled := make([][]toll.Stretch, len(routes))
 	l, ok := a.cfg.Router.(interface {
-		Limits(context.Context, route.Route, route.Mode) ([]route.Limit, error)
+		Edges(context.Context, route.Route, route.Mode) ([]route.Limit, []toll.Stretch, error)
 	})
 	if !ok {
-		return
+		return tolled
 	}
 	for i := range routes {
-		got, err := l.Limits(ctx, routes[i], mode)
+		limits, stretches, err := l.Edges(ctx, routes[i], mode)
 		if err != nil {
 			a.log.Warn("limitations de vitesse", "err", err)
-			return
+			break
 		}
-		routes[i].Limits = got
+		routes[i].Limits, tolled[i] = limits, stretches
 	}
+	return tolled
 }
 
 // annotate ajoute feux et stops aux manœuvres, et les aires d'autoroute desservies. Sans eux,
@@ -1114,8 +1116,9 @@ func (a *API) annotate(ctx context.Context, routes []route.Route, areas bool) {
 
 // tolls : péage de chaque trajet à péage, d'après les postes franchis dans l'ordre. Un trajet à
 // péage dont rien n'a pu être chiffré (postes pas encore importés, base indisponible) reçoit un
-// péage incomplet à 0 : « péage non chiffré », jamais « sans péage ».
-func (a *API) tolls(ctx context.Context, routes []route.Route, mode route.Mode) {
+// péage incomplet à 0 : « péage non chiffré », jamais « sans péage ». Quand il manque un tarif, le total est
+// estimé d'après les kilomètres payants (tolled).
+func (a *API) tolls(ctx context.Context, routes []route.Route, mode route.Mode, tolled [][]toll.Stretch) {
 	class := toll.Car
 	if mode == route.Motorcycle {
 		class = toll.Moto
@@ -1137,6 +1140,7 @@ func (a *API) tolls(ctx context.Context, routes []route.Route, mode route.Mode) 
 		if r.Toll == nil || err != nil {
 			r.Toll = &toll.Fare{Gares: []string{}, AsOf: toll.GridDate}
 		}
+		r.Toll.Guess(class, tolled[i])
 	}
 }
 

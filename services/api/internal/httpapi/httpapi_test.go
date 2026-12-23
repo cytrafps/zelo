@@ -715,6 +715,20 @@ func TestRouteToll(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), `"toll":{"price":0,"complete":false`) {
 		t.Errorf("péage non chiffré : %s", rec.Body.String())
 	}
+	// Le même, avec 250 km payants chez Vinci (A7) : le total est estimé.
+	h = New(&fakeStore{}, live.NewHub(0), quiet, Config{Router: &vinciRouter{fakeRouter{tolled: true}}})
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/route?from=49.2591,4.0245&to=49.2535,4.0341&mode=car", nil))
+	if !strings.Contains(rec.Body.String(), `"toll":{"price":0,"complete":false,"estimate":29`) {
+		t.Errorf("péage estimé : %s", rec.Body.String())
+	}
+}
+
+// vinciRouter lit aussi les arêtes du tracé, comme Valhalla.
+type vinciRouter struct{ fakeRouter }
+
+func (*vinciRouter) Edges(context.Context, route.Route, route.Mode) ([]route.Limit, []toll.Stretch, error) {
+	return []route.Limit{{Kmh: 130}}, []toll.Stretch{{From: 20_000, To: 270_000, Lat: 44.52, Lon: 4.79}}, nil
 }
 
 func TestNetKey(t *testing.T) {
