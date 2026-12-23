@@ -27,7 +27,9 @@ const SIG = [
   { i: 4, t: 'zone_danger', n: 'Zone de danger', ou: 'Grande Rue de la Guillotière, Lyon', p: [4.8560, 45.7480], m: 21, oui: 3, non: 0 },
   { i: 5, t: 'objet', n: 'Objet sur la route', ou: 'Rue de Chevigné, Reims', p: [4.0480, 49.2560], m: 12, oui: 1, non: 0 },
 ];
-const sigs = () => panne() ? [] : SIG.filter(s => !E.retires.has(s.i) && !E.zones.some(z => dist(z.p, s.p) < z.r * 1000)), dist = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 110540), ilya = m => m < 1 ? 'À l’instant' : m < 60 ? `Il y a ${m} min` : `Il y a ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+/* Ce que la loi interdit de cacher, même dans une zone interdite (ADR 0027). */
+const SECURITE = ['accident', 'objet'];
+const sigs = () => panne() ? [] : SIG.filter(s => !E.retires.has(s.i) && (SECURITE.includes(s.t) || !E.zones.some(z => dist(z.p, s.p) < z.r * 1000))), dist = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 110540), ilya = m => m < 1 ? 'À l’instant' : m < 60 ? `Il y a ${m} min` : `Il y a ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
 
 /* ————— les jours passés : exemples, sauf aujourd'hui. « j » compte les jours en arrière ————— */
 const SEM = { s: ['donnees'], t: 'Fichiers de la semaine en échec', d: 'Relancés à la main, par Luka' }, TOUS = ['app', 'itin', 'rapide', 'donnees', 'sig'];
@@ -112,16 +114,18 @@ function bulle(t, x, y) { const b = $('#bulle'); if (t === null) return b.classL
 let carte = null, rep = [];
 /* Dernier nombre : jusqu'où va la ville, en km. Le vrai produit ne le devinera pas : l'ordre du préfet le dit (ADR 0027). */
 const VILLES = [['Reims', 4.0317, 49.2583, 5], ['Lyon', 4.8357, 45.764, 10], ['Strasbourg', 7.7521, 48.5734, 7], ['Paris', 2.3488, 48.8534, 15], ['Marseille', 5.3698, 43.2965, 9], ['Bordeaux', -.5792, 44.8378, 9], ['Toulouse', 1.444, 43.6045, 9], ['Nantes', -1.5536, 47.2184, 8], ['Lille', 3.0573, 50.6292, 9]];
-/** Où tombe la zone, et ce qu'elle cache : à lire avant d'interdire, car un accident disparaît aussi. */
+/** Où tombe la zone, et ce qu'elle cache : à lire avant d'interdire. */
 const proche = p => VILLES.map(([n, a, b, r]) => ({ n, d: dist(p, [a, b]) / 1000, r })).sort((a, b) => a.d - b.d)[0], enVille = p => { const v = proche(p); return v.d < v.r; }, ville = p => { const v = proche(p); return enVille(p) ? v.n : `À ${nb(Math.round(v.d))} km de ${v.n}`; };
-/** La loi s'arrête à 2 km en ville (ADR 0027) : une zone plus grande y rapetisse toute seule. */
+/** La loi s'arrête à 2 km en ville. L'ordre dit si on y est ; la carte ne fait que proposer. */
+const agglo = z => z.agglo ?? enVille(z.p);
 const place = p => { E.zone.p = p; borne(); dessineZones(); listeSig(); };
-function borne() { if (E.zone.r > 2 && enVille(E.zone.p)) { E.zone.r = 2; dit('En ville, 2 km au plus'); } }
-const caches = z => { const l = SIG.filter(s => !E.retires.has(s.i) && dist(z.p, s.p) < z.r * 1000); return l.length ? `Cache ${l.length > 1 ? `${l.length} signalements` : `1 signalement : ${l[0].n.toLowerCase()}`}` : 'Ne cache aucun signalement en ce moment'; };
+function borne() { if (E.zone.r > 2 && agglo(E.zone)) { E.zone.r = 2; dit('En ville, 2 km au plus'); } }
+const caches = z => { const l = SIG.filter(s => !E.retires.has(s.i) && !SECURITE.includes(s.t) && dist(z.p, s.p) < z.r * 1000); return l.length ? `Cache ${l.length > 1 ? `${l.length} signalements` : `1 signalement : ${l[0].n.toLowerCase()}`}` : 'Ne cache aucun signalement en ce moment'; };
 function listeSig() {
   const l = sigs(), z = E.zone, c = $('#v-signalements .c'); if (!c) return;
-  if (z) c.innerHTML = `<div class="zone"><div class="haut"><h2>Interdire une zone</h2><button class="rond" data-annule aria-label="Fermer">${ic('close')}</button></div><p class="gris">Sur ordre de la préfecture seulement. Touche la carte pour la placer.</p><div class="lieu">${ic('do_not_disturb_on')}<span><b>${ville(z.p)}</b><span>${caches(z)}</span></span></div>
-    <div><h3>Rayon</h3><p class="gris petit">${enVille(z.p) ? 'En ville, 2 km au plus' : 'Hors des villes, 10 km au plus'}</p><div class="choix">${[1, 2, 5, 10].map(r => `<button data-r="${r}" aria-pressed="${z.r === r}" ${r > 2 && enVille(z.p) ? 'disabled' : ''}>${r} km</button>`).join('')}</div></div><div><h3>Durée</h3><p class="gris petit">2 h au plus pour un contrôle d’alcool ou de drogue</p><div class="choix">${[1, 2, 6, 12].map(r => `<button data-d="${r}" aria-pressed="${z.d === r}">${r} h</button>`).join('')}</div></div>
+  if (z) c.innerHTML = `<div class="zone"><div class="haut"><h2>Interdire une zone</h2><button class="rond" data-annule aria-label="Fermer">${ic('close')}</button></div><p class="gris">Sur ordre de la préfecture seulement. Touche la carte pour la placer. Les accidents et les obstacles restent visibles.</p><div class="lieu">${ic('do_not_disturb_on')}<span><b>${ville(z.p)}</b><span>${caches(z)}</span></span></div>
+    <div><h3>D’après l’ordre, le contrôle est</h3><div class="choix">${[[1, 'En ville'], [0, 'Hors des villes']].map(([v, t]) => `<button data-agglo="${v}" aria-pressed="${agglo(z) === !!v}">${t}</button>`).join('')}</div></div>
+    <div><h3>Rayon</h3><p class="gris petit">${agglo(z) ? '2 km au plus en ville' : '10 km au plus hors des villes'}</p><div class="choix">${[1, 2, 5, 10].map(r => `<button data-r="${r}" aria-pressed="${z.r === r}" ${r > 2 && agglo(z) ? 'disabled' : ''}>${r} km</button>`).join('')}</div></div><div><h3>Durée</h3><p class="gris petit">2 h au plus pour un contrôle d’alcool ou de drogue</p><div class="choix">${[1, 2, 6, 12].map(r => `<button data-d="${r}" aria-pressed="${z.d === r}">${r} h</button>`).join('')}</div></div>
     <button class="bt rouge" data-interdit>Interdire jusqu’à ${hm(NOW + z.d * 60)}</button></div>`;
   else c.innerHTML = `${E.zones.map((q, i) => `<div class="it"><span class="pic" style="width:52px;height:52px">${ic('do_not_disturb_on')}</span><span><b>Zone interdite</b><span>${ville(q.p)}, ${q.r} km, jusqu’à ${hm(NOW + q.d * 60)}</span><span>Par ${MOI}</span></span><button class="bt doux s" data-leve="${i}">Lever</button></div>`).join('')}
     ${l.map(s => `<button class="it" data-s="${s.i}" aria-pressed="${E.sel === s.i}"><img src="${ICONES[s.t]}" alt=""><span><b>${s.n}</b><span>${s.ou}</span><span>${ilya(s.m)}${`, confirmé ${s.oui} fois`}</span></span></button>${E.sel === s.i ? `<div class="sact"><button class="bt s rouge" data-ret="${s.i}">Retirer</button></div>` : ''}`).join('') || `<p class="gris" style="padding:16px 12px">${panne() ? 'Le serveur ne répond plus. Les signalements reviendront avec lui.' : 'Aucun signalement en ce moment.'}</p>`}
@@ -214,6 +218,7 @@ addEventListener('click', e => {
   else if ('jn' in d) { E.nuit = !E.nuit; document.documentElement.classList.toggle('nuit', E.nuit); carte?.setStyle(style(), { diff: false }); rend(); }
   else if (d.s) choisit(+d.s); else if (d.ret) { const i = +d.ret, s = SIG.find(q => q.i === i); E.retires.add(i); acte('Signalement retiré', `${s.n}, ${s.ou}`, i); E.sel = null; listeSig(); reperes(); va(() => carte.fitBounds(FR, { padding: 24, duration: 0 })); dit('Signalement retiré', 'Annuler', () => { E.retires.delete(i); E.actes = E.actes.filter(x => x.id !== i); listeSig(); reperes(); }); }
   else if ('zone' in d) { const s = SIG.find(q => q.i === E.sel); E.zone = { p: s ? s.p : [4.0317, 49.2583], r: 2, d: 2 }; E.sel = null; listeSig(); dessineZones(); va(() => carte.jumpTo({ center: E.zone.p, zoom: 11.6 })); }
+  else if (d.agglo) { E.zone.agglo = d.agglo === '1'; borne(); dessineZones(); listeSig(); $(`[data-agglo="${d.agglo}"]`).focus(); }
   else if ('annule' in d) { E.zone = null; listeSig(); dessineZones(); va(() => carte.fitBounds(FR, { padding: 24, duration: 0 })); } else if (d.r || d.d) { if (d.r) { E.zone.r = +d.r; dessineZones(); carte.easeTo({ zoom: Math.max(11, 12.6 - Math.log2(E.zone.r)) }); } else E.zone.d = +d.d; listeSig(); $(d.r ? `[data-r="${d.r}"]` : `[data-d="${d.d}"]`).focus(); }
   else if ('interdit' in d) { const z = E.zone; E.zones.push(z); acte('Zone interdite', `${ville(z.p)}, ${z.r} km jusqu’à ${hm(NOW + z.d * 60)}`); E.zone = null; listeSig(); reperes(); dessineZones(); dit('Zone interdite'); } else if (d.leve) { acte('Interdiction levée', ville(E.zones.splice(+d.leve, 1)[0].p)); listeSig(); reperes(); dessineZones(); dit('Interdiction levée'); }
 });
