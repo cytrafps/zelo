@@ -158,6 +158,12 @@ main{height:100%;display:grid;grid-template-columns:auto minmax(0,460px);justify
 .glisse .pouce{position:absolute;top:14px;width:36px;height:36px;margin-left:-18px;border-radius:18px;background:var(--surface);box-shadow:0 2px 8px #0003,0 0 0 1px #0000000f}.nuit .glisse .pouce{background:#F1F3F6}
 .glisse em{position:absolute;top:50px;transform:translateX(-50%);font:500 13px/16px GSF;color:var(--t2)}
 .accord{overflow:hidden;height:0}.accord .li{min-height:52px}
+/* fiche d'un lieu */
+.google .photo{display:block;width:100%;height:168px;object-fit:cover;object-position:50% 58%;border-radius:20px;margin:0 0 16px}
+.google p{margin:2px 0 0}.google .note{display:flex;align-items:center;gap:8px;margin:4px 0 0;font-size:16px}.note b{font-weight:600;color:var(--t1)}
+.etoiles{position:relative;display:inline-block;width:80px;height:16px;flex:none}.etoiles i{position:absolute;inset:0 auto 0 0;width:100%;overflow:hidden;white-space:nowrap;color:var(--att2);display:flex}.etoiles i+i{color:#F5A800}.etoiles svg{width:16px;height:16px;flex:none}
+.maps{font:500 13px/18px Roboto,GSF;color:var(--t2);letter-spacing:0}.google .maps{margin-top:8px}
+.avis{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--sep)}.avis>i{width:36px;height:36px;border-radius:18px;background:var(--att2);display:grid;place-items:center;font:600 15px/1 GSF;flex:none}.avis b{display:block;font:600 16px/20px GSF}.avis span{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--t2)}.avis p{margin:6px 0 0;font-size:15px;line-height:21px;color:var(--t1)}.avis+.maps{margin:10px 0 0}
 /* premier lancement */
 .teintes{display:flex;gap:4px;justify-content:space-between;margin:16px -4px 18px}.teintes button{width:48px;height:48px;border-radius:24px;display:grid;place-items:center}.teintes i{width:32px;height:32px;border-radius:16px;box-shadow:inset 0 0 0 1px #0000001f;transition:transform calc(.25s*var(--l)) cubic-bezier(.3,1.6,.5,1)}.nuit .teintes i{box-shadow:inset 0 0 0 1px #ffffff2e}.teintes [aria-pressed=true] i{transform:scale(1.12);box-shadow:inset 0 0 0 1px #0000001f,0 0 0 3px var(--surface),0 0 0 5.5px var(--t1)}
 #titre{position:absolute;left:24px;right:24px;top:calc(var(--haut) + 26px);z-index:3;transition:opacity calc(.25s*var(--l)),transform calc(.4s*var(--l)) cubic-bezier(.2,0,0,1);pointer-events:none}#titre h2{margin:0;font:600 34px/39px GSF;letter-spacing:-.025em}#titre p{margin:8px 0 0;font-size:17px;line-height:24px;color:var(--t2)}#titre.non{transform:translateY(-24px)}

@@ -9,7 +9,7 @@ import { ancien, datePrix } from '@/utils/detour';
 import { etiquette, type Mode } from '@/utils/prix-carte';
 import { formatMetres, passeSous } from '@/utils/vehicules';
 
-import { BADGE_OFFSET, chargePin, fuelPin, PIN_MIN_ZOOM, TEXT_OFFSET } from './pins';
+import { BADGE_OFFSET, chargePin, fuelPin, PIN_MIN_ZOOM, reportPin, TEXT_OFFSET } from './pins';
 
 type Press = NonNullable<GeoJSONSourceProps['onPress']>;
 
@@ -28,6 +28,8 @@ const radius = ['interpolate', ['linear'], ['zoom'], 11, 4, 15, 8] as const;
 const font = ['Noto Sans Bold'];
 /** Prix du carburant dès que toute une ville tient à l'écran. */
 const PRIX_MIN_ZOOM = 10.5;
+/** Signalements : un point pour toute la ville, l'icône dès qu'un quartier tient à l'écran. */
+const SIGNAL_MIN_ZOOM = 12.5;
 
 /**
  * Pastille des maquettes au zoom de rue : image + valeur, dessinée par la carte (pas par React).
@@ -293,6 +295,8 @@ export function ReportLayer({ reports, pause = false, onPress }: { reports: Repo
           point(r.lon, r.lat, {
             id: r.id,
             color: REPORT_META[r.kind]?.couleur ?? '#5F5B54',
+            pin: reportPin(r.kind),
+            sort: r.confirmations,
             // Plus un signalement est confirmé, plus son halo est large (plafonné).
             halo: 16 + 2 * Math.min(r.confirmations, 5),
           }),
@@ -305,12 +309,20 @@ export function ReportLayer({ reports, pause = false, onPress }: { reports: Repo
       <Layer
         id="report-halo"
         type="circle"
-        paint={{ 'circle-radius': ['get', 'halo'], 'circle-color': ['get', 'color'], 'circle-opacity': pause ? 0.08 : 0.2 }}
+        paint={{ 'circle-radius': ['step', ['zoom'], ['get', 'halo'], SIGNAL_MIN_ZOOM, ['+', ['get', 'halo'], 6]] as never, 'circle-color': ['get', 'color'], 'circle-opacity': pause ? 0.08 : 0.2 }}
       />
       <Layer
         id="report-dot"
         type="circle"
+        maxzoom={SIGNAL_MIN_ZOOM}
         paint={{ 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5, 'circle-opacity': pause ? 0.45 : 1, 'circle-stroke-opacity': pause ? 0.45 : 1 }}
+      />
+      <Layer
+        id="report-pin"
+        type="symbol"
+        minzoom={SIGNAL_MIN_ZOOM}
+        layout={{ 'icon-image': ['get', 'pin'] as never, 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'sort'] as never }}
+        paint={{ 'icon-opacity': pause ? 0.45 : 1 }}
       />
     </GeoJSONSource>
   );

@@ -54,7 +54,7 @@ func Fetch(ctx context.Context, client *http.Client, endpoint string, z overpass
 	if err != nil {
 		return nil, err
 	}
-	return fromElements(els), nil
+	return FromElements(els), nil
 }
 
 // Parse lit une réponse Overpass JSON et ne garde que les parkings utiles à un conducteur.
@@ -63,10 +63,11 @@ func Parse(r io.Reader) ([]Parking, error) {
 	if err != nil {
 		return nil, err
 	}
-	return fromElements(els), nil
+	return FromElements(els), nil
 }
 
-func fromElements(els []overpass.Element) []Parking {
+// FromElements ne garde que les parkings utiles à un conducteur.
+func FromElements(els []overpass.Element) []Parking {
 	out := make([]Parking, 0, len(els))
 	for _, e := range els {
 		if p, ok := toParking(e); ok {

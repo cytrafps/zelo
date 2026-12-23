@@ -1,7 +1,7 @@
 import { MenuView } from '@expo/ui/community/menu';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 
 import { getWeather, type Avoid, type Parking, type Report, type Vehicle, type Vigilance } from '@/api/zelo';
@@ -25,6 +25,7 @@ import { arrivalPercent, LOW_PERCENT, type EvModel } from '@/utils/ev';
 import { CRITAIR, critairLabel, paris, refused, ruleActive, zoneAt, zoneCrossed, type Critair, type Zone } from '@/utils/zfe';
 
 import { driveTo } from './car-sheet';
+import { ICON } from './report-icons';
 
 const ios = Platform.OS === 'ios';
 
@@ -463,7 +464,7 @@ function Gene({ route, reports, c }: { route: Route; reports: Report[]; c: Coule
   if (!hit) return null;
   return (
     <View style={styles.report}>
-      <View style={[styles.dot, { backgroundColor: REPORT_META[hit.item.kind].couleur }]} />
+      <Image source={ICON[hit.item.kind]} style={styles.geneIcon} />
       <Text numberOfLines={1} style={[texte.corpsFort, styles.flex, { color: c.texte.principal }]}>
         {REPORT_META[hit.item.kind].label + (hit.street ? ` · ${hit.street}` : '')}
       </Text>
@@ -740,6 +741,7 @@ const styles = StyleSheet.create({
   duration: { fontFamily: police, fontSize: 36, lineHeight: 44, fontWeight: '600', fontVariant: ['tabular-nums'] },
   report: { flexDirection: 'row', alignItems: 'center', gap: espace[2], marginTop: 2 },
   dot: { width: 10, height: 10, borderRadius: 5 },
+  geneIcon: { width: 28, height: 28 },
   chiffres: { fontVariant: ['tabular-nums'] },
   alerte: { marginTop: espace[2] },
   ok: { minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' },

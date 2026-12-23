@@ -4,6 +4,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { voteReport, type Report, type ReportKind } from '@/api/zelo';
 import { useNow } from '@/hooks/use-now';
@@ -19,6 +20,7 @@ import { areaFuel, areaName, nextArea } from '@/utils/areas';
 import type { TripTarget } from '@/hooks/use-trip';
 import { espace, police, rayon, REPORT_META, type Couleurs } from '@/theme';
 import { course, distance, formatDistance, keepFix, type Fix, type LatLon, type TimedFix } from '@/utils/geo';
+import { nextToll, tollsOn, tollText } from '@/utils/peages';
 import { ASK_MS, passedOn, toAsk, type Passed } from '@/utils/toujours-la';
 import { CLE_VITESSE, exces, kmh, limiteA, VITESSE, VITESSE_PERIMEE_MS, type ReglagesVitesse } from '@/utils/vitesse';
 import {
@@ -45,9 +47,11 @@ import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
 const ios = Platform.OS === 'ios';
 
 const REROUTE_EVERY_MS = 15_000;
-/** Rouge fixe du compteur au-dessus de la limite (maquette en-route) : 4,9:1 avec le blanc. */
+/** Rouge fixe du panneau, et du compteur au-dessus de la limite : 4,9:1 avec le blanc. */
 const ROUGE_EXCES = '#D62B20';
+const PANNEAU_CHANGE = ZoomIn.duration(260).withInitialValues({ transform: [{ scale: 0.78 }] });
 const ROND_POINT = require('../../../assets/guidage/rond-point.png');
+const PEAGE = require('../../../assets/signaler/peage.webp');
 const SON_EXCES = require('../../../assets/sounds/exces.wav');
 /** Au départ, le tracé peut commencer par un demi-tour : le contresens ne compte qu'ensuite (m parcourus). */
 const WRONG_WAY_AFTER_M = 100;
@@ -166,7 +170,10 @@ export function Guidance(props: Props) {
   const [alertHeight, setAlertHeight] = useState(0);
   // Zone de danger : la pastille dit ce qui reste, sans voix (maquette notifications).
   const zones = useMemo(() => zonesOn(route, cum, reports), [route, cum, reports]);
-  const zone = drive && !rerouting && alertes.zones ? zoneAlert(zones, traveled) : null;
+  const zone = drive && !rerouting && alertes.zones ? zoneAlert(zones, traveled, roadKind) : null;
+  // Un péage avant la prochaine manœuvre prend sa place dans le bandeau.
+  const peages = useMemo(() => tollsOn(route, cum), [route, cum]);
+  const peage = drive && !rerouting && p ? nextToll(peages, traveled, p.toNext, roadKind) : null;
   const alertShown = incidentShown != null || zone != null || meteo != null;
 
   // « Toujours là ? » : un signalement passé, une question, au calme (pas d'alerte, pas de manœuvre proche).
@@ -266,7 +273,10 @@ export function Guidance(props: Props) {
   // « Puis » : seulement si la manœuvre suivante suit de près (< 260 m), à moins de 300 m du virage,
   // et pas quand la bande de voies prend la place (< 150 m).
   const apres = p && !rerouting ? suivante(route.steps, index) : null;
-  const then = apres && p && apres.distance < 260 && p.toNext < 300 && !(step?.lanes && p.toNext < 150) ? apres.consigne : null;
+  // Au péage, « puis » est la manœuvre elle-même, si elle suit d'aussi près.
+  const then = peage
+    ? p && p.toNext - peage.dans < 260 && peage.dans < 300 ? ici : null
+    : apres && p && apres.distance < 260 && p.toNext < 300 && !(step?.lanes && p.toNext < 150) ? apres.consigne : null;
   const remaining = p?.remainingTime ?? route.duration;
   const eta = formatClock(new Date(now + remaining * 1000));
   const km = formatDistance(p?.remaining ?? route.distance);
@@ -309,16 +319,20 @@ export function Guidance(props: Props) {
         onLayout={(e) => setBannerHeight(e.nativeEvent.layout.height)}
       >
         <View style={styles.bannerRow}>
-          {ici?.sortie ? <RondPoint sortie={ici.sortie} /> : <SymbolView name={maneuverIcon(step?.type ?? 0)} tintColor="#FFFFFF" size={40} />}
+          {peage ? <Image source={PEAGE} style={styles.peage} /> : ici?.sortie ? <RondPoint sortie={ici.sortie} /> : <SymbolView name={maneuverIcon(step?.type ?? 0)} tintColor="#FFFFFF" size={40} />}
           <View style={styles.flex}>
             <Text style={styles.distance}>
               {rerouting
                 ? 'Nouvel itinéraire…'
-                : [formatDistance(p?.toNext ?? step?.distance ?? 0), ici?.sortie ? sortieTexte(ici.sortie) : step?.control && CONTROL[step.control]]
+                : peage
+                  ? formatDistance(peage.dans)
+                  : [formatDistance(p?.toNext ?? step?.distance ?? 0), ici?.sortie ? sortieTexte(ici.sortie) : step?.control && CONTROL[step.control]]
                     .filter(Boolean)
                     .join(', ')}
             </Text>
-            {ici?.panneau ? (
+            {peage ? (
+              <Text style={styles.street}>{tollText(peage.toll)}</Text>
+            ) : ici?.panneau ? (
               <View style={styles.sign} accessible accessibilityLabel={enToutesLettres({ ...ici, sortie: undefined })}>
                 {ici.panneau.numero && <Text style={[styles.signNumber, { color: c.bandeau }]}>{ici.panneau.numero}</Text>}
                 {ici.panneau.vers && (
@@ -334,7 +348,7 @@ export function Guidance(props: Props) {
             )}
           </View>
         </View>
-        {!rerouting && step?.lanes && <Lanes lanes={step.lanes} type={step.type} />}
+        {!rerouting && !peage && step?.lanes && <Lanes lanes={step.lanes} type={step.type} />}
         {then && (
           <View style={styles.next}>
             <SymbolView name={maneuverIcon(then.step.type)} tintColor="#FFFFFF" size={24} />
@@ -351,7 +365,7 @@ export function Guidance(props: Props) {
         >
           {incidentShown ? (
             <>
-              <SymbolView name={{ ios: 'exclamationmark.triangle.fill', android: 'warning' }} tintColor="#FFFFFF" size={26} />
+              <Image source={INCIDENT_ICON[incidentShown.kind]} style={styles.alertIcon} />
               <View style={styles.flex}>
                 <Text style={styles.alertTitle}>{`${TITRE[incidentShown.kind]} · ${formatDistance(incidentShown.reste)}`}</Text>
                 <Text style={styles.alertText}>{CONSIGNE}</Text>
@@ -359,18 +373,20 @@ export function Guidance(props: Props) {
             </>
           ) : zone ? (
             <>
-              <SymbolView name={{ ios: 'exclamationmark.triangle.fill', android: 'warning' }} tintColor={ZONE_PINK} size={26} />
+              <Image source={ICON.zone_danger} style={styles.alertIcon} />
               <View style={styles.flex}>
-                <Text style={styles.alertTitle}>{`Zone de danger · ${formatDistance(zone.reste)}`}</Text>
-                <View style={styles.track}>
-                  <View style={[styles.trackDone, { width: `${Math.round(100 * Math.min(1, zone.fait))}%` }]} />
-                </View>
+                <Text style={styles.alertTitle}>{zone.phase === 'avant' ? `Zone de danger dans ${formatDistance(zone.dans)}` : `Zone de danger, encore ${formatDistance(zone.reste)}`}</Text>
+                {zone.phase === 'dedans' && (
+                  <View style={styles.track}>
+                    <View style={[styles.trackDone, { width: `${Math.round(100 * Math.min(1, zone.fait))}%` }]} />
+                  </View>
+                )}
               </View>
             </>
           ) : (
             meteo && (
               <>
-                <SymbolView name={WEATHER_ICON[meteo.hazard]} tintColor="#FFFFFF" size={26} />
+                <Image source={WEATHER_ICON[meteo.hazard]} style={styles.alertIcon} />
                 <View style={styles.flex}>
                   <Text style={styles.alertTitle}>
                     {meteo.phase === 'avant'
@@ -462,19 +478,20 @@ export function Guidance(props: Props) {
 
       {(compteur || limite !== null) && (
         <View
-          style={styles.vitesse}
+          style={[styles.compteur, { backgroundColor: auDessus ? ROUGE_EXCES : c.bandeau }]}
           accessible
           accessibilityLabel={[compteur && (vitesse !== null ? `Vitesse ${vitesse} km/h` : 'Vitesse inconnue'), limite !== null && `limitation ${limite}`].filter(Boolean).join(', ')}
         >
-          {compteur && (
-            <View style={[styles.compteur, { backgroundColor: auDessus ? ROUGE_EXCES : c.fond.surface }]}>
-              <Text style={[styles.compteurV, { color: auDessus ? '#FFFFFF' : vitesse === null ? c.texte.secondaire : c.texte.principal }]}>{vitesse ?? '–'}</Text>
-              <Text style={[styles.compteurU, { color: auDessus ? 'rgba(255,255,255,0.8)' : c.texte.secondaire }]}>km/h</Text>
-            </View>
-          )}
           {limite !== null && (
-            <View style={styles.panneau}>
-              <Text style={styles.panneauV}>{limite}</Text>
+            // `key` : à chaque nouvelle limitation, le panneau revient avec un petit mouvement.
+            <Animated.View key={limite} entering={PANNEAU_CHANGE} style={[styles.panneau, auDessus && styles.panneauExces]}>
+              <Text maxFontSizeMultiplier={1.2} style={[styles.panneauV, limite > 99 && styles.panneauCent]}>{limite}</Text>
+            </Animated.View>
+          )}
+          {compteur && (
+            <View style={styles.compteurBas}>
+              <Text style={[styles.compteurV, vitesse !== null && vitesse > 99 && styles.compteurCent]}>{vitesse ?? '–'}</Text>
+              <Text style={[styles.compteurU, auDessus && { color: '#FFFFFF' }]}>km/h</Text>
             </View>
           )}
         </View>
@@ -553,17 +570,11 @@ const shadow = { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 14, sha
 const CONTROL = { feu: 'au feu', stop: 'au stop', cédez: 'au cédez-le-passage' } as const;
 
 const TITRE: Record<Incident['kind'], string> = { accident: 'Accident sur la voie', vehicule_arrete: 'Véhicule arrêté sur la voie' };
+const INCIDENT_ICON = { accident: ICON.accident, vehicule_arrete: ICON.vehicule };
 /** Rouge de l'alerte (thème clair) : 5:1 avec le blanc, dans les deux apparences. */
 const ALERT_RED = '#C8361F';
-/** Couleur de la zone de danger (thème sombre de la catégorie) : lisible sur la pastille foncée. */
-const ZONE_PINK = '#E35A9B';
 const WEATHER_NAME: Record<WeatherSegment['hazard'], string> = { brouillard: 'Brouillard', neige: 'Neige', verglas: 'Verglas', 'pluie forte': 'Pluie forte' };
-const WEATHER_ICON = {
-  brouillard: { ios: 'cloud.fog.fill', android: 'foggy' },
-  neige: { ios: 'snowflake', android: 'ac_unit' },
-  verglas: { ios: 'thermometer.snowflake', android: 'ac_unit' },
-  'pluie forte': { ios: 'cloud.heavyrain.fill', android: 'rainy' },
-} as const;
+const WEATHER_ICON = { brouillard: ICON.brouillard, neige: ICON.neige, verglas: ICON.verglas, 'pluie forte': ICON.meteo };
 
 /** Nom du stationnement ou de la borne visés, pour le volet de la notification. */
 function targetName(target: TripTarget) {
@@ -583,6 +594,9 @@ const styles = StyleSheet.create({
     left: espace[2],
     right: espace[2],
     borderRadius: ios ? 28 : 24,
+    // La nuit, un liseré détache le noir de la carte sombre.
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.14)',
     paddingHorizontal: espace[5],
     paddingVertical: espace[4],
     ...shadow,
@@ -605,6 +619,7 @@ const styles = StyleSheet.create({
   },
   signNumber: { backgroundColor: '#FFFFFF', borderRadius: 4, paddingHorizontal: 6, fontFamily: police, fontSize: 17, lineHeight: 22, fontWeight: '700', overflow: 'hidden' },
   signText: { color: '#FFFFFF', fontFamily: police, fontSize: 17, lineHeight: 22, fontWeight: '600', flexShrink: 1 },
+  peage: { width: 52, height: 52 },
   rond: { width: 60, height: 60, marginHorizontal: -espace[2] },
   // Centre de l'anneau : 22/48 de la hauteur du dessin (assets/guidage/rond-point.svg).
   rondNumber: { position: 'absolute', left: 0, right: 0, top: 16.5, textAlign: 'center', color: '#FFFFFF', fontFamily: police, fontSize: 17, lineHeight: 22, fontWeight: '700' },
@@ -676,6 +691,7 @@ const styles = StyleSheet.create({
     paddingVertical: espace[3],
     ...shadow,
   },
+  alertIcon: { width: 40, height: 40 },
   alertTitle: { color: '#FFFFFF', fontFamily: police, fontSize: 20, lineHeight: 26, fontWeight: '700', fontVariant: ['tabular-nums'] },
   alertText: { color: '#FFFFFF', fontFamily: police, fontSize: 16, lineHeight: 21 },
   track: { height: 6, borderRadius: 3, marginTop: espace[2], backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
@@ -697,11 +713,15 @@ const styles = StyleSheet.create({
   eta: { fontFamily: police, fontSize: 28, lineHeight: 34, fontWeight: '600', fontVariant: ['tabular-nums'] },
   remaining: { fontFamily: police, fontSize: 16, lineHeight: 22, fontVariant: ['tabular-nums'] },
   close: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
-  vitesse: { marginLeft: espace[1], flexDirection: 'row', alignItems: 'center', gap: espace[2] },
-  compteur: { minWidth: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: espace[2], ...shadow },
-  compteurV: { fontFamily: police, fontSize: 24, fontWeight: '700', fontVariant: ['tabular-nums'], lineHeight: 26 },
-  compteurU: { fontFamily: police, fontSize: 11, fontWeight: '500' },
+  // Maquette premium.html : le noir du bandeau, la limitation en grand, la vitesse dessous.
+  compteur: { alignSelf: 'flex-start', marginLeft: espace[1], minWidth: 84, padding: espace[2], paddingBottom: espace[3], borderRadius: 28, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', gap: espace[2], ...shadow },
+  compteurBas: { alignItems: 'center' },
+  compteurV: { fontFamily: police, fontSize: 40, lineHeight: 42, fontWeight: '600', letterSpacing: -1, color: '#FFFFFF', fontVariant: ['tabular-nums'] },
+  compteurCent: { fontSize: 35 },
+  compteurU: { fontFamily: police, fontSize: 13, lineHeight: 15, fontWeight: '500', color: '#B4BCC8' },
   // Panneau B14 : blanc cerclé de rouge, le même en clair et en sombre.
-  panneau: { width: 56, height: 56, borderRadius: 28, borderWidth: 7, borderColor: '#D62B20', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', ...shadow },
-  panneauV: { fontSize: 20, fontWeight: '700', color: '#111111', fontVariant: ['tabular-nums'] },
+  panneau: { width: 62, height: 62, borderRadius: 31, borderWidth: 7, borderColor: ROUGE_EXCES, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  panneauExces: { boxShadow: '0 0 0 3px #FFFFFF' },
+  panneauV: { fontFamily: police, fontSize: 25, lineHeight: 30, fontWeight: '700', color: '#15181D', fontVariant: ['tabular-nums'] },
+  panneauCent: { fontSize: 20 },
 });
