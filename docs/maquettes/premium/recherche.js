@@ -25,27 +25,28 @@ const VIDES = new Set('un une le la les l d des du de a au aux en et ou je tu ve
 
 /* ————— la fiche d'un lieu : le bloc de Google, puis « Partir » —————
    Google n'autorise ses notes, avis et photos à côté de notre carte que dans son propre bloc (Places UI Kit) : on choisit ce qu'il
-   montre, ses couleurs, sa police et ses boutons. Le café, sa note et ses avis sont inventés ; photo Rachel Michetti, CC0. */
+   montre, ses couleurs, sa police et ses boutons. Le café, sa note et ses avis sont inventés ; photo Rachel Michetti, CC0. Les vrais
+   lieux n'ont pas de note ici : on n'en invente pas. Ils montrent la fiche quand Google ne répond pas. */
 const JOUR = [0, 1, 2, 3, 4, 5, 6].map(j => [j * 1440 + 450, j * 1440 + 1140]);
-const EXEMPLE = { id: 'exemple', nom: 'Café Zelo', cat: 'cafe', lib: 'Café', p: [4.0288, 49.2547], adr: '12 place d’Erlon', ville: 'Reims', h: JOUR, tel: '', cui: '', ico: 'local_cafe', mots: ['cafe', 'zelo'], autres: [], sien: -1,
+const EXEMPLE = { id: 'exemple', nom: 'Café Zelo', cat: 'cafe', aussi: 'manger', lib: 'Café', p: [4.0288, 49.2547], adr: '12 place d’Erlon', ville: 'Reims', h: JOUR, tel: '', cui: '', ico: 'local_cafe', mots: ['cafe', 'zelo'], autres: [], sien: -1,
   google: { note: 4.6, avis: 312, prix: '10 à 20 €', photo: '%PHOTO%', lus: [['Camille', 'il y a 2 semaines', 5, 'Très bon café et un vrai accueil. Il y a de la place en terrasse, même le samedi.'], ['Hugo', 'il y a 1 mois', 4, 'Parfait pour travailler le matin. Un peu bruyant à midi.']] } };
 const etoiles = n => `<span class="etoiles" role="img" aria-label="${String(n).replace('.', ',')} sur 5"><i>${svg('star').repeat(5)}</i><i style="width:${n * 20}%">${svg('star').repeat(5)}</i></span>`;
 function ficheLieu(l, depuis) {
   const retour = { resultats: () => resultats(resultats.s), recherche: () => recherche({ texte: recherche.q }) }[etape] ?? accueil, G = l.google, h = etat(l);
   debut('lieu'); bandeauFerme(); pastilles(false); efface(); pose('autre'); pose('pied'); garee = null; sortVoiture(); auto.taille = 38; voile.vers(0); auSol(false); const r = prepare(l.r[0]);
-  const p = feuille(`<div class="google"><img class="photo" src="${G.photo}" alt="Photo du lieu" draggable="false"><div class="tete"><div><h2><span data-nom style="display:inline-block">${ech(l.nom)}</span></h2></div><button class="ferme" data-garder aria-label="Garder dans tes favoris" aria-pressed="${favoris.includes(l.id)}">${svg(favoris.includes(l.id) ? 'bookmark_plein' : 'bookmark')}</button><button class="ferme" data-x aria-label="Fermer">${svg('close')}</button></div>
-    <p class="note"><b>${String(G.note).replace('.', ',')}</b>${etoiles(G.note)}<span>${G.avis} avis</span></p><p>${l.lib}, ${G.prix}</p><p class="${h.o ? h.vite ? 'tot' : 'ouv' : 'ferm'}">${h.long[0].toUpperCase() + h.long.slice(1)}</p><p class="maps" translate="no">Google Maps</p></div>
+  const p = feuille(`<div class="google">${G ? `<img class="photo" src="${G.photo}" alt="Photo du lieu" draggable="false">` : ''}<div class="tete"><div><h2><span data-nom style="display:inline-block">${ech(l.nom)}</span></h2></div><button class="ferme" data-garder aria-label="Garder dans tes favoris" aria-pressed="${favoris.includes(l.id)}">${svg(favoris.includes(l.id) ? 'bookmark_plein' : 'bookmark')}</button><button class="ferme" data-x aria-label="Fermer">${svg('close')}</button></div>
+    ${G ? `<p class="note"><b>${String(G.note).replace('.', ',')}</b>${etoiles(G.note)}<span>${G.avis} avis</span></p>` : ''}<p>${[l.lib, G?.prix ?? (l.cui && petit(l.cui))].filter(Boolean).join(', ')}</p>${h ? `<p class="${h.o ? h.vite ? 'tot' : 'ouv' : 'ferm'}">${h.long[0].toUpperCase() + h.long.slice(1)}</p>` : ''}${G ? '<p class="maps" translate="no">Google Maps</p>' : ''}</div>
     <div class="depart" data-cran><span><b>${duree(Math.max(60, l.sec))}</b>Arrivée à ${heure(horloge + minutes(l.sec))}</span><button class="bt" data-go>Partir</button></div>
-    <div data-cran><div style="height:30px"></div><div class="regl"><span>${ech(l.adr)}, ${ech(l.ville)}</span><button class="puce" data-tel>${svg('call')}Appeler</button></div>
-    <div class="st">Avis</div>${G.lus.map(([n, q, e, t]) => `<div class="avis"><i>${n[0]}</i><div><b>${n}</b><span>${etoiles(e)}${q}</span><p>${t}</p></div></div>`).join('')}<p class="maps" translate="no">Google Maps</p></div>`,
+    <div data-cran><div style="height:30px"></div><div class="regl"><span>${ech(l.adr)}, ${ech(l.ville)}</span>${G || l.tel ? `<button class="puce" data-tel>${svg('call')}Appeler</button>` : ''}</div>
+    ${G ? `<div class="st">Avis</div>${G.lus.map(([n, q, e, t]) => `<div class="avis"><i>${n[0]}</i><div><b>${n}</b><span>${etoiles(e)}${q}</span><p>${t}</p></div></div>`).join('')}<p class="maps" translate="no">Google Maps</p>` : ''}</div>`,
     { ferme: retour, apres: p => { glisse(depuis, $('[data-nom]', p), { taille: true }); } });
   pose('trajet', ligne(r.c)); trace(0, 0); cadre(() => autour([[LON, LAT], ...r.c, l.p], { h: 90, m: 56 }), 1000); repere(`<span class="epingle"><i></i>${svg(l.ico)}</span>`, l.p, { bas: true, delai: 260 }); dort(340).then(() => anim(900, k => trace(0, k), vol));
   p.onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('x' in b.dataset) { vib('appui'); return retour(); }
     if ('garder' in b.dataset) { const on = !favoris.includes(l.id); vib(on ? 'reussi' : 'cran'); favoris = on ? [...favoris, l.id] : favoris.filter(x => x !== l.id); if (on) memoire.set(l.id, l); b.setAttribute('aria-pressed', on); b.innerHTML = svg(on ? 'bookmark_plein' : 'bookmark'); }
     if ('tel' in b.dataset) vib('appui'); if ('go' in b.dataset) { trip = { ...l, parking: null, depart: 0 }; route = r; partir(b); } };
 }
-/** Un lieu que Google connaît ouvre sa fiche ; les autres, directement le trajet. */
-const ouvre = (l, depuis) => l.google ? ficheLieu(trajets(l), depuis) : apercu(trajets(l), depuis);
+/** Un commerce ouvre sa fiche ; une adresse ou un favori, directement le trajet. */
+const ouvre = (l, depuis) => l.google || l.lib ? ficheLieu(trajets(l), depuis) : apercu(trajets(l), depuis);
 
 /* ————— base ————— */
 let LIEUX = [], RUES = [], ARBRE = [], CUIS = [], LIBS = [], MAILLE = new Map(), MADR = new Map();
@@ -110,9 +111,9 @@ function sens(q) {
   }
   return o.cat || o.lib ? o : null;
 }
-const rang = l => { if (l.cout) return l.cout * 1e7 + l.sec; const e = etat(l); return l.sec + (e && !e.o ? 1e5 : 0); };   // le plus proche d'abord, les lieux fermés à la fin
+const rang = l => { if (l.google) return -1; if (l.cout) return l.cout * 1e7 + l.sec; const e = etat(l); return l.sec + (e && !e.o ? 1e5 : 0); };   // le plus proche d'abord, les lieux fermés à la fin
 const titreDe = s => s.cui ?? s.nom ?? (s.lib ? PLURIEL(s.lib) : CATS[s.cat][0]);
-const tousDe = s => (s.liste ?? LIEUX.filter(l => l.cat !== 'favori' && (s.lib ? l.lib === s.lib : l.cat === s.cat && !(s.cat === 'courses' && l.lib !== 'Supermarché' && l.lib !== 'Épicerie' && !l.fixe)))).filter(l => !s.cui || l.cui === s.cui);
+const tousDe = s => (s.liste ?? LIEUX.filter(l => l.cat !== 'favori' && (s.lib ? l.lib === s.lib : (l.cat === s.cat || l.aussi === s.cat) && !(s.cat === 'courses' && l.lib !== 'Supermarché' && l.lib !== 'Épicerie' && !l.fixe)))).filter(l => !s.cui || l.cui === s.cui);
 function trouve(q) {
   const l = motsDe(q), num = plat(q).match(/^\s*(\d{1,4})\s*(bis|ter|quater|[a-d])?\s+(.{2,})/); if (!l.length) return [];
   const note = (x, flou) => { let n = 0; for (const [i, m] of l.entries()) { const j = x.mots.findIndex(w => w === m), k = j >= 0 ? j : x.mots.findIndex(w => w.startsWith(m)); if (k >= 0) n += (j >= 0 ? 34 : 26) + (k === i ? 12 : 0); else if (x.autres?.some(w => w.startsWith(m))) n += 14; else if (flou && m.length >= 4 && x.mots.some(w => w.length > 3 && proche(m, w, m.length > 7 ? 2 : 1))) n += 9; else return 0; } return n / l.length + (x.mots.length === l.length ? 6 : 0) + (x.fixe && !x.fiche ? 16 : 0) + (favoris.includes(x.id) ? 22 : 0) + (recents.includes(x.id) ? 14 : 0); };
