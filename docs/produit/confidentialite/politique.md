@@ -20,6 +20,8 @@ Zelo est un projet étudiant de l'ESGI Reims, réalisé par Luka Constant et Mat
 
 **Pour afficher la carte et calculer un trajet**, l'app envoie à notre serveur la zone de carte que vous regardez, et le départ et l'arrivée de votre itinéraire. Nous nous en servons pour répondre, puis nous ne les gardons pas.
 
+**Quand vous cherchez un lieu** (restaurant, commerce, service), notre serveur reçoit le texte tapé et une position arrondie à environ 1 km. Il répond, puis il n'en garde rien.
+
 **Pour la météo à l'arrivée**, votre destination est arrondie à environ 4 km avant d'interroger Open-Meteo.
 
 **Quand vous signalez quelque chose** (accident, travaux, place libérée…), nous gardons :

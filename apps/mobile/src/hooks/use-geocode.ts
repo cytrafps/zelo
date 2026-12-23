@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 
 import { searchPlaces, type Place } from '@/api/geocode';
+import type { LatLon } from '@/utils/geo';
 
 export const MIN_QUERY = 3;
 
 type Result = { query: string; places: Place[]; failed: boolean };
 
-/** Suggestions d'adresses pendant la frappe : 250 ms d'attente, requête précédente annulée. */
-export function useGeocode(query: string, near: { lat: number; lon: number }) {
+/** Adresses et lieux pendant la frappe : 250 ms d'attente, requête précédente annulée. Sans position (`near`), adresses seulement. */
+export function useGeocode(query: string, near: LatLon | null) {
   const [result, setResult] = useState<Result>({ query: '', places: [], failed: false });
   const q = query.trim();
 

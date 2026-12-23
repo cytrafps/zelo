@@ -3,6 +3,7 @@ import { deviceId } from '@/utils/device';
 import { fetchWithin } from '@/utils/net';
 import type { LatLon } from '@/utils/geo';
 import type { RoadEvent, WeatherSegment } from '@/utils/dangers';
+import type { Lieu } from '@/utils/recherche';
 import type { Route } from '@/utils/route';
 import type { EvModel } from '@/utils/ev';
 import type { Fermeture } from '@/utils/partir';
@@ -194,7 +195,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}, anonymous = false): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, anonymous = false, ms?: number): Promise<T> {
   // L'identifiant de l'appareil ne sert qu'aux signalements et aux votes : envoyé avec un
   // itinéraire ou une météo, il relierait départs et arrivées d'une même personne.
   const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json' };
@@ -203,7 +204,7 @@ async function request<T>(path: string, init: RequestInit = {}, anonymous = fals
     const body = await res.json().catch(() => null);
     if (!res.ok) throw new ApiError(res.status, body?.error ?? `HTTP ${res.status}`, body?.code ?? null, body?.zone || null);
     return body as T;
-  });
+  }, ms);
 }
 
 const list = <T>(path: string, bbox: BBox, signal?: AbortSignal) =>
@@ -302,6 +303,13 @@ export function getParkRides(to: LatLon, from: LatLon | null, signal?: AbortSign
   if (from) q.push(`from=${from.lat},${from.lon}`);
   return request<{ options: ParkRide[] }>(`/v1/park-ride?${q.join('&')}`, { signal }).then((r) => r.options);
 }
+
+/**
+ * Restaurants, commerces et services les plus proches qui correspondent au texte. Position arrondie à environ 1 km,
+ * comme pour l'IGN. 2,5 s au plus : les adresses n'attendent pas un serveur lent.
+ */
+export const getPlaces = (q: string, near: LatLon, signal?: AbortSignal) =>
+  request<{ items: Lieu[] }>(`/v1/places?near=${near.lat.toFixed(2)},${near.lon.toFixed(2)}&q=${encodeURIComponent(q.slice(0, 80))}`, { signal }, true, 2500).then((r) => r.items);
 
 export type Avoid = 'tolls' | 'highways';
 

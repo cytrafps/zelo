@@ -1,27 +1,20 @@
 // Géocodage de la Géoplateforme (IGN), successeur de l'API Adresse : gratuit, sans clé.
 // Index « address » (Base Adresse Nationale) et « poi » (lieux : gare, cathédrale, parking…).
-import { rankByProximity } from '@/utils/geo';
+// Les restaurants, commerces et services viennent de l'API Zelo : l'IGN ne les connaît pas.
+import { getPlaces } from '@/api/zelo';
+import type { LatLon } from '@/utils/geo';
 import { fetchWithin } from '@/utils/net';
+import { melange, type Trouve } from '@/utils/recherche';
 
 const SEARCH_URL = 'https://data.geopf.fr/geocodage/search';
 
-export type Place = {
-  id: string;
-  /** Libellé complet, pour le champ de recherche : « Gare de Reims, Reims ». */
-  label: string;
-  /** Ligne principale : « Gare de Reims », « 12 Rue de Vesle ». */
-  name: string;
-  /** Ligne secondaire : « 51100 Reims ». */
-  detail: string;
-  lat: number;
-  lon: number;
-};
+export type Place = Omit<Trouve, 'score' | 'municipality'>;
 
 type AddressProps = { _type: 'address'; id: string; label: string; name: string; postcode?: string; city?: string; type: string; score: number };
 type PoiProps = { _type: 'poi'; toponym: string; postcode?: string[]; city?: string[]; score: number };
 type Feature = { geometry: { coordinates: [number, number] }; properties: AddressProps | PoiProps };
 
-function toPlace({ geometry, properties: p }: Feature) {
+function toPlace({ geometry, properties: p }: Feature): Trouve {
   const [lon, lat] = geometry.coordinates;
   if (p._type === 'poi') {
     const city = p.city?.[0] ?? '';
@@ -32,7 +25,7 @@ function toPlace({ geometry, properties: p }: Feature) {
   return { id: p.id, label: p.label, name: p.name, detail, lat, lon, score: p.score, municipality: p.type === 'municipality' };
 }
 
-export async function searchPlaces(query: string, near: { lat: number; lon: number }, signal: AbortSignal): Promise<Place[]> {
+async function searchAddresses(query: string, near: LatLon | null, signal: AbortSignal): Promise<Trouve[]> {
   const params = new URLSearchParams({
     q: query,
     index: 'address,poi',
@@ -41,15 +34,25 @@ export async function searchPlaces(query: string, near: { lat: number; lon: numb
     // Arrondi au centième (environ 1 km) : assez pour que l'IGN favorise les résultats proches, sans
     // lui donner la position précise du conducteur à chaque lettre tapée. Le tri fin par distance
     // se fait ensuite ici, avec la vraie position (rankByProximity).
-    lat: near.lat.toFixed(2),
-    lon: near.lon.toFixed(2),
+    ...(near && { lat: near.lat.toFixed(2), lon: near.lon.toFixed(2) }),
   });
   const { features } = await fetchWithin(`${SEARCH_URL}?${params}`, { signal, headers: { Accept: 'application/json' } }, (res) => {
     if (!res.ok) throw new Error(`géocodage : HTTP ${res.status}`);
     return res.json() as Promise<{ features: Feature[] }>;
   });
-  return rankByProximity(features.map(toPlace), near, 5).map(
-    (p): Place => ({ id: p.id, label: p.label, name: p.name, detail: p.detail, lat: p.lat, lon: p.lon }),
+  return features.map(toPlace);
+}
+
+/**
+ * Adresses et lieux, dans une seule liste. Une source en panne n'empêche pas l'autre de répondre ; sans rien à montrer, la
+ * panne se dit au lieu de « Aucun résultat ».
+ */
+export async function searchPlaces(query: string, near: LatLon | null, signal: AbortSignal): Promise<Place[]> {
+  const [adresses, lieux] = await Promise.allSettled([searchAddresses(query, near, signal), near ? getPlaces(query, near, signal) : []]);
+  const l = lieux.status === 'fulfilled' ? lieux.value : [];
+  if (adresses.status === 'rejected' && l.length === 0) throw adresses.reason;
+  return melange(adresses.status === 'fulfilled' ? adresses.value : [], l, near, 5).map(
+    (p): Place => ({ id: p.id, label: p.label, name: p.name, detail: p.detail, category: p.category, lat: p.lat, lon: p.lon }),
   );
 }
 
