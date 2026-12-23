@@ -228,9 +228,19 @@ func run(log *slog.Logger, once bool) error {
 	// Plusieurs instances peuvent tourner : une seule, élue par verrou PostgreSQL, fait les collectes.
 	go db.RunAsLeader(ctx, store.CollectorLock, func(ctx context.Context) {
 		var wg sync.WaitGroup
+		// Une demande par collecte au plus : celle qui arrive pendant une collecte en lance une autre après.
+		asked := make(map[string]chan struct{}, len(jobs))
 		for _, j := range jobs {
-			wg.Go(func() { j.loop(ctx, log) })
+			c := make(chan struct{}, 1)
+			asked[j.name] = c
+			wg.Go(func() { j.loop(ctx, log, c) })
 		}
+		db.WatchRuns(ctx, log, runsEvery, func(source string) {
+			select {
+			case asked[source] <- struct{}{}:
+			default:
+			}
+		})
 		wg.Wait()
 	}, func(leader bool) {
 		v := 0.0
@@ -259,6 +269,14 @@ func run(log *slog.Logger, once bool) error {
 	if os.Getenv("TRUST_PROXY") == "true" && len(trusted) == 0 {
 		// Sinon n'importe quel client choisirait son IP par CF-Connecting-IP (quotas contournés).
 		return errors.New("TRUST_PROXY=true demande TRUSTED_PROXIES (réseau de cloudflared)")
+	}
+	admins, err := httpapi.ParseAdmins(os.Getenv("ADMIN_TOKEN"))
+	if err != nil {
+		return fmt.Errorf("ADMIN_TOKEN: %w", err)
+	}
+	sources := make([]string, len(jobs))
+	for i, j := range jobs {
+		sources[i] = j.name
 	}
 	hub := live.NewHub(maxLive)
 	go db.Listen(ctx, log, hub.Broadcast)
@@ -318,7 +336,8 @@ func run(log *slog.Logger, once bool) error {
 	meteo := &weather.Budget{PerDay: perDay, OnCall: func(n int) { metrics.WeatherCalls.Set(float64(n)) }}
 	cfg := httpapi.Config{
 		VoterKey:         voterKey,
-		AdminToken:       os.Getenv("ADMIN_TOKEN"),
+		Admins:           admins,
+		Sources:          sources,
 		TrustProxy:       os.Getenv("TRUST_PROXY") == "true",
 		TrustedProxies:   trusted,
 		Transit:          timetable.Load,
@@ -429,8 +448,12 @@ const (
 	retryMax   = time.Hour
 )
 
-// loop lance la collecte tout de suite puis à intervalle régulier, plus tôt après un échec.
-func (j job) loop(ctx context.Context, log *slog.Logger) {
+// runsEvery : délai au plus entre une demande de l'équipe et le début de la collecte.
+const runsEvery = 3 * time.Second
+
+// loop lance la collecte tout de suite puis à intervalle régulier, plus tôt après un échec ou si
+// l'équipe le demande.
+func (j job) loop(ctx context.Context, log *slog.Logger, asked <-chan struct{}) {
 	retry := retryFirst
 	for {
 		wait := j.every
@@ -443,6 +466,7 @@ func (j job) loop(ctx context.Context, log *slog.Logger) {
 		select {
 		case <-ctx.Done():
 			return
+		case <-asked:
 		case <-time.After(wait):
 		}
 	}

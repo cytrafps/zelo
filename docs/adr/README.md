@@ -37,5 +37,6 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0030](0030-empreintes-par-objet.md) | Empreintes de l'appareil et du réseau propres à chaque signalement et à chaque point de charge : rien de gardé ne relie deux lieux | Proposée |
 | [0031](0031-quand-partir-tache-de-fond.md) | « Partir plus tôt » : tâche de fond dans les 3 h avant le départ, qui ne prévient que pour une rue fermée sur le trajet | Proposée |
 | [0032](0032-france-entiere.md) | Couvrir la France entière : graphe et extraits OpenStreetMap construits chaque semaine par la CI | Proposée |
+| [0033](0033-administration.md) | Administrer par l'API : un jeton par personne, chaque action signée dans un journal sans position | Proposée |
 
 Nouvelle décision : copier [le modèle](modele.md), prendre le numéro suivant, l'ajouter à ce tableau dans la même PR.

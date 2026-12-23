@@ -247,6 +247,10 @@ Les réponses JSON de plus de 1 Ko sont compressées en gzip quand le client l'a
 | `POST /v1/route/conditions` | `{"coordinates": [[lon, lat], …]}` (le tracé de `/v1/route`, 20 000 points au plus) : `segments`, les tronçons où la météo est dangereuse (`hazard` parmi `brouillard`, `neige`, `verglas`, `pluie forte` ; `fromM`, `toM` depuis le départ, `from`, `to` en `[lon, lat]`, `source` : `meteo`), `checkedM` (longueur lue, 300 km au plus) et `complete` (chaque point a répondu). Un point tous les 2 km, dans le même cache que `/v1/conditions` ; un point sans réponse ne porte aucun danger. Verglas : pluie ou bruine verglaçante, ou précipitations à 1 °C ou moins. Même limite que `/v1/route` (#209) |
 | `GET /v1/park-ride?to=lat,lon[&from=lat,lon][&at=…]` | Parkings relais d'où le tram ou le bus (deux correspondances au plus) mène à moins de 800 m de la destination, sur le chemin depuis `from` : les trajets des deux prochaines heures, étape par étape (horaires GTFS Citura) |
 | `GET /v1/live` | WebSocket : `report` (nouveau ou mis à jour) et `report_removed` sont poussés à tous les clients, quelle que soit l'instance |
+| `POST /v1/admin/sources/{source}/runs` | Relance une collecte tout de suite (202) ; une source inconnue répond 404 avec la liste des noms. Comme tout `/v1/admin` : jeton de l'équipe (`Authorization: Bearer`), 404 sans lui, action signée dans le journal (ADR 0033) |
+| `DELETE /v1/admin/reports/{id}` | Retire un signalement de toutes les cartes |
+| `GET`, `POST /v1/admin/occultations`, `DELETE /v1/admin/occultations/{id}` | Interdictions préfectorales (ADR 0027) : celles en cours, en saisir une, la lever avant sa fin |
+| `GET /v1/admin/actions` | Journal de l'équipe, 200 dernières actions : heure, auteur, action, cible |
 | `GET /healthz`, `GET /metrics` | Santé et métriques Prometheus (collectes, trafic par route, calculs d'itinéraire) |
 
 Fiabilité des signalements, comme sur Waze :
@@ -272,6 +276,7 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 | `AREAS_BBOX` | `IMPORT_BBOX` | Zone d'import des aires d'autoroute et des péages (OSM) sans départements, à caler sur celle du graphe routier |
 | `TRUSTED_PROXIES` | vide | Réseaux des proxys de confiance (ex. `10.42.0.0/16`, Traefik sur K3s ; `172.30.0.0/24`, réseau `proxys` de Compose) : l'IP cliente est lue dans `X-Forwarded-For` |
 | `OPEN_METEO_PER_DAY` | `9000` | Appels à Open-Meteo par jour (heure de Paris), partagés par la météo et les conditions ; au-delà, les points restent sans réponse (l'offre gratuite s'arrête à 10 000). Suivi dans `/metrics` : `zelo_open_meteo_calls_today` |
+| `ADMIN_TOKEN` | vide (`/v1/admin` répond 404) | Jetons de l'équipe, un par personne : `Luka:jeton, Alex:jeton`. Le nom signe les actions dans le journal (ADR 0033) ; un jeton seul signe « admin » |
 | `METRICS_ADDR` | vide | `/metrics` sur cette adresse à part (ex. `:9090`), plus sur le port de l'API ; Compose l'utilise, le tunnel relayant tout le port 8080 |
 | `LIVE_MAX_CLIENTS` | `5000` | Clients du flux temps réel par instance, au-delà refusés (le client réessaie) |
 | `GOMEMLIMIT` | vide | Limite mémoire visée par Go, à ~90 % de la limite du conteneur |

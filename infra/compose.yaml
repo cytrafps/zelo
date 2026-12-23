@@ -60,7 +60,7 @@ services:
       # infra/.env. Sans elle, SHA-256 sans clé : toléré en local, refusé avec TRUST_PROXY=true (API
       # publique), où l'API ne démarre pas. Ne plus la changer ensuite.
       VOTER_KEY: ${VOTER_KEY:-}
-      # Jeton des interdictions préfectorales (ADR 0027) : ADMIN_TOKEN=… dans infra/.env. Sans lui, /v1/admin répond 404.
+      # Jetons de l'équipe (ADR 0033) : ADMIN_TOKEN=Luka:… dans infra/.env. Sans eux, /v1/admin répond 404.
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
     ports: ["8080:8080"]
     networks: [default, proxys]

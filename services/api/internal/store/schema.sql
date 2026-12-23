@@ -263,6 +263,18 @@ CREATE TABLE IF NOT EXISTS occultation (
     ends_at     timestamptz NOT NULL CHECK (ends_at > created_at AND ends_at <= created_at + interval '12 hours')
 );
 CREATE INDEX IF NOT EXISTS occultation_ends ON occultation (ends_at);
+ALTER TABLE occultation ADD COLUMN IF NOT EXISTS author text NOT NULL DEFAULT '';
+
+-- Journal des actions de l'équipe (ADR 0033), gardé 6 mois. Aucune position dedans : ni une
+-- interdiction ni un signalement ne se gardent après leur fin.
+CREATE TABLE IF NOT EXISTS admin_action (
+    id      bigserial PRIMARY KEY,
+    at      timestamptz NOT NULL DEFAULT now(),
+    author  text NOT NULL,
+    action  text NOT NULL,
+    target  text NOT NULL,
+    detail  jsonb NOT NULL
+);
 
 -- Lieux de la recherche (OSM, paquet lieu) : restaurants, commerces, santé, services. key : nom, enseigne, type et cuisine
 -- sans accents ; l'index trigramme trouve un début de mot dans la France entière. La catégorie est dans l'index

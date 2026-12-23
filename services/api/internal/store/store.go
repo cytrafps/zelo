@@ -1051,6 +1051,9 @@ func (s *Store) PurgeReports(ctx context.Context) (int64, error) {
 		return 0, err
 	}
 	// Une interdiction préfectorale ne se garde pas après sa fin (ADR 0027).
-	_, err = s.db.Exec(ctx, `DELETE FROM occultation WHERE ends_at < now()`)
+	if _, err := s.db.Exec(ctx, `DELETE FROM occultation WHERE ends_at < now()`); err != nil {
+		return tag.RowsAffected(), err
+	}
+	_, err = s.db.Exec(ctx, `DELETE FROM admin_action WHERE at < now() - interval '6 months'`)
 	return tag.RowsAffected(), err
 }

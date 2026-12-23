@@ -44,6 +44,7 @@ type fakeStore struct {
 	checks    []string // preuves terrain reçues : type + appareil
 	last      store.NewReport
 	occ       []store.Occultation
+	signed    []string   // actions de l'équipe : auteur, action, cible
 	search    lieu.Query // dernière recherche de lieux
 }
 
@@ -107,6 +108,28 @@ func (f *fakeStore) Reports(context.Context, store.BBox, int) ([]store.Report, e
 func (f *fakeStore) AddOccultation(_ context.Context, o store.Occultation) (int64, error) {
 	f.occ = append(f.occ, o)
 	return int64(len(f.occ)), nil
+}
+func (f *fakeStore) Occultations(context.Context) ([]store.ActiveOccultation, error) {
+	return []store.ActiveOccultation{}, nil
+}
+func (f *fakeStore) Actions(context.Context, int) ([]store.Action, error) {
+	return []store.Action{}, nil
+}
+func (f *fakeStore) sign(author, action string, id int64, notFound error) error {
+	if id != 7 {
+		return notFound
+	}
+	f.signed = append(f.signed, author+" "+action)
+	return nil
+}
+func (f *fakeStore) LiftOccultation(_ context.Context, id int64, author string) error {
+	return f.sign(author, store.ActionLift, id, store.ErrOccultationNotFound)
+}
+func (f *fakeStore) RemoveReport(_ context.Context, id int64, author string) error {
+	return f.sign(author, store.ActionRemoveReport, id, store.ErrReportNotFound)
+}
+func (f *fakeStore) RequestRun(_ context.Context, source, author string) error {
+	return f.sign(author, store.ActionRun+" "+source, 7, nil)
 }
 func (f *fakeStore) AddReport(_ context.Context, in store.NewReport, voter store.Voter) (store.Report, bool, error) {
 	f.last = in
@@ -228,7 +251,7 @@ func TestZoneDangerLength(t *testing.T) {
 func TestOccultationNeedsToken(t *testing.T) {
 	body := `{"lat":49.25,"lon":4.03,"radiusM":2000,"minutes":120,"agglo":true}`
 	s := &fakeStore{hub: live.NewHub(0)}
-	h := New(s, s.hub, slog.New(slog.NewTextHandler(io.Discard, nil)), Config{AdminToken: "secret"})
+	h := New(s, s.hub, slog.New(slog.NewTextHandler(io.Discard, nil)), Config{Admins: []Admin{{"Luka", "secret"}}})
 	for _, c := range []struct {
 		api  http.Handler
 		auth string
@@ -248,7 +271,7 @@ func TestOccultationNeedsToken(t *testing.T) {
 			t.Errorf("%q : code %d, want %d", c.auth, rec.Code, c.want)
 		}
 	}
-	if len(s.occ) != 1 || s.occ[0].For != 2*time.Hour || s.occ[0].RadiusM != 2000 || !s.occ[0].Agglo {
+	if len(s.occ) != 1 || s.occ[0].For != 2*time.Hour || s.occ[0].RadiusM != 2000 || !s.occ[0].Agglo || s.occ[0].Author != "Luka" {
 		t.Fatalf("interdiction enregistrée : %+v", s.occ)
 	}
 	// Sans « agglo », on ne sait pas quel rayon la loi permet : rien n'est enregistré.
