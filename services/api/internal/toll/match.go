@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"golang.org/x/text/runes"
@@ -76,13 +77,13 @@ var Gates, unpriced = func() (out []*Gate, others [][2]float64) {
 		}
 		return Gare{}, false
 	}
-	last := len(Networks) - 1
+	sanefs := len(Sanef)
 	for _, r := range raw.Gares {
 		g := &Gate{Name: cmp.Or(r.Sanef, r.APRR, r.Area), Points: r.Points}
 		for _, x := range []struct {
 			from, to int
 			name     string
-		}{{0, len(Sanef), r.Sanef}, {last - 1, last, r.APRR}, {last, last + 1, r.Area}} {
+		}{{0, len(Sanef), r.Sanef}, {sanefs, sanefs + 1, r.APRR}, {sanefs + 1, sanefs + 2, r.Area}} {
 			if x.name == "" {
 				continue
 			}
@@ -94,6 +95,21 @@ var Gates, unpriced = func() (out []*Gate, others [][2]float64) {
 			byGrid[gare] = true
 		}
 		out = append(out, g)
+	}
+	// Celles de l'arrêté portent leurs positions, que le fichier des gares donne comme sans tarif.
+	var decree struct{ Points map[string][][2]float64 }
+	if err := json.Unmarshal(arrete, &decree); err != nil {
+		panic("toll: gares de l'arrêté illisibles : " + err.Error())
+	}
+	for n, net := range Networks[sanefs+2:] {
+		for i, name := range net.Gares {
+			gare := Gare{sanefs + 2 + n, i}
+			out = append(out, &Gate{Name: name, Points: decree.Points[name], in: []Gare{gare}})
+			byGrid[gare] = true
+			raw.Autres = slices.DeleteFunc(raw.Autres, func(p [2]float64) bool {
+				return near(Booth{Lat: p[0], Lon: p[1]}, decree.Points[name], gateReach) < 50
+			})
+		}
 	}
 	// Les gares sans position restent reconnues par leur nom.
 	for n, net := range Networks {
@@ -147,10 +163,10 @@ func (g *Gate) price(c Class, to *Gate) (float64, bool) {
 }
 
 // flat : prix fixe de la gare ; only : elle n'en a pas d'autre, on n'y prend jamais de ticket.
-func (g *Gate) flat(c Class) (price float64, only, ok bool) {
+func (g *Gate) flat(c Class, day time.Time) (price float64, only, ok bool) {
 	for _, a := range g.in {
 		net := Networks[a.Net]
-		if p, found := net.Flat(c, net.Gares[a.Index]); found {
+		if p, found := net.Flat(c, net.Gares[a.Index], day); found {
 			return p, !net.paired[a.Index], true
 		}
 	}

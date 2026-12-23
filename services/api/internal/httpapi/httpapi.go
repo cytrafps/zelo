@@ -1055,7 +1055,7 @@ func (a *API) route(w http.ResponseWriter, r *http.Request) {
 		if mode != route.Walk {
 			a.annotate(ctx, res, mode.Motorized())
 			if mode.Motorized() {
-				a.tolls(ctx, res, mode, a.edges(ctx, res, mode))
+				a.tolls(ctx, res, mode, at, a.edges(ctx, res, mode))
 			}
 		}
 		w.Header().Set("Cache-Control", "no-store")
@@ -1118,7 +1118,7 @@ func (a *API) annotate(ctx context.Context, routes []route.Route, areas bool) {
 // péage dont rien n'a pu être chiffré (postes pas encore importés, base indisponible) reçoit un
 // péage incomplet à 0 : « péage non chiffré », jamais « sans péage ». Quand il manque un tarif, le total est
 // estimé d'après les kilomètres payants (tolled).
-func (a *API) tolls(ctx context.Context, routes []route.Route, mode route.Mode, tolled [][]toll.Stretch) {
+func (a *API) tolls(ctx context.Context, routes []route.Route, mode route.Mode, day time.Time, tolled [][]toll.Stretch) {
 	class := toll.Car
 	if mode == route.Motorcycle {
 		class = toll.Moto
@@ -1136,7 +1136,7 @@ func (a *API) tolls(ctx context.Context, routes []route.Route, mode route.Mode, 
 		for k, p := range found {
 			points[k] = route.TollPoint{Gare: p.Gare, Lat: p.Lat, Lon: p.Lon}
 		}
-		r.Toll = toll.Compute(class, route.TollPassages(r, points))
+		r.Toll = toll.Compute(class, day, route.TollPassages(r, points))
 		if r.Toll == nil || err != nil {
 			r.Toll = &toll.Fare{Gares: []string{}, AsOf: toll.GridDate}
 		}

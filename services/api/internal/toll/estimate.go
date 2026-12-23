@@ -11,7 +11,8 @@ type Stretch struct{ From, To, Lat, Lon float64 }
 
 // Tarif moyen au kilomètre de chaque société (euros TTC, voiture) et place de ses gares, par
 // scripts/toll-grid/societes.py. AUTRES : on y paie à une barrière et non au kilomètre. OUVRAGES : un prix
-// fixe pour quelques kilomètres (viaduc de Millau, tunnels).
+// fixe pour quelques kilomètres (tunnels). FIXES : pareil, mais l'arrêté donne le prix de la barrière (A63, A150,
+// viaduc de Millau) : il est déjà compté, les kilomètres ne valent rien de plus.
 //
 //go:embed societes-2026.json
 var companies []byte
@@ -20,6 +21,7 @@ type company struct {
 	lat, lon float64
 	perKm    float64 // 0 : inconnu
 	fixed    bool    // ouvrage à prix fixe
+	paid     bool    // barrière au prix connu, déjà comptée
 }
 
 var companyGates = func() []company {
@@ -33,7 +35,7 @@ var companyGates = func() []company {
 	var out []company
 	for name, points := range f.Gares {
 		for _, p := range points {
-			out = append(out, company{p[0], p[1], f.PerKm[name], name == "OUVRAGES"})
+			out = append(out, company{p[0], p[1], f.PerKm[name], name == "OUVRAGES", name == "FIXES"})
 		}
 	}
 	return out
@@ -67,6 +69,7 @@ func (f *Fare) Guess(c Class, tolled []Stretch) {
 		g, m := nearestCompany(t.Lat, t.Lon), t.To-t.From
 		all += m
 		switch {
+		case g.paid:
 		case g.fixed:
 			fixed += m
 		case g.perKm == 0:
@@ -75,7 +78,7 @@ func (f *Fare) Guess(c Class, tolled []Stretch) {
 			sum += m / 1000 * g.perKm * share
 		}
 	}
-	if fixed <= maxFixedM && unknown <= maxUnknown*all && sum > 0 {
+	if fixed <= maxFixedM && unknown <= maxUnknown*all && f.Price+sum > 0 {
 		f.Estimate = max(1, math.Round(f.Price+sum))
 	}
 }
