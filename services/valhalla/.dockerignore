@@ -2,5 +2,4 @@
 !data/valhalla.json
 !data/valhalla_tiles.tar
 !data/timezones.sqlite
-!data/default_speeds.json
 !data/osm.state.txt
