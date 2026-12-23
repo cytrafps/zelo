@@ -23,7 +23,7 @@ cd "$OUT"
 : > osm.state.txt
 for r in $EXTRACTS; do
   f="$(basename "$r")-latest.osm.pbf"
-  curl -fsSL --retry 3 -o "$f" "$BASE/$r-latest.osm.pbf"
+  curl -fsSL --retry 5 --retry-delay 30 --retry-connrefused -o "$f" "$BASE/$r-latest.osm.pbf"
   curl -fsSL --retry 3 -o "$f.md5" "$BASE/$r-latest.osm.pbf.md5"
   md5sum -c "$f.md5"
   # Date des données de chaque extrait, embarquée dans l'image pour savoir ce qui est servi.
