@@ -1,7 +1,8 @@
 import { Storage } from 'expo-sqlite/kv-store';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-function read<T>(key: string, fallback: T): T {
+/** Lecture directe, hors composant (tâche de fond) ou pour la valeur la plus fraîche. */
+export function readStored<T>(key: string, fallback: T): T {
   try {
     const raw = Storage.getItemSync(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
@@ -16,7 +17,7 @@ const listeners = new Map<string, Set<(v: unknown) => void>>();
 
 /** État conservé sur le téléphone (SQLite local) entre deux lancements, partagé entre écrans. */
 export function useStored<T>(key: string, fallback: T) {
-  const [value, setValue] = useState<T>(() => read(key, fallback));
+  const [value, setValue] = useState<T>(() => readStored(key, fallback));
   // Écrit après le rendu, pas dans le calcul de l'état (qu'un rendu concurrent peut rejouer).
   const saved = useRef(value);
   useEffect(() => {

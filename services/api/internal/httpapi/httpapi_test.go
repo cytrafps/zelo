@@ -23,6 +23,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/store"
 	"github.com/cytrafps/zelo/services/api/internal/toll"
 	"github.com/cytrafps/zelo/services/api/internal/trust"
+	"github.com/cytrafps/zelo/services/api/internal/vigilance"
 	"github.com/cytrafps/zelo/services/api/internal/vma"
 	"github.com/cytrafps/zelo/services/api/internal/weather"
 )
@@ -82,7 +83,7 @@ func (f *fakeStore) Parkings(_ context.Context, _ store.BBox, _ int, vehicle str
 	if f.parkings != nil {
 		return f.parkings, nil
 	}
-	return []store.Parking{{ID: "way/31432939", Name: "Erlon"}, {ID: "way/1", Name: "Sans relevé"}}, nil
+	return []store.Parking{{ID: "way/31432939", Name: "Erlon"}, {ID: "way/1", Name: "Sans relevé"}, {ID: "way/87834494", Name: "Gare P1"}}, nil
 }
 func (f *fakeStore) ControlsAlong(context.Context, [][2]float64, float64) ([]junction.Control, error) {
 	return f.controls, nil
@@ -113,7 +114,9 @@ func (f *fakeStore) Vote(_ context.Context, id int64, voter store.Voter, up bool
 	if id < 1 || int(id) > len(f.added) {
 		return store.Report{}, false, store.ErrReportNotFound
 	}
-	if f.reporters[id-1].Device == voter.Device {
+	scope := "report:" + strconv.FormatInt(id, 10)
+	author, _ := f.reporters[id-1].For(scope)
+	if device, _ := voter.For(scope); author == device {
 		return store.Report{}, false, store.ErrOwnReport
 	}
 	r := f.added[id-1]
@@ -517,6 +520,10 @@ func TestRoute(t *testing.T) {
 			t.Errorf("%v : %d, attendu %d", err, rec.Code, code)
 		}
 	}
+	// Hors zone : un code et le nom de la zone, pour proposer l'app de cartes du téléphone.
+	if rec := call(Config{Router: &fakeRouter{err: route.ErrOutOfArea}, ZoneNom: "la Marne"}, ok); !strings.Contains(rec.Body.String(), `"code":"hors_zone"`) || !strings.Contains(rec.Body.String(), `"zone":"la Marne"`) {
+		t.Errorf("hors zone : %s", rec.Body)
+	}
 }
 
 func TestParkingsTariff(t *testing.T) {
@@ -524,8 +531,12 @@ func TestParkingsTariff(t *testing.T) {
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	New(&fakeStore{}, live.NewHub(0), quiet, Config{}).ServeHTTP(rec, httptest.NewRequest("GET", "/v1/parkings?bbox=4,49,4.1,49.3", nil))
 	body := rec.Body.String()
-	if rec.Code != http.StatusOK || !strings.Contains(body, `"name":"Erlon"`) || !strings.Contains(body, `"tariff":{"free":30,"prices":[{"minutes":60,"cents":120}`) || !strings.Contains(body, `"name":"Sans relevé","operator":"","kind":"","lat":0,"lon":0,"capacity":null,"disabled":null,"charging":null,"fee":null,"maxHeight":null,"openingHours":"","parkRide":false,"vehicle":"","covered":false,"tariff":null`) {
+	if rec.Code != http.StatusOK || !strings.Contains(body, `"name":"Erlon"`) || !strings.Contains(body, `"tariff":{"free":30,"prices":[{"minutes":60,"cents":120}`) || !strings.Contains(body, `"name":"Sans relevé","operator":"","kind":"","lat":0,"lon":0,"capacity":null,"disabled":null,"charging":null,"fee":null,"maxHeight":null,"openingHours":"","parkRide":false,"vehicle":"","covered":false,"tariff":null,"booking":null`) {
 		t.Fatalf("%d %s", rec.Code, body)
+	}
+	// Gare de Reims Clairmarais P1 : réservable sur Onepark (internal/reserve).
+	if !strings.Contains(body, `"booking":{"platform":"Onepark","url":"https://www.onepark.co/parkings/2876-`) {
+		t.Fatalf("réservation absente : %s", body)
 	}
 }
 
@@ -736,12 +747,17 @@ func TestVoterNetwork(t *testing.T) {
 		r.Header.Set("X-Zelo-Device", device)
 		return r
 	}
-	v1, v2 := a.voter(req("aaaaaaaaaaaaaaaa1", "2001:db8::1")), a.voter(req("bbbbbbbbbbbbbbbb2", "2001:db8::ffff"))
-	if v1.Device == v2.Device || v1.Net != v2.Net {
-		t.Fatalf("%+v %+v", v1, v2)
+	d1, n1 := a.voter(req("aaaaaaaaaaaaaaaa1", "2001:db8::1")).For("report:1")
+	d2, n2 := a.voter(req("bbbbbbbbbbbbbbbb2", "2001:db8::ffff")).For("report:1")
+	if d1 == d2 || n1 != n2 {
+		t.Fatalf("%s %s / %s %s", d1, n1, d2, n2)
 	}
-	if v3 := a.voter(req("aaaaaaaaaaaaaaaa1", "2001:db9::1")); v3.Net == v1.Net {
+	if _, n3 := a.voter(req("aaaaaaaaaaaaaaaa1", "2001:db9::1")).For("report:1"); n3 == n1 {
 		t.Fatal("deux /64 différents : deux réseaux")
+	}
+	// ADR 0030 : le même téléphone, sur deux objets, n'a pas les mêmes empreintes.
+	if d, n := a.voter(req("aaaaaaaaaaaaaaaa1", "2001:db8::1")).For("point:FR*ABC"); d == d1 || n == n1 {
+		t.Fatal("empreintes communes à deux objets : deux lieux se relient")
 	}
 }
 
@@ -750,14 +766,16 @@ func TestVoterNetwork(t *testing.T) {
 func TestVoterKey(t *testing.T) {
 	r := httptest.NewRequest("POST", "/v1/reports/1/votes", nil)
 	r.RemoteAddr = "203.0.113.7:1234"
-	plain := (&API{}).voter(r)
+	type prints struct{ device, net string }
+	of := func(a *API) prints { d, n := a.voter(r).For("report:1"); return prints{d, n} }
+	plain := of(&API{})
 	key := []byte("0123456789abcdef0123456789abcdef")
-	k1, k1bis := (&API{cfg: Config{VoterKey: key}}).voter(r), (&API{cfg: Config{VoterKey: key}}).voter(r)
-	other := (&API{cfg: Config{VoterKey: []byte("fedcba9876543210fedcba9876543210")}}).voter(r)
+	k1, k1bis := of(&API{cfg: Config{VoterKey: key}}), of(&API{cfg: Config{VoterKey: key}})
+	other := of(&API{cfg: Config{VoterKey: []byte("fedcba9876543210fedcba9876543210")}})
 	if k1 != k1bis {
 		t.Fatalf("même clé, empreintes différentes : %+v %+v", k1, k1bis)
 	}
-	if k1.Device == plain.Device || k1.Net == plain.Net || k1.Net == other.Net || len(k1.Net) != 32 {
+	if k1.device == plain.device || k1.net == plain.net || k1.net == other.net || len(k1.net) != 32 {
 		t.Fatalf("sans clé %+v, clé 1 %+v, clé 2 %+v", plain, k1, other)
 	}
 }
@@ -799,5 +817,28 @@ func TestWeatherOutsideZone(t *testing.T) {
 	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/v1/weather?at=49.25,4.03", nil))
 	if calls != 1 {
 		t.Fatalf("échec rappelé : %d appels", calls)
+	}
+}
+
+// La vigilance est celle du département du point, plus toujours celle de la Marne (#361).
+func TestWeatherVigilanceOfPoint(t *testing.T) {
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	now := time.Now()
+	m := &vigilance.Map{Spans: map[string][]vigilance.Span{
+		"51": {{Phenomenon: "5", Color: 2, From: now.Add(-time.Hour), To: now.Add(time.Hour)}},
+		"13": {{Phenomenon: "1", Color: 3, From: now.Add(-time.Hour), To: now.Add(time.Hour)}},
+	}}
+	h := New(&fakeStore{}, live.NewHub(0), quiet, Config{Vigilance: func() *vigilance.Map { return m }})
+	for _, c := range []struct{ name, at, want string }{
+		{"Reims", "49.25,4.03", `"department":"51"`},
+		{"Marseille", "43.30,5.37", `"department":"13"`},
+		{"Laon (vert)", "49.56,3.62", `"vigilance":null`},
+		{"Bruxelles", "50.85,4.35", `"vigilance":null`},
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/weather?at="+c.at, nil))
+		if rec.Code != 200 || !strings.Contains(rec.Body.String(), c.want) {
+			t.Errorf("%s : %d %s, veut %s", c.name, rec.Code, rec.Body.String(), c.want)
+		}
 	}
 }

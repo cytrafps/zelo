@@ -1,5 +1,6 @@
 // Calculs de guidage sur un itinéraire Valhalla : sans dépendance, testés avec `npm test`.
 import type { LatLon } from './geo.ts';
+import type { Limite } from './vitesse.ts';
 
 export type Step = {
   instruction: string;
@@ -14,6 +15,12 @@ export type Step = {
   lanes?: Lane[];
   /** La manœuvre se fait à un feu, un stop ou un cédez-le-passage (OpenStreetMap). */
   control?: 'feu' | 'stop' | 'cédez';
+  /** Numéro de la sortie à prendre (1, 2…), sur l'entrée d'un rond-point. */
+  roundaboutExit?: number;
+  /** Numéro de sortie écrit sur le panneau (« 23 », « 9a »). */
+  exit?: string;
+  /** Directions du panneau : routes (« A 34 ») puis villes, trois au plus. */
+  toward?: string[];
   /** Annonces vocales rédigées par Valhalla, la plus lointaine d'abord. */
   voice?: Voice[];
 };
@@ -106,6 +113,7 @@ export type Lane = {
   take: boolean;
 };
 
+
 export type Route = {
   distance: number;
   duration: number;
@@ -117,7 +125,10 @@ export type Route = {
   /** Feux, stops et cédez-le-passage du trajet, posés sur le tracé, dans l'ordre de passage. */
   controls?: Control[];
   /** Péage du trajet (grille Sanef) ; absent sans péage. complete : sinon, price est un minimum. */
-  toll?: { price: number; complete: boolean; gares: string[] };
+  /** asOf : entrée en vigueur de la grille (AAAA-MM-JJ), absent d'une API plus ancienne. */
+  toll?: { price: number; complete: boolean; gares: string[]; asOf?: string };
+  /** Limitations de vitesse d'OpenStreetMap le long du tracé (en voiture) ; absent d'une API plus ancienne. */
+  limits?: Limite[];
 };
 
 export type Control = { kind: NonNullable<Step['control']>; lat: number; lon: number };

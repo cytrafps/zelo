@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import {
+  ApiError,
   getChargeStations,
   getFuelStations,
   getParkings,
@@ -13,7 +15,8 @@ import {
 } from '@/api/zelo';
 import { contains, fetchArea } from '@/utils/bbox';
 
-export type DataStatus = 'idle' | 'loading' | 'error' | 'zoom-out';
+/** error : le serveur a répondu en erreur ; offline : pas de réponse du tout (réseau coupé, délai dépassé). */
+export type DataStatus = 'idle' | 'loading' | 'error' | 'offline' | 'zoom-out';
 export type Place = 'fuel' | 'charge' | 'parkings';
 type Source = Place | 'reports';
 
@@ -26,6 +29,10 @@ const FETCH: { [S in Source]: (b: BBox, signal: AbortSignal) => Promise<Data[S]>
   reports: getReports,
 };
 
+/** Les prix du carburant changent toutes les 10 min côté API : une zone plus vieille se recharge. */
+const FRAIS_MS = 10 * 60_000;
+/** Hors ligne, on réessaie de lui-même à ce rythme : le réseau revient sans qu'on touche à rien. */
+const REESSAI_MS = 15_000;
 const EMPTY: Data = { fuel: [], charge: [], parkings: [], reports: [] };
 const notExpired = (now: number) => (r: Report) => new Date(r.expiresAt).getTime() > now;
 const inside = ([w, s, e, n]: BBox, r: Report) => r.lon >= w && r.lon <= e && r.lat >= s && r.lat <= n;
@@ -42,12 +49,15 @@ export function useMapData(place: Place | null) {
   const [data, setData] = useState<Data>(EMPTY);
   const [pending, setPending] = useState(0);
   const [failed, setFailed] = useState<ReadonlySet<Source>>(new Set());
+  /** Le dernier échec venait du réseau, pas du serveur. */
+  const [horsLigne, setHorsLigne] = useState(false);
   const [tooWide, setTooWide] = useState(false);
   /** Zone des signalements chargés : le flux temps réel (national) n'y ajoute que ce qu'elle contient. */
   const [reportsArea, setReportsArea] = useState<BBox | null>(null);
 
   const view = useRef<BBox | null>(null);
-  const loaded = useRef<Partial<Record<Source, BBox>>>({});
+  /** Zone chargée par source, et quand : au-delà de FRAIS_MS, elle se recharge (prix et bornes bougent). */
+  const loaded = useRef<Partial<Record<Source, { area: BBox; at: number }>>>({});
   const requests = useRef<Partial<Record<Source, AbortController>>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -59,13 +69,16 @@ export function useMapData(place: Place | null) {
       setPending((n) => n + 1);
       FETCH[source](area, ctl.signal)
         .then((items) => {
-          loaded.current[source] = area;
+          loaded.current[source] = { area, at: Date.now() };
           setData((d) => ({ ...d, [source]: items }));
           if (source === 'reports') setReportsArea(area);
           setFailed((f) => (f.has(source) ? new Set([...f].filter((x) => x !== source)) : f));
+          setHorsLigne(false);
         })
-        .catch(() => {
-          if (!ctl.signal.aborted) setFailed((f) => new Set(f).add(source));
+        .catch((e: unknown) => {
+          if (ctl.signal.aborted) return;
+          setFailed((f) => new Set(f).add(source));
+          setHorsLigne(!(e instanceof ApiError));
         })
         .finally(() => setPending((n) => n - 1));
     },
@@ -82,7 +95,7 @@ export function useMapData(place: Place | null) {
     const wanted: Source[] = place ? ['reports', place] : ['reports'];
     for (const s of wanted) {
       const have = loaded.current[s];
-      if (!have || !contains(have, v)) load(s, area);
+      if (!have || !contains(have.area, v) || Date.now() - have.at > FRAIS_MS) load(s, area);
     }
   }, [place, load]);
 
@@ -148,6 +161,12 @@ export function useMapData(place: Place | null) {
     setData((d) => ({ ...d, reports: d.reports.filter((x) => x.id !== id) }));
   }, []);
 
+  // Retour au premier plan après une longue absence : les prix et l'état des bornes ont changé.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && sync());
+    return () => sub.remove();
+  }, [sync]);
+
   /** Tout recharger (bouton « Réessayer »). */
   const reload = useCallback(() => {
     loaded.current = {};
@@ -160,6 +179,14 @@ export function useMapData(place: Place | null) {
     sync();
   }, [sync]);
 
-  const status: DataStatus = tooWide ? 'zoom-out' : failed.size > 0 ? 'error' : pending > 0 ? 'loading' : 'idle';
+  // Seules les sources affichées comptent : une erreur sur le carburant ne reste pas au-dessus des parkings.
+  const shown: Source[] = place ? ['reports', place] : ['reports'];
+  const status: DataStatus = tooWide ? 'zoom-out' : shown.some((s) => failed.has(s)) ? (horsLigne ? 'offline' : 'error') : pending > 0 ? 'loading' : 'idle';
+
+  useEffect(() => {
+    if (status !== 'offline') return;
+    const id = setInterval(reload, REESSAI_MS);
+    return () => clearInterval(id);
+  }, [status, reload]);
   return { ...data, status, look, upsertReport, removeReport, reload, reloadReports };
 }

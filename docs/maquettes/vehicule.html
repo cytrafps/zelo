@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zelo · Mon véhicule V10</title>
+<title>Zelo · Ton véhicule V10</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
-/* « Mon véhicule » V2 : ta voiture de profil (rendu des modèles 3D du guidage) sous les barres de hauteur des parkings.
+/* « Ton véhicule » V2 : ta voiture de profil (rendu des modèles 3D du guidage) sous les barres de hauteur des parkings.
    Signature : la barre à damier rouge et blanc de l'entrée des parkings. Le reste est calme : un seul bleu, gris carbone, filets. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
 *{box-sizing:border-box;min-width:0}
@@ -21,7 +21,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #0B57D0;outline-offset:2px}
 .why{border-top:1px solid var(--line);padding-top:18px}
 .why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
 .why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
@@ -32,7 +32,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
 /* ——— téléphone ——— */
-.tel{--surface:#fff;--surface2:#f4f4f4;--groupe:#f2f2f7;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--lien:#3461d8;--ok:#1e7a46;--warn:#b45309;--rouge:#c62828;--damier:#d6262b;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;--k:1;
+.tel{--surface:#fff;--surface2:#f4f4f4;--groupe:#f2f2f7;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#0B57D0;--lien:#3461d8;--ok:#1e7a46;--warn:#b45309;--rouge:#c62828;--damier:#d6262b;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;--k:1;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
 .tel.sombre{--surface:#171a20;--surface2:#24272e;--groupe:#000;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--lien:#6d8ff0;--ok:#5cc98a;--warn:#f59e0b;--rouge:#ff7b72;--damier:#e0484c}
@@ -144,7 +144,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .alerte b{display:block;font-weight:600;margin-bottom:2px}
 .alerte .bt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .alerte .bt button{min-height:44px;padding:0 16px;border-radius:22px;border:0;font:500 calc(15px*var(--k)) var(--f);cursor:pointer;background:var(--surface);color:var(--t1)}
-.alerte .bt button.p{background:var(--action);color:#fff}
+.alerte .bt button.p{background:var(--action);color:var(--sur-action,#fff)}
 .btns{display:flex;gap:8px;padding:8px 20px 0}
 .intro{margin:4px 20px 16px;font:400 calc(16px*var(--k))/1.45 var(--f);color:var(--t2)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -168,7 +168,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .scan{background:#0d0e10;color:#fff}.scan .tete,.scan .tete h2,.scan .retour{color:#fff}
 .viseur{overflow:hidden;position:relative;margin:12px 20px;aspect-ratio:3/4;border-radius:20px;background:linear-gradient(#1b1d21,#141518);display:flex;align-items:center;justify-content:center}
 .cadre{position:relative;width:84%;aspect-ratio:1.42;border:2px solid #fff;border-radius:12px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
-.zk{position:absolute;right:8%;bottom:30%;padding:2px 8px;border-radius:6px;background:var(--action);font:700 13px var(--f);color:#fff}.zk.b{bottom:12%}
+.zk{position:absolute;right:8%;bottom:30%;padding:2px 8px;border-radius:6px;background:var(--action);font:700 13px var(--f);color:var(--sur-action,#fff)}.zk.b{bottom:12%}
 .viseur.lampe{background:linear-gradient(#3a3d44,#24262b)}
 .cadre.ko{border-color:#ff8a80}
 .outils{display:flex;justify-content:center;margin:-4px 0 8px}
@@ -189,7 +189,7 @@ small.err{color:var(--rouge)}
 .champ input{font-variant-numeric:tabular-nums}
 .trouve{margin:0 20px 8px;padding:14px 16px;border-radius:14px;background:var(--surface2);display:flex;flex-direction:column;gap:2px;font:400 calc(14px*var(--k))/1.4 var(--f);color:var(--t2)}.trouve b{font:500 calc(16px*var(--k))/1.35 var(--f);color:var(--t1)}
 .exact{margin:0 20px 8px;font:500 calc(15px*var(--k))/1.4 var(--f);color:var(--ok)}
-.btn{flex:1;min-height:calc(52px*var(--k));border-radius:26px;border:0;font:500 calc(16px*var(--k)) var(--f);cursor:pointer;background:var(--action);color:#fff}
+.btn{flex:1;min-height:calc(52px*var(--k));border-radius:26px;border:0;font:500 calc(16px*var(--k)) var(--f);cursor:pointer;background:var(--action);color:var(--sur-action,#fff)}
 .btn.sec{background:var(--surface2);color:var(--t1)}
 .ios .btn{border-radius:14px;font-weight:600}
 </style>
@@ -197,7 +197,7 @@ small.err{color:var(--rouge)}
 <body>
 <main>
 <section class="intro">
-  <h1>Mon véhicule</h1>
+  <h1>Ton véhicule</h1>
   <p class="lead">Ce que Zelo doit savoir de ta voiture pour choisir le bon parking, la bonne pompe et la bonne borne. Ta voiture de profil, sous les barres de hauteur des parkings du centre.</p>
 </section>
 
@@ -209,7 +209,7 @@ small.err{color:var(--rouge)}
       <button data-v="voiture">Voiture</button><button data-v="suv">SUV haut</button><button data-v="utilitaire">Utilitaire</button><button data-v="campingcar">Camping-car</button><button data-v="camion">Camion</button><button data-v="moto">Moto</button><button data-v="vsp">Sans permis</button></div></div>
     <div><span class="t" id="l-c">Coffre de toit</span><div class="seg" role="group" aria-labelledby="l-c" data-k="coffre"><button data-v="non">Sans</button><button data-v="oui">Avec</button></div></div>
     <div><span class="t" id="l-n">Énergie</span><div class="seg" role="group" aria-labelledby="l-n" data-k="famille"><button data-v="essence">Essence</button><button data-v="diesel">Diesel</button><button data-v="elec">Électrique</button><button data-v="h2">Hydrogène</button></div></div>
-    <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="ecran"><button data-v="modele">Ton modèle</button><button data-v="fiche">Fiche remplie</button><button data-v="carte">Carte grise</button><button data-v="scan">Scanner</button><button data-v="scanko">Scan raté</button><button data-v="principal">Mon véhicule</button><button data-v="energie">Choisir l'énergie</button><button data-v="sp95">SP95 choisi</button><button data-v="depart">Au départ</button><button data-v="ajout">Ajouter</button></div></div>
+    <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="ecran"><button data-v="modele">Ton modèle</button><button data-v="fiche">Fiche remplie</button><button data-v="carte">Carte grise</button><button data-v="scan">Scanner</button><button data-v="scanko">Scan raté</button><button data-v="principal">Ton véhicule</button><button data-v="energie">Choisir l'énergie</button><button data-v="sp95">SP95 choisi</button><button data-v="depart">Au départ</button><button data-v="ajout">Ajouter</button></div></div>
     <div><span class="t" id="l-l">Où tu es</span><div class="seg" role="group" aria-labelledby="l-l" data-k="lieu"><button data-v="reims">Reims</button><button data-v="paris">Paris</button><button data-v="campagne">Campagne</button><button data-v="montagne">Montagne</button><button data-v="reunion">La Réunion</button><button data-v="frontalier">Frontalier</button></div></div>
     <div><span class="t" id="l-o">Système</span><div class="seg" role="group" aria-labelledby="l-o" data-k="os"><button data-v="android">Android</button><button data-v="ios">iOS</button></div></div>
     <div><span class="t" id="l-t">Thème</span><div class="seg" role="group" aria-labelledby="l-t" data-k="theme"><button data-v="clair">Clair</button><button data-v="sombre">Sombre</button></div></div>
@@ -264,7 +264,7 @@ function sb() {
   return `<div class="sb${S.ecran === 'scan' ? ' noir' : ''}"><span>9:41</span><span class="cam"></span><span><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg></span></div>`;
 }
 const RET = { a: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" fill="currentColor"/></svg>', i: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
-const PREC = { principal: 'Réglages', modele: 'Mon véhicule', fiche: 'Ton modèle', carte: 'Ton modèle', scan: 'Carte grise' };
+const PREC = { principal: 'Réglages', modele: 'Ton véhicule', fiche: 'Ton modèle', carte: 'Ton modèle', scan: 'Carte grise' };
 const tete = t => `<div class="tete"><button class="retour" aria-label="Retour${S.os === 'ios' ? '' : ', ' + (PREC[S.ecran] || 'Réglages')}">${S.os === 'ios' ? RET.i + (PREC[S.ecran] || 'Réglages') : RET.a}</button><h2>${t}</h2></div>`;
 const chev = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
@@ -331,7 +331,7 @@ const unite = () => S.famille === 'elec' ? 'kWh/100 km' : S.famille === 'h2' ? '
 
 function principal() {
   const v = VEH[S.type], H = hauteur();
-  const fl0 = [['perso', 'Ma voiture', 'utilisée par défaut'], ['loc', 'Utilitaire loué', "jusqu'à dimanche"]].map(([k, a, b]) => `<button role="radio" aria-checked="${S.vehicule === k}" data-veh="${k}">${a}<small>${b}</small></button>`).join('');
+  const fl0 = [['perso', 'Ta voiture', 'utilisée par défaut'], ['loc', 'Utilitaire loué', "jusqu'à dimanche"]].map(([k, a, b]) => `<button role="radio" aria-checked="${S.vehicule === k}" data-veh="${k}">${a}<small>${b}</small></button>`).join('');
   const types = Object.entries(VEH).map(([k, x]) => `<button role="radio" aria-checked="${S.type === k}" data-type="${k}"><img src="${IMG[k]}" alt="">${x.n}</button>`).join('');
   const elec = S.famille === 'elec' ? `
       <li><div class="li bloc"><span class="txt"><b>Prises</b><small>Seulement les bornes compatibles</small></span>
@@ -342,9 +342,9 @@ function principal() {
   const crit = `<li><div class="li bloc"><span class="txt"><b>Vignette Crit'Air</b><small>Sur le pare-brise</small></span>
         <div class="puces" role="radiogroup" aria-label="Vignette Crit'Air">${[0, 1, 2, 3, 4, 5].map(n => `<button role="radio" aria-checked="${S.crit === n}" data-crit="${n}" aria-label="Crit'Air ${n === 0 ? 'verte (électrique, hydrogène)' : n}"><span class="crit" style="--c:${CRIT[n]}">${n === 0 ? '' : n}</span></button>`).join('')}</div>
         <p class="zfe">${zfeTxt}</p>${L.etranger ? '<p class="zfe">Plaque étrangère : vignette sur certificat-air.gouv.fr</p>' : ''}</div></li>`;
-  return `<div class="ecran">${tete('Mon véhicule')}<div class="defile">
+  return `<div class="ecran">${tete('Ton véhicule')}<div class="defile">
     <div class="flotte" role="radiogroup" aria-label="Véhicule utilisé">${fl0}<button class="plus" data-go="ajout"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ajouter</button></div>
-    ${S.modele ? `<button class="li modl" data-go="fiche"><span class="txt"><b>${MOD.find(m => m.id === S.modele).m}</b><small>${S.h === S.hFiche && S.type === MOD.find(m => m.id === S.modele).type ? (S.exact ? 'Version exacte, d\'après ta carte grise' : "Réglé d'après la fiche technique") : 'Modifié à la main depuis la fiche'}</small></span><span class="lien">Changer</span></button>` : `<button class="li modl" data-go="modele"><span class="txt"><b>Choisir mon modèle</b><small>Règle tout d'un coup</small></span>${chev}</button>`}
+    ${S.modele ? `<button class="li modl" data-go="fiche"><span class="txt"><b>${MOD.find(m => m.id === S.modele).m}</b><small>${S.h === S.hFiche && S.type === MOD.find(m => m.id === S.modele).type ? (S.exact ? 'Version exacte, d\'après ta carte grise' : "Réglé d'après la fiche technique") : 'Modifié à la main depuis la fiche'}</small></span><span class="lien">Changer</span></button>` : `<button class="li modl" data-go="modele"><span class="txt"><b>Choisir ton modèle</b><small>Règle tout d'un coup</small></span>${chev}</button>`}
     <section class="gabarit" aria-labelledby="g-h">
       ${S.type === 'campingcar' && S.h === null ? `<div class="h saisie"><label for="h-top"><b id="g-h">Hauteur ?</b></label><span class="champh"><input id="h-top" class="num" inputmode="decimal" data-hin aria-label="Hauteur du camping-car, en mètres" ${S.hErr ? 'aria-invalid="true" aria-describedby="h-err"' : ''} value="${S.hErr ? S.hTxt : ''}"><span class="u">m</span></span></div>${S.hErr ? `<p class="err" id="h-err">${S.hErr}</p>` : ''}` : ''}
       ${S.type === 'campingcar' && S.h === null ? '' : `<p class="h"><b id="g-h">${fm(H)}</b><span>de haut${S.coffre === 'oui' && !moto() ? ', coffre compris' : ''}</span></p>`}
@@ -418,7 +418,7 @@ function ecranCarte() {
       <rect x="170" y="84" width="134" height="14" rx="3" fill="var(--action)" opacity=".85"/><text x="180" y="95.5" font-size="12" fill="#fff" font-weight="700">K</text></svg>
     <label class="champ"><span>K · numéro de réception</span><input data-k-in value="${S.k}" autocomplete="off" spellcheck="false"></label>
     <label class="champ"><span>D.2 · type, variante, version</span><input data-d2 value="${S.d2}" autocomplete="off" spellcheck="false"></label>
-    ${r ? `<div class="trouve" role="status"><b>${MOD.find(m => m.id === r.id).m} · ${fm(r.h)} de haut, ${fm(r.L)} de long</b><span>Variante ${S.d2.toUpperCase().match(/[A-Z0-9]{6}/g).find(t => RECEP[S.k.trim() + '|' + t])}, d'après le registre RDW</span></div>` : (S.k.trim() || S.d2.trim() ? `<div class="trouve rien" role="status"><b>Pas de version trouvée</b><span>Vérifie les cases. Les voitures d'avant 2009 n'y sont pas toujours.</span><button class="lien" data-go="modele">Choisir mon modèle</button></div>` : '')}
+    ${r ? `<div class="trouve" role="status"><b>${MOD.find(m => m.id === r.id).m} · ${fm(r.h)} de haut, ${fm(r.L)} de long</b><span>Variante ${S.d2.toUpperCase().match(/[A-Z0-9]{6}/g).find(t => RECEP[S.k.trim() + '|' + t])}, d'après le registre RDW</span></div>` : (S.k.trim() || S.d2.trim() ? `<div class="trouve rien" role="status"><b>Pas de version trouvée</b><span>Vérifie les cases. Les voitures d'avant 2009 n'y sont pas toujours.</span><button class="lien" data-go="modele">Choisir ton modèle</button></div>` : '')}
     <p class="pied">Rien ne quitte ce téléphone.</p>
     <div class="btns bas"><button class="btn" data-carte ${r ? '' : 'disabled'}>Utiliser cette version</button></div>
   </div></div>`;

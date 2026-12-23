@@ -8,7 +8,7 @@
 <style>
 /* « Mes contributions » : ce que tes signalements ont changé pour les autres, sans compte ni classement.
    L'historique vit sur le téléphone ; le serveur ne publie que des totaux anonymes par signalement.
-   Mêmes jetons que reglages.html : un seul bleu d'action #3E6AE1, gris carbone, filets, pas d'ombre. */
+   Mêmes jetons que reglages.html : un seul bleu d'action #0B57D0, gris carbone, filets, pas d'ombre. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -22,7 +22,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #0B57D0;outline-offset:2px}
 .why{border-top:1px solid var(--line);padding-top:18px}
 .why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
 .why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
@@ -33,7 +33,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
 /* ——— téléphone ——— */
-.tel{--surface:#fff;--surface2:#f4f4f4;--groupe:#f2f2f7;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--lien:#3461d8;--ok:#1e7a46;--rouge:#c62828;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;--k:1;
+.tel{--surface:#fff;--surface2:#f4f4f4;--groupe:#f2f2f7;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#0B57D0;--lien:#3461d8;--ok:#1e7a46;--rouge:#c62828;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;--k:1;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
 .tel.sombre{--surface:#171a20;--surface2:#24272e;--groupe:#000;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--lien:#6d8ff0;--ok:#5cc98a;--rouge:#ff7b72}
@@ -131,7 +131,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .pas input.mod{color:var(--lien)}
 .bas{flex:none;padding:12px 16px 28px;display:grid;gap:8px;background:var(--surface)}
 .ios .bas{background:var(--groupe);padding-bottom:34px}
-.btn{min-height:calc(52px*var(--k));border-radius:26px;border:0;font:500 calc(16px*var(--k)) var(--f);cursor:pointer;background:var(--action);color:#fff}
+.btn{min-height:calc(52px*var(--k));border-radius:26px;border:0;font:500 calc(16px*var(--k)) var(--f);cursor:pointer;background:var(--action);color:var(--sur-action,#fff)}
 .ios .btn{border-radius:14px;font-weight:600;font-size:calc(17px*var(--k))}
 .btn.sec{background:none;color:var(--lien)}
 .btn[disabled]{background:var(--surface2);color:var(--t2);cursor:default}
@@ -240,7 +240,7 @@ function trace() {
   const sombre = S.theme === 'sombre';
   const bars = j.map((v, i) => {
     const bh = Math.max(4, Math.sqrt(v / m) * h);
-    return `<rect x="${i * b + 6}" y="${h - bh}" width="${b - 12}" height="${bh}" rx="4" fill="${i === 2 ? '#3e6ae1' : (sombre ? '#3a3d45' : '#d5d7dc')}"/>`;
+    return `<rect x="${i * b + 6}" y="${h - bh}" width="${b - 12}" height="${bh}" rx="4" fill="${i === 2 ? '#0B57D0' : (sombre ? '#3a3d45' : '#d5d7dc')}"/>`;
   }).join('');
   const jours = ['ven', 'sam', 'dim', 'lun', 'mar', 'mer', 'jeu'].map((d, i) => `<text x="${i * b + b / 2}" y="${h + 16}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${d}</text>`).join('');
   return `<svg class="trace" viewBox="0 0 ${w} ${h + 20}" role="img" aria-label="Conducteurs aidés sur 7 jours, pic dimanche avec 1 180 grâce à l'accident signalé sur l'A4">${bars}${jours}</svg>`;
@@ -271,7 +271,7 @@ function ecranDetail() {
       <path d="M-10 120 C80 110 140 70 330 60" stroke="${route}" stroke-width="16" fill="none" stroke-linecap="round"/>
       <path d="M90 -10 L120 190" stroke="${route}" stroke-width="10" fill="none"/>
       <path d="M200 -10 L230 190" stroke="${route}" stroke-width="10" fill="none"/>
-      <circle cx="168" cy="82" r="18" fill="#3e6ae1"/>
+      <circle cx="168" cy="82" r="18" fill="#0B57D0"/>
       <g transform="translate(156 70)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M3 20h18M6 20l4-14h4l4 14M8.2 13h7.6" transform="scale(1)"/></g>
     </svg></div>
     <section class="heros" style="margin-top:0">
@@ -349,10 +349,10 @@ function ecranArrivee() {
       <circle cx="190" cy="${my}" r="22" fill="#1d5fd1"/><text x="190" y="${my + 8}" text-anchor="middle" fill="#fff" font-size="22" font-weight="600" font-family="Roboto Flex,sans-serif">P</text></svg>
     <div class="feuille">
       <p class="sur">Garé · 8 h 31</p>
-      <h4>Parking Erlon, niveau -2</h4>
+      <h4>Parking Erlon, niveau −2</h4>
       <p class="mut">Place D14 · 30 min offertes</p>
       <button class="effet" data-go="detail">${svg(ico.travaux, 18)}<span>Tes travaux d'hier ont prévenu <b>214 conducteurs</b></span>${ico.chev}</button>
-      <button class="btn">Retour à pied</button>
+      <button class="btn">Retour à la voiture</button>
     </div></div>`;
 }
 
@@ -416,7 +416,7 @@ document.addEventListener('change', e => {
   else saisi[+i] = e.target.value.trim() || '—';
   maj();
 });
-/* Traduction de la maquette : les phrases françaises du téléphone, puis les formats (1 406 → 1,406 ; 8 h 12 → 8:12). */
+/* Traduction de la maquette : les phrases françaises du téléphone, puis les formats (1 406 → 1,406 ; 8 h 12 → 8 h 12). */
 const TR = [
   ["Cet historique est rangé sur ce téléphone. Zelo ne sait pas qui tu es : sans compte, le serveur ne garde qu'un identifiant d'appareil, pour t'empêcher de confirmer ton propre signalement. Il publie seulement, pour chaque signalement, combien de conducteurs l'ont reçu.", "This history is kept on this phone. Zelo doesn't know who you are: with no account, the server only keeps a device ID, so you can't confirm your own report. For each report, it only publishes how many drivers received it.", "Dieser Verlauf bleibt auf diesem Handy. Zelo weiß nicht, wer du bist: Ohne Konto speichert der Server nur eine Gerätekennung, damit du deine eigene Meldung nicht bestätigen kannst. Pro Meldung veröffentlicht er nur, wie viele Fahrer sie erhalten haben."],
   ["Le chiffre du haut compte les accidents, les travaux et les bornes. Les prix et les places ont chacun leur propre mesure.", "The number at the top counts crashes, roadworks and chargers. Prices and parking spots have their own measure.", "Die Zahl oben zählt Unfälle, Baustellen und Ladesäulen. Preise und Parkplätze haben ihr eigenes Maß."],
@@ -470,7 +470,7 @@ const TR = [
   [" conducteurs", " drivers", " Fahrer gewarnt"],
   ["Place D14", "Spot D14", "Platz D14"],
   ["30 min offertes", "30 min free", "30 Min. gratis"],
-  ["Retour à pied", "Walk back", "Zu Fuß zurück"],
+  ["Retour à la voiture", "Walk back", "Zu Fuß zurück"],
   ["Garé · ", "Parked · ", "Geparkt · "],
   ["Affiché : ", "Shown: ", "Angezeigt: "],
   ["Gazole", "Diesel", "Diesel"],

@@ -5,7 +5,9 @@ import { ApiError, getRoutes, type Avoid, type ChargeStation, type Parking, type
 import { useStored } from '@/hooks/use-stored';
 import type { Fix } from '@/utils/geo';
 import type { Route } from '@/utils/route';
-import { forVehicle, needsWalk, targetPoint, type Target } from '@/utils/targets';
+import { defaultStop, needsWalk, targetPoint, type Target } from '@/utils/targets';
+import { relayDuration } from '@/utils/transit';
+import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
 
 export type TripTarget = Target<Parking, ChargeStation, ParkRide>;
 
@@ -31,6 +33,8 @@ export type Trip = {
   stale: boolean;
   loading: boolean;
   error: string | null;
+  /** Destination hors de la zone guidée : la zone couverte (vide si l'API ne la nomme pas). */
+  horsZone?: string | null;
 };
 
 type Request = {
@@ -42,8 +46,18 @@ type Request = {
   vehicle: Vehicle;
 };
 
-/** L'arrêt proposé par défaut pour ce véhicule (à vélo : l'arceau le plus proche, sinon la destination). */
-const stopFor = (vehicle: Vehicle, options: TripTarget[]): TripTarget => forVehicle(options, vehicle)[0] ?? { kind: 'dropoff' };
+/** L'arrêt proposé par défaut pour ce véhicule (defaultStop), sinon la destination. */
+export const stopFor = (vehicle: Vehicle, options: TripTarget[], hauteur: number | null): TripTarget =>
+  defaultStop(options, vehicle, hauteur) ?? { kind: 'dropoff' };
+
+/**
+ * Après la conduite (s) : la marche, ou par le relais la marche au quai, l'attente, le tram et la
+ * marche finale ; null s'il n'y a plus de départ à l'arrivée au relais (l'heure serait fausse).
+ */
+export function afterDrive({ target, walk }: Trip, r: Route, start: number): number | null {
+  const marche = walk?.duration ?? 0;
+  return target.kind === 'parkride' ? relayDuration(target.relay.journeys, start + r.duration * 1000, marche) : marche;
+}
 
 const message = (e: unknown) =>
   e instanceof ApiError && e.status === 422 ? e.message : 'Itinéraire indisponible, vérifie ta connexion.';
@@ -55,9 +69,12 @@ const message = (e: unknown) =>
 export function useTrip() {
   const [trip, setTrip] = useState<Trip | null>(null);
   /** Péages et autoroutes à éviter : gardés d'un trajet à l'autre, comme dans Plans. */
-  const [avoid, setAvoidStored] = useStored<Avoid[]>('trajet.eviter', []);
+  const [avoid, setAvoidStored] = useStored<Avoid[]>('zelo.trajet.eviter', []);
   /** Véhicule : gardé d'un trajet à l'autre. */
-  const [vehicle, setVehicleStored] = useStored<Vehicle>('trajet.vehicule', 'car');
+  const [vehicle, setVehicleStored] = useStored<Vehicle>('zelo.trajet.vehicule', 'car');
+  /** Hauteur de « Mon véhicule » : un parking trop bas n'est jamais l'arrêt proposé. */
+  const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
+  const hauteur = vehicle === 'car' ? (profil?.hauteur ?? null) : null;
   const request = useRef<AbortController | null>(null);
   /** Numéro du trajet demandé en dernier : une préparation plus ancienne (position, arrêts) est ignorée. */
   const seq = useRef(0);
@@ -72,7 +89,7 @@ export function useTrip() {
   /** Aperçu : itinéraires jusqu'au point d'arrêt et marche jusqu'à la destination, ensemble. */
   const load = useCallback(async ({ from, destination, target, depart, avoid, vehicle }: Request, alternates: number) => {
     const ctl = abortable();
-    setTrip((t) => (t ? { ...t, target, depart, loading: true, error: null } : t));
+    setTrip((t) => (t ? { ...t, target, depart, loading: true, error: null, horsZone: null } : t));
     try {
       const stop = targetPoint(target, destination);
       // Par le tram, la marche part de l'arrêt d'arrivée, pas du parking.
@@ -93,7 +110,9 @@ export function useTrip() {
       // Guidage lancé entre-temps : cette réponse ne vaut plus.
       setTrip((t) => (t?.phase === 'preview' ? { ...t, routes, selected: 0, walk, loading: false } : t));
     } catch (e) {
-      if (!ctl.signal.aborted) setTrip((t) => (t ? { ...t, loading: false, error: message(e) } : t));
+      if (ctl.signal.aborted) return;
+      const horsZone = e instanceof ApiError && e.code === 'hors_zone' ? (e.zone ?? '') : null;
+      setTrip((t) => (t ? { ...t, loading: false, error: horsZone === null ? message(e) : null, horsZone } : t));
     }
   }, []);
 
@@ -107,15 +126,15 @@ export function useTrip() {
     return ++seq.current;
   }, []);
 
-  /** Calcule l'aperçu vers `destination` ; `options[0]` est l'arrêt proposé par défaut. */
+  /** Calcule l'aperçu vers `destination` ; `options` : les arrêts possibles, stopFor choisit celui par défaut. */
   const start = useCallback(
     (token: number, from: Fix, destination: Place, options: TripTarget[]) => {
       if (token !== seq.current) return; // fermé, ou une autre destination choisie entre-temps
-      const target = stopFor(vehicle, options);
+      const target = stopFor(vehicle, options, hauteur);
       setTrip({ destination, target, options, phase: 'preview', routes: [], selected: 0, walk: null, depart: null, stale: false, loading: true, error: null });
       void load({ from, destination, target, depart: null, avoid, vehicle }, 2);
     },
-    [load, avoid, vehicle],
+    [load, avoid, vehicle, hauteur],
   );
 
   /** En aperçu : change l'arrêt, l'heure de départ, les évitements ou le véhicule, puis recalcule. */
@@ -130,7 +149,7 @@ export function useTrip() {
           from,
           destination: trip.destination,
           // Changer de véhicule remet l'arrêt proposé pour lui (aucun à vélo).
-          target: change.target ?? (change.vehicle ? stopFor(v, trip.options) : trip.target),
+          target: change.target ?? (change.vehicle ? stopFor(v, trip.options, v === 'car' ? (profil?.hauteur ?? null) : null) : trip.target),
           depart: change.depart !== undefined ? change.depart : trip.depart,
           avoid: change.avoid ?? avoid,
           vehicle: v,
@@ -138,7 +157,7 @@ export function useTrip() {
         2,
       );
     },
-    [load, trip, avoid, vehicle, setAvoidStored, setVehicleStored],
+    [load, trip, avoid, vehicle, profil, setAvoidStored, setVehicleStored],
   );
 
   const select = useCallback((i: number) => setTrip((t) => (t ? { ...t, selected: i } : t)), []);

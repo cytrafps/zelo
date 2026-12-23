@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { afterPaid, formatHeure, freeAlert, holiday, inReims, isPaid, maxEnd, nextPaid, offertAlert, ticketAlert } from './stationnement.ts';
+import { afterPaid, formatHeure, freeAlert, holiday, inReims, isPaid, maxEnd, nextPaid, offertAlert, prixSurPlace, ticketAlert } from './stationnement.ts';
 
 // Mercredi 9 décembre 2026, heure du téléphone.
 const mer = (h: number, m = 0) => new Date(2026, 11, 9, h, m);
@@ -56,4 +56,15 @@ test('format et commune', () => {
 test('fin de la pause de midi : prévenir à 13 h 50, échéance 14 h, sans parler de ticket', () => {
   assert.deepEqual(freeAlert(mer(12, 20)), { at: mer(13, 50), end: mer(14), cause: 'gratuit' });
   assert.deepEqual(freeAlert(mer(7, 45)).end, mer(9), 'avant 9 h');
+});
+
+test('prixSurPlace : la durée calculée par l\'API, gratuit sous les minutes offertes, sinon rien', () => {
+  const erlon = { free: 30, prices: [{ minutes: 60, cents: 120 }, { minutes: 180, cents: 560 }], stays: [{ minutes: 150, cents: 460 }] };
+  assert.equal(prixSurPlace(erlon, 150), 460);
+  assert.equal(prixSurPlace(erlon, 180), 560);
+  assert.equal(prixSurPlace(erlon, 30), 0);
+  assert.equal(prixSurPlace(erlon, 240), null);
+  // API plus ancienne, sans « stays » : seules les durées publiées.
+  assert.equal(prixSurPlace({ free: 0, prices: [{ minutes: 60, cents: 200 }] }, 60), 200);
+  assert.equal(prixSurPlace(null, 60), null);
 });

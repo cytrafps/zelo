@@ -75,3 +75,14 @@ export function passeSous(profil: Pick<ProfilVehicule, 'hauteur'> | null, limite
 }
 
 export const formatMetres = (m: number) => `${m.toFixed(2).replace('.', ',')} m`;
+
+/**
+ * Ligne « Hauteur max. » d'un parking ou d'une borne : la limite seule tant que le véhicule est
+ * inconnu, sinon le verdict (« Trop bas » comme dans la maquette apercu.html).
+ */
+export function ligneHauteur(profil: Pick<ProfilVehicule, 'hauteur'> | null, limite: number): { valeur: string; bas: boolean } {
+  const h = formatMetres(limite);
+  const passe = passeSous(profil, limite);
+  if (passe === null) return { valeur: h, bas: false };
+  return passe ? { valeur: `${h} · ta voiture passe`, bas: false } : { valeur: `Trop bas · ${h}`, bas: true };
+}

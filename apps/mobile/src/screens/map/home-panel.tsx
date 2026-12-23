@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition, useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 
 import type { Place } from '@/api/geocode';
 import { useGeocode } from '@/hooks/use-geocode';
 import { espace, rayon, texte, type Couleurs } from '@/theme';
+import { NOM_LIEU, type Lieux } from '@/utils/lieux';
 
 const ios = Platform.OS === 'ios';
 const FIELD_HEIGHT = ios ? 52 : 56;
@@ -33,7 +34,19 @@ type Props = {
   onCarDetails: () => void;
   onCarLater: () => void;
   onSelect: (place: Place) => void;
+  lieux: Lieux;
+  /** Maison ou Travail : y aller, ou choisir l'adresse si elle manque. */
+  onLieu: (k: keyof Lieux) => void;
   onCar: () => void;
+  /** « Quand partir » (#344) : le prochain rendez-vous de l'agenda et l'heure de départ. */
+  partir: { kick: string; nom: string; heure: string; porte: string } | null;
+  onPartir: () => void;
+  /** Un trajet se répète : proposer de lire l'agenda (« Tu vas à Bezannes chaque lundi »). */
+  demande: string | null;
+  onDemandeOui: () => void;
+  onDemandeNon: () => void;
+  /** Les stations les moins chères, seulement quand « Carburant » est allumé sur la carte. */
+  encart?: ReactNode;
 };
 
 /**
@@ -41,7 +54,9 @@ type Props = {
  * Ma voiture et destinations récentes. La saisie fait monter la feuille au-dessus du clavier ; la
  * poignée se glisse (ou se touche) pour passer d'une hauteur à l'autre.
  */
-export function HomePanel({ c, bottomInset, near, recents, carParked, parking, carPrompt, onCarDetails, onCarLater, onSelect, onCar }: Props) {
+export function HomePanel(props: Props) {
+  const { c, bottomInset, near, recents, carParked, parking, carPrompt, onCarDetails, onCarLater, onSelect, onCar, lieux, onLieu } = props;
+  const { partir, onPartir, demande, onDemandeOui, onDemandeNon, encart } = props;
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const [detent, setDetent] = useState<Detent>('normal');
@@ -120,8 +135,63 @@ export function HomePanel({ c, bottomInset, near, recents, carParked, parking, c
             ))}
           </Animated.View>
         )}
+        {!focused && detent === 'grand' && (
+          <Pressable onPress={() => router.push('/reglages')} accessibilityRole="button" style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: c.fond.attenue }]}>
+              <SymbolView name={{ ios: 'gearshape', android: 'settings' }} tintColor={c.texte.secondaire} size={18} />
+            </View>
+            <Text style={[texte.corps, { color: c.texte.principal }]}>Réglages</Text>
+          </Pressable>
+        )}
 
-        {carPrompt && !focused && (
+        {demande && !encart && !focused && (
+          <View style={[styles.prompt, { backgroundColor: c.fond.attenue }]} accessibilityRole="summary">
+            <View style={styles.promptText}>
+              <Kick c={c} label={demande} />
+              <Text style={[texte.titre, { color: c.texte.principal }]}>Te dire quand partir ?</Text>
+              <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>
+                {"Zelo lit l'heure et l'adresse des rendez-vous des agendas que tu choisis. Jamais le titre."}
+              </Text>
+            </View>
+            <Pressable
+              onPress={onDemandeOui}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.promptGo, { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 }]}
+            >
+              <Text style={[texte.corpsFort, { color: '#fff' }]}>Choisir les agendas</Text>
+            </Pressable>
+            <Pressable onPress={onDemandeNon} accessibilityRole="button" style={styles.lien}>
+              <Text style={[texte.corpsFort, { color: c.action }]}>Pas maintenant</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {partir && !encart && !demande && !focused && (
+          <View style={styles.partir}>
+            <Kick c={c} label={partir.kick} />
+            <View style={styles.sugg}>
+              <View style={[styles.suggIcon, { backgroundColor: c.fond.attenue }]}>
+                <SymbolView name={{ ios: 'mappin.and.ellipse', android: 'place' }} tintColor={c.texte.principal} size={22} />
+              </View>
+              <View style={styles.rowText}>
+                <Text numberOfLines={1} style={[texte.corpsFort, { color: c.texte.principal }]}>{partir.nom}</Text>
+                <Text style={[texte.corpsFort, styles.chiffres, { color: c.action }]}>{partir.heure}</Text>
+                <Text style={[texte.petit, { color: c.texte.secondaire }]}>{partir.porte}</Text>
+              </View>
+              <Pressable
+                onPress={onPartir}
+                accessibilityRole="button"
+                accessibilityLabel={`Partir vers ${partir.nom}, ${partir.heure}`}
+                style={({ pressed }) => [styles.suggGo, { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 }]}
+              >
+                <Text style={[texte.corpsFort, { color: '#fff' }]}>Partir</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+
+        {/* Un seul bouton bleu : la voiture garée attend que « Partir » ou la demande d'agenda soit passé. */}
+        {carPrompt && !encart && !partir && !demande && !focused && (
           <View style={[styles.prompt, { backgroundColor: c.fond.attenue }]}>
             <View style={styles.promptText}>
               <Text numberOfLines={1} style={[texte.corpsFort, { color: c.texte.principal }]}>{`Garée au ${carPrompt}`}</Text>
@@ -147,6 +217,8 @@ export function HomePanel({ c, bottomInset, near, recents, carParked, parking, c
             </View>
           </View>
         )}
+
+        {encart && !focused && detent !== 'reduit' && encart}
 
         {parking && !focused && (
           <Pressable
@@ -176,7 +248,7 @@ export function HomePanel({ c, bottomInset, near, recents, carParked, parking, c
               placeholder="Où vas-tu ?"
               placeholderTextColor={c.texte.secondaire}
               returnKeyType="search"
-              onSubmitEditing={() => places[0] && choose(places[0])}
+              onSubmitEditing={() => !loading && places[0] && choose(places[0])}
               autoCorrect={false}
               style={[texte.corps, styles.input, { color: c.texte.principal }]}
               accessibilityLabel="Rechercher une destination"
@@ -199,20 +271,26 @@ export function HomePanel({ c, bottomInset, near, recents, carParked, parking, c
           >
             <SymbolView name={{ ios: 'car.fill', android: 'directions_car' }} tintColor={carParked ? c.action : c.texte.principal} size={22} />
           </Pressable>
-          {!focused && (
-            <Pressable
-              onPress={() => router.push('/reglages')}
-              accessibilityRole="button"
-              accessibilityLabel="Réglages"
-              style={({ pressed }) => [styles.car, { borderColor: c.fond.separateur, backgroundColor: c.fond.attenue, opacity: pressed ? 0.8 : 1 }]}
-            >
-              <SymbolView name={{ ios: 'gearshape', android: 'settings' }} tintColor={c.texte.principal} size={22} />
-            </Pressable>
-          )}
         </View>
 
-        {!focused && detent === 'normal' && recents.length > 0 && (
+        {!focused && detent === 'normal' && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+            {(['maison', 'travail'] as const).map((k) => (
+              <Pressable
+                key={k}
+                onPress={() => onLieu(k)}
+                accessibilityRole="button"
+                accessibilityLabel={lieux[k] ? `Aller à ${NOM_LIEU[k]}` : `Ajouter l’adresse : ${NOM_LIEU[k]}`}
+                style={({ pressed }) => [styles.chip, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
+              >
+                <SymbolView
+                  name={k === 'maison' ? { ios: 'house.fill', android: 'home' } : { ios: 'briefcase.fill', android: 'work' }}
+                  tintColor={lieux[k] ? c.texte.principal : c.texte.secondaire}
+                  size={16}
+                />
+                <Text style={[texte.corpsFort, { color: lieux[k] ? c.texte.principal : c.texte.secondaire }]}>{NOM_LIEU[k]}</Text>
+              </Pressable>
+            ))}
             {recents.map((p) => (
               <Pressable
                 key={p.id}
@@ -308,6 +386,13 @@ const styles = StyleSheet.create({
   prompt: { borderRadius: rayon.l, padding: espace[4], marginBottom: espace[3], gap: espace[3] },
   promptText: { gap: 2 },
   promptActions: { flexDirection: 'row', gap: espace[2] },
+  lien: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  partir: { marginBottom: espace[3] },
+  kick: { flexDirection: 'row', alignItems: 'center', gap: espace[1] + 2 },
+  sugg: { flexDirection: 'row', alignItems: 'center', gap: espace[3], marginTop: espace[2] },
+  suggIcon: { width: 44, height: 44, borderRadius: rayon.s, alignItems: 'center', justifyContent: 'center' },
+  suggGo: { minHeight: 48, paddingHorizontal: espace[5], borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
+  chiffres: { fontVariant: ['tabular-nums'] },
   promptGo: { flex: 1, minHeight: 48, borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
   promptLater: { flex: 1, minHeight: 48, borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
   timer: { height: 44, borderRadius: rayon.pilule, paddingHorizontal: espace[4], marginBottom: espace[3], flexDirection: 'row', alignItems: 'center', gap: espace[2] },
@@ -321,3 +406,13 @@ const styles = StyleSheet.create({
   rowText: { flex: 1 },
   empty: { paddingVertical: espace[4] },
 });
+
+/** Ligne d'introduction : d'où vient la suggestion (« Agenda · Travail · 8 h 15 »). */
+function Kick({ c, label }: { c: Couleurs; label: string }) {
+  return (
+    <View style={styles.kick}>
+      <SymbolView name={{ ios: 'calendar', android: 'calendar_today' }} tintColor={c.texte.secondaire} size={14} />
+      <Text numberOfLines={1} style={[texte.petit, styles.chipText, { color: c.texte.secondaire }]}>{label}</Text>
+    </View>
+  );
+}

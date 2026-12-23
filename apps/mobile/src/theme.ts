@@ -11,6 +11,11 @@ const clair = {
   texte: { principal: '#1C1B19', secondaire: '#5F5B54', tertiaire: '#8A857C', inverse: '#FFFFFF' },
   // Bleu système : iOS systemBlue, Android Material 3 primary.
   action: ios ? '#007AFF' : '#0B57D0',
+  surAction: '#FFFFFF',
+  /** Tracé (maquette epure.html V2) : un contour plus foncé que le trait, les autres routes en pâle. */
+  trajet: { trait: '#1B6EF3', bord: '#083C94', autre: '#B4C7E4', autreBord: '#7C97BF' },
+  /** Bandeau du guidage (maquette epure.html V2.1), texte blanc : 6,4:1 le jour, 9,1:1 la nuit. */
+  bandeau: '#0B57D0',
   carburant: { base: '#C2570C', doux: '#FCEFDF', texte: '#9A4508' },
   recharge: { base: '#0B7A61', doux: '#DDF2EA', texte: '#0A6650' },
   stationnement: { base: '#1D5FD1', doux: '#E1EAFB', texte: '#1A4FAF' },
@@ -20,6 +25,8 @@ const clair = {
   // Signalements V4 (maquette Signaler) : météo sur le trajet, zone de danger (ADR 0027).
   meteo: { base: '#4B6B8F', doux: '#E3EAF2' },
   zone: { base: '#A3195B', doux: '#F8E1EC' },
+  // « Le moins cher » des prix sur la carte (maquette prix-carte V2) : la seule couleur forte des pastilles.
+  moinsCher: { base: '#0B7A61', texte: '#FFFFFF' },
   indisponible: '#8A857C',
 };
 
@@ -27,6 +34,10 @@ const sombre: typeof clair = {
   fond: { sol: '#121110', surface: '#1C1C1E', attenue: '#2C2C2E', separateur: '#38383A' },
   texte: { principal: '#F2F0EC', secondaire: '#BDB8AE', tertiaire: '#8A857D', inverse: '#1C1B19' },
   action: ios ? '#0A84FF' : '#A8C7FA',
+  // Material 3 en sombre : bleu pâle, texte foncé.
+  surAction: ios ? '#FFFFFF' : '#0B1F40',
+  trajet: { trait: '#5C9BFF', bord: '#0A2A66', autre: '#3C5371', autreBord: '#5B7699' },
+  bandeau: '#0842A0',
   carburant: { base: '#F97316', doux: '#3A2412', texte: '#FDBA74' },
   recharge: { base: '#2BD46A', doux: '#0F2E25', texte: '#7DDBB6' },
   stationnement: { base: '#5B8DEF', doux: '#16233D', texte: '#A8C2F7' },
@@ -34,6 +45,7 @@ const sombre: typeof clair = {
   doute: { base: '#F5B041', doux: '#3A2B12' },
   meteo: { base: '#8FA9C7', doux: '#1B2733' },
   zone: { base: '#E35A9B', doux: '#3A1527' },
+  moinsCher: { base: '#5FD3B0', texte: '#0F1114' },
   indisponible: '#8A857D',
 };
 

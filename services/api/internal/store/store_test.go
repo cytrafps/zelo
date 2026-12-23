@@ -121,7 +121,7 @@ func TestReportReachesEveryInstance(t *testing.T) {
 	// Position propre à chaque exécution : sinon le signalement d'un essai précédent (base réutilisée
 	// en local) serait confirmé au lieu d'être créé.
 	lat := 49.2 + float64(time.Now().UnixNano()%1000)/10_000
-	r, _, err := a.AddReport(ctx, NewReport{Kind: "bouchon", Lat: lat, Lon: 4.03, TTL: time.Minute}, Voter{"test-a", "net-a"})
+	r, _, err := a.AddReport(ctx, NewReport{Kind: "bouchon", Lat: lat, Lon: 4.03, TTL: time.Minute}, Voter{Device: "test-a", Net: "net-a"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func TestReportReliability(t *testing.T) {
 	}
 
 	// Doublon à ~50 m : c'est une confirmation, pas un nouveau signalement.
-	dup, created, err := s.AddReport(ctx, NewReport{Kind: accident, Lat: lat+0.0004, Lon: lon, TTL: time.Hour}, v("bob"))
+	dup, created, err := s.AddReport(ctx, NewReport{Kind: accident, Lat: lat + 0.0004, Lon: lon, TTL: time.Hour}, v("bob"))
 	if err != nil || created || dup.ID != r.ID || dup.Confirmations != 1 {
 		t.Fatalf("doublon : %+v created=%v err=%v", dup, created, err)
 	}
@@ -243,7 +243,7 @@ func TestReportReliability(t *testing.T) {
 	}
 
 	// Un seul réseau, plusieurs identifiants inventés : une seule voix, le signalement reste.
-	r2, _, err := s.AddReport(ctx, NewReport{Kind: accident, Lat: lat+0.01, Lon: lon, TTL: time.Hour}, v("alice"))
+	r2, _, err := s.AddReport(ctx, NewReport{Kind: accident, Lat: lat + 0.01, Lon: lon, TTL: time.Hour}, v("alice"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -397,12 +397,12 @@ func TestChargeTrust(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.AddCheck(ctx, "T-TR-INCONNU", trust.Broken, Voter{"a", "n1"}); !errors.Is(err, ErrUnknownPoint) {
+	if _, _, err := s.AddCheck(ctx, "T-TR-INCONNU", trust.Broken, Voter{Device: "a", Net: "n1"}); !errors.Is(err, ErrUnknownPoint) {
 		t.Fatalf("point inconnu : %v", err)
 	}
 	// Le même appareil renvoie trois fois (file hors ligne) : une seule ligne. Un autre appareil du
 	// même réseau en ajoute une, mais le réseau ne compte qu'une fois : une preuve.
-	for i, v := range []Voter{{"a", "n1"}, {"a", "n1"}, {"a", "n1"}, {"b", "n1"}} {
+	for i, v := range []Voter{{Device: "a", Net: "n1"}, {Device: "a", Net: "n1"}, {Device: "a", Net: "n1"}, {Device: "b", Net: "n1"}} {
 		station, created, err := s.AddCheck(ctx, "T-TR-1", trust.Broken, v)
 		if err != nil || station != "T-TR-A" || created != (i == 0 || i == 3) {
 			t.Fatalf("réponse %d : station %q, créée %v, %v", i, station, created, err)
@@ -427,7 +427,7 @@ func TestChargeTrust(t *testing.T) {
 		t.Errorf("occupée selon l'opérateur : %+v", p.Trust)
 	}
 	// Un second réseau confirme la panne : deux preuves contre l'opérateur.
-	if _, _, err := s.AddCheck(ctx, "T-TR-1", trust.Broken, Voter{"c", "n2"}); err != nil {
+	if _, _, err := s.AddCheck(ctx, "T-TR-1", trust.Broken, Voter{Device: "c", Net: "n2"}); err != nil {
 		t.Fatal(err)
 	}
 	stations, err := s.ChargeStations(ctx, BBox{4.06, 49.28, 4.0602, 49.2802}, 50)
@@ -456,7 +456,7 @@ func TestChargeTrust(t *testing.T) {
 		t.Errorf("station B : %+v", st)
 	}
 	// Un paiement refusé est accepté par la base (contrainte posée par ALTER TABLE).
-	if _, created, err := s.AddCheck(ctx, "T-TR-3", trust.Refused, Voter{"d", "n3"}); err != nil || !created {
+	if _, created, err := s.AddCheck(ctx, "T-TR-3", trust.Refused, Voter{Device: "d", Net: "n3"}); err != nil || !created {
 		t.Fatalf("paiement refusé : %v", err)
 	}
 	if _, err := s.db.Exec(ctx, `INSERT INTO charge_check (point_id, kind, device, net) VALUES ('T-TR-3', 'peut-etre', 'x', 'y')`); err == nil {
@@ -464,7 +464,7 @@ func TestChargeTrust(t *testing.T) {
 	}
 	// Le réseau n2 répond ensuite « paiement refusé » sur T-TR-1 : sa panne compte toujours contre
 	// l'opérateur, le refus n'entre pas dans la fiabilité.
-	if _, _, err := s.AddCheck(ctx, "T-TR-1", trust.Refused, Voter{"c", "n2"}); err != nil {
+	if _, _, err := s.AddCheck(ctx, "T-TR-1", trust.Refused, Voter{Device: "c", Net: "n2"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.RefreshReliability(ctx); err != nil {
@@ -779,6 +779,10 @@ func TestFuelOutages(t *testing.T) {
 	if len(f.Prices) != 1 || f.Prices["E10"] != 1.849 {
 		t.Errorf("prix : %v, attendu E10 seul", f.Prices)
 	}
+	// La date suit le prix : rien pour un carburant en rupture.
+	if len(f.PricedAt) != 1 || !f.PricedAt["E10"].Equal(now.Truncate(time.Microsecond)) {
+		t.Errorf("dates des prix : %v, attendu E10 à %v", f.PricedAt, now)
+	}
 	if len(f.OutOfStock) != 2 || !f.OutOfStock["Gazole"].Equal(since) || f.OutOfStock["E85"].IsZero() {
 		t.Errorf("ruptures : %v", f.OutOfStock)
 	}
@@ -788,6 +792,53 @@ func TestFuelOutages(t *testing.T) {
 	}
 	if got, _ = s.FuelStations(ctx, box, 10); len(got) != 1 || len(got[0].OutOfStock) != 0 || len(got[0].Prices) != 2 {
 		t.Errorf("après la fin des ruptures : %+v", got)
+	}
+}
+
+// Horaires : enregistrés, relus, et l'état du moment calculé à la lecture (#367).
+func TestFuelHours(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	var closed fuel.Hours
+	for i := range closed.Days {
+		closed.Days[i].Closed = true
+	}
+	at := func(id string, lon float64, h *fuel.Hours) fuel.Station {
+		return fuel.Station{ID: id, Lat: 49.60, Lon: lon, Hours: h}
+	}
+	save := func(st ...fuel.Station) {
+		t.Helper()
+		if err := s.SaveFuel(ctx, st); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save(at("T-H-AUTO", 4.601, &fuel.Hours{Automate: true, Days: closed.Days}), at("T-H-FERMEE", 4.602, &closed), at("T-H-INCONNUE", 4.603, nil))
+	read := func() map[string]FuelStation {
+		t.Helper()
+		got, err := s.FuelStations(ctx, BBox{4.60, 49.59, 4.61, 49.61}, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		by := map[string]FuelStation{}
+		for _, f := range got {
+			by[f.ID] = f
+		}
+		return by
+	}
+	by := read()
+	if f := by["T-H-AUTO"]; f.Open == nil || !*f.Open || !f.Automate {
+		t.Errorf("automate 24/24 : %+v", f)
+	}
+	if f := by["T-H-FERMEE"]; f.Open == nil || *f.Open || f.Automate || f.OpensAt != nil {
+		t.Errorf("toujours fermée : %+v", f)
+	}
+	if f := by["T-H-INCONNUE"]; f.Open != nil || f.OpensAt != nil {
+		t.Errorf("sans horaires : %+v", f)
+	}
+	// Un changement d'horaires seul est bien réécrit.
+	save(at("T-H-AUTO", 4.601, &fuel.Hours{Automate: true}), at("T-H-FERMEE", 4.602, &fuel.Hours{Automate: true}), at("T-H-INCONNUE", 4.603, nil))
+	if f := read()["T-H-FERMEE"]; f.Open == nil || !*f.Open {
+		t.Errorf("après passage à l'automate : %+v", f)
 	}
 }
 
@@ -824,12 +875,14 @@ func TestChargeStationAccess(t *testing.T) {
 		return irve.ChargePoint{ID: id, StationID: station, StationName: station, Lat: 49.2601, Lon: 4.0401, PowerKW: 22,
 			Reserved: reserved, PMR: pmr, MaxHeight: height, TwoWheels: twoWheels, Placement: "parking"}
 	}
-	if err := s.SaveChargePoints(ctx, []irve.ChargePoint{
+	points := []irve.ChargePoint{
 		pt("T-ACC-1", "T-ACC-HOTEL", true, "non", h(2.1), false),
 		pt("T-ACC-2", "T-ACC-HOTEL", true, "non", h(1.9), false),
 		pt("T-ACC-3", "T-ACC-PUBLIC", false, "accessible", nil, true),
 		pt("T-ACC-4", "T-ACC-PUBLIC", true, "", nil, false),
-	}); err != nil {
+	}
+	points[2].CardPayment = true // un seul point de la station suffit
+	if err := s.SaveChargePoints(ctx, points); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.ChargeStations(ctx, BBox{4.04, 49.26, 4.0402, 49.2602}, 50)
@@ -843,6 +896,9 @@ func TestChargeStationAccess(t *testing.T) {
 	hotel, public := by["T-ACC-HOTEL"], by["T-ACC-PUBLIC"]
 	if !hotel.Reserved || hotel.PMR == nil || *hotel.PMR || hotel.MaxHeight == nil || *hotel.MaxHeight < 1.89 || *hotel.MaxHeight > 1.91 {
 		t.Errorf("hôtel : %+v", hotel)
+	}
+	if hotel.Card || !public.Card {
+		t.Errorf("carte bancaire : hôtel %v, publique %v", hotel.Card, public.Card)
 	}
 	if public.Reserved || public.PMR == nil || !*public.PMR || !public.TwoWheels || public.Placement != "parking" {
 		t.Errorf("publique : %+v", public)

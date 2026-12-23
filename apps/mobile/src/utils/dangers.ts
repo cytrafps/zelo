@@ -27,6 +27,14 @@ const INCIDENTS = new Set(['accident', 'vehicule_arrete']);
 const ON_ROUTE_M = 30;
 
 /** Première annonce d'un tronçon de météo dangereuse, avant d'y entrer (décision du 13/12). */
+/**
+ * Alertes du guidage qui se coupent (Réglages › Guidage, maquette guidage-reglages.html V2). Les
+ * accidents et les secours n'en font pas partie : l'arrêté du 24 mars 2026 les rend prioritaires.
+ */
+export type Alertes = { zones: boolean; meteo: boolean; question: boolean };
+export const CLE_ALERTES = 'zelo.alertes';
+export const ALERTES: Alertes = { zones: true, meteo: true, question: true };
+
 export const WEATHER_AHEAD_M: Record<RoadKind, number> = { autoroute: 3000, horsAgglo: 3000, agglo: 300 };
 
 /** Accidents et véhicules arrêtés sur le tracé, avec leur distance depuis le départ, dans l'ordre de passage. */

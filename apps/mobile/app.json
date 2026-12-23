@@ -25,6 +25,13 @@
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_LOCATION",
         "android.permission.RECEIVE_BOOT_COMPLETED"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+        "android.permission.WRITE_CALENDAR"
       ]
     },
     "plugins": [
@@ -44,6 +51,13 @@
           "locationWhenInUsePermission": "Zelo utilise ta position pour centrer la carte, placer tes signalements et te guider, y compris quand une autre app est au premier plan pendant un guidage.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Zelo lit l'heure et l'adresse des rendez-vous des agendas que tu choisis, pour te dire quand partir. Jamais le titre ni les invités.",
+          "remindersPermission": "Zelo n'utilise pas tes rappels."
         }
       ],
       "expo-sqlite",
@@ -74,7 +88,25 @@
           }
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { void <init>(); }"
+          }
+        }
+      ],
+      "expo-background-task",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

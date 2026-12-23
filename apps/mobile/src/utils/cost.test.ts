@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { cheapestRoute, routeCost, averageKwh, energyUsed, formatCost, fuelLabel, tripCost } from './cost.ts';
+import { cheapestRoute, routeCost, averageKwh, energyUsed, formatCost, fuelLabel, tollYear, tripCost } from './cost.ts';
 
 test('coût du trajet', () => {
   // 230 km à 6,5 L/100 km et 1,729 €/L : 14,95 L, 25,85 €.
@@ -41,4 +41,13 @@ test('le moins cher : tout chiffré, au moins 50 centimes d’écart', () => {
   assert.equal(cheapestRoute([10, null]), -1);
   assert.equal(cheapestRoute([10]), -1);
   assert.equal(cheapestRoute([]), -1);
+});
+
+test('péage daté : rien tant que la grille est de l’année', () => {
+  const nb = (s: string) => s.replace(/\u202f|\u00a0/g, ' ');
+  const toll = { price: 14.6, complete: true, asOf: '2026-02-01' };
+  assert.equal(tollYear('2026-02-01', Date.parse('2027-01-31T12:00:00Z')), '');
+  assert.equal(tollYear(undefined, Date.parse('2030-01-01T12:00:00Z')), '');
+  assert.equal(nb(routeCost(18.3, toll, 1, Date.parse('2027-01-31T12:00:00Z'))!.text), '≈ 32,90 € dont 14,60 € de péage');
+  assert.equal(nb(routeCost(18.3, toll, 1, Date.parse('2027-02-01T12:00:00Z'))!.text), '≈ 32,90 € dont 14,60 € de péage (tarif 2026)');
 });

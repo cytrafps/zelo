@@ -61,14 +61,14 @@ Une fois le cluster créé, mais avant d'arrêter la VM 101 :
 
 1. **Clé des empreintes** : relis-la dans `infra/.env` de la VM 101 (`VOTER_KEY=…`), puis passe-la à Ansible pour que les appareils déjà vus restent reconnus (ADR 0023). Sans la variable, Ansible génère une clé neuve.
    ```sh
-   ansible-playbook site.yml -e zelo_voter_key=… -e meteofrance_api_key=…   # ou ansible-vault
+   ansible-playbook site.yml -e zelo_voter_key=… -e meteofrance_api_key=… -e zelo_admin_token=… -e cloudflare_tunnel_token=…   # ou ansible-vault
    ```
 2. **Base** : sur la VM 101, `sudo docker compose exec -T db pg_dump -U zelo -Fc --no-owner zelo > zelo-101.dump`. Copie le fichier sur le PC, puis lance :
    ```sh
    ./reprendre-base.sh zelo-101.dump
    ```
    - Le script arrête l'API et suspend la synchronisation automatique d'Argo CD, pour que rien n'écrive pendant la reprise.
-   - La restauration tient en une transaction : si elle échoue, la base du cluster reste comme avant.
+   - La restauration se fait dans une base neuve, qui ne remplace l’actuelle qu’une fois complète : si elle échoue, la base du cluster reste comme avant.
    - Argo CD reprend la main à la fin, même en cas d'erreur.
 
 ## Rejouer

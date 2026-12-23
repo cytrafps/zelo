@@ -1,16 +1,23 @@
 import { BottomSheet, Button, Column, Host, List, ListItem, Row, Text } from '@expo/ui';
 import { useState } from 'react';
+import { Linking } from 'react-native';
 
-import { type ChargePoint, type ChargeStation, type FuelStation, type Parking } from '@/api/zelo';
-import { texte, useTheme, type Couleurs } from '@/theme';
+import { type Booking, type ChargePoint, type ChargeStation, type FuelStation, type Parking, type ReportKind } from '@/api/zelo';
+import { fuelLabel, type Combustion, type Fuel } from '@/utils/cost';
+import { ageJours, ancien, CLE_PLEIN, datePrix, PLEIN_DEFAUT, verdictDetour } from '@/utils/detour';
+import { REPORT_META, texte, useTheme, type Couleurs } from '@/theme';
 import { fitsCar, stationName } from '@/utils/charge';
 import type { EvModel } from '@/utils/ev';
 import { useChargePoints } from '@/hooks/use-charge-points';
 import { useNow } from '@/hooks/use-now';
 import { useStored } from '@/hooks/use-stored';
-import { distance, formatDistance } from '@/utils/geo';
+import { CLE_PROFIL, ligneHauteur, type ProfilVehicule } from '@/utils/vehicules';
+import { acces, guichet } from '@/utils/reserver';
+import { FICHE } from '@/utils/signaler';
+import { CLE_DUREE } from '@/utils/stationnement';
+import { distance, formatDistance, type LatLon } from '@/utils/geo';
 import { badge, BADGE_LABEL, headline, RELIABILITY_MIN_CHECKS, POINT_STATE, proofLine, reliabilityLine, type Badge } from '@/utils/trust';
-import { formatAgo, formatCents, formatChargePrice, formatPrice, formatStay, FUEL_ORDER, SOCKET_LABEL } from '@/utils/format';
+import { formatCents, formatChargePrice, formatPrice, formatStay, FUEL_ORDER, SOCKET_LABEL } from '@/utils/format';
 
 export type Selection =
   | { kind: 'fuel'; item: FuelStation }
@@ -21,11 +28,17 @@ type Props = {
   selection: Selection | null;
   /** Bornes chargées autour : la plus proche vérifiée est proposée quand celle-ci est douteuse. */
   nearby?: readonly ChargeStation[];
+  /** Stations chargées autour : la plus proche sert de référence au verdict « vaut le détour ». */
+  fuelNearby?: readonly FuelStation[];
+  /** Position GPS ; sans elle, pas de verdict (le détour part de là où l'on est). */
+  from?: LatLon | null;
   onDismiss: () => void;
   onGo: (s: Selection) => void;
+  /** Signaler un problème sur ce lieu (borne en panne, station à sec), à l'arrêt. */
+  onReport: (kind: ReportKind, at: LatLon) => void;
 };
 
-export function PlaceSheet({ selection, nearby = [], onDismiss, onGo }: Props) {
+export function PlaceSheet({ selection, nearby = [], fuelNearby = [], from = null, onDismiss, onGo, onReport }: Props) {
   const { c, dark } = useTheme();
   // On garde le dernier contenu affiché pendant l'animation de fermeture.
   const [shown, setShown] = useState(selection);
@@ -33,7 +46,16 @@ export function PlaceSheet({ selection, nearby = [], onDismiss, onGo }: Props) {
   return (
     <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.action}>
       <BottomSheet isPresented={selection !== null} onDismiss={onDismiss} snapPoints={['half', 'full']}>
-        {shown?.kind === 'fuel' && <FuelDetails s={shown.item} c={c} onGo={() => onGo(shown)} />}
+        {shown?.kind === 'fuel' && (
+          <FuelDetails
+            s={shown.item}
+            nearby={fuelNearby}
+            from={from}
+            c={c}
+            onGo={() => onGo(shown)}
+            onPick={(item) => onGo({ kind: 'fuel', item })}
+          />
+        )}
         {shown?.kind === 'charge' && (
           <ChargeDetails
             s={shown.item}
@@ -44,6 +66,13 @@ export function PlaceSheet({ selection, nearby = [], onDismiss, onGo }: Props) {
           />
         )}
         {shown?.kind === 'parking' && <ParkingDetails p={shown.item} c={c} onGo={() => onGo(shown)} />}
+        {shown && shown.kind !== 'parking' && (
+          <Column spacing={0} style={{ paddingHorizontal: 20, paddingBottom: 16 }}>
+            {FICHE[shown.kind].map((k) => (
+              <Button key={k} variant="text" label={`Signaler : ${REPORT_META[k].label.toLowerCase()}`} onPress={() => onReport(k, shown.item)} />
+            ))}
+          </Column>
+        )}
       </BottomSheet>
     </Host>
   );
@@ -63,37 +92,101 @@ function Header({ title, subtitle, c, onGo }: { title: string; subtitle: string;
   );
 }
 
-function FuelDetails({ s, c, onGo }: { s: FuelStation; c: Couleurs; onGo: () => void }) {
+/**
+ * Fiche station (maquette prix-justes.html, V4) : une information par ligne. Le verdict ne s'affiche
+ * que s'il change la décision ; un prix de plus de 7 jours est en gris, avec son âge une seule fois.
+ */
+function FuelDetails({
+  s,
+  nearby,
+  from,
+  c,
+  onGo,
+  onPick,
+}: {
+  s: FuelStation;
+  nearby: readonly FuelStation[];
+  from: LatLon | null;
+  c: Couleurs;
+  onGo: () => void;
+  onPick: (s: FuelStation) => void;
+}) {
+  const [combustion] = useStored<Combustion | null>('zelo.carburant', null);
+  const [plein] = useStored<number>(CLE_PLEIN, PLEIN_DEFAUT);
+  const now = useNow();
   const out = s.outOfStock ?? {};
   const fuels = [...Object.keys(s.prices), ...Object.keys(out)].sort((a, b) => rank(a) - rank(b));
+  const age = (fuel: string) => (fuel in s.prices && ancien(datePrix(s, fuel), now) ? ageJours(datePrix(s, fuel), now) : null);
+  const ages = Object.keys(s.prices).map(age);
+  // Tous anciens et du même âge : une fois, dans le sous-titre.
+  const ageCommun = ages.length > 0 && ages.every((a) => a !== null && a === ages[0]) ? ages[0] : null;
+  const verdict =
+    combustion && from ? verdictDetour(s, nearby, { fuel: combustion.fuel, litresPer100: combustion.litresPer100, plein, depuis: from, now }) : null;
+  const subtitle = [s.city || null, from ? formatDistance(distance(from, s)) : null, ageCommun !== null ? `prix d’il y a ${ageCommun} jours` : null]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <>
-      <Header title={s.address || 'Station-service'} subtitle={`${s.city} · prix mis à jour ${formatAgo(s.updatedAt)}`} c={c} onGo={onGo} />
+      <Column spacing={12} style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 }}>
+        <Column spacing={4}>
+          <Text numberOfLines={2} textStyle={{ ...texte.titre, color: c.texte.principal }}>
+            {s.address || 'Station-service'}
+          </Text>
+          {!!subtitle && <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{subtitle}</Text>}
+        </Column>
+        {verdict && (
+          <Text textStyle={{ ...texte.corpsFort, color: verdict.vaut ? c.recharge.texte : c.texte.secondaire }}>
+            {verdict.vaut ? `Vaut le détour · ${euros.format(Math.round(verdict.gain * 10) / 10)} € de moins sur le plein` : 'Ne vaut pas le détour'}
+          </Text>
+        )}
+        <Button label="Y aller" onPress={onGo} />
+        {verdict && !verdict.vaut && (
+          <Button
+            variant="outlined"
+            label={`Plutôt ${verdict.plutot.address || 'la plus proche'}, à ${formatDistance(verdict.metres)}`}
+            onPress={() => onPick(verdict.plutot)}
+          />
+        )}
+      </Column>
       <List>
         {fuels.length === 0 ? (
           <ListItem>
             <Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>Aucun prix publié</Text>
           </ListItem>
         ) : (
-          fuels.map((fuel) => (
-            <ListItem
-              key={fuel}
-              trailing={
-                fuel in out ? (
-                  <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>En rupture</Text>
-                ) : (
-                  <Text textStyle={{ ...texte.corpsFort, color: c.carburant.texte }}>{formatPrice(s.prices[fuel])}</Text>
-                )
-              }
-            >
-              <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{fuel}</Text>
-            </ListItem>
-          ))
+          fuels.map((fuel) => {
+            const jours = age(fuel);
+            return (
+              <ListItem
+                key={fuel}
+                supportingText={jours !== null && ageCommun === null ? `Il y a ${jours} jours` : undefined}
+                trailing={
+                  fuel in out ? (
+                    <Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>En rupture</Text>
+                  ) : (
+                    <Text textStyle={{ ...(jours === null ? texte.corpsFort : texte.corps), color: jours === null ? c.carburant.texte : c.texte.secondaire }}>
+                      {formatPrice(s.prices[fuel])}
+                    </Text>
+                  )
+                }
+              >
+                <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{fuelLabel(fuel as Fuel)}</Text>
+              </ListItem>
+            );
+          })
         )}
       </List>
+      <Column style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
+        <Button variant="text" label="Signaler un prix faux" onPress={() => void Linking.openURL(SIGNAL_CONSO)} />
+      </Column>
     </>
   );
 }
+
+/** Service de la DGCCRF, qui contrôle les écarts entre la pompe et le site officiel des prix. */
+const SIGNAL_CONSO = 'https://signal.conso.gouv.fr/';
+
+const euros = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function ChargeDetails({
   s,
@@ -109,6 +202,7 @@ function ChargeDetails({
   onPick: (s: ChargeStation) => void;
 }) {
   const [ev] = useStored<EvModel | null>('zelo.ve', null);
+  const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
   const points = useChargePoints(s.id);
   const now = useNow();
   const b = badge(s.trust, now);
@@ -169,10 +263,15 @@ function ChargeDetails({
         ))}
         {s.price && (
           <ListItem
-            supportingText="Annoncé par l'opérateur, hors abonnement"
+            supportingText={s.price.free ? undefined : 'Sans abonnement'}
             trailing={<Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>{formatChargePrice(s.price)}</Text>}
           >
             <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Prix</Text>
+          </ListItem>
+        )}
+        {s.card && (
+          <ListItem trailing={<Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>Acceptée</Text>}>
+            <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Carte bancaire</Text>
           </ListItem>
         )}
         <ListItem
@@ -184,8 +283,8 @@ function ChargeDetails({
         >
           <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Prises</Text>
         </ListItem>
-        {chargeFacts(s).map(([label, value]) => (
-          <ListItem key={label} trailing={<Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>{value}</Text>}>
+        {chargeFacts(s, profil).map(([label, value, bas]) => (
+          <ListItem key={label} trailing={<Text textStyle={{ ...texte.corps, color: bas ? c.alerte.base : c.texte.secondaire }}>{value}</Text>}>
             <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{label}</Text>
           </ListItem>
         ))}
@@ -217,11 +316,11 @@ const PLACEMENT = {
 } as const;
 
 /** Ce qui décide si l'on peut s'y arrêter : accès, emplacement, hauteur, PMR, deux-roues, réservation. */
-function chargeFacts(s: ChargeStation): [string, string][] {
-  const rows: [string, string][] = [];
+function chargeFacts(s: ChargeStation, profil: ProfilVehicule | null): Fact[] {
+  const rows: Fact[] = [];
   if (s.reserved) rows.push(['Accès', 'Réservé (clients, flotte)']);
   if (s.placement) rows.push(['Emplacement', PLACEMENT[s.placement]]);
-  if (s.maxHeight !== null) rows.push(['Hauteur max.', `${meters.format(s.maxHeight)} m`]);
+  if (s.maxHeight !== null) rows.push(heightFact(profil, s.maxHeight));
   if (s.pmr !== null) rows.push(['Accès PMR', s.pmr ? 'Oui' : 'Non']);
   if (s.twoWheels) rows.push(['Deux-roues', 'Adaptée']);
   if (s.bookable) rows.push(['Réservation', 'Possible']);
@@ -235,20 +334,56 @@ const PARKING_KIND = {
   street: 'Stationnement le long de la voie',
 } as const;
 
-const meters = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/**
+ * « Place garantie à l'avance » (maquette reserver.html, V3), après les tarifs : de quoi comparer et
+ * entrer, puis la page de la plateforme. Zelo ne réserve pas et n'encaisse rien.
+ */
+function BookingBlock({ b, tariff, c }: { b: Booking; tariff: Parking['tariff']; c: Couleurs }) {
+  const [stay] = useStored<number>(CLE_DUREE, 120);
+  const compare = guichet(tariff, stay, b.platform);
+  const lignes = [b.entrance, ...acces(b.platform), b.night].filter((l): l is string => !!l);
+  return (
+    // Pas de marge dans les styles d'@expo/ui : la colonne extérieure fait l'écart, l'intérieure le fond.
+    <Column style={{ paddingHorizontal: 20, paddingTop: 16 }}>
+      <Column spacing={10} style={{ padding: 16, borderRadius: 16, backgroundColor: c.fond.attenue }}>
+        <Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>Place garantie à l’avance</Text>
+        <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
+          {`Réservation, paiement et annulation sur ${b.platform}. Zelo ne touche rien sur cette réservation.`}
+        </Text>
+        {compare && <Text textStyle={{ ...texte.secondaire, color: c.texte.principal }}>{compare}</Text>}
+        {lignes.map((l) => (
+          <Text key={l} textStyle={{ ...texte.secondaire, color: c.texte.principal }}>
+            {l}
+          </Text>
+        ))}
+        <Button label={`Réserver sur ${b.platform}`} variant="outlined" onPress={() => void Linking.openURL(b.url)} />
+      </Column>
+    </Column>
+  );
+}
+
+/** Libellé, valeur, et vrai quand la valeur doit ressortir (« Trop bas »). */
+type Fact = [label: string, value: string, alert?: boolean];
+
+const heightFact = (profil: ProfilVehicule | null, limit: number): Fact => {
+  const { valeur, bas } = ligneHauteur(profil, limit);
+  return ['Hauteur max.', valeur, bas];
+};
 
 function ParkingDetails({ p, c, onGo }: { p: Parking; c: Couleurs; onGo: () => void }) {
-  const rows: [label: string, value: string][] = [
+  const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
+  const rows: Fact[] = [
     ['Places', p.capacity === null ? 'Non renseigné' : String(p.capacity)],
   ];
   if (p.tariff) {
     if (p.tariff.free > 0) rows.push([formatStay(p.tariff.free), 'Offertes']);
     for (const { minutes, cents } of p.tariff.prices) rows.push([formatStay(minutes), formatCents(cents)]);
   } else rows.push(['Tarif', p.fee === null ? 'Non renseigné' : p.fee ? 'Payant' : 'Gratuit']);
-  if (p.maxHeight !== null) rows.push(['Hauteur max.', `${meters.format(p.maxHeight)} m`]);
+  if (p.maxHeight !== null) rows.push(heightFact(profil, p.maxHeight));
   if (p.disabled !== null) rows.push(['Places PMR', String(p.disabled)]);
   if (p.charging !== null) rows.push(['Places avec recharge', String(p.charging)]);
   if (p.openingHours) rows.push(['Horaires', p.openingHours === '24/7' ? '24 h/24, 7 j/7' : p.openingHours]);
+  else if (p.booking?.hours) rows.push(['Horaires', p.booking.hours]);
 
   const subtitle = [p.operator || null, p.parkRide ? 'Parc relais' : null, p.name ? PARKING_KIND[p.kind] : null]
     .filter(Boolean)
@@ -257,12 +392,13 @@ function ParkingDetails({ p, c, onGo }: { p: Parking; c: Couleurs; onGo: () => v
     <>
       <Header title={p.name || PARKING_KIND[p.kind]} subtitle={subtitle || 'Parking public'} c={c} onGo={onGo} />
       <List>
-        {rows.map(([label, value]) => (
-          <ListItem key={label} trailing={<Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>{value}</Text>}>
+        {rows.map(([label, value, alert]) => (
+          <ListItem key={label} trailing={<Text textStyle={{ ...texte.corps, color: alert ? c.alerte.base : c.texte.secondaire }}>{value}</Text>}>
             <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{label}</Text>
           </ListItem>
         ))}
       </List>
+      {p.booking && <BookingBlock b={p.booking} tariff={p.tariff} c={c} />}
       <Column style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
         <Text textStyle={{ ...texte.petit, color: c.texte.tertiaire }}>
           {p.tariff

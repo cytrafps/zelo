@@ -37,9 +37,13 @@ export function maneuverIcon(type: number): Icon {
     case 5:
     case 6:
       return ARRIVE;
-    case 9:
     case 18:
     case 20:
+      return { ios: 'arrow.up.right', android: 'ramp_right' };
+    case 19:
+    case 21:
+      return { ios: 'arrow.up.left', android: 'ramp_left' };
+    case 9:
     case 23:
       return SLIGHT_RIGHT;
     case 2:
@@ -47,8 +51,6 @@ export function maneuverIcon(type: number): Icon {
     case 11:
       return RIGHT;
     case 16:
-    case 19:
-    case 21:
     case 24:
       return SLIGHT_LEFT;
     case 3:

@@ -43,7 +43,9 @@ async function start(): Promise<boolean> {
   try {
     await Location.startLocationUpdatesAsync(TASK, {
       accuracy: Location.Accuracy.BestForNavigation,
-      distanceInterval: 5,
+      // Une position par seconde, même à l'arrêt : sinon le compteur garde la vitesse d'avant le feu.
+      distanceInterval: 0,
+      timeInterval: 1000,
       activityType: Location.ActivityType.OtherNavigation,
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,

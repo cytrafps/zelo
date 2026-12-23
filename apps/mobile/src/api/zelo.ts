@@ -5,6 +5,7 @@ import type { LatLon } from '@/utils/geo';
 import type { RoadEvent, WeatherSegment } from '@/utils/dangers';
 import type { Route } from '@/utils/route';
 import type { EvModel } from '@/utils/ev';
+import type { Fermeture } from '@/utils/partir';
 import type { Trust } from '@/utils/trust';
 import type { Zone } from '@/utils/zfe';
 
@@ -23,7 +24,15 @@ export type FuelStation = {
   prices: Record<string, number>;
   /** Carburants en rupture de stock, avec le début de la rupture (absent sur une ancienne API). */
   outOfStock?: Record<string, string>;
+  /** Date de chaque prix de `prices` : le flux date chaque carburant à part (absent sur une ancienne API). */
+  pricedAt?: Record<string, string>;
   updatedAt: string;
+  /** Délivre du carburant maintenant ; null si les horaires du moment ne sont pas publiés (absent sur une ancienne API). */
+  open?: boolean | null;
+  /** Automate 24/24 : carburant disponible même boutique fermée. */
+  automate?: boolean;
+  /** Prochaine ouverture d'une station fermée, si ses horaires la donnent. */
+  opensAt?: string | null;
 };
 
 export type ChargeStation = {
@@ -42,6 +51,8 @@ export type ChargeStation = {
   observedAt: string | null;
   /** Prix annoncé par l'opérateur ; null s'il ne le publie pas lisiblement. */
   price: { free: boolean; kwh: number; from: boolean } | null;
+  /** Au moins un point se paie par carte bancaire à la borne (absent sur une ancienne API). */
+  card?: boolean;
   /** Tous les points en « accès réservé » (clients, flotte) : pas pour le public. */
   reserved: boolean;
   /** Accessible en fauteuil ; null : inconnu. */
@@ -90,6 +101,21 @@ export type Parking = {
   covered: boolean;
   /** Tarifs relevés sur le site de l'exploitant ; null si non relevés. */
   tariff: Tariff | null;
+  /** Plateforme où le parking se réserve à l'avance ; null sinon, absent d'une API plus ancienne. */
+  booking?: Booking | null;
+};
+
+/** Réservation à l'avance (maquette reserver.html) : Zelo ouvre la page, il ne réserve ni n'encaisse. */
+export type Booking = {
+  platform: string;
+  url: string;
+  /** Horaires, quand OpenStreetMap ne les donne pas. */
+  hours?: string;
+  /** Fermeture de nuit : la voiture reste enfermée. */
+  night?: string;
+  /** Entrée, quand l'adresse de la plateforme trompe. */
+  entrance?: string;
+  checked: string;
 };
 
 export type Tariff = {
@@ -97,6 +123,8 @@ export type Tariff = {
   free: number;
   /** Prix (centimes) pour 1 h, 3 h, 24 h. */
   prices: { minutes: number; cents: number }[];
+  /** Prix pour les durées sur place de l'aperçu (1 h, 2 h, 2 h 30, 3 h, 4 h) ; absent d'une API plus ancienne. */
+  stays?: { minutes: number; cents: number }[];
   source: string;
   /** Date du relevé (AAAA-MM-JJ). */
   checked: string;
@@ -155,9 +183,14 @@ export type LiveEvent =
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** Erreur nommée par l'API (« hors_zone ») et la zone couverte, si elle les donne. */
+  readonly code: string | null;
+  readonly zone: string | null;
+  constructor(status: number, message: string, code: string | null = null, zone: string | null = null) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.zone = zone;
   }
 }
 
@@ -168,7 +201,7 @@ async function request<T>(path: string, init: RequestInit = {}, anonymous = fals
   if (init.method === 'POST' && !anonymous) headers['X-Zelo-Device'] = deviceId();
   return fetchWithin(API_URL + path, { ...init, headers }, async (res) => {
     const body = await res.json().catch(() => null);
-    if (!res.ok) throw new ApiError(res.status, body?.error ?? `HTTP ${res.status}`);
+    if (!res.ok) throw new ApiError(res.status, body?.error ?? `HTTP ${res.status}`, body?.code ?? null, body?.zone || null);
     return body as T;
   });
 }
@@ -193,6 +226,8 @@ export const getChargePoints = (station: string, signal?: AbortSignal) =>
 export const getParkings = (b: BBox, s?: AbortSignal, vehicle: Vehicle = 'car') =>
   list<Parking>(vehicle === 'car' ? '/v1/parkings' : `/v1/parkings?vehicle=${vehicle}`, b, s);
 export const getReports = (b: BBox, s?: AbortSignal) => list<Report>('/v1/reports', b, s);
+/** Rues fermées publiées dans DiaLog dans la zone, pas encore terminées. */
+export const getClosures = (b: BBox, s?: AbortSignal) => list<Fermeture>('/v1/closures', b, s);
 /** Le temps à l'arrivée : pluie (plus de 0,2 mm en un quart d'heure), froid (1 °C ou moins). */
 export type Outlook = { rain: boolean; cold: boolean; temperature: number; rainMm: number };
 
@@ -282,7 +317,11 @@ export type RouteOptions = {
   avoid?: readonly Avoid[];
 };
 
-/** Itinéraires (Valhalla), du plus rapide au plus lent. 422 : point hors de la zone couverte. */
+/** Le point est-il dans la zone que Zelo couvre (guidage, bornes, parkings) ? name : la zone dite à l'utilisateur. */
+export const getZone = (lat: number, lon: number, signal?: AbortSignal) =>
+  request<{ covered: boolean; name: string }>(`/v1/zone?at=${lat.toFixed(3)},${lon.toFixed(3)}`, { signal });
+
+/** Itinéraires (Valhalla), du plus rapide au plus lent. 422 : point hors de la zone couverte (code « hors_zone »). */
 export function getRoutes(
   from: { lat: number; lon: number },
   to: { lat: number; lon: number },

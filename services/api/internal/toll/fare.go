@@ -9,6 +9,9 @@ type Fare struct {
 	Complete bool `json:"complete"`
 	// Gares : gares de la grille traversées, dans l'ordre.
 	Gares []string `json:"gares"`
+	// AsOf : date d'entrée en vigueur de la grille (AAAA-MM-JJ). Les tarifs changent chaque
+	// 1er février : l'app prévient quand la grille a plus d'un an.
+	AsOf string `json:"asOf"`
 }
 
 // Passage : un poste de péage franchi, dans l'ordre du trajet.
@@ -27,7 +30,7 @@ func Compute(c Class, passed []Passage) *Fare {
 	if len(passed) == 0 {
 		return nil
 	}
-	f := &Fare{Complete: true}
+	f := &Fare{Complete: true, AsOf: GridDate}
 	var ticket []Gare // gares du ticket en cours, sans répétition
 	close := func() {
 		switch {

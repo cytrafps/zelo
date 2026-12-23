@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
 /* Premier lancement : deux écrans au plus, tout se passe. Le véhicule d'abord (hauteur, Crit'Air, carburant), puis Maison et Travail.
-   Pas de diaporama, aucune autorisation demandée ici. Mêmes jetons que les autres maquettes : un seul bleu #3E6AE1, gris carbone, filets. */
+   Pas de diaporama, aucune autorisation demandée ici. Mêmes jetons que les autres maquettes : un seul bleu #0B57D0, gris carbone, filets. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -21,7 +21,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg button:focus-visible,.tel :focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #0B57D0;outline-offset:2px}
 .why{border-top:1px solid var(--line);padding-top:18px}
 .why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
 .why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
@@ -32,10 +32,10 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
 /* ——— téléphone ——— */
-.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#3e6ae1;--lien:#3461d8;--warn:#b45309;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;--k:1;
+.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#0B57D0;--lien:#3461d8;--warn:#b45309;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;--k:1;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
-.tel.sombre{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--lien:#8fb0ff;--warn:#f59e0b}
+.tel.sombre{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--lien:#A8C7FA;--warn:#f59e0b}
 .tel.ios.sombre{--surface:#1c1c1e}
 .tel.grand{--k:1.45}
 .sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative}
@@ -65,7 +65,7 @@ h2.titre{font:500 calc(28px*var(--k))/1.15 var(--f);margin:16px 0 8px;text-wrap:
 .fiche .l span{color:var(--t2)}.fiche .l b{font-weight:500;text-align:right}
 .annees{display:flex;gap:8px;margin:8px 0 10px}.annees button{flex:1;min-height:44px;border-radius:22px;border:1px solid var(--line);background:none;color:var(--t1);font:500 calc(15px*var(--k)) var(--f)}.annees button[aria-checked=true]{background:var(--t1);color:var(--surface);border-color:var(--t1)}
 .bas{margin-top:auto;display:grid;gap:4px;padding-top:12px}
-.go{min-height:calc(56px*var(--k));border:0;border-radius:28px;background:var(--action);color:#fff;font:500 calc(17px*var(--k)) var(--f);cursor:pointer}
+.go{min-height:calc(56px*var(--k));border:0;border-radius:28px;background:var(--action);color:var(--sur-action,#fff);font:500 calc(17px*var(--k)) var(--f);cursor:pointer}
 .sec{min-height:48px;border:0;background:none;color:var(--t1);font:500 calc(16px*var(--k)) var(--f);border-radius:24px;cursor:pointer}
 .pts{display:flex;gap:6px;justify-content:center;margin:0 0 8px}.pts i{width:6px;height:6px;border-radius:50%;background:var(--line)}.pts i.on{background:var(--t1)}
 /* accueil, fin du premier lancement */
@@ -104,7 +104,7 @@ h2.titre{font:500 calc(28px*var(--k))/1.15 var(--f);margin:16px 0 8px;text-wrap:
       <div><span class="t" id="l-tx">Taille du texte du téléphone</span><div class="seg" role="group" aria-labelledby="l-tx" data-k="texte"><button data-v="normal" aria-pressed="true">Normale</button><button data-v="grand">Très grande</button></div></div>
     </div>
     <div class="why" id="why"></div>
-    <p class="note">Maquette : dimensions de la VW Polo d'après la base ouverte RDW (Pays-Bas), comme la fiche « Mon véhicule ». Adresses fictives.</p>
+    <p class="note">Maquette : dimensions de la VW Polo d'après la base ouverte RDW (Pays-Bas), comme la fiche « Ton véhicule ». Adresses fictives.</p>
   </div>
 </main>
 <script>
@@ -149,9 +149,9 @@ const ECRANS = {
   </ul>
   <div class="bas">${pts(2)}<button class="go">Terminer</button></div>`,
   fin: () => `<div class="carte" aria-hidden="true"></div>
-  <div class="feuille"><div class="poig"></div><h2 class="titre" style="margin-top:4px">Où va-t-on ?</h2><div class="champ">${I.loupe}Rechercher une adresse</div></div>`,
+  <div class="feuille"><div class="poig"></div><h2 class="titre" style="margin-top:4px">Où vas-tu ?</h2><div class="champ">${I.loupe}Rechercher une adresse</div></div>`,
   passe: () => `<div class="carte" aria-hidden="true"></div>
-  <div class="feuille"><div class="poig"></div><h2 class="titre" style="margin-top:4px">Où va-t-on ?</h2><div class="champ">${I.loupe}Rechercher une adresse</div>
+  <div class="feuille"><div class="poig"></div><h2 class="titre" style="margin-top:4px">Où vas-tu ?</h2><div class="champ">${I.loupe}Rechercher une adresse</div>
   <div class="bandeau" role="note">${I.alerte}<div><b>Véhicule inconnu</b><span>Zelo te demandera sa hauteur avant un parking couvert.</span></div></div>
   <button class="sec" style="width:100%;margin-top:6px">Ajouter ton véhicule</button></div>`,
   hauteur: () => `<div class="carte" aria-hidden="true"></div><div class="voile"></div>
@@ -164,7 +164,7 @@ const WHY = {
   vehicule: [['Le véhicule, et rien d\'autre d\'abord', 'Sans lui, Zelo ne connaît ni la hauteur (parkings), ni la vignette Crit\'Air (ZFE), ni le carburant (prix). C\'est la seule question qui change vraiment ce que Zelo propose.'],
     ['Pas de diaporama, pas d\'autorisation', 'Roole Map ouvre sur quatre écrans de présentation, puis demande les notifications et la position. Ici, la position est demandée au premier « Partir », les notifications au premier stationnement noté (Réglages, Vie privée).'],
     ['Aucune valeur par défaut qui baisse la hauteur', '« Continuer » reste grisé tant qu\'aucun modèle n\'est choisi. « Plus tard » ne suppose rien : Zelo demandera la hauteur avant un parking couvert.']],
-  choisi: [['Ce que le modèle remplit tout seul', 'Hauteur, longueur, carburant et vignette viennent de la base ouverte RDW, comme dans « Mon véhicule ». La génération change les cotes : une Polo de 2017 à 2021 fait 1,43 m et 4,05 m, celle de 2022 et après 1,44 m et 4,07 m. Le Crit\'Air se déduit du carburant et de l\'année.'],
+  choisi: [['Ce que le modèle remplit tout seul', 'Hauteur, longueur, carburant et vignette viennent de la base ouverte RDW, comme dans « Ton véhicule ». La génération change les cotes : une Polo de 2017 à 2021 fait 1,43 m et 4,05 m, celle de 2022 et après 1,44 m et 4,07 m. Le Crit\'Air se déduit du carburant et de l\'année.'],
     ['Le reste plus tard', 'Coffre de toit, caravane, plaque : dans la fiche du véhicule, au moment où ça sert.']],
   lieux: [['Deux lieux, optionnels', 'Maison et Travail alimentent la suggestion « Partir » de l\'accueil. L\'agenda n\'est jamais lu sans le demander.'],
     ['Rien n\'est envoyé', 'Ces adresses restent sur le téléphone, comme la mémoire de la route.']],
@@ -176,7 +176,7 @@ const WHY = {
 function maj() {
   const tel = document.getElementById('tel');
   tel.classList.toggle('ios', S.os === 'ios'); tel.classList.toggle('sombre', S.theme === 'sombre'); tel.classList.toggle('grand', S.texte === 'grand');
-  document.getElementById('heure').textContent = S.theme === 'sombre' ? '18:42' : '12:40';   // la carte suit l'heure : de jour à midi, de nuit le soir (coucher 16:49)
+  document.getElementById('heure').textContent = S.theme === 'sombre' ? '18:42' : '12:40';   // la carte suit l'heure : de jour à midi, de nuit le soir (coucher 16 h 49)
   document.getElementById('ecran').innerHTML = ECRANS[S.etat]();
   document.getElementById('why').innerHTML = '<h2>Pourquoi</h2>' + WHY[S.etat].map(([t, d]) => `<p><b>${t}.</b> ${d}</p>`).join('');
 }

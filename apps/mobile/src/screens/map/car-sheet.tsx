@@ -1,4 +1,5 @@
 import { BottomSheet, Button, Column, Host, List, ListItem, RNHostView, Row, Switch, Text, TextInput, useNativeState } from '@expo/ui';
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 
@@ -25,7 +26,7 @@ import {
   type ZoneVoirie,
 } from '@/utils/stationnement';
 import { useParkingMemory } from '@/hooks/use-parking-memory';
-import { APPLIS, codeZone, type Appli } from '@/utils/paiement';
+import { APPLIS, CLE_APPLI, codeZone, type Appli } from '@/utils/paiement';
 
 import { openApp } from '../../../modules/zelo-auto';
 import { texte, useTheme } from '@/theme';
@@ -55,6 +56,15 @@ type Props = {
   onEdit: (on: boolean) => void;
   onDetails: (d: Details) => void;
 };
+
+/** Itinéraire en voiture dans l'app de cartes du système : hors de la zone que Zelo guide. */
+export function driveTo({ lat, lon }: LatLon) {
+  const url = Platform.select({
+    ios: `https://maps.apple.com/?daddr=${lat},${lon}&dirflg=d`,
+    default: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=driving`,
+  });
+  void Linking.openURL(url);
+}
 
 /** Itinéraire à pied dans l'app de cartes du système (Plans sur iOS, Google Maps ailleurs). */
 export function walkTo({ lat, lon }: LatLon) {
@@ -149,6 +159,16 @@ export function CarSheet({ isPresented, onDismiss, car, me, here, onPark, onForg
           )}
           {!editing && <ElectricCar />}
           {!editing && <ParkingMemory />}
+          {!editing && (
+            <Button
+              label="Réglages"
+              variant="text"
+              onPress={() => {
+                onDismiss();
+                router.push('/reglages');
+              }}
+            />
+          )}
         </Column>
       </BottomSheet>
     </Host>
@@ -362,7 +382,7 @@ function StreetParking({ car, spot, parking, now }: { car: ParkedCar; spot: stri
  */
 function PayWith({ zone }: { zone: ZoneVoirie }) {
   const { c } = useTheme();
-  const [appli, setAppli] = useStored<Appli | null>('zelo.appli-paiement', null);
+  const [appli, setAppli] = useStored<Appli | null>(CLE_APPLI, null);
 
   if (!appli)
     return (
@@ -394,7 +414,7 @@ function PayWith({ zone }: { zone: ZoneVoirie }) {
       <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
         {`Zone ${ZONES[zone].nom.toLowerCase()} · tarif de l'horodateur, plus les frais de l'appli`}
       </Text>
-      {Platform.OS === 'android' && <Button label={`Payer avec ${app.nom}`} onPress={() => openPaymentApp(app.paquet)} />}
+      {Platform.OS === 'android' && <Button label={`Payer avec ${app.nom}`} variant="outlined" onPress={() => openPaymentApp(app.paquet)} />}
       <Button label="Changer d'appli" variant="text" onPress={() => setAppli(null)} />
     </Column>
   );

@@ -1,10 +1,10 @@
-import { BottomSheet, Column, Host, RNHostView, Text } from '@expo/ui';
+import { BottomSheet, Host, RNHostView } from '@expo/ui';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, Text as RNText, View, type ImageSourcePropType } from 'react-native';
+import { Animated, Easing, Image, Pressable, Text as RNText, View } from 'react-native';
 
 import { ApiError, type ReportKind } from '@/api/zelo';
-import { REPORT_META, espace, texte, useTheme, type Couleurs } from '@/theme';
-import { AUTO_MS, DEFAUT, FICHE, SUB, TOP, UNDO_MS, tileLabel, type Tile } from '@/utils/signaler';
+import { REPORT_META, espace, rayon, texte, useTheme, type Couleurs } from '@/theme';
+import { CASES, PRECISER, UNDO_MS } from '@/utils/signaler';
 
 import { ICON } from './report-icons';
 
@@ -17,19 +17,17 @@ type Props = {
   send: (kind: ReportKind, lat: number, lon: number) => Promise<unknown>;
 };
 
-
 const label = (k: ReportKind) => REPORT_META[k].label;
 const sent = (k: ReportKind) => `${label(k)} ${REPORT_META[k].feminin ? 'signalée' : 'signalé'}`;
 
 /**
- * Signaler (maquette V4) : un appui envoie. Danger, Route et Météo ouvrent un second niveau ; sans
- * choix au bout de 4 s, le type général part. L'envoi attend 5 s, le temps d'annuler : rien n'est
- * parti tant que la barre n'est pas vide.
+ * Signaler (maquette epure.html V2) : huit cases visibles d'un coup, un appui envoie. L'envoi attend
+ * 5 s, le temps d'annuler ou de préciser : rien n'est parti tant que la barre n'est pas vide.
  */
 export function ReportSheet({ isPresented, onDismiss, position, send: submit }: Props) {
   const { c, dark } = useTheme();
-  const [level, setLevel] = useState<Tile | null>(null);
-  const [pending, setPending] = useState<ReportKind | null>(null);
+  /** `general` : la case touchée, dont viennent les précisions ; `kind` : ce qui partira. */
+  const [pending, setPending] = useState<{ general: ReportKind; kind: ReportKind } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const waiting = useRef<{ kind: ReportKind; lat: number; lon: number } | null>(null);
@@ -56,18 +54,17 @@ export function ReportSheet({ isPresented, onDismiss, position, send: submit }: 
 
   const pick = (kind: ReportKind) => {
     stop();
-    setLevel(null);
     setNotice(null);
-    setPending(kind);
+    setPending({ general: kind, kind });
     waiting.current = { kind, lat: position.lat, lon: position.lon };
     timer.current = setTimeout(() => void commit(), UNDO_MS);
   };
 
-  const open = (t: Tile) => {
-    if (!SUB[t]) return pick(DEFAUT[t]);
-    stop();
-    setLevel(t);
-    timer.current = setTimeout(() => pick(DEFAUT[t]), AUTO_MS);
+  /** Préciser garde la position du premier appui et le même délai : l'envoi n'est pas retardé. */
+  const preciser = (kind: ReportKind) => {
+    if (!waiting.current) return;
+    waiting.current = { ...waiting.current, kind };
+    setPending((p) => p && { ...p, kind });
   };
 
   const cancel = () => {
@@ -77,14 +74,8 @@ export function ReportSheet({ isPresented, onDismiss, position, send: submit }: 
     setNotice('Signalement annulé');
   };
 
-  const back = () => {
-    stop();
-    setLevel(null);
-  };
-
   function close() {
     stop();
-    setLevel(null);
     setPending(null);
     setNotice(null);
     onDismiss();
@@ -93,55 +84,28 @@ export function ReportSheet({ isPresented, onDismiss, position, send: submit }: 
   // Fermer pendant le délai d'annulation : le conducteur n'a pas annulé, le signalement part.
   const dismiss = () => (waiting.current ? void commit() : close());
 
-  const where = position.source === 'gps' ? 'À ta position actuelle' : 'Au centre de la carte (position non disponible)';
-  const subtitle = notice ?? (level ? `Sans choix, « ${label(DEFAUT[level])} » part dans 4 s` : where);
+  // La position n'est dite que si elle surprend : sans GPS, c'est le centre de la carte.
+  const message = notice ?? (position.source === 'gps' ? null : 'Position indisponible : le centre de la carte sera signalé');
 
   return (
     <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.action}>
-      <BottomSheet isPresented={isPresented} onDismiss={dismiss} snapPoints={['half', 'full']}>
-        <Column spacing={4} style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 4 }}>
-          <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>{level ? tileLabel(level, label) : 'Signaler'}</Text>
-          <Text textStyle={{ ...texte.secondaire, color: notice && notice !== 'Signalement annulé' ? c.alerte.base : c.texte.secondaire }}>
-            {subtitle}
-          </Text>
-        </Column>
+      {/* Sans cran : la feuille s'ouvre à la hauteur de son contenu, il n'y a rien à faire glisser. */}
+      <BottomSheet isPresented={isPresented} onDismiss={dismiss} contentPadding={0} scrimColor="transparent">
         <RNHostView matchContents={{ vertical: true }} style={{ width: '100%' }}>
-          <View style={{ paddingHorizontal: espace[3], paddingBottom: espace[5] }}>
+          <View style={{ paddingHorizontal: espace[4], paddingBottom: espace[5] }}>
+            {message && !pending && (
+              <RNText accessibilityLiveRegion="polite" style={[texte.secondaire, { color: notice && notice !== 'Signalement annulé' ? c.alerte.base : c.texte.secondaire, marginBottom: espace[2] }]}>
+                {message}
+              </RNText>
+            )}
             {pending ? (
-              <Sending kind={pending} c={c} onCancel={cancel} />
-            ) : level ? (
-              <>
-                <Bar key={level} ms={AUTO_MS} color={REPORT_META[DEFAUT[level]].couleur} c={c} />
-                <Grid>
-                  {SUB[level]!.map((k) => (
-                    <TileButton key={k} icon={ICON[k]} label={label(k)} couleur={REPORT_META[k].couleur} c={c} onPress={() => pick(k)} />
-                  ))}
-                </Grid>
-                <Pressable accessibilityRole="button" onPress={back} style={{ alignSelf: 'center', padding: espace[3] }}>
-                  <RNText style={[texte.corpsFort, { color: c.action }]}>Retour</RNText>
-                </Pressable>
-              </>
+              <Sending general={pending.general} kind={pending.kind} c={c} onCancel={cancel} onPreciser={preciser} />
             ) : (
-              <>
-                <Grid>
-                  {TOP.map((t) => (
-                    <TileButton
-                      key={t}
-                      icon={ICON[t]}
-                      label={tileLabel(t, label)}
-                      couleur={REPORT_META[DEFAUT[t]].couleur}
-                      c={c}
-                      onPress={() => open(t)}
-                    />
-                  ))}
-                </Grid>
-                <RNText style={[texte.petit, { color: c.texte.tertiaire, marginTop: espace[3], marginLeft: espace[2] }]}>À l’arrêt</RNText>
-                <Grid>
-                  {FICHE.map((k) => (
-                    <TileButton key={k} icon={ICON[k]} label={label(k)} couleur={REPORT_META[k].couleur} c={c} onPress={() => pick(k)} />
-                  ))}
-                </Grid>
-              </>
+              <Grid>
+                {CASES.map((k) => (
+                  <TileButton key={k} kind={k} c={c} onPress={() => pick(k)} />
+                ))}
+              </Grid>
             )}
           </View>
         </RNHostView>
@@ -151,25 +115,39 @@ export function ReportSheet({ isPresented, onDismiss, position, send: submit }: 
 }
 
 function Grid({ children }: { children: React.ReactNode }) {
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{children}</View>;
+  // Marges négatives : 8 pt entre les cases, et les bords alignés sur la feuille.
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -espace[1] }}>{children}</View>;
 }
 
-/** Tuile carrée aux coins continus, l'objet 3D sur la couleur de sa catégorie à 18 %. */
-function TileButton(p: { icon: ImageSourcePropType; label: string; couleur: string; c: Couleurs; onPress: () => void }) {
+/** Une case : l'objet 3D et son nom, sur 112 pt de haut. */
+function TileButton({ kind, on, c, onPress }: { kind: ReportKind; on?: boolean; c: Couleurs; onPress: () => void }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={p.label}
-      onPress={p.onPress}
-      style={({ pressed }) => ({ width: '25%', alignItems: 'center', paddingVertical: espace[2], opacity: pressed ? 0.6 : 1 })}
-    >
-      <View style={{ width: 72, height: 72, borderRadius: 22, borderCurve: 'continuous', backgroundColor: `${p.couleur}2E`, alignItems: 'center', justifyContent: 'center' }}>
-        <Image source={p.icon} style={{ width: 60, height: 60 }} />
-      </View>
-      <RNText numberOfLines={2} style={[texte.petit, { color: p.c.texte.principal, textAlign: 'center', marginTop: 6, paddingHorizontal: 2 }]}>
-        {p.label}
-      </RNText>
-    </Pressable>
+    <View style={{ width: '25%', padding: espace[1] }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={on === undefined ? undefined : { selected: on }}
+        accessibilityLabel={label(kind)}
+        onPress={onPress}
+        style={({ pressed }) => ({
+          minHeight: 112,
+          borderRadius: 20,
+          borderCurve: 'continuous',
+          borderWidth: 2,
+          borderColor: on ? c.texte.principal : 'transparent',
+          backgroundColor: c.fond.attenue,
+          alignItems: 'center',
+          paddingTop: espace[2],
+          paddingHorizontal: 2,
+          paddingBottom: espace[2],
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <Image source={ICON[kind]} style={{ width: 60, height: 60 }} />
+        <RNText numberOfLines={2} style={[texte.petit, { color: c.texte.principal, textAlign: 'center' }]}>
+          {label(kind)}
+        </RNText>
+      </Pressable>
+    </View>
   );
 }
 
@@ -182,28 +160,38 @@ function Bar({ ms, color, c }: { ms: number; color: string; c: Couleurs }) {
     return () => a.stop();
   }, [left, ms]);
   return (
-    <View style={{ height: 4, borderRadius: 2, backgroundColor: c.fond.attenue, overflow: 'hidden', marginHorizontal: espace[2], marginBottom: espace[2] }}>
+    <View style={{ height: 4, borderRadius: 2, backgroundColor: c.fond.attenue, overflow: 'hidden' }}>
       <Animated.View style={{ flex: 1, backgroundColor: color, transformOrigin: 'left', transform: [{ scaleX: left }] }} />
     </View>
   );
 }
 
-function Sending({ kind, c, onCancel }: { kind: ReportKind; c: Couleurs; onCancel: () => void }) {
+function Sending(p: { general: ReportKind; kind: ReportKind; c: Couleurs; onCancel: () => void; onPreciser: (k: ReportKind) => void }) {
+  const { general, kind, c, onCancel, onPreciser } = p;
+  const precisions = PRECISER[general];
   return (
-    <View style={{ paddingTop: espace[2] }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: espace[3], paddingHorizontal: espace[2] }}>
-        <View style={{ width: 56, height: 56, borderRadius: 17, borderCurve: 'continuous', backgroundColor: `${REPORT_META[kind].couleur}2E`, alignItems: 'center', justifyContent: 'center' }}>
-          <Image source={ICON[kind]} style={{ width: 46, height: 46 }} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <RNText style={[texte.corpsFort, { color: c.texte.principal }]}>{sent(kind)}</RNText>
-          <RNText style={[texte.secondaire, { color: c.texte.secondaire }]}>Visible pour ceux qui te suivent</RNText>
-        </View>
+    <View style={{ gap: espace[3] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: espace[3] }}>
+        <Image source={ICON[kind]} style={{ width: 60, height: 60 }} />
+        <RNText accessibilityLiveRegion="polite" style={[texte.titre, { flex: 1, color: c.texte.principal }]}>
+          {sent(kind)}
+        </RNText>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onCancel}
+          style={({ pressed }) => ({ minHeight: 56, paddingHorizontal: espace[5], borderRadius: rayon.pilule, backgroundColor: c.fond.attenue, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+        >
+          <RNText style={[texte.corpsFort, { color: c.texte.principal }]}>Annuler</RNText>
+        </Pressable>
       </View>
-      <Pressable accessibilityRole="button" onPress={onCancel} style={{ marginTop: espace[4], marginHorizontal: espace[2], borderRadius: 14, borderCurve: 'continuous', backgroundColor: c.fond.attenue, overflow: 'hidden' }}>
-        <Bar key={kind} ms={UNDO_MS} color={c.texte.tertiaire} c={c} />
-        <RNText style={[texte.corpsFort, { color: c.texte.principal, textAlign: 'center', paddingVertical: espace[3] }]}>Annuler</RNText>
-      </Pressable>
+      <Bar ms={UNDO_MS} color={c.texte.principal} c={c} />
+      {precisions && (
+        <Grid>
+          {precisions.map((k) => (
+            <TileButton key={k} kind={k} on={k === kind} c={c} onPress={() => onPreciser(k)} />
+          ))}
+        </Grid>
+      )}
     </View>
   );
 }

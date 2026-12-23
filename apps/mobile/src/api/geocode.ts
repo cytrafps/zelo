@@ -52,3 +52,20 @@ export async function searchPlaces(query: string, near: { lat: number; lon: numb
     (p): Place => ({ id: p.id, label: p.label, name: p.name, detail: p.detail, lat: p.lat, lon: p.lon }),
   );
 }
+
+/** Sous ce score, l'IGN a deviné plus qu'il n'a trouvé : on n'y emmène personne. */
+const MIN_SCORE = 0.5;
+
+/**
+ * Le lieu d'un rendez-vous de l'agenda : la meilleure correspondance, ou null. Seule l'adresse part
+ * à l'IGN, comme une recherche tapée à la main ; jamais le titre ni l'heure.
+ */
+export async function geocodeAddress(address: string, signal?: AbortSignal): Promise<Place | null> {
+  const params = new URLSearchParams({ q: address.slice(0, 200), index: 'address,poi', limit: '1' });
+  const { features } = await fetchWithin(`${SEARCH_URL}?${params}`, { signal, headers: { Accept: 'application/json' } }, (res) => {
+    if (!res.ok) throw new Error(`géocodage : HTTP ${res.status}`);
+    return res.json() as Promise<{ features: Feature[] }>;
+  });
+  const p = features[0] && toPlace(features[0]);
+  return p && p.score >= MIN_SCORE ? { id: p.id, label: p.label, name: p.name, detail: p.detail, lat: p.lat, lon: p.lon } : null;
+}

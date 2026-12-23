@@ -32,5 +32,9 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0025](0025-panneaux-de-vitesse.md) | Panneaux de vitesse de la Sécurité routière comme a priori de la caméra, côté de la route déduit du tracé | Proposée |
 | [0026](0026-une-voiture-une-voix.md) | Une voiture, une voix : la clé du jour attestée par Play Integrity | Proposée |
 | [0027](0027-zones-de-danger.md) | Zones de danger dans le cadre légal : sections de 300 m à 4 km, jamais de position précise, occultation préfectorale | Acceptée |
+| [0028](0028-reserver-par-lien.md) | Réserver une place à l'avance : un lien vers la plateforme, liste dans l'API, Zelo n'encaisse rien | Proposée |
+| [0029](0029-zones-privees.md) | Zones privées : aucun envoi automatique à moins de 200 m de Maison, de Travail, du début et de la fin d'un trajet, filtré sur le téléphone | Proposée |
+| [0030](0030-empreintes-par-objet.md) | Empreintes de l'appareil et du réseau propres à chaque signalement et à chaque point de charge : rien de gardé ne relie deux lieux | Proposée |
+| [0031](0031-quand-partir-tache-de-fond.md) | « Partir plus tôt » : tâche de fond dans les 3 h avant le départ, qui ne prévient que pour une rue fermée sur le trajet | Proposée |
 
 Nouvelle décision : copier [le modèle](modele.md), prendre le numéro suivant, l'ajouter à ce tableau dans la même PR.

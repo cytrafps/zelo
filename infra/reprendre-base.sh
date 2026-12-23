@@ -7,7 +7,9 @@
 # puis se copie là où kubectl atteint le cluster (KUBECONFIG écrit par Ansible).
 #
 # Pendant la reprise, l'API est arrêtée et Argo CD ne la relance pas : rien n'écrit dans la base. La
-# restauration tient en une transaction : si elle échoue, la base du cluster reste comme avant.
+# restauration se fait dans une base neuve, qui ne remplace l'actuelle qu'une fois complète : si elle
+# échoue, la base du cluster reste comme avant. pg_restore --clean ne convient pas : la base du cluster
+# peut avoir des tables absentes du dump, qui empêchent de supprimer PostGIS.
 # Argo CD reprend la main à la sortie, même en cas d'erreur.
 set -euo pipefail
 
@@ -26,7 +28,13 @@ for _ in $(seq 60); do
 done
 [ -z "$(k get pods -l app.kubernetes.io/name=api -o name)" ] || { echo "reprendre-base.sh : l'API ne s'arrête pas" >&2; exit 1; }
 
-k exec -i db-0 -- pg_restore -U zelo -d zelo --clean --if-exists --no-owner --single-transaction < "$dump"
+db() { k exec db-0 -- "$@"; }
+
+db dropdb -U zelo --force --if-exists zelo_reprise
+db createdb -U zelo -T template0 zelo_reprise
+k exec -i db-0 -- pg_restore -U zelo -d zelo_reprise --no-owner --single-transaction < "$dump"
+db dropdb -U zelo --force zelo
+db psql -U zelo -d postgres -qc 'ALTER DATABASE zelo_reprise RENAME TO zelo'
 echo "Base reprise depuis $dump."
 
 k scale deploy/api --replicas=2

@@ -10,6 +10,7 @@
 - **Pas de publicité, pas de pisteur.** Aucun outil de publicité ou de mesure d'audience n'est intégré à l'application.
 - **Votre voiture reste sur votre téléphone.** L'endroit où vous êtes garé, le niveau, la place, votre minuteur de stationnement et votre profil de véhicule ne sont jamais envoyés.
 - **Ce que vous partagez est anonyme pour les autres conducteurs.** Un signalement montre son type et son lieu, jamais qui l'a fait.
+- **Rien ne relie deux lieux.** Ce que Zelo garde pour éviter les abus est différent pour chaque signalement et chaque borne : on ne peut pas reconstituer vos trajets, même avec notre base.
 
 ## Qui sommes-nous
 
@@ -38,12 +39,13 @@ La base légale de ces traitements est notre **intérêt légitime** à fournir 
 - **Le fond de carte** vient d'OpenFreeMap. Votre téléphone lui demande les morceaux de carte de la zone que vous regardez, avec son adresse IP.
 - **La recherche d'adresse** passe par la Géoplateforme de l'IGN, un service public. Elle reçoit le texte tapé et une position arrondie à environ 1 km.
 - **« Y aller à pied »** ouvre Google Maps ou Plans avec l'emplacement de votre voiture, seulement quand vous touchez le bouton.
+- **« Réserver », « Payer avec » et « Signaler un prix faux »** ouvrent la page ou l'appli d'Onepark, d'EasyPark, de PayByPhone ou de SignalConso. Zelo ne leur transmet rien.
 
 ## Où sont les données
 
 Notre serveur est hébergé en France, sur une machine gérée par l'équipe. Les connexions passent par Cloudflare, qui voit votre adresse IP pour acheminer la requête. Cloudflare est une entreprise américaine ; ce transfert est encadré par le Data Privacy Framework UE–États-Unis.
 
-Une sauvegarde chiffrée de la base est faite chaque nuit vers [service de stockage, pays]. Elle est gardée 14 jours.
+Une sauvegarde chiffrée de la base est faite chaque nuit vers Google Drive (Google, États-Unis, transfert encadré par le Data Privacy Framework). Elle est chiffrée avant l'envoi : Google ne peut pas la lire. Elle est gardée 14 jours.
 
 ## Vos droits
 
@@ -58,4 +60,4 @@ Vous pouvez aussi adresser une réclamation à la CNIL ([cnil.fr](https://www.cn
 - **Position, pendant l'utilisation** : pour vous situer sur la carte et vous guider. Elle est demandée au premier geste qui en a besoin (« Partir », « Signaler », noter où vous êtes garé), jamais au lancement. Sans elle, la recherche, les prix et les parkings restent utilisables.
 - **Position « toujours »** (Android, facultative) : seulement si vous activez « Retenir où je me gare ». Elle sert à noter la place quand votre téléphone quitte le Bluetooth de la voiture.
 - **Notifications** : seulement pour l'alerte de fin de stationnement, programmée sur votre téléphone.
-- **Caméra** [quand la fonction sera publiée] : les images sont analysées sur le téléphone et ne le quittent jamais.
+- **Caméra** : seulement si vous ouvrez la vue 3D. Les images sont analysées sur le téléphone et ne le quittent jamais.

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import type { Report } from '@/api/zelo';
 import { police, REPORT_META, type Couleurs } from '@/theme';
 import { sliceRoute, zonesOn } from '@/utils/dangers';
+import { PREMIERS_NOMS } from './map-style';
 import { cumulative, formatDuration, pointAt, type Control, type Route } from '@/utils/route';
 
 const line = (coords: [number, number][], props: Record<string, unknown>): GeoJSON.Feature => ({
@@ -13,18 +14,26 @@ const line = (coords: [number, number][], props: Record<string, unknown>): GeoJS
   properties: props,
 });
 
+/** Contour puis trait, les autres routes d'abord : celle qui est choisie passe au-dessus. Largeurs par paires zoom/points. */
+const TRAITS = [
+  { id: 'autres-bord', choisi: 0, couleur: 'autreBord', largeur: [9, 5.5, 12, 7, 17, 20] },
+  { id: 'autres-trait', choisi: 0, couleur: 'autre', largeur: [9, 3.5, 12, 5, 17, 16] },
+  { id: 'trajet-bord', choisi: 1, couleur: 'bord', largeur: [9, 7, 12, 9.5, 17, 28] },
+  { id: 'trajet-trait', choisi: 1, couleur: 'trait', largeur: [9, 4.6, 12, 6.8, 17, 22] },
+] as const;
+
 type Props = {
   routes: Route[];
   selected: number;
   walk: Route | null;
   c: Couleurs;
-  /** En aperçu : durée posée sur chaque itinéraire, touchable pour le choisir. */
-  badges?: boolean;
+  /** En aperçu : durée totale (s) posée sur chaque itinéraire, la même que dans la liste ; touchable pour le choisir. */
+  durations?: number[];
   onSelect?: (i: number) => void;
 };
 
 /** Itinéraires des maquettes 03/04 : le choisi en bleu par-dessus les alternatives, la marche en pointillés. */
-export function RouteLayer({ routes, selected, walk, c, badges, onSelect }: Props) {
+export function RouteLayer({ routes, selected, walk, c, durations, onSelect }: Props) {
   const drive = useMemo<GeoJSON.FeatureCollection>(
     () => ({
       type: 'FeatureCollection',
@@ -48,44 +57,37 @@ export function RouteLayer({ routes, selected, walk, c, badges, onSelect }: Prop
   return (
     <>
       <GeoJSONSource id="trajet" data={drive} onPress={onSelect ? (e) => onSelect(Number(e.nativeEvent.features[0]?.properties?.i ?? 0)) : undefined}>
-        <Layer
-          id="trajet-bord"
-          type="line"
-          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': '#FFFFFF', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 7, 17, 14] as never }}
-        />
-        <Layer
-          id="trajet-ligne"
-          type="line"
-          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{
-            'line-color': ['case', ['==', ['get', 'selected'], 1], c.action, c.texte.tertiaire] as never,
-            'line-opacity': ['case', ['==', ['get', 'selected'], 1], 1, 0.55] as never,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 4, 17, 9] as never,
-          }}
-        />
+        {TRAITS.map(({ id, choisi, couleur, largeur }) => (
+          <Layer
+            key={id}
+            id={id}
+            type="line"
+            beforeId={PREMIERS_NOMS}
+            filter={['==', ['get', 'selected'], choisi] as never}
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{ 'line-color': c.trajet[couleur], 'line-width': ['interpolate', ['linear'], ['zoom'], ...largeur] as never }}
+          />
+        ))}
       </GeoJSONSource>
       <GeoJSONSource id="trajet-pied" data={foot}>
         <Layer
           id="trajet-pied-ligne"
           type="line"
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': c.action, 'line-width': 4, 'line-dasharray': [0, 2] }}
+          beforeId={PREMIERS_NOMS}
+          paint={{ 'line-color': c.trajet.trait, 'line-width': 5, 'line-dasharray': [0, 1.8] }}
         />
       </GeoJSONSource>
-      {badges &&
-        routes.map((r, i) => (
+      {durations &&
+        durations.map((d, i) => (
           <ViewAnnotation key={`duree-${i}`} id={`duree-${i}`} lngLat={labels[i]} anchor="bottom">
             <Pressable
               onPress={() => onSelect?.(i)}
               accessibilityRole="button"
-              accessibilityLabel={`Itinéraire de ${formatDuration(r.duration)}`}
+              accessibilityLabel={`Itinéraire de ${formatDuration(d)}`}
               style={[styles.badge, { backgroundColor: i === selected ? c.action : c.fond.surface }]}
             >
-              <Text style={[styles.time, { color: i === selected ? '#FFFFFF' : c.texte.principal }]}>{formatDuration(r.duration)}</Text>
-              {i === 0 && routes.length > 1 && (
-                <Text style={[styles.hint, { color: i === selected ? '#FFFFFF' : c.texte.secondaire }]}>Plus rapide</Text>
-              )}
+              <Text style={[styles.time, { color: i === selected ? c.surAction : c.texte.principal }]}>{formatDuration(d)}</Text>
             </Pressable>
           </ViewAnnotation>
         ))}
@@ -106,7 +108,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   time: { fontFamily: police, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  hint: { fontFamily: police, fontSize: 11, fontWeight: '500' },
 });
 
 /**
@@ -261,7 +262,7 @@ export function ZoneLayer({ route, reports }: { route: Route; reports: readonly 
         id="zones-danger-ligne"
         type="line"
         layout={{ 'line-cap': 'butt', 'line-join': 'round' }}
-        paint={{ 'line-color': REPORT_META.zone_danger.couleur, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 4, 17, 9] as never }}
+        paint={{ 'line-color': REPORT_META.zone_danger.couleur, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 4.6, 12, 6.8, 17, 22] as never }}
       />
     </GeoJSONSource>
   );

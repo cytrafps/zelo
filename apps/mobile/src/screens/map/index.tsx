@@ -1,7 +1,9 @@
 import { Camera, Map, type CameraRef, type GeoJSONSourceProps, type TrackUserLocation } from '@maplibre/maplibre-react-native';
+import * as Calendar from 'expo-calendar';
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Place } from '@/api/geocode';
@@ -9,29 +11,56 @@ import { getChargeStations, getParkings, getParkRides, getZones, type BBox, type
 import { Glass } from '@/components/glass';
 import { useLive } from '@/hooks/use-live';
 import { useMapData, type DataStatus, type Place as DataPlace } from '@/hooks/use-map-data';
+import { useHorsZone } from '@/hooks/use-zone';
 import { useCarEvents } from '@/hooks/use-car-events';
 import { useNow } from '@/hooks/use-now';
 import { useChargePoints } from '@/hooks/use-charge-points';
 import { useCompass } from '@/hooks/use-compass';
 import { useConfirmations, useOutbox } from '@/hooks/use-outbox';
 import { useParkedCar, type ParkPlace } from '@/hooks/use-parked-car';
+import { usePartir } from '@/hooks/use-partir';
+import { useRappelDepart } from '@/hooks/use-rappel-depart';
+import { preparerRappels } from '@/partir/notifications';
 import { isCovered, nearestCovered } from '@/utils/parked';
 import { ACTION_PIED, useParkingTimer } from '@/hooks/use-parking-timer';
 import { useStored } from '@/hooks/use-stored';
-import { useTrip, type TripTarget } from '@/hooks/use-trip';
+import { afterDrive, useTrip, type TripTarget } from '@/hooks/use-trip';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { espace, rayon, texte, useTheme, type Couleurs } from '@/theme';
 import { FREED_FOR_MS } from '@/utils/car-events';
 import { fitsCar, stationName } from '@/utils/charge';
+import {
+  CLE_DEMANDE,
+  CLE_ECARTES,
+  CLE_PREVUS,
+  CLE_REGLAGES,
+  CLE_TRAJETS,
+  ecarter,
+  habitude,
+  jour,
+  PREVU,
+  prevusAVenir,
+  pushTrajet,
+  REGLAGES_PARTIR,
+  repeated,
+  type Demande,
+  type ReglagesPartir,
+  type Trajet,
+  type TrajetPrevu,
+} from '@/utils/partir';
 import { pointToConfirm } from '@/utils/trust';
-import type { Combustion } from '@/utils/cost';
+import { FUELS, fuelLabel, type Combustion, type Fuel } from '@/utils/cost';
+import { CLE_PLEIN, PLEIN_DEFAUT } from '@/utils/detour';
+import { CLE_CARBURANT, CLE_MODE, moinsChere, pourTonPlein, type Mode } from '@/utils/prix-carte';
 import type { EvModel } from '@/utils/ev';
 import type { Zone } from '@/utils/zfe';
 import { distance, type Fix, type LatLon } from '@/utils/geo';
 import type { RoadKind } from '@/utils/annonces';
 import { pushRecent } from '@/utils/recents';
-import { bounds, segmentBearing } from '@/utils/route';
+import { bounds, formatClock, segmentBearing } from '@/utils/route';
 import { targets } from '@/utils/targets';
+import { CLE_LIEUX, NOM_LIEU, type Lieux } from '@/utils/lieux';
+import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
 
 import { CarSheet, walkTo } from './car-sheet';
 import { formatHeure } from '@/utils/stationnement';
@@ -45,13 +74,15 @@ import { ChargeLayer, FuelLayer, ParkingLayer, ReportLayer } from './layers';
 import { mapStyle } from './map-style';
 import { CarMarker, DestinationMarker, StopMarker } from './markers';
 import { PinImages, type Category } from './pins';
+import { CarburantSheet, PourTonPlein } from './prix-carte';
 import { ConfirmSheet } from './confirm-sheet';
 import { PlaceSheet, type Selection } from './place-sheet';
+import { PrevoirSheet } from './prevoir-sheet';
 import { ReportDetailSheet } from './report-detail-sheet';
 import { ReportSheet } from './report-sheet';
 import { TransitCard } from './transit-card';
 import { ControlLayer, DrivingPuck, HomePuck, RouteLayer, ZoneLayer } from './route-layer';
-import { TripPanel, type PanelSize } from './trip-panel';
+import { TripPanel } from './trip-panel';
 
 const REIMS: [number, number] = [4.0317, 49.2583];
 
@@ -60,15 +91,33 @@ export function MapScreen() {
   const insets = useSafeAreaInsets();
   const camera = useRef<CameraRef>(null);
   /** Centre de la carte, à 300 m près : il ne sert qu'à orienter la recherche et à défaut de GPS. */
-  const [center, setCenter] = useState(REIMS);
-  const [category, setCategory] = useStored<Category>('zelo.categorie', 'stationnement');
+  // Le dernier endroit regardé, gardé d'un lancement à l'autre : la carte ne rouvre pas sur Reims à Lyon.
+  const [center, setCenter] = useStored<[number, number]>('zelo.carte.centre', REIMS);
+  // Rien à l'ouverture, et rien de gardé d'un lancement à l'autre : on ne montre que ce qui est demandé.
+  const [category, setCategory] = useState<Category | null>(null);
+  const [lieux] = useStored<Lieux>(CLE_LIEUX, {});
+  /** Maquette etats.html : hors de la zone couverte, la pastille dit ce qui manque. */
+  const horsZone = useHorsZone(center);
   // Même clé que la fiche voiture du trajet : la carte montre le prix du carburant de la voiture.
   const [combustion] = useStored<Combustion | null>('zelo.carburant', null);
+  // Prix sur la carte (#346) : carburant choisi ici (sinon celui de la voiture), au litre ou le plein.
+  const [carteFuel, setCarteFuel] = useStored<Fuel | null>(CLE_CARBURANT, null);
+  const [mode, setMode] = useStored<Mode>(CLE_MODE, 'litre');
+  const [plein] = useStored<number>(CLE_PLEIN, PLEIN_DEFAUT);
+  const [choixCarburant, setChoixCarburant] = useState(false);
   const [ev] = useStored<EvModel | null>('zelo.ve', null);
+  // Hauteur de « Mon véhicule » : les parkings trop bas le disent, sur la carte et dans l'aperçu.
+  const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
   const [recents, setRecents] = useStored<Place[]>('zelo.recents', []);
+  const [trajets, setTrajets] = useStored<Trajet[]>(CLE_TRAJETS, []);
+  const [demande, setDemande] = useStored<Demande>(CLE_DEMANDE, null);
+  const [, setEcartes] = useStored<string[]>(CLE_ECARTES, []);
+  const [, setPrevus] = useStored<TrajetPrevu[]>(CLE_PREVUS, []);
+  const [prevoir, setPrevoir] = useState<{ dureeS: number; arret: string } | null>(null);
+  const [reglagesPartir] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
+  const { height } = useWindowDimensions();
   const [panelHeight, setPanelHeight] = useState(0);
-  // Aperçu (maquette V13) : hauteur du panneau, et la carte déplacée à la main depuis le dernier cadrage.
-  const [panel, setPanel] = useState<PanelSize>('moyen');
+  // Aperçu : la carte déplacée à la main depuis le dernier cadrage.
   const [moved, setMoved] = useState(false);
   // Carte inclinée (bouton 3D, maquette aperçu V14) ; zoom courant pour ne pas dézoomer en passant en 3D.
   const [tilted, setTilted] = useState(false);
@@ -139,12 +188,17 @@ export function MapScreen() {
   /** Fiche voiture ouverte sur la saisie du niveau, de la place et de la note (#162). */
   const [carEdit, setCarEdit] = useState(false);
   /** Zones à faibles émissions autour de la destination du trajet en cours. */
-  const [zones, setZones] = useState<Zone[]>([]);
+  // Rangées avec leur destination : celles du trajet précédent ne s'affichent pas le temps de la requête.
+  const [zonesDe, setZonesDe] = useState<{ pour: Place; zones: Zone[] } | null>(null);
   const destination = trip?.destination;
+  const zones = zonesDe && zonesDe.pour === destination ? zonesDe.zones : [];
   useEffect(() => {
     if (!destination) return;
     const ctl = new AbortController();
-    getZones(around(destination, 0.05), ctl.signal).then(setZones, () => setZones([]));
+    getZones(around(destination, 0.05), ctl.signal).then(
+      (z) => setZonesDe({ pour: destination, zones: z }),
+      () => setZonesDe({ pour: destination, zones: [] }),
+    );
     return () => ctl.abort();
   }, [destination]);
   // Guidage sur la carte en voiture et à pied ; en tram, une carte d'horaires suffit.
@@ -160,7 +214,7 @@ export function MapScreen() {
       ? undefined
       : (homeTracking ?? undefined);
 
-  const data = useMapData(trip ? null : PLACE[category]);
+  const data = useMapData(trip || !category ? null : PLACE[category]);
   const live = useLive(data.upsertReport, data.removeReport, data.reloadReports);
   const [reportId, setReportId] = useState<number | null>(null);
   const openReport = data.reports.find((r) => r.id === reportId) ?? null;
@@ -199,6 +253,13 @@ export function MapScreen() {
     if (await location.locate().catch(() => null)) setHomeTracking('default');
   };
 
+  const fuel: Fuel = carteFuel ?? combustion?.fuel ?? 'Gazole';
+  const depuis = location.position ?? { lat: center[1], lon: center[0] };
+  const moins = category === 'carburant' ? (moinsChere(data.fuel, fuel, now, depuis)?.id ?? null) : null;
+  const pourTonPleinLignes =
+    category === 'carburant'
+      ? pourTonPlein(data.fuel, { fuel, plein, litresPer100: combustion?.fuel === fuel ? combustion.litresPer100 : (FUELS.find((f) => f.fuel === fuel)?.litresPer100 ?? 6.5), depuis, now })
+      : [];
   const here = location.position
     ? { ...location.position, source: 'gps' as const }
     : { lat: center[1], lon: center[0], source: 'carte' as const };
@@ -243,7 +304,7 @@ export function MapScreen() {
       data.upsertReport(r);
       setMine((m) => new Set(m).add(r.id));
     }
-    else flash('Envoi impossible pour l’instant : ton signalement partira dès que possible.');
+    else flash('Pas de réseau : ton signalement part dès qu’il revient, sinon il est abandonné dans 15 min.');
     return r;
   };
 
@@ -256,12 +317,11 @@ export function MapScreen() {
       () => flash('Signalement refusé, réessaie dans un instant.'),
     );
 
-  /** Destination choisie : aperçu du trajet, avec les parkings et bornes autour d'elle. */
-  const goTo = (place: Place) => {
-    setRecents((list) => pushRecent(list, place));
+  /** Parkings et bornes autour de la destination, et parkings relais : les arrêts possibles. */
+  const optionsFor = (place: Place) => {
     const box = around(place, 0.012);
     // Tous véhicules : changer de véhicule dans l'aperçu ne relance pas la recherche des arrêts.
-    const options = Promise.all([
+    return Promise.all([
       getParkings(box).catch(() => []),
       getParkings(box, undefined, 'moto').catch(() => []),
       getParkings(box, undefined, 'bike').catch(() => []),
@@ -269,10 +329,16 @@ export function MapScreen() {
       getParkRides(place, location.position).catch(() => []),
     ]).then(([cars, motos, bikes, charge, relays]) =>
       // Une borne réservée aux clients, ou sans prise pour la voiture, n'est pas un arrêt à proposer.
-      targets(place, [...cars, ...motos, ...bikes], charge.filter((b) => !b.reserved && fitsCar(b.sockets, ev?.ports)), relays),
+      targets(place, [...cars, ...motos, ...bikes], charge.filter((b) => !b.reserved && fitsCar(b.sockets, ev?.ports)), relays, profil?.hauteur ?? null),
     );
-    return startTrip(place, options);
   };
+
+  /** Destination choisie : aperçu du trajet, avec les parkings et bornes autour d'elle. */
+  const goTo = (place: Place) => {
+    setRecents((list) => pushRecent(list, place));
+    return startTrip(place, optionsFor(place));
+  };
+
 
   /** « Y aller » depuis la fiche d'un lieu : on s'y arrête, sans proposer d'autre parking. */
   const goToSelection = (s: Selection) => {
@@ -290,7 +356,6 @@ export function MapScreen() {
   /** L'aperçu s'ouvre aussitôt ; position et arrêts possibles sont cherchés en même temps. */
   const startTrip = async (place: Place, options: TripTarget[] | Promise<TripTarget[]>) => {
     setHomeTracking(null);
-    setPanel('moyen');
     setMoved(false);
     const token = trips.open(place);
     const [from, stops] = await Promise.all([location.locate().catch(() => null), options]);
@@ -299,6 +364,23 @@ export function MapScreen() {
       return flash('Position introuvable : vérifie que la localisation est activée');
     }
     trips.start(token, { ...from, heading: location.heading() }, place, stops);
+  };
+
+  // « Quand partir » (#344) : l'heure de départ du prochain rendez-vous, sur l'accueil.
+  const { suggestion: partir, rdvs } = usePartir(location.position, optionsFor);
+  useRappelDepart(partir, rdvs, goTo, (cle) => setEcartes((l) => ecarter(l, cle, Date.now())));
+  /** Un trajet se répète : l'accueil proposera de lire l'agenda, sauf s'il est déjà permis. */
+  const proposerAgenda = (nom: string, quand: string) =>
+    void Calendar.getCalendarPermissions().then(
+      (p) => setDemande(p.granted ? 'oui' : { nom, habitude: quand }),
+      () => {},
+    );
+  const lireAgenda = async () => {
+    const { granted } = await Calendar.requestCalendarPermissions().catch(() => ({ granted: false }));
+    setDemande(granted ? 'oui' : 'non');
+    if (granted && reglagesPartir.rappel) void preparerRappels();
+    if (granted) router.push('/reglages/agendas');
+    else flash("Agenda non autorisé : tu pourras l'ouvrir dans les réglages du téléphone");
   };
 
   // Aperçu : la carte cadre tous les itinéraires au-dessus de la feuille.
@@ -313,28 +395,31 @@ export function MapScreen() {
       duration: 700,
     });
   };
-  // Recadrage quand les itinéraires changent, pas à chaque rendu.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(fit, [routesKey]);
+  // Recadrage quand les itinéraires ou la hauteur de la feuille changent, sauf si la carte a été déplacée
+  // à la main ou si les options la recouvrent.
+  useEffect(() => {
+    if (!moved && panelHeight < height * 0.6) fit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routesKey, panelHeight]);
   const overview = () => {
     fit();
     setMoved(false);
   };
 
   // Guidage : vue inclinée prise derrière la voiture, qui se trouve aux trois quarts bas de l'écran
-  // pour montrer la route devant ; la marge haute décale le point suivi vers le bas.
+  // pour montrer la route devant ; la marge haute décale le point suivi vers le bas. Pendant un signalement,
+  // la voiture remonte au-dessus de la feuille.
   // En sortant du guidage, la marge est retirée (l'aperçu cadre avec la sienne).
-  const { height } = useWindowDimensions();
   const wasGuiding = useRef(false);
   useEffect(() => {
     if (guiding) {
       const zoom = trip?.phase === 'walk' ? 18 : 17.5;
-      void camera.current?.setStop({ zoom, pitch: 60, padding: { ...NO_PADDING, top: Math.round(height * 0.45) }, duration: 600 });
+      void camera.current?.setStop({ zoom, pitch: 60, padding: { ...NO_PADDING, top: Math.round(height * (reporting ? 0.12 : 0.45)) }, duration: reporting ? 300 : 600 });
     } else if (wasGuiding.current) {
       void camera.current?.setStop({ padding: NO_PADDING, duration: 300 });
     }
     wasGuiding.current = guiding;
-  }, [guiding, trip?.phase, height]);
+  }, [guiding, trip?.phase, height, reporting]);
 
   const arrive = (at: LatLon) => {
     if (!trip) return;
@@ -365,11 +450,7 @@ export function MapScreen() {
         mapStyle={style}
         logo={false}
         compass
-        compassPosition={{ top: top + 172, right: espace[4] }}
-        onPress={() => {
-          // Aperçu : toucher la carte baisse le panneau, pour la laisser voir et la manipuler.
-          if (trip?.phase === 'preview' && panel !== 'reduit') setPanel('reduit');
-        }}
+        compassPosition={{ top: top + 100, right: espace[4] }}
         onRegionDidChange={(e) => {
           // Aucun état React à chaque mouvement : la carte qui suit la voiture ne redessine pas l'écran.
           const { bounds, center: next, userInteraction, pitch, zoom } = e.nativeEvent;
@@ -382,7 +463,7 @@ export function MapScreen() {
       >
         <Camera
           ref={camera}
-          initialViewState={{ center: REIMS, zoom: 15, pitch: 50 }}
+          initialViewState={{ center, zoom: 15, pitch: 0 }}
           minZoom={5}
           maxZoom={19}
           trackUserLocation={tracking}
@@ -393,8 +474,10 @@ export function MapScreen() {
             else setHomeTracking(null);
           }}
         />
-        {!trip && category === 'stationnement' && <ParkingLayer parkings={data.parkings} c={c} onPress={select('parking')} />}
-        {!trip && category === 'carburant' && <FuelLayer stations={data.fuel} fuel={combustion?.fuel ?? null} c={c} onPress={select('fuel')} />}
+        {!trip && category === 'stationnement' && <ParkingLayer parkings={data.parkings} hauteur={profil?.hauteur ?? null} c={c} onPress={select('parking')} />}
+        {!trip && category === 'carburant' && (
+          <FuelLayer stations={data.fuel} fuel={fuel} mode={mode} plein={plein} moins={moins} now={now} c={c} onPress={select('fuel')} />
+        )}
         {!trip && category === 'recharge' && <ChargeLayer stations={data.charge} ports={ev?.ports} now={now} c={c} onPress={select('charge')} />}
         {trip && route && (
           <RouteLayer
@@ -402,14 +485,15 @@ export function MapScreen() {
             selected={trip.phase === 'preview' ? trip.selected : 0}
             walk={trip.phase === 'drive' || trip.phase === 'preview' ? trip.walk : null}
             c={c}
-            badges={trip.phase === 'preview' && trip.routes.length > 1}
+            durations={trip.phase === 'preview' && trip.routes.length > 1 ? trip.routes.map((r) => r.duration + (afterDrive(trip, r, trip.depart ?? now) ?? 0)) : undefined}
             onSelect={trip.phase === 'preview' ? trips.select : undefined}
           />
         )}
-        {trip && route?.controls && (trip.phase === 'preview' || trip.phase === 'drive') && <ControlLayer controls={route.controls} />}
+        {trip && route?.controls && trip.phase === 'drive' && <ControlLayer controls={route.controls} />}
         {trip && route && (trip.phase === 'preview' || trip.phase === 'drive') && <ZoneLayer route={route} reports={data.reports} />}
         <ReportLayer
           reports={data.reports}
+          pause={data.status === 'offline'}
           onPress={(e) => {
             e.stopPropagation();
             const id = e.nativeEvent.features[0]?.properties?.id;
@@ -431,8 +515,10 @@ export function MapScreen() {
         {parked.car && <CarMarker at={parked.car} c={c} onPress={() => setCarOpen(true)} />}
       </Map>
 
-      {!guiding && <StatusPill status={data.status} live={live} notice={notice} c={c} top={top} onRetry={data.reload} />}
-      {!trip && <Filters value={category} onChange={setCategory} c={c} top={top} />}
+      {!guiding && (
+        <StatusPill status={data.status === 'zoom-out' && !category ? 'idle' : data.status} live={live} notice={notice} horsZone={horsZone && !trip} c={c} top={trip ? top : top + 52} onRetry={data.reload} />
+      )}
+      {!trip && <Filters value={category} onChange={setCategory} fuel={fuelLabel(fuel)} c={c} top={top} />}
 
       <View style={[styles.mapButtons, { bottom: (guiding ? 96 + insets.bottom : panelHeight) + espace[3] }]} pointerEvents="box-none">
         {trip?.phase !== 'preview' && (
@@ -509,18 +595,21 @@ export function MapScreen() {
               avoid={trips.avoid}
               vehicle={trips.vehicle}
               zones={zones}
-              size={panel}
-              onSize={setPanel}
               onSelect={trips.select}
               onGo={(i) => {
                 guideFix.current = null;
                 setFollowing(true);
+                const d = trip.destination;
+                const t = { at: Date.now(), place: { lat: d.lat, lon: d.lon } };
+                if (demande === null && repeated(trajets, t.place, t.at)) proposerAgenda(d.name, habitude(trajets, t.place, t.at));
+                setTrajets((h) => pushTrajet(h, t));
                 trips.go(i);
               }}
               onChange={async (change) => {
                 const from = await location.locate().catch(() => null);
                 if (from) trips.update({ ...from, heading: location.heading() }, change);
               }}
+              onPrevoir={(dureeS, arret) => setPrevoir({ dureeS, arret })}
               onClose={trips.end}
             />
           ) : (
@@ -538,13 +627,65 @@ export function MapScreen() {
               }}
               onCarLater={parked.later}
               onSelect={goTo}
+              lieux={lieux}
+              onLieu={(k) => {
+                const l = lieux[k];
+                if (!l) return router.push('/reglages/lieux');
+                const place = { id: k, name: NOM_LIEU[k], label: l.nom, detail: l.nom, lat: l.lat, lon: l.lon };
+                void startTrip(place, optionsFor(place));
+              }}
               onCar={() => setCarOpen(true)}
+              partir={
+                partir && {
+                  kick: partir.rdv.id.startsWith(PREVU)
+                    ? 'Trajet prévu'
+                    : `Agenda · ${partir.rdv.agenda} · ${formatClock(new Date(partir.rdv.start))}`,
+                  nom: partir.rdv.place.name,
+                  heure: partir.depart <= now ? 'Partir maintenant' : `Partir à ${formatClock(new Date(partir.depart))}`,
+                  porte: `À la porte à ${formatClock(new Date(partir.door + Math.max(0, now - partir.depart)))}`,
+                }
+              }
+              onPartir={() => partir && goTo(partir.rdv.place)}
+              demande={demande !== null && typeof demande === 'object' ? `Tu vas à ${demande.nom} ${demande.habitude}` : null}
+              onDemandeOui={lireAgenda}
+              onDemandeNon={() => setDemande('non')}
+              encart={
+                category === 'carburant' && (
+                  <PourTonPlein lignes={pourTonPleinLignes} fuel={fuel} now={now} c={c} onChanger={() => setChoixCarburant(true)} onOpen={(item) => setSelection({ kind: 'fuel', item })} />
+                )
+              }
             />
           )}
         </View>
       )}
 
-      <PlaceSheet selection={selection} nearby={data.charge} onDismiss={() => setSelection(null)} onGo={goToSelection} />
+      <CarburantSheet
+        isPresented={choixCarburant}
+        fuel={fuel}
+        mode={mode}
+        onMode={setMode}
+        onChoose={(f) => {
+          // Le carburant de la voiture : on revient à « celui de Ton véhicule », qui suit ses changements.
+          setCarteFuel(f === combustion?.fuel ? null : f);
+          setChoixCarburant(false);
+        }}
+        onDismiss={() => setChoixCarburant(false)}
+      />
+      <PlaceSheet
+        selection={selection}
+        nearby={data.charge}
+        fuelNearby={data.fuel}
+        from={location.position}
+        onDismiss={() => setSelection(null)}
+        onGo={goToSelection}
+        onReport={(kind, lieu) => {
+          setSelection(null);
+          sendReport(kind, lieu.lat, lieu.lon).then(
+            (r) => r && flash('Merci, c’est signalé'),
+            () => flash('Signalement refusé, réessaie dans un instant.'),
+          );
+        }}
+      />
       <CarSheet
         isPresented={carOpen}
         onDismiss={() => {
@@ -575,6 +716,19 @@ export function MapScreen() {
           setCarOpen(false);
           camera.current?.flyTo({ center: [car.lon, car.lat], zoom: 17, duration: 800 });
         }}
+      />
+      <PrevoirSheet
+        place={prevoir && trip ? trip.destination : null}
+        dureeS={prevoir?.dureeS ?? 0}
+        arret={prevoir?.arret ?? ''}
+        onSave={(porte) => {
+          if (!trip) return;
+          const place = trip.destination;
+          setPrevus((l) => [...prevusAVenir(l, Date.now()), { id: String(Date.now()), place, porte }]);
+          if (reglagesPartir.rappel) void preparerRappels();
+          flash(`Trajet prévu ${jour(porte, Date.now())} à ${formatClock(new Date(porte))}`);
+        }}
+        onClose={() => setPrevoir(null)}
       />
       <ConfirmSheet key={ask?.id ?? ''} station={ask} point={askPoint} send={confirmations.send} onClose={() => setAsk(null)} />
       <ReportSheet
@@ -607,12 +761,15 @@ function pick<K extends Selection['kind']>(kind: K, list: { id: string }[], id: 
 const MESSAGES: Partial<Record<DataStatus, string>> = {
   loading: 'Chargement…',
   error: 'Connexion impossible · Réessayer',
+  // Rien à toucher : l'app réessaie seule toutes les 15 s, et signaler part au retour du réseau.
+  offline: 'Pas de réseau · signalements en pause',
   'zoom-out': 'Zoome pour voir les stations',
 };
 
-function StatusPill(props: { status: DataStatus; live: boolean; notice: string | null; c: Couleurs; top: number; onRetry: () => void }) {
-  const { status, live, notice, c, top, onRetry } = props;
-  const message = notice ?? MESSAGES[status] ?? (live ? null : 'Signalements en direct indisponibles');
+function StatusPill(props: { status: DataStatus; live: boolean; notice: string | null; horsZone: boolean; c: Couleurs; top: number; onRetry: () => void }) {
+  const { status, live, notice, horsZone, c, top, onRetry } = props;
+  // Hors zone passe après le chargement et les erreurs, avant le direct : sans zone, pas de direct à attendre.
+  const message = notice ?? MESSAGES[status] ?? (horsZone ? 'Ici, Zelo n’a que les prix des carburants' : live ? null : 'Signalements en direct indisponibles');
   if (!message) return null;
   return (
     <Pressable
@@ -621,7 +778,8 @@ function StatusPill(props: { status: DataStatus; live: boolean; notice: string |
       style={[styles.pillPosition, { top }]}
       accessibilityRole={status === 'error' ? 'button' : 'text'}
     >
-      <Glass style={styles.pill}>
+      <Glass style={[styles.pill, styles.pillRow]}>
+        {status === 'loading' && !notice && <ActivityIndicator size="small" color={c.texte.secondaire} />}
         <Text style={[texte.petit, { color: status === 'error' ? c.alerte.base : c.texte.secondaire }]}>{message}</Text>
       </Glass>
     </Pressable>
@@ -661,4 +819,5 @@ const styles = StyleSheet.create({
   troisD: { fontSize: 15, fontWeight: '700', letterSpacing: 0.2 },
   pillPosition: { position: 'absolute', alignSelf: 'center' },
   pill: { paddingHorizontal: espace[4], paddingVertical: espace[2], borderRadius: rayon.pilule },
+  pillRow: { flexDirection: 'row', alignItems: 'center', gap: espace[2] },
 });

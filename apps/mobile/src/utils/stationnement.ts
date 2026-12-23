@@ -127,3 +127,22 @@ export const formatHeure = (d: Date) => `${d.getHours()} h ${String(d.getMinut
 
 /** Clé d'un emplacement (~100 m) : la zone choisie est retenue pour la rue. */
 export const spotKey = (p: LatLon) => `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
+
+/** Durées sur place proposées dans l'aperçu du trajet (maquette apercu.html), comme l'API (tarif.Stays). */
+export const DUREES_SUR_PLACE = [60, 120, 150, 180, 240] as const;
+
+/** Durée sur place retenue d'un trajet à l'autre. */
+export const CLE_DUREE = 'zelo.duree-sur-place';
+
+/**
+ * Prix (centimes) d'un parking pour `minutes` sur place, lu dans les durées que l'API a calculées sur
+ * la grille de l'exploitant ; null s'il n'est pas publié (jamais d'interpolation ici).
+ */
+export function prixSurPlace(
+  tarif: { free: number; prices: { minutes: number; cents: number }[]; stays?: { minutes: number; cents: number }[] } | null,
+  minutes: number,
+): number | null {
+  if (!tarif) return null;
+  if (minutes <= tarif.free) return 0;
+  return [...(tarif.stays ?? []), ...tarif.prices].find((p) => p.minutes === minutes)?.cents ?? null;
+}

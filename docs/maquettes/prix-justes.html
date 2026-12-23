@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo prix justes V4</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
+<style>
+/* Étude « Autres concurrents de Zelo », n° 1 à 4. V4 : une information par ligne, aucune explication
+   à l'écran. Ce qui ne change pas la décision du conducteur n'est pas affiché. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.stage{position:sticky;top:24px;grid-row:1/3}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:56ch}
+.ctl{display:grid;gap:14px;margin-bottom:28px}
+.ctl .t{font-size:14px;font-weight:600;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.tel :focus-visible{outline:2px solid #0B57D0;outline-offset:2px}
+.why{border-top:1px solid var(--line);padding-top:18px}
+.why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
+.why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
+.why p b{color:var(--ink);font-weight:600}
+@media(max-width:900px){main{grid-template-columns:1fr}.stage{position:static;grid-row:auto;order:2;justify-self:center}}
+@media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
+
+/* ——— téléphone ——— */
+.tel{--k:1;--carte:#fff;--surface:#f2f2f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#0B57D0;--ok:#0b7a61;--carbu:#a35200;
+  --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+  position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:#dfe3e2;box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
+.tel.grand{--k:1.35}
+.tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
+.tel.sombre{--carte:#1c1d21;--surface:#0f1114;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#A8C7FA;--sur-action:#062E6F;--ok:#5fd3b0;--carbu:#ffb86b;background:#1b2124}
+.sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative;z-index:2}
+.sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
+.ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
+.carte{position:absolute;inset:0;background:linear-gradient(90deg,transparent 47%,#fff9 47% 53%,transparent 53%) 0 0/140px 100%,linear-gradient(0deg,transparent 47%,#fff9 47% 53%,transparent 53%) 0 0/100% 160px,#dfe3e2}
+.sombre .carte{background:linear-gradient(90deg,transparent 47%,#ffffff14 47% 53%,transparent 53%) 0 0/140px 100%,linear-gradient(0deg,transparent 47%,#ffffff14 47% 53%,transparent 53%) 0 0/100% 160px,#1b2124}
+.feuille{position:absolute;left:0;right:0;bottom:0;top:230px;background:var(--carte);border-radius:28px 28px 0 0;padding:8px 0 24px;overflow:auto}
+.ios .feuille{left:8px;right:8px;bottom:8px;border-radius:34px}
+.poignee{width:32px;height:4px;border-radius:2px;background:var(--t2);opacity:.4;margin:6px auto 12px}
+.tete{padding:8px 20px 4px}
+.tete h2{margin:0;font:600 calc(22px*var(--k))/1.27 var(--f)}
+.tete p{margin:2px 0 0;color:var(--t2);font-size:calc(15px*var(--k));line-height:1.4}
+.verdict{margin:12px 20px 0;font:600 calc(16px*var(--k))/1.35 var(--f);color:var(--ok)}
+.verdict.non{color:var(--t2);font-weight:500}
+.actions{display:grid;gap:8px;padding:16px 20px 8px}
+.go,.alt{width:100%;min-height:48px;border-radius:24px;font:600 calc(16px*var(--k)) var(--f)}
+.go{border:0;background:var(--action);color:var(--sur-action,#fff)}
+.alt{border:1px solid var(--line);background:none;color:var(--action)}
+.sombre .go{color:#111}.ios .go,.ios .alt{border-radius:14px}
+.grp{list-style:none;margin:8px 0 0;padding:0}
+.li{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 20px}
+.grp li+li .li{border-top:1px solid var(--line)}
+.li .txt{flex:1;display:flex;flex-direction:column}
+.li b{font:400 calc(17px*var(--k))/1.35 var(--f)}
+.li small{font-size:calc(14px*var(--k));line-height:1.4;color:var(--t2)}
+.li .val{font:600 calc(17px*var(--k)) var(--f);color:var(--carbu);text-align:right;font-variant-numeric:tabular-nums}
+.li .val.n{font-weight:400;color:var(--t2)}
+.li .chev{color:var(--t2)}
+.lien{display:block;margin:8px 20px 0;padding:0;min-height:44px;border:0;background:none;color:var(--t2);font:500 calc(15px*var(--k)) var(--f);text-align:left}
+.route{display:flex;gap:12px;align-items:center;padding:14px 20px}
+.route+.route{border-top:1px solid var(--line)}
+.route .txt{flex:1;display:flex;flex-direction:column;gap:2px}
+.route .dur{font:600 calc(22px*var(--k))/1.2 var(--f);font-variant-numeric:tabular-nums}
+.route small{font-size:calc(15px*var(--k));line-height:1.4;color:var(--t2);font-variant-numeric:tabular-nums}
+.route small.moins{color:var(--action)}
+.route .y{min-width:84px;min-height:44px;border:0;border-radius:22px;background:var(--surface);color:var(--t1);font:600 calc(15px*var(--k)) var(--f)}
+.route.sel .y{background:var(--t1);color:var(--carte)}
+.grand .route{flex-wrap:wrap}.grand .route .txt{flex:1 1 100%}
+.page{position:absolute;inset:0;background:var(--surface);display:flex;flex-direction:column}
+.barre{display:flex;align-items:center;gap:8px;padding:54px 8px 10px}
+.barre h2{margin:0 0 0 8px;font:500 calc(22px*var(--k))/1.27 var(--f)}
+.ios .barre h2{font-weight:600;font-size:calc(17px*var(--k));flex:1;text-align:center;margin-right:48px}
+.sect{margin:18px 16px 0}
+.sect h3{margin:0 4px 8px;font:500 calc(14px*var(--k))/1.4 var(--f);color:var(--t2)}
+.sect .grp{margin:0;background:var(--carte);border-radius:20px;overflow:hidden}
+.ios .sect .grp{border-radius:12px}
+.sect .li{padding:12px 16px}
+.menu{position:absolute;right:24px;top:236px;background:var(--carte);border-radius:12px;box-shadow:0 10px 30px #0004;padding:8px 0;min-width:150px;z-index:3}
+.menu div{padding:12px 18px;font-size:calc(16px*var(--k))}
+.menu div[aria-checked=true]{font-weight:600}
+.menu div[aria-checked=true]::before{content:"✓ ";color:var(--action)}
+</style>
+</head>
+<body>
+<main>
+  <div class="stage"><div class="tel" id="tel"></div></div>
+  <div>
+    <h1>Des prix justes, sans explication</h1>
+    <p class="lead">Faut-il faire le détour, ce prix est-il encore vrai, combien coûte la borne sans abonnement. Une réponse par ligne, rien de plus.</p>
+    <div class="ctl">
+      <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="e">
+        <button data-v="rentable" aria-pressed="true">Station : vaut le détour</button>
+        <button data-v="pas">Station : ne vaut pas le détour</button>
+        <button data-v="ancien">Station : prix anciens</button>
+        <button data-v="peage27">Aperçu : après le 1er février 2027</button>
+        <button data-v="borne">Borne</button>
+        <button data-v="plein">Ton véhicule : plein</button>
+      </div></div>
+      <div><span class="t" id="l-o">Téléphone</span><div class="seg" role="group" aria-labelledby="l-o" data-k="o"><button data-v="android" aria-pressed="true">Android</button><button data-v="ios">iPhone</button></div></div>
+      <div><span class="t" id="l-x">Texte</span><div class="seg" role="group" aria-labelledby="l-x" data-k="x"><button data-v="normal" aria-pressed="true">Normal</button><button data-v="grand">Très grand</button></div></div>
+      <div><span class="t" id="l-t">Thème</span><div class="seg" role="group" aria-labelledby="l-t" data-k="t"><button data-v="clair" aria-pressed="true">Clair</button><button data-v="sombre">Sombre</button></div></div>
+    </div>
+    <div class="why">
+      <h2>Règles</h2>
+      <p><b>Le verdict ne s'affiche que s'il change quelque chose.</b> Comparé à la station la plus proche qui vend ton carburant, détour aller-retour compris. Au moins 1 € de gagné : « Vaut le détour ». Au moins 1 € de perdu : « Ne vaut pas le détour » et la station la plus proche en second bouton. Entre les deux : rien.</p>
+      <p><b>Le calcul reste dans l'app.</b> Écart au litre × plein, moins le carburant de l'aller-retour en plus (vol d'oiseau + 30 %, consommation de l'aperçu). Le plein habituel (40 L par défaut) se règle dans Ton véhicule. La station comparée n'est nommée que quand elle sert : « Plutôt Total, à 400 m ».</p>
+      <p><b>Un prix ancien se voit sans se lire.</b> Jusqu'à 7 jours : rien. Au-delà : prix en gris et son âge, une seule fois (dans le sous-titre si tous ont le même), jamais utilisé pour comparer. Le flux officiel date chaque carburant à part.</p>
+      <p><b>Le péage ne parle que s'il est faux.</b> Tant que la grille est celle de l'année, rien. À partir du 1er février 2027, sans nouvelle grille : « (tarif 2026) » dans la ligne du coût.</p>
+      <p><b>La borne : le prix sans abonnement</b>, et si la carte bancaire est acceptée. Ligne absente quand l'opérateur ne le dit pas.</p>
+      <p><b>« Signaler un prix faux »</b> ouvre SignalConso, le service de la DGCCRF qui contrôle les écarts entre la pompe et le site officiel.</p>
+    </div>
+  </div>
+</main>
+<script>
+const S = { e: 'rentable', o: 'android', x: 'normal', t: 'clair' };
+const chev = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const retour = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const ligne = (nom, prix, { sous = '', gris = false } = {}) => `<li><div class="li"><span class="txt"><b>${nom}</b>${sous ? `<small>${sous}</small>` : ''}</span><span class="val${gris ? ' n' : ''}">${prix}</span></div></li>`;
+const tete = (titre, sous) => `<div class="tete"><h2>${titre}</h2><p>${sous}</p></div>`;
+const signaler = '<button class="lien">Signaler un prix faux</button>';
+
+function feuille() {
+  const e = S.e;
+  if (e === 'rentable') return tete('Intermarché', 'Avenue de Laon · 2,1 km')
+    + '<p class="verdict">Vaut le détour · 2,70 € de moins sur le plein</p>'
+    + '<div class="actions"><button class="go">Y aller</button></div>'
+    + `<ul class="grp">${ligne('SP95-E10', '1,839 €')}${ligne('Gazole', '1,749 €')}${ligne('SP98', '1,929 €')}${ligne('E85', 'En rupture', { gris: true })}</ul>${signaler}`;
+  if (e === 'pas') return tete('Leclerc', 'Saint-Brice-Courcelles · 4,8 km')
+    + '<p class="verdict non">Ne vaut pas le détour</p>'
+    + '<div class="actions"><button class="go">Y aller</button><button class="alt">Plutôt Total, à 400 m</button></div>'
+    + `<ul class="grp">${ligne('SP95-E10', '1,899 €')}${ligne('Gazole', '1,769 €')}</ul>${signaler}`;
+  if (e === 'ancien') return tete('Station du Pont', 'Rue de Vesle · 1,3 km · prix d’il y a 12 jours')
+    + '<div class="actions"><button class="go">Y aller</button></div>'
+    + `<ul class="grp">${ligne('SP95-E10', '1,789 €', { gris: true })}${ligne('Gazole', '1,699 €', { gris: true })}</ul>${signaler}`;
+  if (e === 'peage27') return '<div class="tete"><h2>Lille</h2><p>Voiture · 1 personne</p></div>'
+    + '<div class="route sel"><div class="txt"><span class="dur">2 h 05</span><small>Arrivée vers 11 h 46 · 205 km</small><small>≈ 32,90 € dont 14,60 € de péage (tarif 2026)</small></div><button class="y">Y aller</button></div>'
+    + '<div class="route"><div class="txt"><span class="dur">2 h 31</span><small>Arrivée vers 12 h 12 · 196 km</small><small class="moins">Le moins cher · ≈ 17,50 €</small></div><button class="y">Y aller</button></div>';
+  return tete('Electra Thillois', '150 kW · 3 libres sur 4')
+    + '<div class="actions"><button class="go">Y aller</button></div>'
+    + `<ul class="grp">${ligne('Prix', '0,59 €/kWh', { sous: 'Sans abonnement', gris: true })}${ligne('Carte bancaire', 'Acceptée', { gris: true })}${ligne('Prises', 'CCS', { gris: true })}</ul>`;
+}
+function vehicule() {
+  return `<div class="page"><div class="barre"><button aria-label="Retour" style="width:48px;height:48px;border:0;background:none;color:var(--t1)">${retour}</button><h2>Ton véhicule</h2></div>
+    <div class="sect"><h3>Pour ce trajet</h3><ul class="grp">
+      <li><div class="li"><span class="txt"><b>Volkswagen Polo</b><small>1,44 m · Crit’Air 1 · essence · 2016</small></span>${chev}</div></li>
+      <li><div class="li"><span class="txt"><b>Plein habituel</b></span><span class="val n">40 L</span>${chev}</div></li></ul></div>
+    <div class="menu" role="menu">${[20, 30, 40, 50, 60, 70].map((l) => `<div role="menuitemradio" aria-checked="${l === 40}">${l} L</div>`).join('')}</div></div>`;
+}
+function maj() {
+  const tel = document.getElementById('tel');
+  tel.className = 'tel' + (S.o === 'ios' ? ' ios' : '') + (S.x === 'grand' ? ' grand' : '') + (S.t === 'sombre' ? ' sombre' : '');
+  const corps = S.e === 'plein' ? vehicule() : `<div class="carte" aria-hidden="true"></div><div class="feuille" role="dialog" aria-label="Fiche"><div class="poignee"></div>${feuille()}</div>`;
+  tel.innerHTML = `${corps}<div class="sb"><span>9:41</span><span class="cam"></span><span>5G</span></div>`;
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('.seg button'); if (!b) return;
+  S[b.parentElement.dataset.k] = b.dataset.v;
+  document.querySelectorAll('.seg').forEach((g) => g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', S[g.dataset.k] === x.dataset.v)));
+  maj();
+});
+maj();
+</script>
+</body>
+</html>
