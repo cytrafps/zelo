@@ -31,7 +31,7 @@ flowchart LR
     A["API REST"]
     W["WebSocket /v1/live"]
   end
-  V["Valhalla<br/>itinéraires, Grand Est + Hauts-de-France"]
+  V["Valhalla<br/>itinéraires, France entière"]
   DB[("PostgreSQL + PostGIS")]
   App["App mobile<br/>Expo + MapLibre"]
 
@@ -53,7 +53,7 @@ flowchart LR
 | Dossier | Rôle |
 |---|---|
 | `services/api` | API en Go : collecte des données ouvertes, API REST, signalements en temps réel (WebSocket), métriques Prometheus |
-| `services/valhalla` | Image Valhalla (itinéraires) avec le graphe routier du Grand Est et des Hauts-de-France, reconstruite chaque semaine par la CI |
+| `services/valhalla` | Image Valhalla (itinéraires) avec le graphe routier de la France entière, reconstruite chaque semaine par la CI |
 | `apps/mobile` | App React Native + Expo : carte MapLibre, stations, bornes, parkings, signalements en temps réel |
 | `apps/web` | Tableau de bord ville (React + MapLibre GL JS) : stationnement, recharge, carburant, signalements |
 | `infra` | Développement (Docker Compose) et homelab décrit en code : VM Proxmox en Terraform, cluster K3s en Ansible ([guide](infra/README.md)) |
@@ -262,9 +262,9 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 |---|---|---|
 | `DATABASE_URL` | (obligatoire) | Connexion PostgreSQL + PostGIS |
 | `ADDR` | `:8080` | Adresse d'écoute |
-| `IMPORT_DEPARTEMENTS` | vide | Départements couverts, codes INSEE séparés par des virgules (ex. `02,51,59`). Découpe exacte, sans déborder chez le voisin : bornes (code commune), parkings, feux, aires et péages (une requête Overpass par département). Prioritaire sur les boîtes pour tout cela |
+| `IMPORT_DEPARTEMENTS` | vide | Départements couverts, codes INSEE séparés par des virgules (ex. `02,51,59`), ou `france` pour tous. Découpe exacte, sans déborder chez le voisin : bornes (code commune), parkings, feux, aires et péages (une requête Overpass par département). Prioritaire sur les boîtes pour tout cela |
 | `IMPORT_BBOX` | vide (France entière) | Zone d'import des bornes (lignes sans code commune), des rues fermées, des événements des routes nationales et des ZFE ; à défaut de départements, aussi des parkings, des feux et des stops (obligatoire pour ces deux derniers) |
-| `ZONE_NOM` | vide | La zone couverte dite à l'utilisateur (« le Grand Est et les Hauts-de-France »). Renvoyée par `GET /v1/zone?at=lat,lon` (`covered` : le point est dans les départements de `IMPORT_DEPARTEMENTS`, à défaut dans `AREAS_BBOX`) et avec l'erreur 422 `code: hors_zone` d'un itinéraire |
+| `ZONE_NOM` | vide | La zone couverte dite à l'utilisateur (« la France »). Renvoyée par `GET /v1/zone?at=lat,lon` (`covered` : le point est dans les départements de `IMPORT_DEPARTEMENTS`, à défaut dans `AREAS_BBOX`) et avec l'erreur 422 `code: hors_zone` d'un itinéraire |
 | `TRUST_PROXY` | `false` | Lire l'IP cliente dans `CF-Connecting-IP` (derrière Cloudflare), pour les connexions venues de `TRUSTED_PROXIES` seulement (obligatoire avec lui). Avec `true`, l'API est publique : elle refuse de démarrer sans `VOTER_KEY` |
 | `GTFS_URL` | GTFS Grand Reims Mobilités (transport.data.gouv.fr) | Horaires du tram et des bus, rechargés chaque jour par chaque réplique |
 | `GTFS_RT_URL` | GTFS-RT Grand Reims Mobilités (transport.data.gouv.fr) | Temps réel du tram et des bus (heures prévues, courses supprimées), lu toutes les 30 s |
@@ -284,7 +284,7 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 | Source | Fréquence | Licence |
 |---|---|---|
 | [Prix des carburants](https://www.prix-carburants.gouv.fr/rubrique/opendata/) | 10 min | Licence Ouverte 2.0 |
-| [OpenStreetMap, extraits Geofabrik](https://download.geofabrik.de/europe/france.html) Alsace, Champagne-Ardenne, Lorraine, Nord-Pas-de-Calais, Picardie (itinéraires) | 7 j | ODbL |
+| [OpenStreetMap, extraits Geofabrik](https://download.geofabrik.de/europe/france.html) France et outre-mer (itinéraires, `services/osm`) | 7 j | ODbL |
 | [Bornes IRVE statiques](https://transport.data.gouv.fr/datasets/685965d0ab901919e14a4a1b) | 24 h | Licence Ouverte 2.0 |
 | [Horaires du réseau Grand Reims Mobilités](https://transport.data.gouv.fr/datasets/offre-de-transport-du-reseau-grand-reims-mobilites-communaute-urbaine-du-grand-reims) (GTFS, tram et bus) | 24 h | Licence Ouverte 2.0 |
 | [Temps réel du réseau Grand Reims Mobilités](https://transport.data.gouv.fr/datasets/offre-de-transport-du-reseau-grand-reims-mobilites-communaute-urbaine-du-grand-reims) (GTFS-RT) | 30 s | Licence Ouverte 2.0 |

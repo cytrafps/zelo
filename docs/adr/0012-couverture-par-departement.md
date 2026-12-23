@@ -1,6 +1,6 @@
 # 0012. Couvrir le Grand Est et les Hauts-de-France, découpés par département
 
-Statut : Acceptée
+Statut : Remplacée par la [0032](0032-france-entiere.md)
 Date : 2026-11-29
 
 ## Contexte

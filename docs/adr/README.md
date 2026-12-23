@@ -16,7 +16,7 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0009](0009-itineraires-valhalla.md) | Itinéraires calculés par Valhalla auto-hébergé | Acceptée |
 | [0010](0010-infra-en-code.md) | Infrastructure du homelab décrite en code (Terraform + Ansible) | Acceptée |
 | [0011](0011-android-auto-parking-recharge.md) | Android Auto en catégories parking et recharge | Acceptée |
-| [0012](0012-couverture-par-departement.md) | Couverture Grand Est + Hauts-de-France, découpée par département | Acceptée |
+| [0012](0012-couverture-par-departement.md) | Couverture Grand Est + Hauts-de-France, découpée par département | Remplacée par 0032 |
 | [0013](0013-vision-embarquee.md) | Voir la route avec la caméra du téléphone, sans jamais conduire | Proposée |
 | [0014](0014-chaine-de-vision-native.md) | Caméra et détection en code natif, l'interface en React Native | Proposée |
 | [0015](0015-vue-3d-filament-native.md) | Vue 3D : Filament appelé en Kotlin, dans le module de vision | Proposée |
@@ -36,5 +36,6 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0029](0029-zones-privees.md) | Zones privées : aucun envoi automatique à moins de 200 m de Maison, de Travail, du début et de la fin d'un trajet, filtré sur le téléphone | Proposée |
 | [0030](0030-empreintes-par-objet.md) | Empreintes de l'appareil et du réseau propres à chaque signalement et à chaque point de charge : rien de gardé ne relie deux lieux | Proposée |
 | [0031](0031-quand-partir-tache-de-fond.md) | « Partir plus tôt » : tâche de fond dans les 3 h avant le départ, qui ne prévient que pour une rue fermée sur le trajet | Proposée |
+| [0032](0032-france-entiere.md) | Couvrir la France entière : graphe et extraits OpenStreetMap construits chaque semaine par la CI | Proposée |
 
 Nouvelle décision : copier [le modèle](modele.md), prendre le numéro suivant, l'ajouter à ce tableau dans la même PR.
