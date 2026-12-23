@@ -23,6 +23,30 @@ const GLYPHE = { sante: 'local_hospital', poste: 'mail', culture: 'theaters', pu
 const PLURIEL = l => l === 'Bureau de poste' ? 'Bureaux de poste' : l === 'Hôpital' ? 'Hôpitaux' : / /.test(l) || /[sxz]$/.test(l) ? l : l + (l.endsWith('eau') ? 'x' : 's');
 const VIDES = new Set('un une le la les l d des du de a au aux en et ou je tu veux cherche trouve moi vers chez pres proche autour plus qui est encore maintenant ici aller avec pour'.split(' '));
 
+/* ————— la fiche d'un lieu : le bloc de Google, puis « Partir » —————
+   Google n'autorise ses notes, avis et photos à côté de notre carte que dans son propre bloc (Places UI Kit) : on choisit ce qu'il
+   montre, ses couleurs, sa police et ses boutons. Le café, sa note et ses avis sont inventés ; photo Rachel Michetti, CC0. */
+const JOUR = [0, 1, 2, 3, 4, 5, 6].map(j => [j * 1440 + 450, j * 1440 + 1140]);
+const EXEMPLE = { id: 'exemple', nom: 'Café Zelo', cat: 'cafe', lib: 'Café', p: [4.0288, 49.2547], adr: '12 place d’Erlon', ville: 'Reims', h: JOUR, tel: '', cui: '', ico: 'local_cafe', mots: ['cafe', 'zelo'], autres: [], sien: -1,
+  google: { note: 4.6, avis: 312, prix: '10 à 20 €', photo: '%PHOTO%', lus: [['Camille', 'il y a 2 semaines', 5, 'Très bon café et un vrai accueil. Il y a de la place en terrasse, même le samedi.'], ['Hugo', 'il y a 1 mois', 4, 'Parfait pour travailler le matin. Un peu bruyant à midi.']] } };
+const etoiles = n => `<span class="etoiles" role="img" aria-label="${String(n).replace('.', ',')} sur 5"><i>${svg('star').repeat(5)}</i><i style="width:${n * 20}%">${svg('star').repeat(5)}</i></span>`;
+function ficheLieu(l, depuis) {
+  const retour = { resultats: () => resultats(resultats.s), recherche: () => recherche({ texte: recherche.q }) }[etape] ?? accueil, G = l.google, h = etat(l);
+  debut('lieu'); bandeauFerme(); pastilles(false); efface(); pose('autre'); pose('pied'); garee = null; sortVoiture(); auto.taille = 38; voile.vers(0); auSol(false); const r = prepare(l.r[0]);
+  const p = feuille(`<div class="google"><img class="photo" src="${G.photo}" alt="Photo du lieu" draggable="false"><div class="tete"><div><h2><span data-nom style="display:inline-block">${ech(l.nom)}</span></h2></div><button class="ferme" data-garder aria-label="Garder dans tes favoris" aria-pressed="${favoris.includes(l.id)}">${svg(favoris.includes(l.id) ? 'bookmark_plein' : 'bookmark')}</button><button class="ferme" data-x aria-label="Fermer">${svg('close')}</button></div>
+    <p class="note"><b>${String(G.note).replace('.', ',')}</b>${etoiles(G.note)}<span>${G.avis} avis</span></p><p>${l.lib}, ${G.prix}</p><p class="${h.o ? h.vite ? 'tot' : 'ouv' : 'ferm'}">${h.long[0].toUpperCase() + h.long.slice(1)}</p><p class="maps" translate="no">Google Maps</p></div>
+    <div class="depart" data-cran><span><b>${duree(Math.max(60, l.sec))}</b>Arrivée à ${heure(horloge + minutes(l.sec))}</span><button class="bt" data-go>Partir</button></div>
+    <div data-cran><div style="height:30px"></div><div class="regl"><span>${ech(l.adr)}, ${ech(l.ville)}</span><button class="puce" data-tel>${svg('call')}Appeler</button></div>
+    <div class="st">Avis</div>${G.lus.map(([n, q, e, t]) => `<div class="avis"><i>${n[0]}</i><div><b>${n}</b><span>${etoiles(e)}${q}</span><p>${t}</p></div></div>`).join('')}<p class="maps" translate="no">Google Maps</p></div>`,
+    { ferme: retour, apres: p => { glisse(depuis, $('[data-nom]', p), { taille: true }); } });
+  pose('trajet', ligne(r.c)); trace(0, 0); cadre(() => autour([[LON, LAT], ...r.c, l.p], { h: 90, m: 56 }), 1000); repere(`<span class="epingle"><i></i>${svg(l.ico)}</span>`, l.p, { bas: true, delai: 260 }); dort(340).then(() => anim(900, k => trace(0, k), vol));
+  p.onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('x' in b.dataset) { vib('appui'); return retour(); }
+    if ('garder' in b.dataset) { const on = !favoris.includes(l.id); vib(on ? 'reussi' : 'cran'); favoris = on ? [...favoris, l.id] : favoris.filter(x => x !== l.id); if (on) memoire.set(l.id, l); b.setAttribute('aria-pressed', on); b.innerHTML = svg(on ? 'bookmark_plein' : 'bookmark'); }
+    if ('tel' in b.dataset) vib('appui'); if ('go' in b.dataset) { trip = { ...l, parking: null, depart: 0 }; route = r; partir(b); } };
+}
+/** Un lieu que Google connaît ouvre sa fiche ; les autres, directement le trajet. */
+const ouvre = (l, depuis) => l.google ? ficheLieu(trajets(l), depuis) : apercu(trajets(l), depuis);
+
 /* ————— base ————— */
 let LIEUX = [], RUES = [], ARBRE = [], CUIS = [], LIBS = [], MAILLE = new Map(), MADR = new Map();
 const PAS = 60 / MX, PASY = 60 / MY, cle = (i, j) => i * 100003 + j;
@@ -37,6 +61,7 @@ async function ouvreBase() {
   // Parkings et stations : ceux de Zelo, avec leur prix. Ils ouvrent leur propre fiche.
   LIEUX.push(...DATA.parkings.map(x => ({ id: `p${x.id}`, nom: `Parking ${x.nom}`, cat: 'parking', p: [x.lon, x.lat], adr: `${x.places} places`, ico: 'local_parking', mots: plat(`parking ${x.nom}`).split(' '), dit: `${euros(x.t.find(t => t.minutes === 120).cents)} pour 2${NB}h`, fiche: () => parking(x), sec: x.r[0].t, m: x.r[0].d, fixe: 1 })),
     ...DATA.stations.map(x => ({ id: `s${x.id}`, nom: enseigne(x), cat: 'carburant', p: [x.lon, x.lat], adr: rueDe(x), ico: 'local_gas_station', mots: ['station', ...plat(`${enseigne(x)} ${joli(x.adr)}`).split(' ')], dit: `${x.p.E10.toFixed(3).replace('.', ',')}${NB}€`, cout: x.p.E10, fiche: () => { const l = [...DATA.stations].sort((a, b) => a.p.E10 - b.p.E10 || a.r[0].t - b.r[0].t); station(x, x === l[0], l.filter(y => y !== x)); }, sec: x.r[0].t, m: x.r[0].d, fixe: 1 })));
+  LIEUX.push(EXEMPLE);
   for (const l of LIEUX) if (!l.fixe) temps(l);
   LIEUX = LIEUX.filter(l => l.sec != null); const c = {}; for (const l of LIEUX) if (l.cui) c[l.cui] = (c[l.cui] ?? 0) + 1; CUIS = Object.entries(c).sort((a, b) => b[1] - a[1]).map(x => x[0]); LIBS = [...new Set(LIEUX.filter(l => l.lib && !(l.cat in CATS)).map(l => l.lib))];
 }
@@ -119,7 +144,7 @@ function clicLieu(b, p) {   // un appui sur un lieu, une catégorie ou « Efface
   if ('vider' in b.dataset) { vib('cran'); recents = []; const s = b.closest('.st'), l = s.nextElementSibling; return void anim(220, k => { s.style.opacity = l.style.opacity = 1 - k; }).then(() => { s.remove(); l.remove(); }); }
   if ('ajout' in b.dataset) { vib('appui'); return recherche({ ajout: true }); }
   if ('carte' in b.dataset) { vib('appui'); return surCarte(); }
-  if (b.dataset.lieu) { const l = lieuDe(b.dataset.lieu); vib('appui'); if (recherche.ajout) { recherche.ajout = false; memoire.set(l.id, l); if (!favoris.includes(l.id)) favoris.push(l.id); mot(`${l.nom} est dans tes favoris`); return accueil(700); } if (l.fiche) return l.fiche(); garde(l); return apercu(trajets(l), $('.a b', b) ?? $('span', b)); }
+  if (b.dataset.lieu) { const l = lieuDe(b.dataset.lieu); vib('appui'); if (recherche.ajout) { recherche.ajout = false; memoire.set(l.id, l); if (!favoris.includes(l.id)) favoris.push(l.id); mot(`${l.nom} est dans tes favoris`); return accueil(700); } if (l.fiche) return l.fiche(); garde(l); return ouvre(l, $('.a b', b) ?? $('span', b)); }
   return false;
 }
 
@@ -169,7 +194,7 @@ function resultats(s) {
   let vus = [], pins = [], dans = null;
   const p = feuille(`<div class="tete"><div><h2>${ech(titreDe(s))}</h2><p data-nb></p></div><button class="ferme" data-x aria-label="Fermer">${svg('close')}</button></div>${avecH ? `<div class="puces"><button class="puce" data-o aria-pressed="${!!s.ouvert}">Ouvert maintenant</button></div>` : ''}<div class="defile"></div>`,
     { ferme: accueil, crans: p => { const t = $('.defile', p), h = t.offsetTop; return [h + 3 * 64 + 26, pas().h - (tel.clientWidth < 392 || innerWidth <= 820 ? 14 : 56)]; } }), d = $('.defile', p); d.style.height = `${F.crans.at(-1) - d.offsetTop}px`;
-  const go = l => { garde(l); vib('appui'); $('#ici').classList.remove('la'); apercu(trajets(l)); };
+  const go = l => { garde(l); vib('appui'); $('#ici').classList.remove('la'); ouvre(l); };
   const maj = premier => {
     resultats.s = s;
     vus = tousDe(s).filter(l => (!s.ouvert || etat(l)?.o) && (!dans || (l.p[0] > dans[0] && l.p[0] < dans[2] && l.p[1] > dans[1] && l.p[1] < dans[3]))).sort((a, b) => rang(a) - rang(b));
