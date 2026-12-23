@@ -297,6 +297,7 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 | [Base nationale des zones à faibles émissions](https://www.data.gouv.fr/datasets/base-nationale-consolidee-des-zones-a-faibles-emissions) (transport.data.gouv.fr) | 24 h | Licence Ouverte 2.0 ; la vignette du conducteur reste sur le téléphone |
 | [Open-Meteo](https://open-meteo.com/) (modèles Météo-France AROME et ARPEGE), prévision au quart d'heure | 15 min, par maille de 4 km | CC BY 4.0, usage non commercial gratuit |
 | [Panneaux de signalisation déterminant la vitesse maximale](https://www.data.gouv.fr/datasets/donnees-de-signalisation-routiere-determinant-la-vitesse-maximale-autorisee) (Délégation à la sécurité routière, 86 départements) | 7 j (millésime annuel) | Licence Ouverte 2.0 ; a priori de la caméra, jamais de radars (ADR 0025) |
+| Tarifs des péages : grille [Sanef](https://www.autoroutes.sanef.com/fr/grilles-tarifs-de-peage) (PDF, `scripts/sanef-grid`), grilles [APRR et AREA](https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr) et place des [gares de péage](https://www.data.gouv.fr/datasets/gares-de-peage-du-reseau-routier-national-concede) (`scripts/toll-grid`). Vinci, Sapn, Alis et les autres réseaux : péages montrés, sans prix | Chaque 1er février | APRR et AREA : Licence Ouverte ; gares : ODC-BY (ministère chargé des Transports) |
 | [Open EV Data](https://github.com/KilowattApp/open-ev-data) (batterie et consommation des voitures électriques) | À chaque version (`services/api/internal/evdata/update.py`) | MIT avec attribution |
 
 ## Licence

@@ -680,8 +680,8 @@ func TestRouteToll(t *testing.T) {
 	taissy, _ := toll.Match(toll.Booth{Name: "Péage de Taissy"})
 	// Les deux postes sous le tracé du faux routeur (4,0245 49,2591 → 4,0341 49,2535).
 	fs := &fakeStore{tolls: []store.TollPoint{
-		{Gare: thillois.Name(), Lat: 49.2591, Lon: 4.0245},
-		{Gare: taissy.Name(), Lat: 49.2535, Lon: 4.0341},
+		{Gare: thillois.Name, Lat: 49.2591, Lon: 4.0245},
+		{Gare: taissy.Name, Lat: 49.2535, Lon: 4.0341},
 	}}
 	for _, c := range []struct {
 		mode   string
