@@ -100,7 +100,7 @@ type Route struct {
 	// Toll : péage du trajet, pour le véhicule demandé ; absent sans péage (voir toll.Compute).
 	Toll *toll.Fare `json:"toll,omitempty"`
 
-	// Limits : limitations de vitesse le long du tracé (OpenStreetMap, maxspeed), voir Client.Limits.
+	// Limits : limitations de vitesse le long du tracé (OpenStreetMap, maxspeed), voir Client.Edges.
 	Limits []Limit `json:"limits,omitempty"`
 
 	// motorway[i] : le segment i → i+1 du tracé est sur autoroute ; tolled[i] : il est à péage.

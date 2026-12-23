@@ -35,6 +35,15 @@ test('coût de l’itinéraire : énergie et péage', () => {
   assert.deepEqual(routeCost(10, undefined), { total: 10, text: '≈ 10,00 €' });
 });
 
+test('péage estimé : « environ », à l’euro, et jamais pour désigner le moins cher', () => {
+  const toll = { price: 41.3, complete: false, estimate: 72 };
+  assert.deepEqual(routeCost(null, toll), { total: null, text: 'environ 72 € de péage' });
+  assert.deepEqual(routeCost(50.6, toll), { total: null, text: '≈ 123 € dont environ 72 € de péage' });
+  assert.deepEqual(routeCost(50.6, toll, 3), { total: null, text: '≈ 123 € · 41 €/pers. dont environ 72 € de péage' });
+  // Un tarif complet l'emporte toujours sur une estimation.
+  assert.equal(routeCost(null, { price: 14.6, complete: true, estimate: 16 })?.text, '14,60 € de péage');
+});
+
 test('le moins cher : tout chiffré, au moins 50 centimes d’écart', () => {
   assert.equal(cheapestRoute([12.8, 10]), 1);
   assert.equal(cheapestRoute([10.2, 10]), -1);

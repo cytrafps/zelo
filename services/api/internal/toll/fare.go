@@ -7,6 +7,9 @@ type Fare struct {
 	// Complete : chaque passage a un tarif dans la grille ; sinon Price est un minimum (0 : le
 	// trajet est à péage mais rien n'a pu être chiffré).
 	Complete bool `json:"complete"`
+	// Estimate : total estimé (euros entiers) quand il manque un tarif ; absent si Complete, ou si on ne sait
+	// pas estimer (voir Guess).
+	Estimate float64 `json:"estimate,omitempty"`
 	// Gares : gares de la grille traversées, dans l'ordre.
 	Gares []string `json:"gares"`
 	// AsOf : date d'entrée en vigueur de la grille (AAAA-MM-JJ). Les tarifs changent chaque
@@ -14,6 +17,8 @@ type Fare struct {
 	AsOf string `json:"asOf"`
 	// Stops : les péages du trajet, dans l'ordre, pour les montrer sur la carte et les annoncer.
 	Stops []Stop `json:"stops,omitempty"`
+	// paid : morceaux du trajet couverts par un ticket au tarif connu.
+	paid []Stretch
 }
 
 // Stop : un péage du trajet et ce qu'on y fait.
@@ -57,7 +62,8 @@ func Compute(c Class, passed []Passage) *Fare {
 	f := &Fare{Complete: true, AsOf: GridDate}
 	type crossed struct {
 		*Gate
-		stop int // péage (indice dans Stops)
+		stop  int // péage (indice dans Stops)
+		along float64
 	}
 	var run []crossed // gares franchies sans quitter l'autoroute, sans répétition
 	var plaza float64 // abscisse du dernier péage ajouté
@@ -79,6 +85,7 @@ func Compute(c Class, passed []Passage) *Fare {
 				if p, ok := from.price(c, run[j].Gate); ok {
 					f.Stops[from.stop].Kind = Ticket
 					pay(run[j].stop, p)
+					f.paid = append(f.paid, Stretch{From: from.along, To: run[j].along})
 					if j > i+1 {
 						// Une gare au milieu (barrière de Thillois ou de Taissy) partage le prix : on ne sait pas comment.
 						f.Stops[run[j].stop].Price = 0
@@ -117,7 +124,7 @@ func Compute(c Class, passed []Passage) *Fare {
 			pay(at, price)
 			continue
 		}
-		run = append(run, crossed{g, at})
+		run = append(run, crossed{g, at, p.Along})
 	}
 	settle()
 	return f
