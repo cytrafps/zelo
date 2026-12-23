@@ -89,12 +89,16 @@ function bulle(t, x, y) { const b = $('#bulle'); if (t === null) return b.classL
 
 /* ————— signalements : retirer, ou interdire une zone ————— */
 let carte = null, rep = [];
+const VILLES = [['Reims', 4.0317, 49.2583], ['Lyon', 4.8357, 45.764], ['Strasbourg', 7.7521, 48.5734], ['Paris', 2.3488, 48.8534], ['Marseille', 5.3698, 43.2965], ['Bordeaux', -.5792, 44.8378], ['Toulouse', 1.444, 43.6045], ['Nantes', -1.5536, 47.2184], ['Lille', 3.0573, 50.6292]];
+/** Où tombe la zone, et ce qu'elle cache : à lire avant d'interdire, car un accident disparaît aussi. */
+const ville = p => { const [n, d] = VILLES.map(([n, a, b]) => [n, dist(p, [a, b])]).sort((a, b) => a[1] - b[1])[0]; return d < 3000 ? n : `À ${nb(Math.round(d / 1000))} km de ${n}`; };
+const caches = z => { const l = SIG.filter(s => !E.retires.has(s.i) && dist(z.p, s.p) < z.r * 1000); return l.length ? `Cache ${l.length > 1 ? `${l.length} signalements` : `1 signalement : ${l[0].n.toLowerCase()}`}` : 'Ne cache aucun signalement en ce moment'; };
 function listeSig() {
   const l = sigs(), z = E.zone, c = $('#v-signalements .c'); if (!c) return;
-  if (z) c.innerHTML = `<div class="zone"><div class="haut"><h2>Interdire une zone</h2><button class="rond" data-annule aria-label="Fermer">${ic('close')}</button></div><p class="gris">Sur ordre de la préfecture. Aucun signalement ne sortira de cette zone. Touche la carte pour la placer.</p>
-    <div><h3>Rayon</h3><div class="choix">${[1, 2, 5, 10].map(r => `<button data-r="${r}" aria-pressed="${z.r === r}">${r} km</button>`).join('')}</div></div><div><h3>Durée</h3><div class="choix">${[1, 2, 6, 12].map(r => `<button data-d="${r}" aria-pressed="${z.d === r}">${r} h</button>`).join('')}</div></div>
+  if (z) c.innerHTML = `<div class="zone"><div class="haut"><h2>Interdire une zone</h2><button class="rond" data-annule aria-label="Fermer">${ic('close')}</button></div><p class="gris">Sur ordre de la préfecture seulement. Touche la carte pour la placer.</p><div class="lieu">${ic('do_not_disturb_on')}<span><b>${ville(z.p)}</b><span>${caches(z)}</span></span></div>
+    <div><h3>Rayon</h3><p class="gris petit">2 km au plus en ville, 10 km ailleurs</p><div class="choix">${[1, 2, 5, 10].map(r => `<button data-r="${r}" aria-pressed="${z.r === r}">${r} km</button>`).join('')}</div></div><div><h3>Durée</h3><p class="gris petit">2 h au plus pour un contrôle d’alcool ou de drogue</p><div class="choix">${[1, 2, 6, 12].map(r => `<button data-d="${r}" aria-pressed="${z.d === r}">${r} h</button>`).join('')}</div></div>
     <button class="bt rouge" data-interdit>Interdire jusqu’à ${hm(NOW + z.d * 60)}</button></div>`;
-  else c.innerHTML = `${E.zones.map((q, i) => `<div class="it"><span class="pic" style="width:52px;height:52px">${ic('do_not_disturb_on')}</span><span><b>Zone interdite</b><span>${q.r} km, jusqu’à ${hm(NOW + q.d * 60)}</span></span><button class="bt doux s" data-leve="${i}">Lever</button></div>`).join('')}
+  else c.innerHTML = `${E.zones.map((q, i) => `<div class="it"><span class="pic" style="width:52px;height:52px">${ic('do_not_disturb_on')}</span><span><b>Zone interdite</b><span>${ville(q.p)}, ${q.r} km, jusqu’à ${hm(NOW + q.d * 60)}</span></span><button class="bt doux s" data-leve="${i}">Lever</button></div>`).join('')}
     ${l.map(s => `<button class="it" data-s="${s.i}" aria-pressed="${E.sel === s.i}"><img src="${ICONES[s.t]}" alt=""><span><b>${s.n}</b><span>${s.ou}</span><span>${ilya(s.m)}${`, confirmé ${s.oui} fois`}</span></span></button>${E.sel === s.i ? `<div class="sact"><button class="bt s rouge" data-ret="${s.i}">Retirer</button></div>` : ''}`).join('') || `<p class="gris" style="padding:16px 12px">${panne() ? 'Le serveur ne répond plus. Les signalements reviendront avec lui.' : 'Aucun signalement en ce moment.'}</p>`}
     <div class="pied"><button class="bt doux" data-zone ${panne() ? 'disabled' : ''}>Interdire une zone</button></div>`;
 }
@@ -119,7 +123,7 @@ function style() {
 const FR = [[-4.6, 42.2], [8.0, 51.0]];
 function carteInit() {
   carte = new maplibregl.Map({ container: 'carte', style: style(), bounds: FR, fitBoundsOptions: { padding: 24 }, minZoom: 3.6, maxZoom: 16, attributionControl: false, dragRotate: false, fadeDuration: 100 }); carte.on('error', () => {}); carte.touchZoomRotate.disableRotation();
-  carte.on('zoomend', reperes); carte.on('style.load', () => { reperes(); dessineZones(); }); carte.on('click', e => { if (E.zone) { E.zone.p = e.lngLat.toArray(); dessineZones(); } });
+  carte.on('zoomend', reperes); carte.on('style.load', () => { reperes(); dessineZones(); }); carte.on('click', e => { if (E.zone) { E.zone.p = e.lngLat.toArray(); dessineZones(); listeSig(); } });
 }
 /** Vus de loin, les signalements d'une même ville tiennent en un seul repère, avec leur nombre. */
 function reperes() {
