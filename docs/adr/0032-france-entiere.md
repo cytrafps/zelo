@@ -11,7 +11,7 @@ Zelo s'arrêtait au Grand Est et aux Hauts-de-France ([0012](0012-couverture-par
 
 **Tout ce qui vient d'OpenStreetMap est préparé une fois par semaine par la CI, pour tout le pays.** Le serveur ne fait que lire le résultat.
 - Le graphe routier (`services/valhalla`) couvre la métropole, la Corse et les cinq départements d'outre-mer. Il reste embarqué dans l'image.
-- Les parkings, feux et stops, aires et péages (`services/osm`) sont publiés en fichiers compressés dans la version GitHub `osm-france`. L'API les relit chaque jour et ne réimporte que ce qui a changé.
+- Les parkings, feux et stops, aires, péages et lieux (`services/osm`) sont publiés en fichiers compressés dans la version GitHub `osm-france`. L'API les relit chaque jour et ne réimporte que ce qui a changé.
 - `IMPORT_DEPARTEMENTS=france` désigne les 101 départements.
 
 Les autres sources (carburants, bornes, rues fermées, routes nationales, ZFE, panneaux de vitesse) étaient déjà nationales : seul le filtre de zone les limitait.
@@ -23,10 +23,11 @@ Mesuré le 23 décembre 2026, en CI et sur un poste de développement, pas encor
 | | France entière |
 |---|---|
 | Construction du graphe | 21 min sur un runner gratuit, 4,5 Go |
-| Extraction des données | 12 min, 26 Mo à télécharger par l'API |
+| Extraction des données | 13 min, 64 Mo à télécharger par l'API |
 | Parkings, feux et stops, aires, points de charge | 191 329, 895 117, 1 916, 181 805 |
-| Import complet, toutes sources ensemble | 19 s, 464 Mo de mémoire au plus pour l'API |
-| Base de données | 554 Mo, sans l'historique des bornes |
+| Restaurants, commerces et services | 792 863, trouvés en moins de 0,3 s |
+| Import complet, toutes sources ensemble | 74 s, 474 Mo de mémoire au plus pour l'API |
+| Base de données | environ 1 Go, sans l'historique des bornes |
 
 - La mémoire de l'API passe de 512 à 768 Mo, le disque de la VM de 40 à 80 Go.
 - Deux réglages de PostgreSQL et une requête ont dû changer : les feux le long d'un trajet de 1 000 km demandaient 7 s, ils en demandent 0,2 au plus.

@@ -44,7 +44,7 @@ jobs:
           au_moins feux_stops 200000
           au_moins aires 1000
           au_moins peages 3000
-          au_moins lieux 400000
+          au_moins lieux 500000
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: osm-france

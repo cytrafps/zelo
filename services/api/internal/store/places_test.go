@@ -21,6 +21,9 @@ func TestPlaces(t *testing.T) {
 		place("n3", "Chez Lou", "cafe", "Café", "", 49.2540, 4.0320),
 		place("n4", "Étoile", "manger", "Restaurant", "", 45.7500, 4.8500),
 		place("n5", "McDonald's", "manger", "Restauration rapide", "burger", 49.2700, 4.0500),
+		place("n6", "UFR Sciences", "ecole", "Établissement supérieur", "", 49.2536, 4.0320),
+		place("n7", "Super U", "courses", "Supermarché", "", 49.2540, 4.0380),
+		place("n8", "C&A", "boutique", "Vêtements", "", 49.2550, 4.0300),
 	}
 	if err := s.SavePlaces(ctx, all); err != nil {
 		t.Fatal(err)
@@ -45,7 +48,9 @@ func TestPlaces(t *testing.T) {
 		"Café du Palais":   "n1", // un restaurant, malgré son nom
 		"mcdo":             "n5",
 		"McDonald's":       "n5",
-		"toile":            "", // un mot se cherche par son début
+		"super u":          "n7 n6", // les mots entiers d'abord
+		"c&a":              "n8",    // deux lettres : seulement des mots entiers
+		"toile":            "",      // un mot se cherche par son début
 		"boulangerie paul": "",
 	} {
 		if got := search(lieu.Parse(q)); got != want {

@@ -265,8 +265,10 @@ CREATE TABLE IF NOT EXISTS occultation (
 CREATE INDEX IF NOT EXISTS occultation_ends ON occultation (ends_at);
 
 -- Lieux de la recherche (OSM, paquet lieu) : restaurants, commerces, santé, services. key : nom, enseigne, type et cuisine
--- sans accents ; l'index trigramme trouve un début de mot dans la France entière.
+-- sans accents ; l'index trigramme trouve un début de mot dans la France entière. La catégorie est dans l'index
+-- géographique (btree_gist) : la gare la plus proche se trouve sans passer devant tous les autres commerces.
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS btree_gist;
 CREATE TABLE IF NOT EXISTS place (
     id        text PRIMARY KEY,
     name      text NOT NULL,
@@ -281,5 +283,5 @@ CREATE TABLE IF NOT EXISTS place (
     geom      geography(Point, 4326) NOT NULL,
     key       text NOT NULL
 );
-CREATE INDEX IF NOT EXISTS place_geom ON place USING gist (geom);
-CREATE INDEX IF NOT EXISTS place_key ON place USING gin ((' ' || key) gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS place_near ON place USING gist (category, geom);
+CREATE INDEX IF NOT EXISTS place_words ON place USING gin ((' ' || key || ' ') gin_trgm_ops);

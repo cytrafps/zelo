@@ -3,8 +3,10 @@ package store
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
@@ -61,6 +63,11 @@ func (s *Store) SavePlaces(ctx context.Context, places []lieu.Place) error {
 	})
 }
 
+// partial : un lieu trouvé par un début de mot compte comme trente fois plus loin qu'un lieu qui a les
+// mots entiers. « super u » donne les Super U avant l'établissement supérieur d'à côté, et « boul »
+// donne les boulangeries du quartier avant « Le Boul » à l'autre bout du pays.
+const partial = 30
+
 // Places cherche les lieux les plus proches du point. Une catégorie seule suit l'index
 // géographique ; avec des mots, l'index du texte réduit d'abord la France à quelques milliers de
 // lignes, triées ensuite par distance.
@@ -70,31 +77,35 @@ func (s *Store) Places(ctx context.Context, q lieu.Query, lat, lon float64, limi
 		args = append(args, v)
 		return "$" + strconv.Itoa(len(args))
 	}
-	starts := func(word string) string { return "(' ' || key) LIKE " + arg("% "+word+"%") }
-	var where []string
-	if q.Category != "" {
-		c := "category = " + arg(q.Category)
-		if len(q.Words) > 0 && q.Word != "" {
-			c = "(" + c + " OR " + starts(q.Word) + ")"
-		}
-		where = append(where, c)
-	}
-	for _, w := range q.Words {
-		where = append(where, starts(w))
-	}
-	if len(where) == 0 {
+	const text = "(' ' || key || ' ') LIKE "
+	near := "geom <-> ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography"
+	const columns = `SELECT id, name, category, kind, cuisine, address, city, hours, phone, website, ST_Y(geom::geometry), ST_X(geom::geometry) `
+	var query string
+	switch {
+	case q.Empty():
 		return nil, nil
+	case len(q.Words) == 0:
+		query = columns + "FROM place WHERE category = " + arg(q.Category) + " ORDER BY " + near + " LIMIT $3"
+	default:
+		// « bp », « c&a » : sans un seul mot de trois lettres, un début de mot trouverait la moitié du pays.
+		short := q.Category == "" && !slices.ContainsFunc(q.Words, func(w string) bool { return utf8.RuneCountInString(w) > 2 })
+		var where, whole []string
+		if q.Category != "" {
+			where = append(where, "(category = "+arg(q.Category)+" OR "+text+arg("% "+q.Word+"%")+")")
+		}
+		for _, w := range q.Words {
+			exact := text + arg("% "+w+" %")
+			whole = append(whole, exact)
+			if short {
+				where = append(where, exact)
+			} else {
+				where = append(where, text+arg("% "+w+"%"))
+			}
+		}
+		query = "WITH found AS MATERIALIZED (SELECT * FROM place WHERE " + strings.Join(where, " AND ") + ") " + columns +
+			"FROM found ORDER BY (" + near + ") * CASE WHEN " + strings.Join(whole, " AND ") + " THEN 1 ELSE " + strconv.Itoa(partial) + " END LIMIT $3"
 	}
-	from := "place WHERE " + strings.Join(where, " AND ")
-	with := ""
-	if len(q.Words) > 0 {
-		with, from = "WITH found AS MATERIALIZED (SELECT * FROM "+from+") ", "found"
-	}
-	rows, err := s.db.Query(ctx, with+`
-		SELECT id, name, category, kind, cuisine, address, city, hours, phone, website, ST_Y(geom::geometry), ST_X(geom::geometry)
-		FROM `+from+`
-		ORDER BY geom <-> ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography
-		LIMIT $3`, args...)
+	rows, err := s.db.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
