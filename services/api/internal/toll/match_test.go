@@ -1,6 +1,7 @@
 package toll
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -102,6 +103,45 @@ func TestCompute(t *testing.T) {
 	}
 	if Compute(Car, nil) != nil {
 		t.Error("sans péage : nil attendu")
+	}
+}
+
+// Ce que l'app montre à chaque péage : le ticket, puis le prix seulement quand il est sûr.
+func TestStops(t *testing.T) {
+	g := func(s string) string {
+		t.Helper()
+		gare, ok := Match(Booth{Name: s})
+		if !ok {
+			t.Fatalf("gare %q", s)
+		}
+		return gare.Name()
+	}
+	thillois, taissy, chalons := g("Thillois"), g("Taissy"), g("Châlons-en-Champagne")
+	neuvillette, courcy := g("La Neuvillette"), g("Courcy")
+	at := func(gare string, along float64) Passage {
+		return Passage{Gare: gare, Along: along, Lat: 49, Lon: along / 1e5}
+	}
+	for _, c := range []struct {
+		name   string
+		passed []Passage
+		want   []Stop
+	}{
+		{"ticket puis paiement ; deux voies d'un même péage n'en font qu'un",
+			[]Passage{at(chalons, 5_000), at(chalons, 5_010), at(thillois, 40_000)},
+			[]Stop{{Lat: 49, Lon: 0.05, Kind: Ticket}, {Lat: 49, Lon: 0.4, Kind: Payment, Price: 4.8}}},
+		{"une gare au milieu : pas de prix annoncé à la dernière",
+			[]Passage{at(thillois, 1_000), at(taissy, 12_000), at(chalons, 45_000)},
+			[]Stop{{Lat: 49, Lon: 0.01, Kind: Ticket}, {Lat: 49, Lon: 0.12}, {Lat: 49, Lon: 0.45, Kind: Payment}}},
+		{"péage fixe, puis barrière seule",
+			[]Passage{at(neuvillette, 1_000), at(courcy, 9_000)},
+			[]Stop{{Lat: 49, Lon: 0.01, Kind: Payment, Price: 0.9}, {Lat: 49, Lon: 0.09}}},
+		{"poste inconnu : montré, sans consigne",
+			[]Passage{at("", 3_000), at("", 3_020)},
+			[]Stop{{Lat: 49, Lon: 0.03}}},
+	} {
+		if got := Compute(Car, c.passed).Stops; !slices.Equal(got, c.want) {
+			t.Errorf("%s : %+v, attendu %+v", c.name, got, c.want)
+		}
 	}
 }
 
