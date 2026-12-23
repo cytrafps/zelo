@@ -491,8 +491,7 @@ func meters(a, b [2]float64) float64 {
 const roundaboutEnter = 26
 
 // maneuverType traduit la manœuvre OSRM en type Valhalla (valhalla/odin/maneuver.h), que l'app
-// connaît déjà pour choisir ses icônes. Demi-tour par la gauche : on roule à droite (le champ
-// driving_side de Valhalla 3.9 vaut « left » même en France, il n'est pas fiable).
+// connaît déjà pour choisir ses icônes. Demi-tour par la gauche : on roule à droite.
 func maneuverType(kind, modifier string) int {
 	side := func(straight, right, left int) int {
 		switch {
