@@ -740,6 +740,9 @@ func TestAreasAlong(t *testing.T) {
 	if far, _ := s.AreasAlong(ctx, [][2]float64{{4.40, 49.29}, {4.40, 49.32}}, 400); len(far) != 0 {
 		t.Fatalf("aire à 6 km retenue : %+v", far)
 	}
+	if cut, err := s.AreasAlong(ctx, zigzag(4.3110, 4.3120, 49.29, 49.32), 400); err != nil || len(cut) != 1 {
+		t.Fatalf("aire répétée ou perdue sur un tracé coupé : %+v %v", cut, err)
+	}
 	// La station la moins chère tombe en rupture de gazole : l'aire affiche le prix de l'autre.
 	if err := s.SaveFuel(ctx, []fuel.Station{
 		{ID: "T-AIRE-1", Lat: 49.305, Lon: 4.305, Prices: []fuel.Price{{Fuel: "Gazole", Value: 1.789, UpdatedAt: now}, {Fuel: "SP98", Value: 1.999, UpdatedAt: now}}},
@@ -751,6 +754,18 @@ func TestAreasAlong(t *testing.T) {
 	if got, err = s.AreasAlong(ctx, line, 400); err != nil || len(got) != 1 || got[0].Fuel["Gazole"] != 1.789 {
 		t.Fatalf("gazole en rupture compté : %+v %v", got, err)
 	}
+}
+
+// zigzag : un tracé de 400 points entre deux longitudes, que les recherches le long du trajet coupent en morceaux.
+func zigzag(lon1, lon2, lat1, lat2 float64) [][2]float64 {
+	line := make([][2]float64, 400)
+	for i := range line {
+		line[i] = [2]float64{lon1, lat1 + (lat2-lat1)*float64(i)/399}
+		if i%2 == 1 {
+			line[i][0] = lon2
+		}
+	}
+	return line
 }
 
 // Ruptures : le carburant en rupture sort des prix et passe dans outOfStock, même sans prix
@@ -1007,6 +1022,10 @@ func TestTollPointsAlong(t *testing.T) {
 	}
 	if len(got) != 3 || ids["T-PEAGE-A"] != "A" || ids["T-PEAGE-X"] != "" || ids["T-PEAGE-B"] != "B" {
 		t.Fatalf("postes : %+v", got)
+	}
+	// Un tracé coupé en morceaux passe plusieurs fois à côté du poste : il ne compte qu'une fois.
+	if cut, err := s.TollPointsAlong(ctx, zigzag(5.59995, 5.60005, 45.0999, 45.1001), 15); err != nil || len(cut) != 1 {
+		t.Fatalf("poste répété ou perdu sur un tracé coupé : %+v %v", cut, err)
 	}
 	if err := s.SaveTollPoints(ctx, pts[:1]); err == nil {
 		t.Fatal("import de 1 poste rattaché sur 3 accepté")

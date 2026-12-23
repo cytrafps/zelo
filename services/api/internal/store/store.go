@@ -693,8 +693,8 @@ func (s *Store) SaveTollPoints(ctx context.Context, points []TollPoint) error {
 }
 
 // TollPointsAlong : postes de péage à moins de `within` mètres du tracé (sans ordre : le trajet
-// les ordonne). Un premier filtre en degrés sur l'index évite la distance géodésique à chaque poste
-// de l'emprise du tracé.
+// les ordonne). Le tracé est coupé en petits morceaux, comme pour les feux, et un premier filtre en
+// degrés sur l'index évite la distance géodésique à chaque poste de l'emprise d'un morceau.
 func (s *Store) TollPointsAlong(ctx context.Context, line [][2]float64, within float64) ([]TollPoint, error) {
 	if len(line) < 2 {
 		return nil, nil
@@ -705,13 +705,12 @@ func (s *Store) TollPointsAlong(ctx context.Context, line [][2]float64, within f
 	}
 	rows, err := s.db.Query(ctx, `
 		WITH line AS (
-			SELECT ST_MakeLine(ST_SetSRID(ST_MakePoint(lon, lat), 4326) ORDER BY ord) AS g
+			SELECT ST_Subdivide(ST_MakeLine(ST_SetSRID(ST_MakePoint(lon, lat), 4326) ORDER BY ord), 64) AS g
 			FROM unnest($1::float8[], $2::float8[]) WITH ORDINALITY AS p(lon, lat, ord)
 		)
-		SELECT t.id, coalesce(t.gare, ''), ST_Y(t.geom::geometry), ST_X(t.geom::geometry)
-		FROM toll_point t, line
-		WHERE ST_DWithin(t.geom::geometry, line.g, $3 / 70000.0)
-		  AND ST_DWithin(t.geom, line.g::geography, $3)`,
+		SELECT DISTINCT ON (t.id) t.id, coalesce(t.gare, ''), ST_Y(t.geom::geometry), ST_X(t.geom::geometry)
+		FROM line JOIN toll_point t ON ST_DWithin(t.geom::geometry, line.g, $3 / 70000.0)
+			AND ST_DWithin(t.geom, line.g::geography, $3)`,
 		lons, lats, within)
 	if err != nil {
 		return nil, err
@@ -778,7 +777,8 @@ type AreaOnRoute struct {
 }
 
 // AreasAlong : aires à moins de within mètres du tracé ([lon, lat]). Carburant : le prix le plus
-// bas de chaque carburant aux stations de l'aire ; recharge : ses points et leur état.
+// bas de chaque carburant aux stations de l'aire ; recharge : ses points et leur état. Le tracé est
+// coupé en petits morceaux, comme pour les feux.
 func (s *Store) AreasAlong(ctx context.Context, line [][2]float64, within float64) ([]AreaOnRoute, error) {
 	if len(line) < 2 {
 		return nil, nil
@@ -789,8 +789,10 @@ func (s *Store) AreasAlong(ctx context.Context, line [][2]float64, within float6
 	}
 	rows, err := s.db.Query(ctx, `
 		WITH line AS (
-			SELECT ST_Simplify(ST_MakeLine(ST_SetSRID(ST_MakePoint(lon, lat), 4326) ORDER BY ord), 0.00005)::geography AS g
+			SELECT ST_Subdivide(ST_Simplify(ST_MakeLine(ST_SetSRID(ST_MakePoint(lon, lat), 4326) ORDER BY ord), 0.00005), 64)::geography AS g
 			FROM unnest($1::float8[], $2::float8[]) WITH ORDINALITY AS p(lon, lat, ord)
+		), near AS (
+			SELECT DISTINCT a.id FROM line JOIN service_area a ON ST_DWithin(a.geom, line.g, $3)
 		)
 		SELECT a.id, a.kind, a.name, ST_Y(a.center::geometry), ST_X(a.center::geometry), a.services,
 			coalesce((
@@ -801,15 +803,14 @@ func (s *Store) AreasAlong(ctx context.Context, line [][2]float64, within float6
 						AND NOT EXISTS (SELECT 1 FROM fuel_outage o WHERE o.station_id = p.station_id AND o.fuel = p.fuel)
 					GROUP BY p.fuel) x), '{}'),
 			c.total, c.free, c.broken, c.known
-		FROM service_area a, line
+		FROM near JOIN service_area a USING (id)
 		CROSS JOIN LATERAL (
 			SELECT count(*) AS total,
 				count(*) FILTER (WHERE st.occupancy = 'libre' AND st.state = 'en_service' AND st.observed_at > now() - interval '24 hours') AS free,
 				count(*) FILTER (WHERE st.state = 'hors_service' AND st.observed_at > now() - interval '24 hours') AS broken,
 				count(st.id) FILTER (WHERE st.observed_at > now() - interval '24 hours') AS known
 			FROM charge_point cp LEFT JOIN charge_status st ON st.id = cp.id
-			WHERE ST_DWithin(cp.geom, a.geom, 30)) c
-		WHERE ST_DWithin(a.geom, line.g, $3)`, lons, lats, within)
+			WHERE ST_DWithin(cp.geom, a.geom, 30)) c`, lons, lats, within)
 	if err != nil {
 		return nil, err
 	}
