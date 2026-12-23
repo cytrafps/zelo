@@ -105,8 +105,6 @@ type Route struct {
 
 	// motorway[i] : le segment i → i+1 du tracé est sur autoroute ; tolled[i] : il est à péage.
 	motorway, tolled []bool
-	// geometry : le tracé tel que Valhalla l'a encodé, renvoyé tel quel à trace_attributes.
-	geometry string
 }
 
 type Client struct {
@@ -285,7 +283,8 @@ func (c *Client) Routes(ctx context.Context, from, to Point, mode Mode, opts Opt
 	defer res.Body.Close()
 
 	var out response
-	if err := json.NewDecoder(io.LimitReader(res.Body, 8<<20)).Decode(&out); err != nil {
+	// Jusqu'à 9 Mo pour Brest – Nice sans autoroute, trois itinéraires et leurs annonces.
+	if err := json.NewDecoder(io.LimitReader(res.Body, 32<<20)).Decode(&out); err != nil {
 		return nil, fmt.Errorf("valhalla: réponse illisible (HTTP %d): %w", res.StatusCode, err)
 	}
 	if res.StatusCode != http.StatusOK || out.Code != "Ok" {
@@ -321,7 +320,7 @@ func (o osrmRoute) route() (Route, error) {
 	if err != nil {
 		return Route{}, fmt.Errorf("valhalla: tracé: %w", err)
 	}
-	r := Route{Distance: o.Distance, Duration: o.Duration, Coordinates: pts, motorway: make([]bool, len(pts)), tolled: make([]bool, len(pts)), geometry: o.Geometry}
+	r := Route{Distance: o.Distance, Duration: o.Duration, Coordinates: pts, motorway: make([]bool, len(pts)), tolled: make([]bool, len(pts))}
 	for _, leg := range o.Legs {
 		// La classe d'un carrefour vaut jusqu'au suivant.
 		var marks []struct {
@@ -581,4 +580,28 @@ func decodePolyline6(s string) ([][2]float64, error) {
 		pts = append(pts, [2]float64{float64(lon) / 1e6, float64(lat) / 1e6})
 	}
 	return pts, nil
+}
+
+// encodePolyline6 : l'inverse de decodePolyline6.
+func encodePolyline6(pts [][2]float64) string {
+	var b strings.Builder
+	var lat, lon int64
+	put := func(v int64) {
+		u := uint64(v << 1)
+		if v < 0 {
+			u = ^u
+		}
+		for u >= 0x20 {
+			b.WriteByte(byte(0x20|u&0x1f) + 63)
+			u >>= 5
+		}
+		b.WriteByte(byte(u) + 63)
+	}
+	for _, p := range pts {
+		la, lo := int64(math.Round(p[1]*1e6)), int64(math.Round(p[0]*1e6))
+		put(la - lat)
+		put(lo - lon)
+		lat, lon = la, lo
+	}
+	return b.String()
 }
