@@ -19,6 +19,11 @@ func TestAt(t *testing.T) {
 		{"Strasbourg", 48.5734, 7.7521, "67"},
 		{"Marseille, Vieux-Port", 43.2951, 5.3740, "13"},
 		{"Valréas, enclave du Vaucluse dans la Drôme", 44.3836, 4.9906, "84"},
+		{"Pointe-à-Pitre", 16.2411, -61.5331, "971"},
+		{"Fort-de-France", 14.6037, -61.0731, "972"},
+		{"Cayenne", 4.9372, -52.3260, "973"},
+		{"Saint-Denis de La Réunion", -20.8789, 55.4481, "974"},
+		{"Mamoudzou", -12.7806, 45.2278, "976"},
 		{"Bruxelles", 50.8503, 4.3517, ""},
 		{"Manche, au large", 50.0, -1.0, ""},
 	}

@@ -1,4 +1,4 @@
-// Package departement trouve le département de métropole d'un point, sans appel réseau.
+// Package departement trouve le département d'un point, sans appel réseau.
 //
 // departements.json vient de gregoiredavid/france-geojson (departements-version-simplifiee,
 // tracés IGN Admin Express COG 2018, Licence Ouverte), réduit à 3 décimales (environ 100 m) :
@@ -51,8 +51,26 @@ var load = sync.OnceValue(func() []dep {
 // 2 km (en millièmes de degré) d'un département, il en fait partie.
 const tol = 20
 
-// At : code du département (« 51 », « 2A »), ou "" hors de la métropole.
+// outreMer : une boîte par département. Ce sont des îles, sauf la Guyane, dont la boîte déborde sur
+// des forêts sans route du Suriname et du Brésil.
+var outreMer = []struct {
+	code                           string
+	minLon, minLat, maxLon, maxLat float64
+}{
+	{"971", -61.9, 15.8, -60.9, 16.6},
+	{"972", -61.3, 14.3, -60.7, 14.95},
+	{"973", -54.7, 2.1, -51.5, 5.9},
+	{"974", 55.1, -21.5, 55.9, -20.8},
+	{"976", 44.9, -13.1, 45.4, -12.5},
+}
+
+// At : code du département (« 51 », « 2A », « 974 »), ou "" hors de France.
 func At(lat, lon float64) string {
+	for _, d := range outreMer {
+		if lon >= d.minLon && lon <= d.maxLon && lat >= d.minLat && lat <= d.maxLat {
+			return d.code
+		}
+	}
 	x, y := lon*1000, lat*1000
 	if c := inside(x, y); c != "" {
 		return c

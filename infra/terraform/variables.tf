@@ -57,8 +57,9 @@ variable "memory_mb" {
 }
 
 variable "disk_gb" {
-  type    = number
-  default = 40
+  description = "Disque de la VM : le graphe routier de la France pèse 4,5 Go par version, et deux versions se côtoient à chaque mise à jour"
+  type        = number
+  default     = 80
 }
 
 variable "ip_cidr" {

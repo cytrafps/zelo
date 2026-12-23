@@ -16,7 +16,7 @@ Mesuré sur PostgreSQL 16, avec 2 millions de lignes au format réel :
 
 ## Décision
 
-Une table `charge_status_history` (id, état, occupation, heure), **écrite seulement quand l'état ou l'occupation d'un point change**, jamais pour une collecte identique. La clé primaire (id, heure) sert la requête par borne, et un index BRIN de quelques pages sert la purge. Les données sont gardées **400 jours**, puis purgées chaque jour, pour couvrir une année complète avec ses vacances.
+Une table `charge_status_history` (id, état, occupation, heure), **écrite seulement quand l'état ou l'occupation d'un point change**, jamais pour une collecte identique. La clé primaire (id, heure) sert la requête par borne, et un index BRIN de quelques pages sert la purge. Les données sont gardées **400 jours** (90 depuis la [0032](0032-france-entiere.md)), puis purgées chaque jour, pour couvrir une année complète avec ses vacances.
 
 ## Conséquences
 

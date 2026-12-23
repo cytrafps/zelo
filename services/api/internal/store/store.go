@@ -79,7 +79,23 @@ func poolConfig(url string) (*pgxpool.Config, error) {
 		// Large : les collectes écrivent des dizaines de milliers de lignes en une requête.
 		cfg.ConnConfig.RuntimeParams["statement_timeout"] = "60s"
 	}
+	// Compilation à la volée coupée : sur les grandes tables, PostgreSQL y passait 130 ms par requête
+	// pour des lectures de quelques millisecondes.
+	if _, ok := cfg.ConnConfig.RuntimeParams["jit"]; !ok {
+		cfg.ConnConfig.RuntimeParams["jit"] = "off"
+	}
 	return cfg, nil
+}
+
+// bulk ouvre la transaction d'un gros import : des centaines de milliers de lignes, qui peuvent
+// dépasser sur un disque dur le délai d'une requête ordinaire. Le contexte de la collecte la borne.
+func (s *Store) bulk(ctx context.Context, fn func(pgx.Tx) error) error {
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SET LOCAL statement_timeout = 0`); err != nil {
+			return err
+		}
+		return fn(tx)
+	})
 }
 
 // schemaLock sérialise l'application du schéma : deux répliques qui démarrent ensemble
@@ -330,7 +346,7 @@ func (s *Store) FuelTrend(ctx context.Context, b BBox, fuel string, days int) ([
 }
 
 func (s *Store) SaveChargePoints(ctx context.Context, points []irve.ChargePoint) error {
-	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+	return s.bulk(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `CREATE TEMP TABLE tmp_cp (
 			id text, station_id text, station_name text, operator text, address text,
 			lon float8, lat float8, power_kw real, sockets text[], free boolean, card_payment boolean, hours text,
@@ -463,7 +479,8 @@ const (
 	checkNetKeep    = 90 * 24 * time.Hour
 )
 
-// PruneChargeHistory efface l'historique des états et les preuves terrain de plus de 400 jours, et
+// PruneChargeHistory efface l'historique des états de plus de 90 jours (France entière : de l'ordre de
+// 100 Mo par jour, ADR 0032) et les preuves terrain de plus de 400 jours, et
 // retire des preuves plus récentes les empreintes qui ne servent plus.
 func (s *Store) PruneChargeHistory(ctx context.Context) (int64, error) {
 	var n int64
@@ -471,7 +488,7 @@ func (s *Store) PruneChargeHistory(ctx context.Context) (int64, error) {
 		sql string
 		arg any
 	}{
-		{`DELETE FROM charge_status_history WHERE observed_at < now() - interval '400 days'`, nil},
+		{`DELETE FROM charge_status_history WHERE observed_at < now() - interval '90 days'`, nil},
 		{`DELETE FROM charge_check WHERE created_at < now() - interval '400 days'`, nil},
 		{`UPDATE charge_check SET device = '' WHERE device <> '' AND created_at < now() - make_interval(secs => $1)`, checkDeviceKeep.Seconds()},
 		{`UPDATE charge_check SET net = '' WHERE net <> '' AND created_at < now() - make_interval(secs => $1)`, checkNetKeep.Seconds()},
@@ -494,7 +511,7 @@ func (s *Store) SaveParkings(ctx context.Context, parkings []parking.Parking) er
 	if len(parkings) == 0 {
 		return errors.New("aucun parking reçu : import ignoré pour ne pas vider la table")
 	}
-	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+	return s.bulk(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `CREATE TEMP TABLE tmp_pk (
 			id text, name text, operator text, kind text, lon float8, lat float8, capacity int, disabled int,
 			charging int, fee boolean, max_height real, opening_hours text, park_ride boolean, vehicle text, covered boolean) ON COMMIT DROP`); err != nil {
@@ -535,7 +552,7 @@ func (s *Store) SaveControls(ctx context.Context, controls []junction.Control) e
 	if len(controls) == 0 {
 		return errors.New("aucun feu ni stop reçu : import ignoré pour ne pas vider la table")
 	}
-	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+	return s.bulk(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `CREATE TEMP TABLE tmp_jc (id text, kind text, lon float8, lat float8) ON COMMIT DROP`); err != nil {
 			return err
 		}
@@ -562,7 +579,7 @@ func (s *Store) SaveSpeedSigns(ctx context.Context, signs []vma.Sign) error {
 	if len(signs) == 0 {
 		return errors.New("aucun panneau de vitesse reçu : import ignoré pour ne pas vider la table")
 	}
-	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+	return s.bulk(ctx, func(tx pgx.Tx) error {
 		var known int
 		if err := tx.QueryRow(ctx, `SELECT count(*) FROM speed_sign`).Scan(&known); err != nil {
 			return err
@@ -803,7 +820,9 @@ func (s *Store) AreasAlong(ctx context.Context, line [][2]float64, within float6
 	})
 }
 
-// ControlsAlong : feux, stops et cédez-le-passage à moins de within mètres du tracé.
+// ControlsAlong : feux, stops et cédez-le-passage à moins de within mètres du tracé, coupé en
+// petits morceaux : l'emprise d'un trajet de 1 000 km d'un seul tenant contient presque tous les
+// feux du pays, et l'index ne servirait à rien (7 s ; 0,2 s coupé).
 func (s *Store) ControlsAlong(ctx context.Context, line [][2]float64, within float64) ([]junction.Control, error) {
 	if len(line) < 2 {
 		return nil, nil
@@ -814,12 +833,11 @@ func (s *Store) ControlsAlong(ctx context.Context, line [][2]float64, within flo
 	}
 	rows, err := s.db.Query(ctx, `
 		WITH line AS (
-			SELECT ST_MakeLine(ST_SetSRID(ST_MakePoint(lon, lat), 4326) ORDER BY ord)::geography AS g
+			SELECT ST_Subdivide(ST_MakeLine(ST_SetSRID(ST_MakePoint(lon, lat), 4326) ORDER BY ord), 64)::geography AS g
 			FROM unnest($1::float8[], $2::float8[]) WITH ORDINALITY AS p(lon, lat, ord)
 		)
-		SELECT j.id, j.kind, ST_Y(j.geom::geometry), ST_X(j.geom::geometry)
-		FROM junction_control j, line
-		WHERE ST_DWithin(j.geom, line.g, $3)`,
+		SELECT DISTINCT ON (j.id) j.id, j.kind, ST_Y(j.geom::geometry), ST_X(j.geom::geometry)
+		FROM line JOIN junction_control j ON ST_DWithin(j.geom, line.g, $3)`,
 		lons, lats, within)
 	if err != nil {
 		return nil, err
