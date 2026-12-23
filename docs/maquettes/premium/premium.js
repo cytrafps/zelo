@@ -59,13 +59,18 @@ maplibregl.addProtocol('z', async ({ url }) => {
 const TRAJET = { jour: { trait: '#1B6EF3', bord: '#083C94', autre: '#B4C7E4', autreBord: '#7C97BF', ombre: '#4a4030' }, nuit: { trait: '#5C9BFF', bord: '#0A2A66', autre: '#3C5371', autreBord: '#5B7699', ombre: '#000' } };
 /* La ville en une seule matière, comme une maquette d'architecte : la lumière dessine les volumes, pas la couleur. */
 const VILLES = {
-  jour: { sol: '#E3E6EB', trottoir: '#EEF0F4', chaussee: '#C6CBD3', trait: '#FFFFFF', mur: '#EFF2F7', toit: '#F8FAFD', plan: '#EFF2F6', pelouse: '#D5E0D6', bois: '#CBD9CD', eau: '#B7CFE6', ombre: '#1a2233', force: .15, lumiere: .19, pente: [.80, .22], pierre: ['#E2D9C8', '#F2ECDF'] },
-  nuit: { sol: '#0B0D11', trottoir: '#12151A', chaussee: '#222730', trait: '#5F6978', mur: '#262C36', toit: '#363E4B', plan: '#1B2027', pelouse: '#10191A', bois: '#0E1617', eau: '#101D2E', ombre: '#000000', force: .42, lumiere: .3, pente: [.74, .42], pierre: ['#C9A876', '#8E7857'] } };
+  aube: { sol: '#C9CDDA', trottoir: '#D9DBE6', chaussee: '#A9AFC0', trait: '#F4F1F4', mur: '#CFD0DE', toit: '#F6E1D8', plan: '#DBDCE6', pelouse: '#BAC6C4', bois: '#AFBDBB', eau: '#A3B9DA', rue: '#F3F1F5', bord: '#B9BECD', nom: '#3C4256', ombre: '#23223f', force: .2, lumiere: .3, teinte: '#FFDCC4', soleil: [.80, -.42, .42], pente: [.66, .42], pierre: ['#D9C3B2', '#F6DCC6'] },
+  jour: { sol: '#D9DEE5', trottoir: '#EAEDF2', chaussee: '#B9C0CB', trait: '#FFFFFF', mur: '#E6EAF1', toit: '#FBFCFE', plan: '#EAEEF3', pelouse: '#C4D6C6', bois: '#B7CCBA', eau: '#A6C5E6', rue: '#FFFFFF', bord: '#C0C7D1', nom: '#39404C', ombre: '#141c30', force: .24, lumiere: .3, teinte: '#FFFFFF', soleil: [-.55, -.5, .67], pente: [.72, .30], pierre: ['#DCCBAE', '#F3E7D0'] },
+  crepuscule: { sol: '#CFCACF', trottoir: '#DFDADD', chaussee: '#ACA8B3', trait: '#FFF9F3', mur: '#D3CCD4', toit: '#F8E6D8', plan: '#E2DCDF', pelouse: '#BFC5BC', bois: '#B2BAAF', eau: '#A4B3D2', rue: '#F9F4F2', bord: '#C1BABF', nom: '#453E4A', ombre: '#2a1d3a', force: .22, lumiere: .3, teinte: '#FFE6D2', soleil: [-.84, -.30, .36], pente: [.66, .42], pierre: ['#D9C0A2', '#FBDFBE'] },
+  nuit: { sol: '#0B0D11', trottoir: '#12151A', chaussee: '#2D3440', trait: '#7A8596', mur: '#262C36', toit: '#363E4B', plan: '#1B2027', pelouse: '#10191A', bois: '#0E1617', eau: '#101D2E', nom: '#AEB6C2', ombre: '#000000', force: .42, lumiere: .3, teinte: '#FFFFFF', soleil: [-.55, -.5, .67], pente: [.74, .42], pierre: ['#C9A876', '#8E7857'] } };
+/* Soleil à Reims le 22 décembre : lever 8 h 35, coucher 16 h 48. L'app le calcule avec la date et la position. */
+const LEVER = 8 * 60 + 35, COUCHER = 16 * 60 + 48, cielA = m => m < LEVER - 36 || m > COUCHER + 34 ? 'nuit' : m < LEVER + 40 ? 'aube' : m > COUCHER - 55 ? 'crepuscule' : 'jour';
+let cielV = 'jour', forceNuit = null; const ciel = () => cielV, VC = () => VILLES[cielV];
 const vide = () => ({ type: 'FeatureCollection', features: [] });
 const ligne = (c, p = {}) => ({ type: 'Feature', properties: p, geometry: { type: 'LineString', coordinates: c } });
 /** Vue d'en haut, les immeubles se fondent dans le sol : on ne lit que les rues, l'eau et les parcs. */
-const teinteBati = () => { const V = VILLES[nuit() ? 'nuit' : 'jour']; return ombrage.plat ? V.plan : ['interpolate', ['linear'], ['zoom'], 14.6, V.toit, 16, V.mur]; };
-const ombrage = () => { const f = VILLES[nuit() ? 'nuit' : 'jour'].force * (ombrage.plat ? 0 : 1); return ['interpolate', ['linear'], ['zoom'], 14.4, 0, 15.4, f, 20.5, f, 21.5, 0]; };
+const teinteBati = () => { const V = VC(); return ombrage.plat ? V.plan : ['interpolate', ['linear'], ['zoom'], 14.6, V.toit, 16, V.mur]; };
+const ombrage = () => { const f = VC().force * (ombrage.plat ? 0 : 1); return ['interpolate', ['linear'], ['zoom'], 14.4, 0, 15.4, f, 20.5, f, 21.5, 0]; };
 /** Hauteur selon le zoom : tout près de la voiture (premier lancement) la ville est à plat, elle se lève quand on recule. */
 const bas = { v: 1 }, leve = h => { const k = ['*', bas.v, h]; return ['interpolate', ['linear'], ['zoom'], 13, 0, 14.5, k, 20.5, k, 21.6, 0]; };
 /** En roulant, la ville se tasse : on garde ses volumes, mais aucun immeuble ne cache ton virage. */
@@ -75,19 +80,19 @@ function style() {
   s.glyphs = 'z://g/{fontstack}/{range}.pbf';
   s.sources.omt = { type: 'vector', tiles: ['z://t/{z}/{x}/{y}'], minzoom: 10, maxzoom: 14 };
   s.sources.trajet = { type: 'geojson', data: vide(), lineMetrics: true }; s.sources.autre = { type: 'geojson', data: vide() }; s.sources.pied = { type: 'geojson', data: vide() }; s.sources.virage = { type: 'geojson', data: vide() };
-  s.light = nuit() ? { anchor: 'viewport', color: '#ffffff', intensity: .3, position: [1.4, 210, 35] } : { anchor: 'map', color: '#ffffff', intensity: .2, position: [1.5, 235, 38] };
+  
   const bat = s.layers.find(l => l.id === 'batiments'), H = ['coalesce', ['get', 'render_height'], 6];
   bat.paint['fill-extrusion-height'] = leve(H); bat.paint['fill-extrusion-opacity'] = 1;
-  if (!nuit()) bat.paint['fill-extrusion-color'] = ['interpolate', ['linear'], H, 0, '#F0EEEA', 24, '#FAF9F6'];
+  if (!nuit()) bat.paint['fill-extrusion-color'] = VC().mur;
   if (nuit()) {   // nuit graphite, cathédrale éclairée
     const C = { sol: '#0D0F13', parcs: '#121A19', verdure: '#121A19', eau: '#101D2E', 'cours-eau': '#101D2E', chemins: '#1A1E25' };
     for (const l of s.layers) { const c = C[l.id]; if (c) l.paint[l.type === 'background' ? 'background-color' : `${l.type}-color`] = c; else if (l.type === 'line') l.paint['line-color'] = /autoroute/.test(l.id) ? (/bord/.test(l.id) ? '#1B2430' : '#36445A') : /bord/.test(l.id) ? '#14171C' : '#2B3039'; else if (l.type === 'symbol') { l.paint['text-color'] = '#AEB6C2'; l.paint['text-halo-color'] = '#0D0F13'; } }
     bat.paint['fill-extrusion-color'] = ['interpolate', ['linear'], H, 0, '#262B34', 30, '#3A4250']; }
   // La cathédrale en pierre, éclairée la nuit.
-  bat.paint['fill-extrusion-color'] = ['case', ['==', ['get', 'c'], 1], ['interpolate', ['linear'], H, 10, VILLES[nuit() ? 'nuit' : 'jour'].pierre[0], 80, VILLES[nuit() ? 'nuit' : 'jour'].pierre[1]], bat.paint['fill-extrusion-color']];
-  const V = VILLES[nuit() ? 'nuit' : 'jour']; s.sources.loin = { type: 'vector', tiles: ['z://l/{z}/{x}/{y}'], minzoom: 14, maxzoom: 14 }; s.sources.pres = { type: 'vector', tiles: ['z://p/{z}/{x}/{y}'], minzoom: 16, maxzoom: 16 };
-  s.layers.find(l => l.id === 'sol').paint['background-color'] = V.sol; s.light.intensity = V.lumiere; s.light.position = [1.5, 228, 42]; bat.filter = ['==', ['get', 'c'], 1];   // OpenStreetMap ne garde que la cathédrale
-  if (!nuit()) { const C = { parcs: V.pelouse, verdure: V.pelouse, eau: V.eau, 'cours-eau': V.eau, chemins: '#F1F3F6' }; for (const l of s.layers) { const c = C[l.id]; if (c) l.paint[`${l.type}-color`] = c; else if (l.type === 'line') l.paint['line-color'] = /bord/.test(l.id) ? '#CBD0D8' : '#FFFFFF'; } }
+  bat.paint['fill-extrusion-color'] = ['case', ['==', ['get', 'c'], 1], ['interpolate', ['linear'], H, 10, VC().pierre[0], 80, VC().pierre[1]], bat.paint['fill-extrusion-color']];
+  const V = VC(); s.sources.loin = { type: 'vector', tiles: ['z://l/{z}/{x}/{y}'], minzoom: 14, maxzoom: 14 }; s.sources.pres = { type: 'vector', tiles: ['z://p/{z}/{x}/{y}'], minzoom: 16, maxzoom: 16 };
+  s.layers.find(l => l.id === 'sol').paint['background-color'] = V.sol; s.light = { anchor: 'map', color: V.teinte, intensity: V.lumiere, position: [1.5, (Math.atan2(V.soleil[0], V.soleil[1]) * 180 / Math.PI + 360) % 360, Math.acos(V.soleil[2]) * 180 / Math.PI] }; bat.filter = ['==', ['get', 'c'], 1];   // OpenStreetMap ne garde que la cathédrale
+  if (!nuit()) { const C = { parcs: V.pelouse, verdure: V.pelouse, eau: V.eau, 'cours-eau': V.eau, chemins: V.trottoir }; for (const l of s.layers) { const c = C[l.id]; if (c) l.paint[`${l.type}-color`] = c; else if (l.type === 'line') l.paint['line-color'] = /bord/.test(l.id) ? V.bord : V.rue; else if (l.type === 'symbol') { l.paint['text-color'] = V.nom; l.paint['text-halo-color'] = V.trottoir; } } }
   // De loin, les rues sont des traits ; de près, elles prennent leur vraie largeur.
   for (const l of s.layers) if (/^(rues|routes|axes|autoroutes)/.test(l.id)) l.paint['line-opacity'] = W(15.5, 1, 16.2, 0);
   const sur = (id, couche, type, paint, x = {}) => ({ id, type, source: x.pres ? 'pres' : 'loin', 'source-layer': couche, minzoom: x.z ?? 14, paint, ...(x.filter ? { filter: x.filter } : {}), ...(x.layout ? { layout: x.layout } : {}) });
@@ -105,6 +110,7 @@ function style() {
     trait('a-bord', 'autre', T.autreBord, [9, 5.5, 12, 7, 17, 11]), trait('a-trait', 'autre', T.autre, [9, 3.5, 12, 5, 17, 8.5]),
     trait('t-bord', 'trajet', T.bord, [9, 7, 12, 9.5, 16, 12, 18, 13, 18.5, 14, 19, 18, 19.5, 25, 20, 35, 20.5, 49, 21, 68, 22, 134]), trait('t-trait', 'trajet', T.trait, [9, 4.6, 12, 6.8, 16, 9, 18, 10, 18.5, 10.8, 19, 14.5, 19.5, 20.5, 20, 29, 20.5, 41, 21, 58, 22, 116]),
     { id: 'virage', type: 'fill', source: 'virage', paint: { 'fill-color': '#FFFFFF', 'fill-opacity': W(16.4, 0, 16.9, 1) } }, { id: 'pied', type: 'line', source: 'pied', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': T.trait, 'line-width': W(15, 5, 18, 10), 'line-dasharray': [0, 1.8] } });
+  const rues = s.layers.find(l => l.id === 'noms-rues'); rues.filter = ['any', ['match', ['get', 'class'], ['primary', 'secondary', 'tertiary'], true, false], ['all', ['match', ['get', 'class'], ['minor'], true, false], ['>=', ['zoom'], 16.4]]]; rues.layout = { ...rues.layout, 'text-pitch-alignment': 'viewport', 'text-size': W(13, 11.5, 16, 14, 18, 15), 'symbol-spacing': 420, 'text-padding': 26, 'text-letter-spacing': .01 }; rues.paint['text-halo-width'] = 1.8;
   s.layers.push({ id: 'voile', type: 'background', paint: { 'background-color': V.sol, 'background-opacity': 0 } });
   for (const l of s.layers) if (l.type === 'symbol') { l.paint['text-opacity'] = l.id === 'villes' ? 1 : W(15, .9, 20.4, .9, 21, 0); if (l.id === 'lieux-reperes') l.filter = ['all', l.filter, ['match', ['get', 'class'], ['place_of_worship', 'museum', 'town_hall'], true, false]]; }   // sans les arrêts de tram, que l'app affiche aujourd'hui
   return s;
@@ -150,11 +156,11 @@ const TOITS = { id: 'toits', type: 'custom', renderingMode: '3d',
   async charge() { const M = VILLE.mesh, [v, t, b] = await Promise.all([degonfle(M.v, 3), degonfle(M.t, 4), degonfle(M.b, 4)]); this.d = { v, t, b, nt: t.n, nb: b.n }; },
   onAdd(m, gl) { this.r = moteur(m, gl); this.cam ??= new THREE.Camera(); this.refaire(); },
   refaire() {
-    const V = VILLES[nuit() ? 'nuit' : 'jour'], { v, t, b, nt, nb } = this.d, toit = new THREE.Color(V.toit), mur = new THREE.Color(V.mur); this.sc = new THREE.Scene(); this.g = new THREE.Group(); this.sc.add(this.g);
-    const L = new THREE.Vector3(-.55, -.5, .67).normalize(), P = new Float32Array(nt * 9), K = new Float32Array(nt * 9), n = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), O = new THREE.Vector3(), c = new THREE.Color();
+    const V = VC(), { v, t, b, nt, nb } = this.d, toit = new THREE.Color(V.toit), mur = new THREE.Color(V.mur); this.sc = new THREE.Scene(); this.g = new THREE.Group(); this.sc.add(this.g);
+    const L = new THREE.Vector3(...V.soleil).normalize(), TE = new THREE.Color(V.teinte), P = new Float32Array(nt * 9), K = new Float32Array(nt * 9), n = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), O = new THREE.Vector3(), c = new THREE.Color(), O1 = new THREE.Color();
     for (let q = 0; q < nb; q++) { const d = b(q, 0), f = d + b(q, 1);
       for (let i = d; i < f; i++) { const p = [0, 1, 2].map(k => t(i, k)); O.set(v(p[0], 0), v(p[0], 1), v(p[0], 2)); A.set(v(p[1], 0), v(p[1], 1), v(p[1], 2)).sub(O); B.set(v(p[2], 0), v(p[2], 1), v(p[2], 2)).sub(O); n.crossVectors(A, B); if (n.lengthSq() < 1e-6) continue; n.normalize(); const pignon = t(i, 3); if (!pignon && n.z < 0) n.negate();
-        const l = pignon ? .86 : V.pente[0] + V.pente[1] * Math.max(0, n.dot(L)); c.copy(pignon ? mur : toit).multiplyScalar(l); for (let k = 0; k < 3; k++) { P.set([v(p[k], 0) / 20, v(p[k], 1) / 20, v(p[k], 2) / 20], i * 9 + k * 3); K.set([c.r, c.g, c.b], i * 9 + k * 3); } } }
+        const e = Math.max(0, n.dot(L)), l = pignon ? .86 : V.pente[0] + V.pente[1] * e; c.copy(pignon ? mur : toit).multiplyScalar(l); if (!pignon) c.lerp(O1.copy(TE).multiplyScalar(l), e * .35); for (let k = 0; k < 3; k++) { P.set([v(p[k], 0) / 20, v(p[k], 1) / 20, v(p[k], 2) / 20], i * 9 + k * 3); K.set([c.r, c.g, c.b], i * 9 + k * 3); } } }
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false }), G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('color', new THREE.BufferAttribute(K, 3)); const m = new THREE.Mesh(G, mat); m.frustumCulled = false; this.g.add(m);
   },
   render(gl, a) {
@@ -263,7 +269,7 @@ function porte1(v) {
   const l = p._l ??= $$('.cat,.li', p), q = borne((v - F.crans[1]) / Math.max(1, F.crans[2] - F.crans[1]), 0, 1.1); if (p._q === q) return; p._q = q;
   l.forEach((e, i) => { const k = calme ? 1 : doux(borne(q * 2.1 - .12 - i * .07, 0, 1)); e.style.translate = k === 1 ? '' : `0 ${((1 - k) * 34).toFixed(1)}px`; e.style.opacity = k === 1 ? '' : k.toFixed(3); });
 }
-F.y.maj = v => { { const k = borne((v - pas().h + 250) / 90, 0, 1), z = $('#pastilles').style; z.opacity = k ? 1 - k : ''; z.visibility = k === 1 ? 'hidden' : ''; } F.page?.classList.toggle('bas', F.crans.length > 1 && v < F.crans.at(-1) - 6); porte1(v); if (F.crans.length > 1 && F.page) $$('[data-cran]', F.page).forEach((e, i) => { if (i) e.style.opacity = borne((v - F.crans[i - 1]) / Math.max(1, F.crans[i] - F.crans[i - 1]) * 1.8, 0, 1); }); fe.style.transform = `translateY(${(pas().h - v).toFixed(1)}px)`; $('#cotes').style.transform = `translateY(${(-Math.min(v, pas().h * .62) - 16).toFixed(1)}px)`; $('#compteur').style.transform = `translateY(${(-v - 16).toFixed(1)}px)`; };
+F.y.maj = v => { { const k = borne((v - pas().h + 250) / 90, 0, 1), z = $('#pastilles').style; z.opacity = k ? 1 - k : ''; z.visibility = k === 1 ? 'hidden' : ''; } F.page?.classList.toggle('bas', F.crans.length > 1 && v < F.crans.at(-1) - 6); porte1(v); F.page?._fixe?.(v); if (F.crans.length > 1 && F.page) $$('[data-cran]', F.page).forEach((e, i) => { if (i) e.style.opacity = borne((v - F.crans[i - 1]) / Math.max(1, F.crans[i] - F.crans[i - 1]) * 1.8, 0, 1); }); fe.style.transform = `translateY(${(pas().h - v).toFixed(1)}px)`; $('#cotes').style.transform = `translateY(${(-Math.min(v, pas().h * .62) - 16).toFixed(1)}px)`; $('#compteur').style.transform = `translateY(${(-v - 16).toFixed(1)}px)`; };
 function feuille(html, { cran = 0, ferme = null, apres, w, crans = null } = {}) {
   const old = F.page, p = document.createElement('div'); p.className = 'page'; p.innerHTML = html; fe.append(p); F.page = p; suitPage.disconnect(); suitPage.observe(p); F.ferme = ferme; F.mesCrans = crans;
   if (old) { old.classList.remove('la'); old.classList.add('sort'); setTimeout(() => old.remove(), 240 * ralenti); }
@@ -304,7 +310,7 @@ function mesBoutons(l) { cotes = l; $('#cotes').innerHTML = [['centre', 'my_loca
 function bouger() { $('#ici').classList.toggle('la', libre && etape === 'resultats'); const b = $('#cotes [data-k=centre]'); b?.classList.toggle('non', !(libre && cotes.includes('centre'))); }
 $('#cotes').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (k === 'centre') { vib('appui'); cadre(plan, 700); } if (k === 'signaler') signaler(); };
 let motT; function mot(t) { const m = $('#mot'); m.textContent = t; m.classList.add('on'); clearTimeout(motT); motT = setTimeout(() => m.classList.remove('on'), 2400); }
-let horloge = 14 * 60 + 2; const poseHeure = m => { horloge = m; $('#hr').textContent = `${Math.floor(m / 60)}:${String(Math.floor(m) % 60).padStart(2, '0')}`; };
+let verrou0 = true, horloge = 14 * 60 + 2; const poseHeure = m => { horloge = m; $('#hr').textContent = `${Math.floor(m / 60)}:${String(Math.floor(m) % 60).padStart(2, '0')}`; if (!verrou0) lumiere(); };
 
 /* ————— géométrie d'un trajet ————— */
 const MX = 111320 * Math.cos(LAT * Math.PI / 180), MY = 110574;
@@ -368,25 +374,32 @@ function premier() {
 }
 let etape0 = 0; const voile = new Ressort(1, 40, 13, v => carte.getLayer('voile') && carte.setPaintProperty('voile', 'background-opacity', borne(v, 0, .999)));
 function teinter() { const a = VOITURE.m.caisse.color.clone(), b = new THREE.Color(TEINTES[auto.teinte]); VOITURE.m.caisse.metalness = auto.teinte === 'blanc' ? .05 : .28; anim(280, k => VOITURE.m.caisse.color.copy(a).lerp(b, k)); vignette(); }
-async function allume() { auto.phares.vers(1); await dort(1500); if (!nuit()) auto.phares.vers(0); }
+async function allume() { auto.phares.vers(1); await dort(1500); if (cielV === 'jour') auto.phares.vers(0); }
 // Au premier lancement, le doigt fait tourner la voiture.
 { let x = null, w = 0; const c = $('#carte'); c.addEventListener('pointerdown', e => { if (etape === 'premier') { x = e.clientX; w = 0; } }); addEventListener('pointermove', e => { if (x == null) return; w = (e.clientX - x) * .55; auto.tourne -= w; x = e.clientX; });
   addEventListener('pointerup', () => { if (x == null) return; x = null; let v = w; const o = { pas(dt) { v *= .94 ** (dt / 16); auto.tourne -= v; if (Math.abs(v) < .02) actifs.delete(o); } }; actifs.add(o); }); }
 
 /* ————— 2. accueil ————— */
-const vueAccueil = () => ({ c: auto.p, z: 16.8, p: 60, b: 45, h: borne(pas().h - F.y.v - 190, 60, 330) });
+const vueAccueil = () => ({ c: auto.p, z: 16.8, p: 58, b: 45, h: borne(pas().h - F.y.v - 190, 60, 330) });
 const champ = `<div class="champ"><button class="plat" data-chercher>${svg('search')}Où vas-tu ?</button><button class="mic" data-mic aria-label="Parler">${svg('mic')}</button></div>`;
-const pucesAccueil = () => favoris.filter(k => !moment || MOM[moment].r[k] && (refuse || k !== MOMENT[moment].vers)).map(puceFav).join('') + puceAjout;
-function pageAccueil() {
-  const o = prepare(LIEU.operaims.r[0]), t = minutes(o.t) + 1, M = moment && MOMENT[moment], mt = M && minutes(MOM[moment].r[M.vers][0].t);
-  const carte1 = garee ? `<button class="moment plat" data-voiture><span class="vig">${imgAuto()}</span><span class="tx"><b>Ta voiture</b><span>${garee.niveau ? `Sous-sol ${garee.niveau}, ` : ''}${garee.pay ? euros(garee.pay) : garee.nom}</span></span><span class="bt">Y aller</span></button>`
-    : refuse ? '' : M ? `<button class="moment plat" data-habitude><span class="vig">${svg(M.vers === 'maison' ? 'home' : 'work')}</span><span class="tx"><b>${M.titre}</b><span>${mt}${NB}min, arrivée à ${heure(horloge + mt)}</span></span><span class="bt">Partir</span></button>`
-    : `<button class="moment plat" data-rdv><span class="vig">${svg('theaters')}</span><span class="tx"><b>Cinéma Opéraims</b><span>${t}${NB}min, séance à ${heure(14 * 60 + 15)}</span></span><span class="bt">Y aller</span></button>`;
-  return `${carte1}<div class="chercher" data-cran>${champ}<button class="mavoit" data-garage aria-label="Ta voiture">${imgAuto()}</button></div>
-  <div data-cran><div class="puces">${pucesAccueil()}</div>
-  <div class="trio">${[['carburant', 'local_gas_station', 'Carburant'], ['parking', 'local_parking', 'Parkings'], ['recharge', 'ev_station', 'Bornes']].map(([k, i, t]) => `<button data-cat="${k}">${svg(i)}${t}</button>`).join('')}</div></div>
-  <div data-cran style="padding-top:10px">${blocCats(GRILLE.slice(3, 7))}${blocRecents(4)}</div>`;
+/** Maison et Travail, toujours entiers. Là où tu es déjà n'a rien à faire ici : la gare prend la place. */
+const COURT = { gare: 'Gare', halles: 'Halles', stade: 'Stade', champagne: 'Parc' };
+const deuxFav = () => { const la = moment && !refuse ? MOMENT[moment].vers : '', l = [...favoris, ...recents].filter(k => k !== la && (!moment || MOM[moment].r[k])).slice(0, 2); return l.map(k => { const x = lieuDe(k); return `<button data-lieu="${k}">${svg({ maison: 'home', travail: 'work', gare: 'train' }[k] ?? x.i ?? 'bookmark')}<b>${ech(COURT[k] ?? x.nom)}</b><span>${duree(Math.max(60, ici(x).sec))}</span></button>`; }).join(''); };
+/** Trois réponses plutôt que trois boutons : le prix, le tarif, la distance. */
+const reponses = () => {
+  const ou = moment ? MOM[moment].p : garee ? garee.p : [LON, LAT], prix = Math.min(...DATA.stations.map(s => s.p.E10)), P = Math.min(...DATA.parkings.filter(passe).map(p => p.t.find(x => x.minutes === 120).cents)), b = DATA.bornes.filter(b => b.available > 0 && b.trust.state === 'libre').map(b => ecart(ou, [b.lon, b.lat])).sort((x, y) => x - y)[0];
+  return [['carburant', 'local_gas_station', 'Carburant', `${prix.toFixed(3).replace('.', ',')}${NB}€`], ['parking', 'local_parking', `Parking 2${NB}h`, euros(P)], ['recharge', 'ev_station', 'Borne libre', dist(b)]].map(([k, i, t, v]) => `<button data-cat="${k}"><span>${svg(i)}${t}</span><b>${v}</b></button>`).join('');
+};
+/** En tête, une seule chose : là où tu vas sans doute, ou ta voiture. Sinon, la recherche prend la place. */
+function tete() {
+  const o = prepare(LIEU.operaims.r[0]), t = minutes(o.t) + 1, M = moment && MOMENT[moment], mt = M && minutes(MOM[moment].r[M.vers][0].t), G = (n, u) => `${n}<small>${u}</small>`, un = (attr, grand, b, s, bt) => `<button class="moment plat" ${attr}><span class="tx"><strong>${grand}</strong><b>${b}</b><span>${s}</span></span><span class="bt">${bt}</span></button>`;
+  if (garee) { const m = minutes(DATA.pied.t); return un('data-voiture', G(m, 'min à pied'), 'Ta voiture', `${garee.niveau ? `Sous-sol ${garee.niveau}, ` : ''}${garee.pay ? euros(garee.pay) : garee.nom}`, 'Y aller'); }
+  if (refuse) return ''; if (M) return un('data-habitude', G(mt, 'min'), M.vers === 'maison' ? 'Maison' : 'Travail', `Arrivée à ${heure(horloge + mt)}`, 'Partir');
+  return un('data-rdv', G(t, 'min'), 'Cinéma Opéraims', `Séance à ${heure(14 * 60 + 15)}`, 'Y aller');
 }
+const pageAccueil = () => { const h = tete(); return `${h}<div class="chercher ${h ? '' : 'seul'}" data-cran>${champ}</div>
+  <div data-cran><div class="favs">${deuxFav()}</div><div class="reps">${reponses()}</div></div>
+  <div data-cran style="padding-top:2px">${blocCats(GRILLE.slice(3, 7))}<button class="li voit" data-garage><span class="ic">${imgAuto()}</span><span class="a"><b>Ta voiture</b><span>${FORMES[auto.forme].nom}, ${metre(auto.haut)} de haut</span></span>${svg('chevron_right')}</button>${blocRecents(4)}</div>`; };
 /** Durée jusqu'à la porte, marche comprise : la même partout. */
 const porte = l => duree(l.r[0].t + (l.id === 'operaims' ? 60 : 0));
 function accueil(ms = 1100) {
@@ -414,7 +427,7 @@ function balaye(el) {
   el.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, t: e.timeStamp, ok: false }; });
   const suit = e => { if (!d) return; const s = tel.getBoundingClientRect().height / tel.clientHeight, dx = (e.clientX - d.x) / s, dy = (e.clientY - d.y) / s; if (!d.ok) { if (Math.abs(dy) > 9 && Math.abs(dy) > Math.abs(dx)) return void (d = null); if (Math.abs(dx) < 9) return; d.ok = true; } d.v = dx / Math.max(30, e.timeStamp - d.t) * 1000; actifs.delete(x); x.pose(dx); };
   const fin = () => { const q = d; d = null; if (!q?.ok) return; tireFini = performance.now(); if (Math.abs(x.v) < 96 && Math.abs(q.v) < 520) return void x.vers(0, q.v); vib('appui'); refuse = true; x.vers(Math.sign(x.v) * 460, q.v); const h = el.offsetHeight; el.style.pointerEvents = 'none'; el.style.overflow = 'hidden'; anim(300, k => { el.style.height = `${h * (1 - k)}px`; el.style.paddingBottom = `${16 * (1 - k)}px`; }).then(() => el.remove());
-    if (moment) { $('.puces', F.page).innerHTML = pucesAccueil(); efface(); anim(240, k => trace(k, 1)).then(() => pose('trajet')); auto.taille = 54; cadre(vueAccueil, 900); } };
+    $('.chercher', F.page).classList.add('seul'); if (moment) { efface(); anim(240, k => trace(k, 1)).then(() => pose('trajet')); auto.taille = 54; cadre(vueAccueil, 900); } };
   const ac = new AbortController(), o = { signal: ac.signal }, si = f => e => el.isConnected ? f(e) : ac.abort(); addEventListener('pointermove', si(suit), o); addEventListener('pointerup', si(fin), o); addEventListener('pointercancel', si(fin), o);
 }
 
@@ -496,22 +509,7 @@ function guidage(s = 0) {
   bdOuvert = true; bd.vole = false; rectBd(12, hautBd(), pas().w - 24, 104, 28); corps.style.opacity = 1; feuille(pageGuidage()).onclick = clicGuidage; cadre(suivre, 900, { arc: .3 }); compteur(true); mesBoutons(['centre', 'signaler']);
 }
 
-/* ————— 6. signaler ————— */
-// Les quatre plus courants d'abord, en grand ; les autres derrière « Plus ». Rouge : la route est coupée ou occupée.
-const TUILE = [['accident', 'Accident', 'car_crash', 'rouge'], ['bouchon', 'Bouchon', 'traffic_jam', ''], ['travaux', 'Travaux', 'construction', ''], ['vehicule', 'Véhicule arrêté', 'auto_towing', ''], ['danger', 'Danger', 'warning', ''], ['route_fermee', 'Route fermée', 'block', 'rouge'], ['meteo', 'Météo', 'thunderstorm', ''], ['zone_danger', 'Zone de danger', 'crisis_alert', '']];
-const marqueur = k => { const t = TUILE.find(x => x[0] === k); return `<span class="marq ${t[3]}">${svg(t[2])}</span>`; };
-const FAIT = { accident: 'Accident signalé', bouchon: 'Bouchon signalé', travaux: 'Travaux signalés', danger: 'Danger signalé', vehicule: 'Véhicule signalé', route_fermee: 'Route fermée signalée', meteo: 'Météo signalée', zone_danger: 'Zone signalée' };
-function signaler() {
-  vib('appui'); const enRoute = !!conduite; if (!enRoute && etape !== 'accueil') return; marque('signaler'); mesBoutons([]); compteur(false); pastilles(false); const rend = () => { marque(enRoute ? 'guidage' : 'accueil'); enRoute ? (feuille(pageGuidage()).onclick = clicGuidage, compteur(true), mesBoutons(['centre', 'signaler'])) : accueil(500); };
-  const tuiles = (l, d = 0) => l.map(([k, t], i) => `<button class="tuile pose" style="--n:${i + d}" data-s="${k}">${marqueur(k)}${t}</button>`).join(''), p = feuille(`<div class="grille">${tuiles(TUILE.slice(0, 4))}</div><button class="bt2" style="width:100%;margin-top:10px" data-plus>Plus</button>`, { ferme: rend });
-  p.onclick = async e => { const plus = e.target.closest('[data-plus]'); if (plus) { vib('appui'); plus.remove(); p.classList.add('tout'); return void $('.grille', p).insertAdjacentHTML('beforeend', tuiles(TUILE.slice(4))); } const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s, ici = [...auto.p], im = $('.marq', b), s = tel.getBoundingClientRect().height / tel.clientHeight, T = tel.getBoundingClientRect(), A = im.getBoundingClientRect(); vib('appui');
-    const v = document.createElement('div'); v.innerHTML = marqueur(k); v.className = 'vole'; tel.append(v); im.style.visibility = 'hidden'; const x0 = (A.left - T.left) / s, y0 = (A.top - T.top) / s; v.style.transform = `translate(${x0}px,${y0}px)`;
-    const g = gen; let vivant = true, rep = null; const f = feuille(`<div class="fait"><b>${FAIT[k]}</b><button class="bt2" data-non>Annuler</button></div><div class="duree"><i></i></div>`, { ferme: () => { vivant = false; rend(); } });
-    $('[data-non]', f).onclick = () => { vivant = false; vib('appui'); rep?.retire(); v.remove(); rend(); };
-    await anim(560, q => { const c = carte.project(ici), x = mel(x0, c.x - 26, q), y = mel(y0, c.y - 58, q) - Math.sin(Math.PI * q) * 74; v.style.transform = `translate(${x}px,${y}px) scale(${1 + Math.sin(Math.PI * q) * .28})`; }, vol);
-    v.remove(); if (!vivant || g !== gen) return; rep = repere(`<div class="signal">${marqueur(k)}</div>`, ici, { bas: true, mou: 17 }); rep.e.pose(.82); rep.e.vers(1); vib('reussi');
-    await anim(5000, q => { const i = $('.duree i', f); if (i) i.style.transform = `scaleX(${1 - q})`; }, q => q); if (vivant && g === gen && F.page === f) rend(); };
-}
+/* ————— 6. signaler : panneaux.js ————— */
 
 /* ————— 7. arrivée ————— */
 let niveau = 2;
@@ -605,9 +603,9 @@ const versOperaims = () => { etape = 'accueil'; moment = null; refuse = false; c
 const voieRapide = s => { versOperaims(); poseHeure(17 * 60 + 41); trip = { ...LIEU.gare, r: MOM.soir.r.gare, parking: null, depart: 0 }; route = prepare(trip.r[0]); guidage(s); };
 const ETAPES = [
   ['premier', 'Ta voiture', 'Fais tourner la voiture avec le doigt, change sa forme et sa couleur. Sa hauteur sert à choisir les parkings. <b>La ville se lève autour d’elle.</b>', premier],
-  ['matin', 'Le matin, chez toi', 'Il est 8 h, tu es à la maison : ton trajet est déjà là. <b>Un appui et tu pars.</b> Si ce n’est pas ça, écarte la carte du doigt.', () => vaAu('matin')],
-  ['soir', 'Le soir, au travail', 'Même chose dans l’autre sens. L’app se sert de ta position, de l’heure et de tes trajets, qui restent sur le téléphone.', () => vaAu('soir')],
-  ['accueil', 'L’accueil', '<b>Rien sur la carte, tout sous le pouce.</b> Tire le panneau jusqu’en haut : il suit ton doigt et la carte bouge avec lui.', () => { versOperaims(); accueil(); }],
+  ['matin', 'Le matin, chez toi', 'Il est 8 h, le jour se lève et ton trajet est déjà là. <b>Un appui et tu pars.</b> Si ce n’est pas ça, écarte la carte du doigt.', () => vaAu('matin')],
+  ['soir', 'Le soir, au travail', 'Il fait nuit, la carte aussi. L’app se sert de ta position, de l’heure et de tes trajets, qui restent sur le téléphone.', () => vaAu('soir')],
+  ['accueil', 'L’accueil', '<b>Une seule chose en grand, et des réponses au lieu de boutons</b> : le prix, le tarif, la borne libre la plus proche. Tire le panneau pour le reste. La lumière de la ville suit l’heure.', () => { versOperaims(); accueil(); }],
   ['recherche', 'La recherche', 'Elle cherche vraiment dans Reims. <b>Essaie une adresse, une enseigne ou « pharmacie ».</b>', () => { versOperaims(); if (!$('.champ', F.page)) accueil(400); recherche(); }],
   ['resultats', 'Autour de toi', 'La liste et la carte montrent les mêmes lieux. <b>Déplace la carte et cherche ici.</b>', () => { versOperaims(); resultats({ cat: 'pharmacie' }); }],
   ['choisir', 'Choisir sur la carte', 'Fais glisser la carte sous l’épingle : l’adresse et la durée suivent.', () => { versOperaims(); surCarte(); }],
@@ -616,7 +614,7 @@ const ETAPES = [
   ['rondpoint', 'Au rond-point', 'Le dessin suit le vrai rond-point : ses branches, ton chemin, <b>le numéro et le nom de ta sortie.</b>', () => voieRapide(1450)],
   ['voies', 'Les voies', 'Bretelle vers l’A 4 : <b>ta voie est en bleu, les autres sont estompées.</b> La ligne se place dans la bonne voie sur la route.', () => voieRapide(4480)],
   ['sortie', 'La sortie', 'La sortie du centre, puis quatre voies et une seule pour toi.', () => voieRapide(6960)],
-  ['signaler', 'Signaler', 'Un appui suffit : le repère s’envole vers la route et reste là où tu l’as vu.', () => { if (!conduite) { versOperaims(); guidage(120); } signaler(); }],
+  ['signaler', 'Signaler', '<b>Une couleur par type, un seul gros dessin.</b> Un appui et le signalement se plante sur la route. Précise si tu veux, sinon il part tout seul. Tire la feuille pour les autres.', () => { if (!conduite) { versOperaims(); guidage(120); } signaler(); }],
   ['arrivee', 'L’arrivée', 'La flèche redevient ta voiture et la caméra tourne autour. Fais glisser les étages.', () => { versOperaims(); arrivee(); }],
   ['pied', 'À pied', 'Les derniers mètres, jusqu’à la porte.', () => { versOperaims(); aPied(); }],
   ['garee', 'Retrouver ta voiture', 'Deux heures plus tard, l’accueil a changé tout seul. Elle clignote quand tu arrives.', () => { versOperaims(); laisse(); }],
@@ -629,12 +627,21 @@ const marque = k => $$('#etapes li').forEach(l => { const on = l.dataset.e === k
 const bascule = (id, f) => $(id).onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); f(on); };
 bascule('#r-lent', on => { ralenti = on ? 4 : 1; document.documentElement.style.setProperty('--l', ralenti); });
 bascule('#r-calme', on => { calme = on; }); $('#r-calme').setAttribute('aria-pressed', calme);
-bascule('#r-nuit', on => { tel.classList.toggle('nuit', on); const v = voile.v; carte.setStyle(style(), { diff: false }); carte.once('style.load', () => { carte.addLayer(TOITS, 'batiments'); carte.addLayer(VOITURE); voile.maj(v); for (const s of ['trajet', 'autre', 'pied', 'virage']) if (pose[s]) pose(s, pose[s]); auSol(auSol.v); trace(...(trace.ab ?? [0, 0])); }); auto.phares.vers(on && etape !== 'arrivee' ? .8 : 0); });
+/** La lumière suit l'heure. L'ancienne image s'efface sur la nouvelle : la ville change de lumière, elle ne clignote pas. */
+function lumiere() {
+  const c = forceNuit === null ? cielA(horloge) : forceNuit ? 'nuit' : cielA(horloge) === 'nuit' ? 'jour' : cielA(horloge); if (c === cielV) return;
+  const vieux = $('#fondu'), src = carte.getCanvas(); carte.redraw(); vieux.width = src.width; vieux.height = src.height; vieux.getContext('2d').drawImage(src, 0, 0); vieux.getAnimations().forEach(a => a.cancel()); vieux.style.opacity = 1;
+  cielV = c; const n = c === 'nuit'; tel.classList.toggle('nuit', n); tel.style.setProperty('--sol', VC().sol); $('#r-nuit').setAttribute('aria-pressed', n); const v = voile.v; carte.setStyle(style(), { diff: false });
+  carte.once('style.load', () => { carte.addLayer(TOITS, 'batiments'); carte.addLayer(VOITURE); voile.maj(v); for (const s of ['trajet', 'autre', 'pied', 'virage']) if (pose[s]) pose(s, pose[s]); auSol(auSol.v); trace(...(trace.ab ?? [0, 0])); });
+  const passe = () => { if (passe.ok) return; passe.ok = 1; vieux.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 620 * ralenti, easing: 'ease-in-out' }); vieux.style.opacity = 0; }; carte.once('idle', passe); setTimeout(passe, 700);
+  auto.phares.vers(c !== 'jour' && !garee ? .8 : 0);
+}
+$('#r-nuit').onclick = () => { forceNuit = forceNuit === null ? !nuit() : null; lumiere(); };
 $('#menu').innerHTML = svg('menu'); $('#menu').onclick = () => $('#notes').classList.toggle('on');
 const taille = () => { document.documentElement.style.setProperty('--e', innerWidth > 820 ? Math.min(1, (innerHeight - 60) / 850).toFixed(4) : 1); carte.resize(); if (F.page) { mesure(); F.y.vers(F.crans[Math.min(F.cran, F.crans.length - 1)]); } if (bdOuvert && bd.style.display === 'block') bd.style.width = `${pas().w - 24}px`; }; addEventListener('resize', taille);
 
 /* ————— départ ————— */
-let verrou0 = true, der = 0, manuel = false;
+let der = 0, manuel = false;
 function tic(dt) { dt /= ralenti; conduire(dt); for (const a of [...actifs]) a.pas(dt); camera(dt); reperes(); $('#brume').style.opacity = borne((cam.p - 34) / 22, 0, 1) * borne((20.2 - cam.z) / 1.2, 0, 1); if (actifs.size || conduite || trans) carte.triggerRepaint(); }
 const boucle = t => { requestAnimationFrame(boucle); const dt = Math.min(48, t - der); der = t; if (!manuel) tic(dt); };
 taille(); vignette(); const police = document.fonts.load('600 20px GSF');

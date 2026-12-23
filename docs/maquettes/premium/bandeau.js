@@ -72,17 +72,19 @@ function dist2(c) {
   for (const a of ALERTES) if (a.rep && c.s > a.s - 6) { a.rep.retire(); a.rep = null; }
   // Une seule ligne sous le bandeau : l'alerte d'abord, sinon la manœuvre qui suit de près.
   const a = ALERTES.find(a => a.r === c.r && a.s - c.s < 400 && a.s - c.s > 4), k = a ? `a${dist(a.s - c.s)}` : q.suite && reste < 320 && !v ? `s${c.i}` : '';
-  if (k !== sous.dataset.t) { sous.dataset.t = k; if (a) sous.innerHTML = `<span class="marq ${a.c}">${svg(a.i)}</span><b>${a.t}</b><em>${dist(a.s - c.s)}</em>`; else if (k) sous.innerHTML = `<b>Puis</b>${glyphe(q.suite.k, q.suite.rp, { num: false })}`; sous.className = k ? (a ? 'la alerte' : 'la') : ''; if (a && !a.dit) { a.dit = 1; vib('net'); } }
+  if (k !== sous.dataset.t) { sous.dataset.t = k; if (a) sous.innerHTML = `${panneauR(a.k)}<b>${a.t}</b><em>${dist(a.s - c.s)}</em>`; else if (k) sous.innerHTML = `<b>Puis</b>${glyphe(q.suite.k, q.suite.rp, { num: false })}`; sous.className = k ? (a ? 'la alerte' : 'la') : ''; if (a && !a.dit) { a.dit = 1; vib('net'); } }
 }
 /** Signalements posés sur le trajet de démonstration. */
 const ALERTES = [];
-function signale(r) { ALERTES.length = 0; if (r !== LIEU.operaims.r[0]) return; const a = { r, s: 1010, t: 'Travaux', i: 'construction', c: '' }; ALERTES.push(a); a.rep = repere('<div class="signal"><span class="marq">' + svg(a.i) + '</span></div>', point(r, a.s), { bas: true, delai: 900 }); }
+function signale(r) { ALERTES.length = 0; if (r !== LIEU.operaims.r[0]) return; const a = { r, s: 1010, t: 'Travaux', k: 'travaux' }; ALERTES.push(a); a.rep = repere(plante(a.k), point(r, a.s), { bas: true, delai: 900 }); }
 
-/* ————— caméra de guidage : le prochain virage reste toujours à l'écran, sous le bandeau ————— */
+/* ————— caméra de guidage : la route d'abord. De près en ville, plus haut sur voie rapide ; elle se rapproche encore pour la manœuvre ————— */
 const zCam = new Ressort(19.4, 9, 6), bCam = new Ressort(0, 26, 10.4), MPP = Math.cos(LAT * Math.PI / 180) * 40075016.7 / 512;
+/** Zoom le plus haut permis selon la limite : une rue de 6 m prend un cinquième de la largeur de l'écran. */
+const PRES = [[0, 19.45], [50, 19.25], [70, 18.6], [90, 18], [110, 17.7]];
 function zoomGuidage(c) {
   const H = pas().h, D = carte.transform.cameraToCenterDistance || H * 1.5, y = H * .44 + (H * .56 - Math.min(F.y.v, H * .62)) / 2, dy = y - (hautBd() + hBd.b + (sous.dataset.t ? 52 : 0) + 46), g = dy * D / Math.max(40, D * .5 - dy * .866);   // pixels au sol, devant toi, jusqu'au bas du bandeau
-  return borne(Math.log2(MPP * g / Math.max(20, c.reste + 14)), mel(17.75, 16.9, borne((c.v - 14) / 11, 0, 1)), 19.5);
+  return borne(Math.log2(MPP * g / Math.max(20, c.reste + 14)), PRES.findLast(p => (c.lim ?? 50) >= p[0])[1], 19.8);
 }
 function suivre() { return { c: auto.p, z: zCam.v, p: 60, b: bCam.v, h: pas().h * .44 }; }
 /** Flèche blanche posée sur la route, à l'endroit exact de la manœuvre. */
