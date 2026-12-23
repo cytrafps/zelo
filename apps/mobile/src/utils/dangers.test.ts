@@ -67,11 +67,15 @@ test('zonesOn : la section de zoneM centrée sur le point, bornée au tracé ; r
   assert.ok(Math.abs(got[1].fromM - (cum[mid] - 150)) < 1 && Math.abs(got[1].toM - (cum[mid] + 150)) < 1);
 });
 
-test('zoneAlert : seulement dans la section, avec ce qui reste et la part faite', () => {
-  const zones = [{ id: 7, fromM: 1000, toM: 1300 }];
-  assert.equal(zoneAlert(zones, 999), null);
-  assert.deepEqual(zoneAlert(zones, 1150), { id: 7, reste: 150, fait: 0.5 });
-  assert.equal(zoneAlert(zones, 1300), null);
+test('zoneAlert : l’entrée selon la route, puis ce qui reste et la part faite', () => {
+  const zones = [{ id: 7, fromM: 1000, toM: 1300 }, { id: 8, fromM: 3000, toM: 5000 }];
+  assert.equal(zoneAlert(zones, 699, 'agglo'), null);
+  assert.deepEqual(zoneAlert(zones, 700, 'agglo'), { phase: 'avant', id: 7, dans: 300 });
+  assert.deepEqual(zoneAlert(zones, 100, 'autoroute'), { phase: 'avant', id: 7, dans: 900 });
+  assert.deepEqual(zoneAlert(zones, 1150, 'agglo'), { phase: 'dedans', id: 7, reste: 150, fait: 0.5 });
+  assert.equal(zoneAlert(zones, 1300, 'agglo'), null);
+  assert.deepEqual(zoneAlert(zones, 2500, 'horsAgglo'), { phase: 'avant', id: 8, dans: 500 });
+  assert.equal(zoneAlert(zones, 5000, 'autoroute'), null);
 });
 
 test('sliceRoute : la section commence et finit aux bonnes distances, en suivant le tracé', () => {

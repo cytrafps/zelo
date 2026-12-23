@@ -247,22 +247,42 @@ function usePulse(on: boolean) {
   return on ? t : 0;
 }
 
-/** Zones de danger (ADR 0027) : seulement la section, du début à la fin, posée sur le tracé. Jamais un point. */
+/** Un cadre rouge et blanc autour du tracé, qui reste bleu : le rouge plein est réservé aux bouchons. Largeurs par paires zoom/points. */
+const CADRE_ZONE = [
+  { id: 'zone-rouge', couleur: REPORT_META.zone_danger.couleur, largeur: [9, 13, 12, 18, 17, 48] },
+  { id: 'zone-blanc', couleur: '#FFFFFF', largeur: [9, 9, 12, 12.5, 17, 34] },
+] as const;
+
+/** Zones de danger (ADR 0027) : la section, du début à la fin, et l'icône à l'entrée. Jamais le point signalé. */
 export function ZoneLayer({ route, reports }: { route: Route; reports: readonly Report[] }) {
   const data = useMemo<GeoJSON.FeatureCollection>(() => {
     const cum = cumulative(route.coordinates);
     return {
       type: 'FeatureCollection',
-      features: zonesOn(route, cum, reports).map((z) => line(sliceRoute(route.coordinates, cum, z.fromM, z.toM), {})),
+      features: zonesOn(route, cum, reports).flatMap((z) => {
+        const section = sliceRoute(route.coordinates, cum, z.fromM, z.toM);
+        // Départ déjà dans la zone : pas d'entrée à montrer.
+        return z.fromM > 0 ? [line(section, {}), { type: 'Feature', geometry: { type: 'Point', coordinates: section[0] }, properties: {} }] : [line(section, {})];
+      }),
     };
   }, [route, reports]);
   return (
     <GeoJSONSource id="zones-danger" data={data}>
+      {CADRE_ZONE.map(({ id, couleur, largeur }) => (
+        <Layer
+          key={id}
+          id={id}
+          type="line"
+          beforeId="trajet-bord"
+          layout={{ 'line-cap': 'butt', 'line-join': 'round' }}
+          paint={{ 'line-color': couleur, 'line-width': ['interpolate', ['linear'], ['zoom'], ...largeur] as never }}
+        />
+      ))}
       <Layer
-        id="zones-danger-ligne"
-        type="line"
-        layout={{ 'line-cap': 'butt', 'line-join': 'round' }}
-        paint={{ 'line-color': REPORT_META.zone_danger.couleur, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 4.6, 12, 6.8, 17, 22] as never }}
+        id="zone-entree"
+        type="symbol"
+        filter={['==', ['geometry-type'], 'Point'] as never}
+        layout={{ 'icon-image': 'signal-zone_danger', 'icon-allow-overlap': true, 'icon-ignore-placement': true }}
       />
     </GeoJSONSource>
   );

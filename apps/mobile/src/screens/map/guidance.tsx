@@ -168,7 +168,7 @@ export function Guidance(props: Props) {
   const [alertHeight, setAlertHeight] = useState(0);
   // Zone de danger : la pastille dit ce qui reste, sans voix (maquette notifications).
   const zones = useMemo(() => zonesOn(route, cum, reports), [route, cum, reports]);
-  const zone = drive && !rerouting && alertes.zones ? zoneAlert(zones, traveled) : null;
+  const zone = drive && !rerouting && alertes.zones ? zoneAlert(zones, traveled, roadKind) : null;
   const alertShown = incidentShown != null || zone != null || meteo != null;
 
   // « Toujours là ? » : un signalement passé, une question, au calme (pas d'alerte, pas de manœuvre proche).
@@ -363,10 +363,12 @@ export function Guidance(props: Props) {
             <>
               <Image source={ICON.zone_danger} style={styles.alertIcon} />
               <View style={styles.flex}>
-                <Text style={styles.alertTitle}>{`Zone de danger · ${formatDistance(zone.reste)}`}</Text>
-                <View style={styles.track}>
-                  <View style={[styles.trackDone, { width: `${Math.round(100 * Math.min(1, zone.fait))}%` }]} />
-                </View>
+                <Text style={styles.alertTitle}>{zone.phase === 'avant' ? `Zone de danger dans ${formatDistance(zone.dans)}` : `Zone de danger, encore ${formatDistance(zone.reste)}`}</Text>
+                {zone.phase === 'dedans' && (
+                  <View style={styles.track}>
+                    <View style={[styles.trackDone, { width: `${Math.round(100 * Math.min(1, zone.fait))}%` }]} />
+                  </View>
+                )}
               </View>
             </>
           ) : (
