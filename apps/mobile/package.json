@@ -48,6 +48,8 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --no-warnings --test \"src/**/*.test.ts\"",
+    "eas-build-pre-install": "bash scripts/modeles-vision.sh",
+    "vision:telecharger": "bash scripts/modeles-vision.sh",
     "vision:modele": "bash ../../prototypes/mesure-vision/modele.sh && cp ../../prototypes/mesure-vision/app/src/main/assets/*.tflite modules/zelo-vision/android/src/main/assets/"
   },
   "private": true

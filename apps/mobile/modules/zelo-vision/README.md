@@ -40,10 +40,11 @@ python outils/modeles3d.py android/src/main/assets/zelo3d
 
 ## Le modèle
 
-Le modèle n'est pas versionné : il est trop lourd et se régénère. Avant un development build :
+Le modèle n'est pas versionné : il est trop lourd et l'export d'Ultralytics n'est pas reproductible (deux exports donnent deux empreintes). Les fichiers de référence sont dans la release `modeles-vision-v1`, avec leurs empreintes figées dans `scripts/modeles-vision.sh`. EAS lance ce script avant chaque build (`eas-build-pre-install`), la CI aussi, et le job `taille-apk` échoue si un modèle manque dans l'APK (#294).
 
 ```sh
-npm run vision:modele    # exporte YOLO11n (Python 3.12) et le copie dans android/src/main/assets
+npm run vision:telecharger   # les modèles de la release, empreintes vérifiées
+npm run vision:modele        # ou un nouvel export local (Python 3.12), pour essayer un autre modèle
 ```
 
 Sans modèle, `demarrer()` déclenche l'événement `onErreur` et l'app continue sans vision.
