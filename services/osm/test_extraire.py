@@ -20,6 +20,10 @@ OSM = """<osm version="0.6">
 <node id="10" lat="49.102" lon="4.100"><tag k="highway" v="motorway_junction"/><tag k="ref" v="22"/><tag k="name" v="Tinqueux"/></node>
 <node id="11" lat="49.300" lon="4.300"><tag k="highway" v="traffic_signals"/><tag k="crossing" v="yes"/></node>
 <node id="12" lat="-21.000" lon="55.000"><tag k="highway" v="stop"/></node>
+<node id="13" lat="49.400" lon="4.400"><tag k="shop" v="bakery"/><tag k="name" v="Au bon pain"/><tag k="opening_hours" v="Tu-Su 07:00-19:30"/><tag k="wheelchair" v="yes"/></node>
+<node id="16" lat="49.4002" lon="4.400"><tag k="shop" v="bakery"/><tag k="name" v="Au Bon Pain"/></node>
+<node id="14" lat="49.401" lon="4.400"><tag k="amenity" v="cafe"/></node>
+<node id="15" lat="49.402" lon="4.400"><tag k="amenity" v="cafe"/><tag k="name" v="Foyer du personnel"/><tag k="access" v="private"/></node>
 <way id="100"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="highway" v="services"/><tag k="name" v="Aire de test"/></way>
 <way id="101"><nd ref="7"/><nd ref="8"/><tag k="highway" v="motorway_link"/></way>
 <way id="102"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/></way>
@@ -55,6 +59,12 @@ class Extraire(unittest.TestCase):
         aire, resto = self.themes['aires']
         self.assertEqual((aire['id'], len(aire['geometry']), aire['geometry'][0]), (100, 5, {'lat': 49.0, 'lon': 4.0}))
         self.assertEqual((resto['id'], resto['tags']), (5, {'amenity': 'restaurant'}))
+
+    def test_lieux_nommes_et_ouverts_au_public(self):
+        self.assertEqual([(x['id'], x['tags']) for x in self.themes['lieux']], [
+            (5, {'amenity': 'restaurant', 'name': 'Le Relais'}),
+            (13, {'shop': 'bakery', 'name': 'Au bon pain', 'opening_hours': 'Tu-Su 07:00-19:30'}),
+        ])
 
     def test_fichiers_identiques_d_une_fois_sur_l_autre(self):
         for d in ('a', 'b'):

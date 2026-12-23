@@ -28,6 +28,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/httpapi"
 	"github.com/cytrafps/zelo/services/api/internal/irve"
 	"github.com/cytrafps/zelo/services/api/internal/junction"
+	"github.com/cytrafps/zelo/services/api/internal/lieu"
 	"github.com/cytrafps/zelo/services/api/internal/live"
 	"github.com/cytrafps/zelo/services/api/internal/metrics"
 	"github.com/cytrafps/zelo/services/api/internal/overpass"
@@ -200,6 +201,9 @@ func run(log *slog.Logger, once bool) error {
 			osmJob(osm, zones, "feux_stops", osmBatch, junction.FromElements, junction.Fetch, func(c junction.Control) string { return c.ID }, db.SaveControls))
 	} else {
 		log.Warn("ni OSM_EXTRAITS_URL, ni IMPORT_DEPARTEMENTS, ni IMPORT_BBOX : import des parkings et des feux désactivé")
+	}
+	if osm.extraits != "" { // un pays de commerces : seul l'extrait peut le servir
+		jobs = append(jobs, osmJob(osm, nil, "lieux", osmBatch, lieu.FromElements, nil, nil, db.SavePlaces))
 	}
 	if zones := zonesFor(deps, overpass.BBox(areasBox)); osm.extraits != "" || len(zones) > 0 {
 		jobs = append(jobs,

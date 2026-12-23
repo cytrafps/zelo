@@ -21,6 +21,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/coder/websocket"
 	"golang.org/x/time/rate"
@@ -29,6 +30,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/departement"
 	"github.com/cytrafps/zelo/services/api/internal/evdata"
 	"github.com/cytrafps/zelo/services/api/internal/junction"
+	"github.com/cytrafps/zelo/services/api/internal/lieu"
 	"github.com/cytrafps/zelo/services/api/internal/live"
 	"github.com/cytrafps/zelo/services/api/internal/metrics"
 	"github.com/cytrafps/zelo/services/api/internal/reserve"
@@ -90,6 +92,7 @@ type Store interface {
 	ChargePoints(ctx context.Context, stationID string) ([]store.ChargePoint, error)
 	AddCheck(ctx context.Context, pointID string, kind trust.Kind, v store.Voter) (station string, created bool, err error)
 	Parkings(ctx context.Context, b store.BBox, limit int, vehicle string) ([]store.Parking, error)
+	Places(ctx context.Context, q lieu.Query, lat, lon float64, limit int) ([]store.Place, error)
 	ControlsAlong(ctx context.Context, line [][2]float64, within float64) ([]junction.Control, error)
 	TollPointsAlong(ctx context.Context, line [][2]float64, within float64) ([]store.TollPoint, error)
 	AreasAlong(ctx context.Context, line [][2]float64, within float64) ([]store.AreaOnRoute, error)
@@ -174,6 +177,7 @@ type API struct {
 	votes   *ipLimiter // votes, plus fréquents
 	checks  *ipLimiter // « elle marche ? » et preuves de la caméra
 	routes  *ipLimiter // itinéraires (recalculés en roulant)
+	search  *ipLimiter // recherche de lieux : une requête à chaque pause dans la frappe
 	reads   *ipLimiter // lectures coûteuses : météo (appel Open-Meteo), tendance des prix, relais
 	sockets *connLimiter
 }
@@ -184,6 +188,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 		votes:   newIPLimiter(rate.Every(3*time.Second), 10),
 		checks:  newIPLimiter(rate.Every(3*time.Second), 10),
 		routes:  newIPLimiter(rate.Every(time.Second), 20),
+		search:  newIPLimiter(rate.Every(time.Second/3), 30),
 		reads:   newIPLimiter(rate.Every(time.Second), 30),
 		sockets: &connLimiter{max: maxSocketsPerNet, open: map[string]int{}}}
 	mux := http.NewServeMux()
@@ -195,6 +200,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/charge-stations/{id}/points", a.chargePoints)
 	mux.HandleFunc("POST /v1/confirmations", a.addConfirmation)
 	mux.HandleFunc("GET /v1/parkings", a.parkings)
+	mux.HandleFunc("GET /v1/places", a.places)
 	mux.HandleFunc("GET /v1/reports", a.reports)
 	mux.HandleFunc("POST /v1/reports", a.addReport)
 	mux.HandleFunc("POST /v1/reports/{id}/votes", a.vote)
@@ -333,6 +339,53 @@ func (a *API) parkings(w http.ResponseWriter, r *http.Request) {
 		}
 		return out, err
 	}, 300) // données OSM rafraîchies une fois par jour
+}
+
+// maxPlaces : une page de résultats. maxQuery : au-delà, ce n'est plus une recherche.
+const (
+	maxPlaces = 30
+	maxQuery  = 80
+)
+
+// places : GET /v1/places?near=lat,lon&q=texte ou &category=manger — les restaurants, commerces et
+// services les plus proches, partout en France. Le texte tapé n'est ni gardé ni journalisé.
+func (a *API) places(w http.ResponseWriter, r *http.Request) {
+	if !a.search.allow(limitKey(a.clientIP(r))) {
+		httpError(w, http.StatusTooManyRequests, "trop de requêtes, réessaie dans un instant")
+		return
+	}
+	v := r.URL.Query()
+	p, err := parsePoint(v.Get("near"))
+	if err != nil {
+		httpError(w, http.StatusBadRequest, "attendu : near=lat,lon")
+		return
+	}
+	if utf8.RuneCountInString(v.Get("q")) > maxQuery {
+		httpError(w, http.StatusBadRequest, "q : 80 caractères au plus")
+		return
+	}
+	q := lieu.Parse(v.Get("q"))
+	if c := v.Get("category"); c != "" {
+		if !lieu.Categories[c] {
+			httpError(w, http.StatusBadRequest, "category inconnue")
+			return
+		}
+		q = lieu.Query{Category: c}
+	}
+	if q.Empty() {
+		httpError(w, http.StatusBadRequest, "attendu : q=texte ou category")
+		return
+	}
+	items, err := a.store.Places(r.Context(), q, p.Lat, p.Lon, maxPlaces)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if items == nil {
+		items = []store.Place{}
+	}
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
 func (a *API) reports(w http.ResponseWriter, r *http.Request) {

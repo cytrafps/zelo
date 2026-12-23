@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Extraits d'OpenStreetMap de la France entière pour l'API (parkings, feux et stops, aires, péages).
+# Extraits d'OpenStreetMap de la France entière pour l'API (parkings, feux et stops, aires, péages, lieux).
 #   ./extraire.sh [dossier de sortie] [dossier de travail]   (par défaut ./sortie et ./travail)
 # Télécharge les fichiers de Geofabrik (environ 5 Go), les filtre avec osmium-tool, puis écrit un fichier par thème.
 # Utilisé par la CI chaque semaine : l'API ne demande plus rien à Overpass, qui ne sert pas un pays entier.
