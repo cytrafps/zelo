@@ -76,14 +76,14 @@ export const texte = {
   petit: { fontFamily: police, fontSize: ios ? 13 : 12, lineHeight: ios ? 18 : 16, fontWeight: '500' },
 } as const satisfies Record<string, TextStyle>;
 
-/** Couleurs de catégorie de la maquette Signaler V4 : des teintes bien séparées. */
+/** Couleurs de catégorie : celles des icônes de signalement (docs/maquettes/premium/panneaux.js). */
 const CAT = {
-  rouge: '#C8361F',
-  bouchon: '#E8710A',
-  ambre: '#B35C00',
-  travaux: '#E8A10C',
-  ferme: '#6D1F3A',
-  meteo: '#4B6B8F',
+  rouge: '#E5322B',
+  bouchon: '#FF7A12',
+  jaune: '#F0A400',
+  ardoise: '#39424F',
+  petrole: '#148A8F',
+  meteo: '#2E97F2',
   zone: '#A3195B',
   parking: '#1D5FD1',
   recharge: '#0B7A61',
@@ -95,17 +95,17 @@ const CAT = {
 export const REPORT_META: Record<ReportKind, { label: string; couleur: string; feminin?: boolean }> = {
   accident: { label: 'Accident', couleur: CAT.rouge },
   bouchon: { label: 'Bouchon', couleur: CAT.bouchon },
-  travaux: { label: 'Travaux', couleur: CAT.travaux },
+  travaux: { label: 'Travaux', couleur: CAT.ardoise },
   zone_danger: { label: 'Zone de danger', couleur: CAT.zone, feminin: true },
-  danger: { label: 'Danger', couleur: CAT.ambre },
-  objet: { label: 'Objet sur la voie', couleur: CAT.ambre },
-  vehicule: { label: 'Véhicule arrêté', couleur: CAT.ambre },
-  vehicule_bascote: { label: 'Véhicule sur le bas-côté', couleur: CAT.ambre },
-  nid: { label: 'Nid-de-poule', couleur: CAT.ambre },
-  animal: { label: 'Animal', couleur: CAT.ambre },
-  feu: { label: 'Feu en panne', couleur: CAT.ambre },
-  route_fermee: { label: 'Route fermée', couleur: CAT.ferme, feminin: true },
-  voie: { label: 'Voie bloquée', couleur: CAT.ferme, feminin: true },
+  danger: { label: 'Danger', couleur: CAT.jaune },
+  objet: { label: 'Objet sur la voie', couleur: CAT.jaune },
+  vehicule: { label: 'Véhicule arrêté', couleur: CAT.petrole },
+  vehicule_bascote: { label: 'Véhicule sur le bas-côté', couleur: CAT.petrole },
+  nid: { label: 'Nid-de-poule', couleur: CAT.jaune },
+  animal: { label: 'Animal', couleur: CAT.jaune },
+  feu: { label: 'Feu en panne', couleur: CAT.jaune },
+  route_fermee: { label: 'Route fermée', couleur: CAT.rouge, feminin: true },
+  voie: { label: 'Voie bloquée', couleur: CAT.rouge, feminin: true },
   meteo: { label: 'Météo', couleur: CAT.meteo, feminin: true },
   verglas: { label: 'Verglas', couleur: CAT.meteo },
   inondation: { label: 'Inondation', couleur: CAT.meteo, feminin: true },
@@ -115,7 +115,7 @@ export const REPORT_META: Record<ReportKind, { label: string; couleur: string; f
   borne_hs: { label: 'Borne hors service', couleur: CAT.gris, feminin: true },
   borne_bloquee: { label: 'Borne bloquée par un thermique', couleur: CAT.recharge, feminin: true },
   station_sec: { label: 'Station à sec', couleur: CAT.carburant, feminin: true },
-  obstacle: { label: 'Obstacle sur la route', couleur: CAT.ambre },
+  obstacle: { label: 'Obstacle sur la route', couleur: CAT.jaune },
 };
 
 export function useTheme() {

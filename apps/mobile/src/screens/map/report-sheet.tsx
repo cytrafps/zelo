@@ -119,8 +119,8 @@ function Grid({ children }: { children: React.ReactNode }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -espace[1] }}>{children}</View>;
 }
 
-/** Une case : l'objet 3D et son nom, sur 112 pt de haut. */
-function TileButton({ kind, on, c, onPress }: { kind: ReportKind; on?: boolean; c: Couleurs; onPress: () => void }) {
+/** Une case : l'icône et son nom, sur 112 pt de haut. `efface` : une autre précision est choisie. */
+function TileButton({ kind, on, efface, c, onPress }: { kind: ReportKind; on?: boolean; efface?: boolean; c: Couleurs; onPress: () => void }) {
   return (
     <View style={{ width: '25%', padding: espace[1] }}>
       <Pressable
@@ -130,19 +130,13 @@ function TileButton({ kind, on, c, onPress }: { kind: ReportKind; on?: boolean; 
         onPress={onPress}
         style={({ pressed }) => ({
           minHeight: 112,
-          borderRadius: 20,
-          borderCurve: 'continuous',
-          borderWidth: 2,
-          borderColor: on ? c.texte.principal : 'transparent',
-          backgroundColor: c.fond.attenue,
           alignItems: 'center',
-          paddingTop: espace[2],
-          paddingHorizontal: 2,
-          paddingBottom: espace[2],
-          opacity: pressed ? 0.6 : 1,
+          gap: espace[1],
+          paddingVertical: espace[1],
+          opacity: pressed ? 0.6 : efface ? 0.3 : 1,
         })}
       >
-        <Image source={ICON[kind]} style={{ width: 60, height: 60 }} />
+        <Image source={ICON[kind]} style={{ width: 72, height: 72 }} />
         <RNText numberOfLines={2} style={[texte.petit, { color: c.texte.principal, textAlign: 'center' }]}>
           {label(kind)}
         </RNText>
@@ -188,7 +182,7 @@ function Sending(p: { general: ReportKind; kind: ReportKind; c: Couleurs; onCanc
       {precisions && (
         <Grid>
           {precisions.map((k) => (
-            <TileButton key={k} kind={k} on={k === kind} c={c} onPress={() => onPreciser(k)} />
+            <TileButton key={k} kind={k} on={k === kind} efface={kind !== general && k !== kind} c={c} onPress={() => onPreciser(k)} />
           ))}
         </Grid>
       )}

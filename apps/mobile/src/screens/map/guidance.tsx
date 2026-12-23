@@ -351,7 +351,7 @@ export function Guidance(props: Props) {
         >
           {incidentShown ? (
             <>
-              <SymbolView name={{ ios: 'exclamationmark.triangle.fill', android: 'warning' }} tintColor="#FFFFFF" size={26} />
+              <Image source={INCIDENT_ICON[incidentShown.kind]} style={styles.alertIcon} />
               <View style={styles.flex}>
                 <Text style={styles.alertTitle}>{`${TITRE[incidentShown.kind]} · ${formatDistance(incidentShown.reste)}`}</Text>
                 <Text style={styles.alertText}>{CONSIGNE}</Text>
@@ -359,7 +359,7 @@ export function Guidance(props: Props) {
             </>
           ) : zone ? (
             <>
-              <SymbolView name={{ ios: 'exclamationmark.triangle.fill', android: 'warning' }} tintColor={ZONE_PINK} size={26} />
+              <Image source={ICON.zone_danger} style={styles.alertIcon} />
               <View style={styles.flex}>
                 <Text style={styles.alertTitle}>{`Zone de danger · ${formatDistance(zone.reste)}`}</Text>
                 <View style={styles.track}>
@@ -370,7 +370,7 @@ export function Guidance(props: Props) {
           ) : (
             meteo && (
               <>
-                <SymbolView name={WEATHER_ICON[meteo.hazard]} tintColor="#FFFFFF" size={26} />
+                <Image source={WEATHER_ICON[meteo.hazard]} style={styles.alertIcon} />
                 <View style={styles.flex}>
                   <Text style={styles.alertTitle}>
                     {meteo.phase === 'avant'
@@ -553,17 +553,11 @@ const shadow = { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 14, sha
 const CONTROL = { feu: 'au feu', stop: 'au stop', cédez: 'au cédez-le-passage' } as const;
 
 const TITRE: Record<Incident['kind'], string> = { accident: 'Accident sur la voie', vehicule_arrete: 'Véhicule arrêté sur la voie' };
+const INCIDENT_ICON = { accident: ICON.accident, vehicule_arrete: ICON.vehicule };
 /** Rouge de l'alerte (thème clair) : 5:1 avec le blanc, dans les deux apparences. */
 const ALERT_RED = '#C8361F';
-/** Couleur de la zone de danger (thème sombre de la catégorie) : lisible sur la pastille foncée. */
-const ZONE_PINK = '#E35A9B';
 const WEATHER_NAME: Record<WeatherSegment['hazard'], string> = { brouillard: 'Brouillard', neige: 'Neige', verglas: 'Verglas', 'pluie forte': 'Pluie forte' };
-const WEATHER_ICON = {
-  brouillard: { ios: 'cloud.fog.fill', android: 'foggy' },
-  neige: { ios: 'snowflake', android: 'ac_unit' },
-  verglas: { ios: 'thermometer.snowflake', android: 'ac_unit' },
-  'pluie forte': { ios: 'cloud.heavyrain.fill', android: 'rainy' },
-} as const;
+const WEATHER_ICON = { brouillard: ICON.brouillard, neige: ICON.neige, verglas: ICON.verglas, 'pluie forte': ICON.meteo };
 
 /** Nom du stationnement ou de la borne visés, pour le volet de la notification. */
 function targetName(target: TripTarget) {
@@ -676,6 +670,7 @@ const styles = StyleSheet.create({
     paddingVertical: espace[3],
     ...shadow,
   },
+  alertIcon: { width: 40, height: 40 },
   alertTitle: { color: '#FFFFFF', fontFamily: police, fontSize: 20, lineHeight: 26, fontWeight: '700', fontVariant: ['tabular-nums'] },
   alertText: { color: '#FFFFFF', fontFamily: police, fontSize: 16, lineHeight: 21 },
   track: { height: 6, borderRadius: 3, marginTop: espace[2], backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
