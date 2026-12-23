@@ -1078,7 +1078,7 @@ func (a *API) edges(ctx context.Context, routes []route.Route, mode route.Mode) 
 		limits, stretches, err := l.Edges(ctx, routes[i], mode)
 		if err != nil {
 			a.log.Warn("limitations de vitesse", "err", err)
-			break
+			continue // les autres itinéraires gardent les leurs
 		}
 		routes[i].Limits, tolled[i] = limits, stretches
 	}

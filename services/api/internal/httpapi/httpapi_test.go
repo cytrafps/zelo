@@ -724,6 +724,36 @@ func TestRouteToll(t *testing.T) {
 	}
 }
 
+// Un itinéraire que Valhalla ne sait pas relire ne prive pas les suivants de leurs limitations.
+func TestRouteLimitsAfterRefusal(t *testing.T) {
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	h := New(&fakeStore{}, live.NewHub(0), quiet, Config{Router: &refusingRouter{}})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/route?from=49.2591,4.0245&to=49.2535,4.0341&mode=car&alternates=1", nil))
+	var got struct{ Routes []route.Route }
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || len(got.Routes) != 2 || got.Routes[0].Limits != nil || len(got.Routes[1].Limits) != 1 {
+		t.Fatalf("%v %s", err, rec.Body)
+	}
+}
+
+// refusingRouter : deux itinéraires, le premier impossible à relire.
+type refusingRouter struct {
+	fakeRouter
+	calls int
+}
+
+func (f *refusingRouter) Routes(ctx context.Context, from, to route.Point, mode route.Mode, opts route.Options) ([]route.Route, error) {
+	r, err := f.fakeRouter.Routes(ctx, from, to, mode, opts)
+	return append(r, r...), err
+}
+
+func (f *refusingRouter) Edges(context.Context, route.Route, route.Mode) ([]route.Limit, []toll.Stretch, error) {
+	if f.calls++; f.calls == 1 {
+		return nil, nil, errors.New("valhalla: arêtes : HTTP 400")
+	}
+	return []route.Limit{{Kmh: 80}}, nil, nil
+}
+
 // vinciRouter lit aussi les arêtes du tracé, comme Valhalla.
 type vinciRouter struct{ fakeRouter }
 
