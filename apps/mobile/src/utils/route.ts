@@ -124,7 +124,7 @@ export type Route = {
   areas?: Area[];
   /** Feux, stops et cédez-le-passage du trajet, posés sur le tracé, dans l'ordre de passage. */
   controls?: Control[];
-  /** Péage du trajet (grille Sanef) ; absent sans péage. complete : sinon, price est un minimum. */
+  /** Péage du trajet (grilles Sanef, APRR et AREA) ; absent sans péage. complete : sinon, price est un minimum. */
   /** asOf : entrée en vigueur de la grille (AAAA-MM-JJ), absent d'une API plus ancienne, comme stops. */
   toll?: { price: number; complete: boolean; gares: string[]; asOf?: string; stops?: TollStop[] };
   /** Limitations de vitesse d'OpenStreetMap le long du tracé (en voiture) ; absent d'une API plus ancienne. */

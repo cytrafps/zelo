@@ -791,7 +791,7 @@ func matchBooths(booths []toll.Booth) ([]store.TollPoint, []string) {
 	for _, b := range booths {
 		p := store.TollPoint{ID: b.ID, Lat: b.Lat, Lon: b.Lon}
 		if g, ok := toll.Match(b); ok {
-			p.Gare = g.Name()
+			p.Gare = g.Name
 		} else {
 			label := b.Name
 			if label == "" {
