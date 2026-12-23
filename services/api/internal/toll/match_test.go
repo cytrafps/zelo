@@ -68,7 +68,7 @@ func TestComputeNational(t *testing.T) {
 		{"prix fixe seul", pass("QUINCIEUX BARRIERE"), 3.6, true, "paiement"},
 		{"prix fixe d'une gare qui vend aussi des tickets", pass("VILLEFRANCHE-VILLE"), 2.8, true, "paiement"},
 	} {
-		f := Compute(Car, c.passed)
+		f := Compute(Car, winter, c.passed)
 		var kinds []string
 		for _, s := range f.Stops {
 			kinds = append(kinds, cmp.Or(s.Kind, "?"))
@@ -155,12 +155,12 @@ func TestCompute(t *testing.T) {
 		{"péage fixe seul", pass(neuvillette), 0.9, true},
 		{"gare d'une ancienne grille", pass("GARE DISPARUE"), 0, false},
 	} {
-		f := Compute(Car, c.passed)
+		f := Compute(Car, winter, c.passed)
 		if f == nil || f.Complete != c.complete || f.Price < c.price-1e-9 || f.Price > c.price+1e-9 || f.AsOf != GridDate {
 			t.Errorf("%s : %+v, attendu %.2f complet=%v", c.name, f, c.price, c.complete)
 		}
 	}
-	if Compute(Car, nil) != nil {
+	if Compute(Car, winter, nil) != nil {
 		t.Error("sans péage : nil attendu")
 	}
 }
@@ -198,7 +198,7 @@ func TestStops(t *testing.T) {
 			[]Passage{at("", 3_000), at("", 3_020)},
 			[]Stop{{Lat: 49, Lon: 0.03}}},
 	} {
-		if got := Compute(Car, c.passed).Stops; !slices.Equal(got, c.want) {
+		if got := Compute(Car, winter, c.passed).Stops; !slices.Equal(got, c.want) {
 			t.Errorf("%s : %+v, attendu %+v", c.name, got, c.want)
 		}
 	}

@@ -10,7 +10,8 @@ Les grilles de Vinci sont publiques mais leurs conditions interdisent de les rep
 
 Le tarif moyen compte des trajets courts et gratuits : sur 19 trajets au prix connu (grilles ouvertes APRR et AREA, Sanef), le vrai
 prix vaut 1,09 fois (médiane) les kilomètres payants × ce tarif. Une société où l'on paie à une barrière et non au kilomètre (A13,
-A63 des Landes, A40 des Alpes…) va dans AUTRES, un ouvrage à prix fixe dans OUVRAGES : l'estimation y serait fausse."""
+A40 des Alpes…) va dans AUTRES, un ouvrage à prix fixe dans OUVRAGES : l'estimation y serait fausse. Une barrière dont on connaît le
+prix (arrete.py) va dans FIXES."""
 import csv, json, pathlib, re, sys
 from collections import defaultdict
 from pyproj import Transformer
@@ -37,10 +38,11 @@ def societe(a, dep, nom):
     if a == 40 and (dep != '74' or nom == 'Eloise'): return 'APRR'
     if a in (41, 48, 49, 410, 430): return 'AREA'
     if a == 43 and not re.search('Aiton|Hermillon|Michel|Julien|Helene', nom): return 'AREA'
-    if a == 63 and not re.search('SAUGNAC|CASTETS', nom): return 'ASF'
+    if a == 63: return 'FIXES' if re.search('SAUGNAC|CASTETS', nom) else 'ASF'
     if a == 65: return 'ALIENOR'
     if a == 71: return 'COFIROUTE' if dep in ('41', '45') or nom.startswith(('Vierzon', 'Bourges')) else 'APRR'
-    if a == 75: return 'ASF' if nom == 'Beziers Cabrials' else 'OUVRAGES'      # le viaduc de Millau
+    if a == 75: return 'ASF' if nom == 'Beziers Cabrials' else 'FIXES'      # le viaduc de Millau
+    if a == 150 and nom == 'Bouville': return 'FIXES'
     if a in (0, 14, 86): return 'OUVRAGES'      # ponts, tunnels, A14, duplex de l'A86 : un prix fixe
 
 
@@ -51,6 +53,8 @@ for r in csv.DictReader(open(SRC / 'gares.csv', encoding='utf-8-sig', errors='re
     m = re.match(r'(\d\d)?A(\d{4})', r['route'])       # « A0010 », ou « 01A904005CD » : une bretelle de l'A40, dans l'Ain
     n = int(m[2]) % 9000 if m else 0
     gares[societe(n, m and m[1] or r['depPr'].zfill(2), r['nomGare'].strip())].add((round(lat, 4), round(lon, 4)))
-par_km = {k: round(ht * TVA * HAUSSE_2025 * (1 + h / 100) * MESURE, 4) for k, (ht, h) in ART_2024.items()}
+# Prix d'un bout à l'autre fixé par l'arrêté (arrete.py), sur la longueur de l'autoroute : plus juste que la moyenne.
+EXACTS = {'ALIS': 34.80 / 125, 'ALIENOR': 28.90 / 150}
+par_km = {k: round(EXACTS.get(k) or ht * TVA * HAUSSE_2025 * (1 + h / 100) * MESURE, 4) for k, (ht, h) in ART_2024.items()}
 OUT.write_text(json.dumps({'parKm': par_km, 'gares': {k or 'AUTRES': sorted(v) for k, v in sorted(gares.items(), key=lambda x: x[0] or '~')}}, separators=(',', ':')) + '\n')
 print(par_km, {k or 'AUTRES': len(v) for k, v in gares.items()}, OUT.stat().st_size // 1024, 'ko')

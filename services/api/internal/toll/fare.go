@@ -1,5 +1,7 @@
 package toll
 
+import "time"
+
 // Fare : péage d'un itinéraire, pour une classe de véhicule.
 type Fare struct {
 	// Price : somme des tarifs connus (euros TTC).
@@ -54,8 +56,8 @@ type Passage struct {
 // grille lui connaît un prix, tant que le trajet reste sur l'autoroute : Fleury – Villefranche est
 // un ticket APRR, et le suivant commence après. Un péage à prix fixe se paie seul. Un poste
 // inconnu, une gare seule ou une paire sans tarif rendent le total incomplet (un minimum).
-// nil si aucun poste n'est franchi.
-func Compute(c Class, passed []Passage) *Fare {
+// nil si aucun poste n'est franchi. day : jour du passage, pour le tarif d'été de Millau.
+func Compute(c Class, day time.Time, passed []Passage) *Fare {
 	if len(passed) == 0 {
 		return nil
 	}
@@ -67,6 +69,7 @@ func Compute(c Class, passed []Passage) *Fare {
 	}
 	var run []crossed // gares franchies sans quitter l'autoroute, sans répétition
 	var plaza float64 // abscisse du dernier péage ajouté
+	var fixed *Gate   // dernier péage à prix fixe
 	stop := func(p Passage) int {
 		if len(f.Stops) == 0 || p.Along-plaza > samePlaza {
 			f.Stops = append(f.Stops, Stop{Lat: p.Lat, Lon: p.Lon})
@@ -95,7 +98,7 @@ func Compute(c Class, passed []Passage) *Fare {
 			}
 			if j > i {
 				i = j
-			} else if p, _, ok := from.flat(c); ok {
+			} else if p, _, ok := from.flat(c, day); ok {
 				pay(from.stop, p)
 			} else {
 				f.Complete = false // son tarif dépend d'une gare hors des grilles
@@ -117,11 +120,15 @@ func Compute(c Class, passed []Passage) *Fare {
 		if len(run) > 0 && run[len(run)-1].Gate == g {
 			continue // le même poste vu deux fois (deux voies, deux chaussées)
 		}
+		if fixed == g && p.Along-plaza <= samePlaza {
+			continue // une autre voie de la même barrière
+		}
 		at := stop(p)
 		f.Gares = append(f.Gares, g.Name)
-		if price, only, flat := g.flat(c); flat && only {
+		if price, only, flat := g.flat(c, day); flat && only {
 			settle()
 			pay(at, price)
+			fixed = g
 			continue
 		}
 		run = append(run, crossed{g, at, p.Along})
