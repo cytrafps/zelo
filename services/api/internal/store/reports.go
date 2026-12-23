@@ -87,11 +87,16 @@ var safetyKinds = map[string]bool{
 // confirmationsToShow : un nid-de-poule dure 7 jours ; il n'est montré qu'une fois vu par 2 autres réseaux.
 var confirmationsToShow = map[string]int{"nid": 2}
 
+// neverHidden : ce qu'une interdiction ne peut pas cacher (L130-11, II) : accident, obstacle ou animal sur la
+// route, chaussée glissante, visibilité réduite, météo exceptionnelle (règlement délégué 886/2013, article 3).
+// Un type absent d'ici est caché : bouchon, voie bloquée, route fermée ou travaux peuvent venir du contrôle.
+const neverHidden = `('accident', 'objet', 'obstacle', 'vehicule', 'animal', 'verglas', 'neige', 'inondation', 'brouillard', 'meteo')`
+
 // visible : le signalement r peut sortir, hors des zones où le préfet interdit la rediffusion
 // (L130-11). Une section de zone de danger qui déborde dans l'interdiction est cachée aussi.
-const visible = `r.confirmations >= r.shown_from AND NOT EXISTS (
+const visible = `r.confirmations >= r.shown_from AND (r.kind IN ` + neverHidden + ` OR NOT EXISTS (
 	SELECT 1 FROM occultation o WHERE o.ends_at > now()
-	  AND (ST_DWithin(r.geom, o.center, o.radius_m) OR ST_DWithin(r.shown, o.center, o.radius_m + r.zone_m / 2.0)))`
+	  AND (ST_DWithin(r.geom, o.center, o.radius_m) OR ST_DWithin(r.shown, o.center, o.radius_m + r.zone_m / 2.0))))`
 
 // shownPoint : le point montré. Pour une zone de danger, à une distance tirée au hasard jusqu'à 40 %
 // de la section, le long du cap s'il est connu : la position réelle reste dans la section montrée.
@@ -282,7 +287,7 @@ func (o Occultation) valid() bool {
 }
 
 // AddOccultation enregistre une interdiction qui commence maintenant. Les signalements déjà
-// diffusés dans le cercle sont retirés des cartes (report_removed), sans dire pourquoi.
+// diffusés dans le cercle, sauf neverHidden, sont retirés des cartes (report_removed), sans dire pourquoi.
 func (s *Store) AddOccultation(ctx context.Context, o Occultation) (id int64, err error) {
 	if !o.valid() {
 		return 0, ErrOccultation
@@ -296,7 +301,7 @@ func (s *Store) AddOccultation(ctx context.Context, o Occultation) (id int64, er
 		}
 		rows, err := tx.Query(ctx, `
 			SELECT r.id FROM report r, occultation o
-			WHERE o.id = $1 AND r.expires_at > now()
+			WHERE o.id = $1 AND r.expires_at > now() AND r.kind NOT IN `+neverHidden+`
 			  AND (ST_DWithin(r.geom, o.center, o.radius_m) OR ST_DWithin(r.shown, o.center, o.radius_m + r.zone_m / 2.0))`, id)
 		if err != nil {
 			return err
