@@ -51,9 +51,9 @@ variable "cores" {
 }
 
 variable "memory_mb" {
-  description = "Mémoire de la VM : K3s, Argo CD, Prometheus, PostGIS, Valhalla et l'API tiennent dans 6 Go"
+  description = "Mémoire de la VM : à 6 Go, il ne restait que 0,8 Go pour K3s, Argo CD, Prometheus, PostGIS, Valhalla et l'API, sans swap"
   type        = number
-  default     = 6144
+  default     = 10240
 }
 
 variable "disk_gb" {
