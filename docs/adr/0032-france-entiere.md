@@ -31,7 +31,7 @@ Mesuré le 23 décembre 2026, en CI et sur un poste de développement, pas encor
 | Base de données | environ 1 Go, sans l'historique des bornes |
 
 - La mémoire de l'API passe de 512 à 768 Mo, le disque de la VM de 40 à 80 Go.
-- Deux réglages de PostgreSQL et une requête ont dû changer : les feux le long d'un trajet de 1 000 km demandaient 7 s, ils en demandent 0,2 au plus.
+- Deux réglages de PostgreSQL et une requête ont dû changer : les feux le long d'un trajet de 1 000 km demandaient 7 s, ils en demandent 0,2 au plus. Les péages et les aires sont cherchés de la même façon, sur un tracé coupé en petits morceaux.
 - L'historique des bornes ([0020](0020-historique-des-bornes.md)) écrirait de l'ordre de 100 Mo par jour : il est gardé 90 jours au lieu de 400.
 - Restent propres à Reims : les horaires du tram et des bus, et les tarifs relevés des parkings du centre.
 - Les prix exacts des péages ne couvrent que Sanef, APRR et AREA. Vinci publie les siens en PDF, mais ses conditions interdisent de les reprendre : Zelo les estime d'après les kilomètres payants et la recette moyenne au kilomètre de chaque société, publiée par l'Autorité de régulation des transports. Sur 19 trajets au prix connu, l'erreur médiane est de 10 % et la plus forte de 24 % ; l'app écrit « environ » et ne s'en sert pas pour désigner l'itinéraire le moins cher. Pas d'estimation en Normandie, sur l'A63 dans les Landes, vers Chamonix, en Maurienne ni au viaduc de Millau, où elle serait fausse (#369).
