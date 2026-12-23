@@ -237,6 +237,11 @@ type response struct {
 // MaxAlternates : Valhalla propose au plus deux itinéraires en plus du meilleur.
 const MaxAlternates = 2
 
+// drivingPace : Valhalla compte chaque route à sa limitation, on roule en moyenne un peu dessous. Médiane
+// sur huit trajets entre villes dont la durée est publiée (Mappy, Uber, Rome2rio), de 25 à 200 min : le calcul
+// donne 0,86 fois la durée (0,76 à 0,92, mesuré le 23/12/2026). À recaler avec de vrais trajets, surtout en ville.
+const drivingPace = 1.16
+
 // Routes calcule l'itinéraire de from à to, puis jusqu'à opts.Alternates autres, du plus rapide au plus lent.
 func (c *Client) Routes(ctx context.Context, from, to Point, mode Mode, opts Options) ([]Route, error) {
 	var req request
@@ -298,6 +303,12 @@ func (c *Client) Routes(ctx context.Context, from, to Point, mode Mode, opts Opt
 		r, err := o.route()
 		if err != nil {
 			return nil, err
+		}
+		if mode.Motorized() {
+			r.Duration *= drivingPace
+			for i := range r.Steps {
+				r.Steps[i].Duration *= drivingPace
+			}
 		}
 		routes = append(routes, r)
 	}

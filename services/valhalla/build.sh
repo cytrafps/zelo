@@ -37,15 +37,18 @@ cat osm.state.txt
 # toute la France, outre-mer compris. Le conteneur complète ce fichier.
 echo '{"mjolnir": {"data_processing": {"use_admin_db": false}}}' > valhalla.json
 
+# Vitesses : la limitation d'OpenStreetMap, à défaut une valeur par type de route. use_default_speeds_config les remplace
+# toutes par des moyennes mondiales, même quand la limitation est connue : une nationale y vaut 51 km/h, et Soissons – Reims
+# durait 81 min au lieu de 52. L'API ajoute l'écart entre la limitation et la vitesse réelle (route.drivingPace).
 # shellcheck disable=SC2086
 docker run --rm ${DOCKER_ARGS:-} -v "$OUT:/custom_files" \
   -e serve_tiles=False -e build_tar=True -e build_admins=False -e update_existing_config=True -e build_time_zones=True \
-  -e use_default_speeds_config=True -e build_elevation=False -e force_rebuild=True \
+  -e use_default_speeds_config=False -e build_elevation=False -e force_rebuild=True \
   "$IMAGE" build_tiles
 
 # Seuls ces fichiers servent au service ; le reste (pbf, tuiles éclatées) reste ici.
 # Créés par root dans le conteneur mais lisibles par tous (644) : pas de chmod, interdit en CI.
-for f in valhalla.json valhalla_tiles.tar timezones.sqlite default_speeds.json osm.state.txt; do
+for f in valhalla.json valhalla_tiles.tar timezones.sqlite osm.state.txt; do
   test -s "$f" || { echo "manquant : $f" >&2; exit 1; }
 done
 ls -l "$OUT"
