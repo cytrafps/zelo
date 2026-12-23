@@ -11,7 +11,7 @@ import (
 // nœuds OSM : le poste franchi est dessous ; celui de la chaussée d'en face désigne la même gare.
 const TollReach = 15.0
 
-// leaveGap (m) : hors autoroute sur plus que ça entre deux postes, le trajet est sorti du péage
+// leaveGap (m) : hors du réseau à péage sur plus que ça entre deux postes, le trajet en est sorti
 // (le ticket suivant est un autre ticket).
 const leaveGap = 500.0
 
@@ -56,11 +56,12 @@ func TollPassages(r *Route, points []TollPoint) []toll.Passage {
 	return out
 }
 
-// offMotorway : mètres hors autoroute entre deux abscisses du tracé.
+// offMotorway : mètres hors autoroute et hors péage entre deux abscisses du tracé. La bretelle d'un échangeur est à
+// péage sans être « motorway » : Reims – Dijon en prend deux et reste un seul ticket.
 func (r *Route) offMotorway(cum []float64, from, to float64) float64 {
 	var d float64
 	for i := 0; i+1 < len(cum) && i < len(r.motorway); i++ {
-		if cum[i+1] <= from || cum[i] >= to || r.motorway[i] {
+		if cum[i+1] <= from || cum[i] >= to || r.motorway[i] || r.tolled[i] {
 			continue
 		}
 		d += min(cum[i+1], to) - max(cum[i], from)
