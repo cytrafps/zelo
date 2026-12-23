@@ -22,7 +22,8 @@ Mesuré le 23 décembre 2026, en CI et sur un poste de développement, pas encor
 
 | | France entière |
 |---|---|
-| Construction du graphe | 21 min sur un runner gratuit, 4,5 Go |
+| Construction du graphe | 21 min sur un runner gratuit ; 4,5 Go sur le disque, plus 2 Go d'image compressée |
+| Moteur d'itinéraires | 190 Mo de mémoire, Brest – Nice en 0,2 s |
 | Extraction des données | 13 min, 64 Mo à télécharger par l'API |
 | Parkings, feux et stops, aires, points de charge | 191 329, 895 117, 1 916, 181 805 |
 | Restaurants, commerces et services | 792 863, trouvés en moins de 0,3 s |
@@ -33,4 +34,4 @@ Mesuré le 23 décembre 2026, en CI et sur un poste de développement, pas encor
 - Deux réglages de PostgreSQL et une requête ont dû changer : les feux le long d'un trajet de 1 000 km demandaient 7 s, ils en demandent 0,2 au plus.
 - L'historique des bornes ([0020](0020-historique-des-bornes.md)) écrirait de l'ordre de 100 Mo par jour : il est gardé 90 jours au lieu de 400.
 - Restent propres à Reims : les horaires du tram et des bus, et les tarifs relevés des parkings du centre.
-- Les prix de péage ne couvrent que le réseau Sanef (#369).
+- Les prix de péage ne couvrent pas tous les réseaux : Vinci ne publie les siens qu'en PDF (#369).
