@@ -498,7 +498,7 @@ function conduire(dt) {
   if (i !== c.i) { const neuf = c.i >= 0; c.i = i; c.dit = 0; poseConsigne(c, i, neuf); } else dist2(c);
   if (reste < 48 && !c.dit && c.ok && n.k !== 27) { c.dit = 1; vib('virage'); bd.classList.add('pret'); }
   zCam.vers(zoomGuidage(c)); auto.taille = mel(auto.taille, borne(mel(33, 46, (cam.z - 17.4) / 1.9), 33, 46), .08); virage(c);
-  const kmh = Math.round(c.v * 3.6); if (kmh !== c.k) { c.k = kmh; $('#kmh').textContent = kmh; } if (lim !== c.l) { c.l = lim; $('#lim').textContent = lim; } $('#compteur').classList.toggle('exces', kmh > lim);
+  const kmh = Math.round(c.v * 3.6); if (kmh !== c.k) { c.k = kmh; $('#kmh').textContent = kmh; $('#compteur').classList.toggle('cent', kmh > 99); } if (lim !== c.l) { const e = $('#lim'), neuf = c.l != null; c.l = lim; e.textContent = lim; e.classList.toggle('cent', lim > 99); if (neuf && !calme) e.animate([{ transform: 'scale(.78)' }, { transform: 'scale(1.07)', offset: .55 }, { transform: 'none' }], { duration: 380 * ralenti, easing: 'cubic-bezier(.2,0,0,1)' }); } $('#compteur').classList.toggle('exces', kmh > lim);
   const p = F.page, rs = (1 - c.s / r.L) * r.t + (trip.parking ? 45 : 0), h = heure(c.debut + minutes(r.t) + (trip.parking ? 1 : 0)), res = Math.max(0, r.L - c.s) / r.k, q = res < 20 ? duree(rs) : `${duree(rs)}, ${dist(res)}`; if (p && etape === 'guidage') { const a = $('[data-h]', p), b = $('[data-r]', p); if (a && a.textContent !== h) a.textContent = h; if (b && b.textContent !== q) b.textContent = q; }
 }
 const compteur = on => $('#compteur').classList.toggle('non', !on);
