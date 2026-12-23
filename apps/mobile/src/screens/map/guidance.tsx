@@ -4,6 +4,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { voteReport, type Report, type ReportKind } from '@/api/zelo';
 import { useNow } from '@/hooks/use-now';
@@ -45,8 +46,9 @@ import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
 const ios = Platform.OS === 'ios';
 
 const REROUTE_EVERY_MS = 15_000;
-/** Rouge fixe du compteur au-dessus de la limite (maquette en-route) : 4,9:1 avec le blanc. */
+/** Rouge fixe du panneau, et du compteur au-dessus de la limite : 4,9:1 avec le blanc. */
 const ROUGE_EXCES = '#D62B20';
+const PANNEAU_CHANGE = ZoomIn.duration(260).withInitialValues({ transform: [{ scale: 0.78 }] });
 const ROND_POINT = require('../../../assets/guidage/rond-point.png');
 const SON_EXCES = require('../../../assets/sounds/exces.wav');
 /** Au départ, le tracé peut commencer par un demi-tour : le contresens ne compte qu'ensuite (m parcourus). */
@@ -462,19 +464,20 @@ export function Guidance(props: Props) {
 
       {(compteur || limite !== null) && (
         <View
-          style={styles.vitesse}
+          style={[styles.compteur, { backgroundColor: auDessus ? ROUGE_EXCES : c.bandeau }]}
           accessible
           accessibilityLabel={[compteur && (vitesse !== null ? `Vitesse ${vitesse} km/h` : 'Vitesse inconnue'), limite !== null && `limitation ${limite}`].filter(Boolean).join(', ')}
         >
-          {compteur && (
-            <View style={[styles.compteur, { backgroundColor: auDessus ? ROUGE_EXCES : c.fond.surface }]}>
-              <Text style={[styles.compteurV, { color: auDessus ? '#FFFFFF' : vitesse === null ? c.texte.secondaire : c.texte.principal }]}>{vitesse ?? '–'}</Text>
-              <Text style={[styles.compteurU, { color: auDessus ? 'rgba(255,255,255,0.8)' : c.texte.secondaire }]}>km/h</Text>
-            </View>
-          )}
           {limite !== null && (
-            <View style={styles.panneau}>
-              <Text style={styles.panneauV}>{limite}</Text>
+            // `key` : à chaque nouvelle limitation, le panneau revient avec un petit mouvement.
+            <Animated.View key={limite} entering={PANNEAU_CHANGE} style={[styles.panneau, auDessus && styles.panneauExces]}>
+              <Text maxFontSizeMultiplier={1.2} style={[styles.panneauV, limite > 99 && styles.panneauCent]}>{limite}</Text>
+            </Animated.View>
+          )}
+          {compteur && (
+            <View style={styles.compteurBas}>
+              <Text style={[styles.compteurV, vitesse !== null && vitesse > 99 && styles.compteurCent]}>{vitesse ?? '–'}</Text>
+              <Text style={[styles.compteurU, auDessus && { color: '#FFFFFF' }]}>km/h</Text>
             </View>
           )}
         </View>
@@ -583,6 +586,9 @@ const styles = StyleSheet.create({
     left: espace[2],
     right: espace[2],
     borderRadius: ios ? 28 : 24,
+    // La nuit, un liseré détache le noir de la carte sombre.
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.14)',
     paddingHorizontal: espace[5],
     paddingVertical: espace[4],
     ...shadow,
@@ -697,11 +703,15 @@ const styles = StyleSheet.create({
   eta: { fontFamily: police, fontSize: 28, lineHeight: 34, fontWeight: '600', fontVariant: ['tabular-nums'] },
   remaining: { fontFamily: police, fontSize: 16, lineHeight: 22, fontVariant: ['tabular-nums'] },
   close: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
-  vitesse: { marginLeft: espace[1], flexDirection: 'row', alignItems: 'center', gap: espace[2] },
-  compteur: { minWidth: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: espace[2], ...shadow },
-  compteurV: { fontFamily: police, fontSize: 24, fontWeight: '700', fontVariant: ['tabular-nums'], lineHeight: 26 },
-  compteurU: { fontFamily: police, fontSize: 11, fontWeight: '500' },
+  // Maquette premium.html : le noir du bandeau, la limitation en grand, la vitesse dessous.
+  compteur: { alignSelf: 'flex-start', marginLeft: espace[1], minWidth: 84, padding: espace[2], paddingBottom: espace[3], borderRadius: 28, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', gap: espace[2], ...shadow },
+  compteurBas: { alignItems: 'center' },
+  compteurV: { fontFamily: police, fontSize: 40, lineHeight: 42, fontWeight: '600', letterSpacing: -1, color: '#FFFFFF', fontVariant: ['tabular-nums'] },
+  compteurCent: { fontSize: 35 },
+  compteurU: { fontFamily: police, fontSize: 13, lineHeight: 15, fontWeight: '500', color: '#B4BCC8' },
   // Panneau B14 : blanc cerclé de rouge, le même en clair et en sombre.
-  panneau: { width: 56, height: 56, borderRadius: 28, borderWidth: 7, borderColor: '#D62B20', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', ...shadow },
-  panneauV: { fontSize: 20, fontWeight: '700', color: '#111111', fontVariant: ['tabular-nums'] },
+  panneau: { width: 62, height: 62, borderRadius: 31, borderWidth: 7, borderColor: ROUGE_EXCES, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  panneauExces: { boxShadow: '0 0 0 3px #FFFFFF' },
+  panneauV: { fontFamily: police, fontSize: 25, lineHeight: 30, fontWeight: '700', color: '#15181D', fontVariant: ['tabular-nums'] },
+  panneauCent: { fontSize: 20 },
 });
