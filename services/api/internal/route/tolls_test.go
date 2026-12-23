@@ -15,6 +15,9 @@ func TestTollPassages(t *testing.T) {
 	if len(got) != 3 || got[0].Gare != "A" || got[1].Gare != "B" || got[2].Gare != "C" {
 		t.Fatalf("ordre : %+v", got)
 	}
+	if got[1].Along <= got[0].Along || got[1].Lon != 4.015 || got[1].Lat != 49.0 {
+		t.Fatalf("place du péage sur le trajet : %+v", got)
+	}
 	if got[1].Break || !got[2].Break {
 		t.Fatalf("sortie d'autoroute entre B et C seulement : %+v", got)
 	}

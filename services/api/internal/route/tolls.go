@@ -35,20 +35,20 @@ func TollPassages(r *Route, points []TollPoint) []toll.Passage {
 		cum[i] = cum[i-1] + meters(r.Coordinates[i-1], r.Coordinates[i])
 	}
 	type hit struct {
-		gare  string
+		TollPoint
 		along float64
 	}
 	var hits []hit
 	for _, p := range points {
 		along, off := project(r.Coordinates, cum, [2]float64{p.Lon, p.Lat}, 0, cum[len(cum)-1])
 		if off <= TollReach {
-			hits = append(hits, hit{p.Gare, along})
+			hits = append(hits, hit{p, along})
 		}
 	}
 	slices.SortStableFunc(hits, func(a, b hit) int { return cmp.Compare(a.along, b.along) })
 	out := make([]toll.Passage, len(hits))
 	for i, h := range hits {
-		out[i].Gare = h.gare
+		out[i] = toll.Passage{Gare: h.Gare, Along: h.along, Lat: h.Lat, Lon: h.Lon}
 		if i > 0 {
 			out[i].Break = r.offMotorway(cum, hits[i-1].along, h.along) > leaveGap
 		}
