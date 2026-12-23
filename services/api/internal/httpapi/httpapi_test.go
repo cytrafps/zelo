@@ -226,7 +226,7 @@ func TestZoneDangerLength(t *testing.T) {
 
 // Sans jeton configuré, ou avec un mauvais jeton, le point d'entrée n'existe pas.
 func TestOccultationNeedsToken(t *testing.T) {
-	body := `{"lat":49.25,"lon":4.03,"radiusM":2000,"minutes":120}`
+	body := `{"lat":49.25,"lon":4.03,"radiusM":2000,"minutes":120,"agglo":true}`
 	s := &fakeStore{hub: live.NewHub(0)}
 	h := New(s, s.hub, slog.New(slog.NewTextHandler(io.Discard, nil)), Config{AdminToken: "secret"})
 	for _, c := range []struct {
@@ -248,12 +248,20 @@ func TestOccultationNeedsToken(t *testing.T) {
 			t.Errorf("%q : code %d, want %d", c.auth, rec.Code, c.want)
 		}
 	}
-	if len(s.occ) != 1 || s.occ[0].For != 2*time.Hour || s.occ[0].RadiusM != 2000 {
+	if len(s.occ) != 1 || s.occ[0].For != 2*time.Hour || s.occ[0].RadiusM != 2000 || !s.occ[0].Agglo {
 		t.Fatalf("interdiction enregistrée : %+v", s.occ)
 	}
-	noToken, _, _ := newTestAPI()
+	// Sans « agglo », on ne sait pas quel rayon la loi permet : rien n'est enregistré.
+	req := httptest.NewRequest(http.MethodPost, "/v1/admin/occultations", strings.NewReader(`{"lat":49.25,"lon":4.03,"radiusM":2000,"minutes":120}`))
+	req.Header.Set("Authorization", "Bearer secret")
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/v1/admin/occultations", strings.NewReader(body))
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest || len(s.occ) != 1 {
+		t.Fatalf("sans agglo : code %d, %d interdictions", rec.Code, len(s.occ))
+	}
+	noToken, _, _ := newTestAPI()
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/v1/admin/occultations", strings.NewReader(body))
 	req.Header.Set("Authorization", "Bearer ")
 	noToken.ServeHTTP(rec, req)
 	if rec.Code != http.StatusNotFound {

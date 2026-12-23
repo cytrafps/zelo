@@ -465,7 +465,7 @@ function bulle(t, x, y) { const b = $('#bulle'); if (t === null) return b.classL
 
 /* ————— signalements : retirer, ou interdire une zone ————— */
 let carte = null, rep = [];
-/* Dernier nombre : jusqu'où va la ville, en km. Le vrai produit le demandera à l'API, qui connaît déjà les routes en ville. */
+/* Dernier nombre : jusqu'où va la ville, en km. Le vrai produit ne le devinera pas : l'ordre du préfet le dit (ADR 0027). */
 const VILLES = [['Reims', 4.0317, 49.2583, 5], ['Lyon', 4.8357, 45.764, 10], ['Strasbourg', 7.7521, 48.5734, 7], ['Paris', 2.3488, 48.8534, 15], ['Marseille', 5.3698, 43.2965, 9], ['Bordeaux', -.5792, 44.8378, 9], ['Toulouse', 1.444, 43.6045, 9], ['Nantes', -1.5536, 47.2184, 8], ['Lille', 3.0573, 50.6292, 9]];
 /** Où tombe la zone, et ce qu'elle cache : à lire avant d'interdire, car un accident disparaît aussi. */
 const proche = p => VILLES.map(([n, a, b, r]) => ({ n, d: dist(p, [a, b]) / 1000, r })).sort((a, b) => a.d - b.d)[0], enVille = p => { const v = proche(p); return v.d < v.r; }, ville = p => { const v = proche(p); return enVille(p) ? v.n : `À ${nb(Math.round(v.d))} km de ${v.n}`; };

@@ -100,6 +100,26 @@ func TestPotholeNeedsTwoConfirmations(t *testing.T) {
 
 // Interdiction préfectorale (L130-11) : rien ne sort du cercle, ni sur la carte ni sur le flux, et
 // ce qui était déjà diffusé est retiré des cartes.
+// L130-11 : 2 km autour du contrôle en agglomération, 10 km ailleurs, 12 h au plus.
+func TestOccultationLimits(t *testing.T) {
+	for _, c := range []struct {
+		o    Occultation
+		want bool
+	}{
+		{Occultation{RadiusM: 2_000, Agglo: true, For: time.Hour}, true},
+		{Occultation{RadiusM: 2_001, Agglo: true, For: time.Hour}, false},
+		{Occultation{RadiusM: 10_000, For: 12 * time.Hour}, true},
+		{Occultation{RadiusM: 10_001, For: time.Hour}, false},
+		{Occultation{RadiusM: 0, For: time.Hour}, false},
+		{Occultation{RadiusM: 2_000, For: 0}, false},
+		{Occultation{RadiusM: 2_000, For: 12*time.Hour + time.Minute}, false},
+	} {
+		if got := c.o.valid(); got != c.want {
+			t.Errorf("%+v : %v, want %v", c.o, got, c.want)
+		}
+	}
+}
+
 func TestOccultationHidesEverything(t *testing.T) {
 	s := testStore(t)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -152,7 +172,7 @@ func TestOccultationHidesEverything(t *testing.T) {
 	}
 	next()
 
-	for _, bad := range []Occultation{{Lat: lat, Lon: lon, RadiusM: 10_001, For: time.Hour}, {Lat: lat, Lon: lon, RadiusM: 2000, For: 13 * time.Hour}} {
+	for _, bad := range []Occultation{{Lat: lat, Lon: lon, RadiusM: 10_001, For: time.Hour}, {Lat: lat, Lon: lon, RadiusM: 2001, Agglo: true, For: time.Hour}} {
 		if _, err := s.AddOccultation(ctx, bad); !errors.Is(err, ErrOccultation) {
 			t.Fatalf("%+v : %v, want ErrOccultation", bad, err)
 		}
