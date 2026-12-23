@@ -7,7 +7,7 @@ b = lambda d, m: f'data:{m};base64,' + base64.b64encode(d).decode()
 (W / 'stub').mkdir(exist_ok=True); (W / 'stub/ml.js').write_text('export const TransformRequestManager={addHeader(){}};'); (W / 'stub/cst.js').write_text('export default {};')
 style = subprocess.run([W / 'node_modules/.bin/esbuild', R / 'apps/mobile/src/screens/map/map-style.ts', '--bundle', '--format=iife', '--global-name=ZStyle', f'--alias:@maplibre/maplibre-react-native={W}/stub/ml.js', f'--alias:expo-constants={W}/stub/cst.js'], capture_output=True, text=True, check=True).stdout
 PLEIN = 'speed database warning dns restaurant local_gas_station ev_station bolt rest_area do_not_disturb_on check_circle error dark_mode light_mode'.split()
-TRAIT = 'local_parking traffic toll route close open_in_new'.split()
+TRAIT = 'local_parking traffic toll route close open_in_new logout'.split()
 sv = {n: re.search(r' d="([^"]+)"', (W / f'node_modules/@material-symbols/svg-500/rounded/{n}{s}.svg').read_text())[1] for l, s in ((PLEIN, '-fill'), (TRAIT, '')) for n in l}
 def icone(n):      # les icônes de signalement de l'app, réduites
     i = Image.open(R / f'apps/mobile/assets/signaler/{n}.webp').convert('RGBA'); i.thumbnail((160, 160)); o = io.BytesIO(); i.save(o, 'WEBP', quality=88); return b(o.getvalue(), 'image/webp')
