@@ -72,6 +72,20 @@ jobs:
           trajet "Fort-de-France, Sainte-Anne" 14.6037,-61.0731 14.4360,-60.8810 30 70
           trajet "Mamoudzou, Sada" -12.7806,45.2278 -12.8486,45.1047 12 50
           trajet "Saint-Denis, Saint-Pierre" -20.8789,55.4481 -21.3393,55.4781 60 110
+          # Essai : durées de Zelo selon la vitesse maximale, face aux références.
+          python3 - <<'PY'
+          import json, statistics, urllib.request
+          C = {}
+          for l in open('services/valhalla/temoins.tsv'):
+              t, n, a, b, km, ref = l.rstrip('\n').split('\t'); p = lambda x: dict(zip(('lat', 'lon'), map(float, x.split(','))))
+              o = []
+              for v in (140, 125, 115):
+                  q = {'locations': [p(a), p(b)], 'costing': 'auto', 'costing_options': {'auto': {'top_speed': v}}}
+                  r = json.load(urllib.request.urlopen(urllib.request.Request('http://localhost:8002/route', json.dumps(q).encode())))['trip']['summary']
+                  o.append((r['length'], r['time'] / 60)); C.setdefault((t, v), []).append(r['time'] / 60 / float(ref))
+              print(f"{t:10} {n[:62]:62} ref {float(ref):6.0f} | " + ' | '.join(f'{k:6.1f} km {m:6.0f} min' for k, m in o))
+          for (t, v), x in C.items(): print('RAPPORT', t, v, round(statistics.median(x), 2), 'de', round(min(x), 2), 'à', round(max(x), 2))
+          PY
           docker stats --no-stream valhalla-check
           docker image inspect valhalla-test --format '{{.Size}}'
       - id: tag
