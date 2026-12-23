@@ -90,6 +90,8 @@ const REPORTS = {
   'signal-borne_hs': require('../../../assets/map/signal-borne_hs.png'),
   'signal-borne_bloquee': require('../../../assets/map/signal-borne_bloquee.png'),
   'signal-station_sec': require('../../../assets/map/signal-station_sec.png'),
+  // Posée à l'entrée de la zone, jamais au point signalé (ADR 0027).
+  'signal-zone_danger': require('../../../assets/map/signal-zone_danger.png'),
 };
 
 /** Repère d'un signalement ; un type que cette version ne connaît pas prend celui du danger. */

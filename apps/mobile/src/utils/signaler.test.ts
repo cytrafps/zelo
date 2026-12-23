@@ -11,8 +11,7 @@ const tous = [...CASES, ...Object.values(PRECISER).flat(), ...Object.values(FICH
 
 test('chaque case et chaque précision a son icône, et son repère sur la carte', () => {
   assert.deepEqual(tous.filter((k) => !icone(k)), []);
-  // Une zone de danger n'a pas de repère (ADR 0027).
-  assert.deepEqual(tous.filter((k) => k !== 'zone_danger' && !(repere(k, 2) && repere(k, 3))), []);
+  assert.deepEqual(tous.filter((k) => !(repere(k, 2) && repere(k, 3))), []);
 });
 
 test('une précision part toujours d’une case, sans doublon', () => {
