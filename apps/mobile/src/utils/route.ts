@@ -125,11 +125,14 @@ export type Route = {
   /** Feux, stops et cédez-le-passage du trajet, posés sur le tracé, dans l'ordre de passage. */
   controls?: Control[];
   /** Péage du trajet (grille Sanef) ; absent sans péage. complete : sinon, price est un minimum. */
-  /** asOf : entrée en vigueur de la grille (AAAA-MM-JJ), absent d'une API plus ancienne. */
-  toll?: { price: number; complete: boolean; gares: string[]; asOf?: string };
+  /** asOf : entrée en vigueur de la grille (AAAA-MM-JJ), absent d'une API plus ancienne, comme stops. */
+  toll?: { price: number; complete: boolean; gares: string[]; asOf?: string; stops?: TollStop[] };
   /** Limitations de vitesse d'OpenStreetMap le long du tracé (en voiture) ; absent d'une API plus ancienne. */
   limits?: Limite[];
 };
+
+/** Un péage du trajet, dans l'ordre de passage. Sans `kind`, la grille ne dit pas ce qu'on y fait ; `price` : à payer là, quand c'est sûr. */
+export type TollStop = { lat: number; lon: number; kind?: 'ticket' | 'paiement'; price?: number };
 
 export type Control = { kind: NonNullable<Step['control']>; lat: number; lon: number };
 

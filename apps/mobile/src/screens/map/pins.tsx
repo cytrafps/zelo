@@ -34,6 +34,7 @@ const LIGHT = {
   'badge-ok': require('../../../assets/map/badge-ok-light.png'),
   'badge-doute': require('../../../assets/map/badge-doute-light.png'),
   'badge-inc': require('../../../assets/map/badge-inc-light.png'),
+  'peage-prix': require('../../../assets/map/peage-prix-light.png'),
 };
 
 const DARK: typeof LIGHT = {
@@ -52,6 +53,7 @@ const DARK: typeof LIGHT = {
   'badge-ok': require('../../../assets/map/badge-ok-dark.png'),
   'badge-doute': require('../../../assets/map/badge-doute-dark.png'),
   'badge-inc': require('../../../assets/map/badge-inc-dark.png'),
+  'peage-prix': require('../../../assets/map/peage-prix-dark.png'),
 };
 
 /** Panneaux sur le tracé et flèche du guidage : les mêmes en clair et en sombre (bordés de blanc). */
@@ -59,6 +61,7 @@ const CONTROLS = {
   'control-feu': require('../../../assets/map/control-feu.png'),
   'control-stop': require('../../../assets/map/control-stop.png'),
   'control-cédez': require('../../../assets/map/control-cedez.png'),
+  peage: require('../../../assets/map/signal-peage.png'),
   'puck-arrow': Platform.OS === 'ios' ? require('../../../assets/map/puck-arrow-ios.png') : require('../../../assets/map/puck-arrow-android.png'),
   // Position hors guidage (maquette aperçu V14), scripts/position-puck.py.
   'puck-me': Platform.OS === 'ios' ? require('../../../assets/map/puck-me-ios.png') : require('../../../assets/map/puck-me-android.png'),
