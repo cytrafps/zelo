@@ -266,16 +266,25 @@ func (s *Store) Reports(ctx context.Context, b BBox, limit int) ([]Report, error
 type Occultation struct {
 	Lat, Lon float64
 	RadiusM  int
+	Agglo    bool // le contrôle est en agglomération, d'après l'ordre du préfet
 	For      time.Duration
 }
 
-// ErrOccultation : cercle ou durée hors des bornes du décret 2021-468.
-var ErrOccultation = errors.New("interdiction invalide : rayon de 1 m à 10 km, durée jusqu'à 12 h")
+// ErrOccultation : cercle ou durée hors des bornes de l'article L130-11.
+var ErrOccultation = errors.New("interdiction invalide : rayon de 2 km au plus en agglomération, 10 km ailleurs ; durée jusqu'à 12 h")
+
+func (o Occultation) valid() bool {
+	maxRadius := 10_000
+	if o.Agglo {
+		maxRadius = 2_000
+	}
+	return o.RadiusM > 0 && o.RadiusM <= maxRadius && o.For > 0 && o.For <= 12*time.Hour
+}
 
 // AddOccultation enregistre une interdiction qui commence maintenant. Les signalements déjà
 // diffusés dans le cercle sont retirés des cartes (report_removed), sans dire pourquoi.
 func (s *Store) AddOccultation(ctx context.Context, o Occultation) (id int64, err error) {
-	if o.RadiusM <= 0 || o.RadiusM > 10_000 || o.For <= 0 || o.For > 12*time.Hour {
+	if !o.valid() {
 		return 0, ErrOccultation
 	}
 	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {

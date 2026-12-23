@@ -684,9 +684,10 @@ func (a *API) vote(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// addOccultation : POST /v1/admin/occultations {"lat", "lon", "radiusM", "minutes"} — une
+// addOccultation : POST /v1/admin/occultations {"lat", "lon", "radiusM", "minutes", "agglo"} — une
 // interdiction de rediffusion reçue de la préfecture (L130-11), saisie à la main en attendant le
-// canal officiel (ADR 0027). Elle commence à la saisie.
+// canal officiel (ADR 0027). Elle commence à la saisie. agglo est obligatoire : l'ordre dit si le
+// contrôle est en agglomération, la carte ne le sait pas.
 func (a *API) addOccultation(w http.ResponseWriter, r *http.Request) {
 	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if a.cfg.AdminToken == "" || !ok || subtle.ConstantTimeCompare([]byte(token), []byte(a.cfg.AdminToken)) != 1 {
@@ -698,21 +699,22 @@ func (a *API) addOccultation(w http.ResponseWriter, r *http.Request) {
 		Lon     float64 `json:"lon"`
 		RadiusM int     `json:"radiusM"`
 		Minutes int     `json:"minutes"`
+		Agglo   *bool   `json:"agglo"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&in); err != nil || !validLatLon(in.Lat, in.Lon) {
-		httpError(w, http.StatusBadRequest, `JSON attendu : {"lat", "lon", "radiusM", "minutes"}`)
+	if err := dec.Decode(&in); err != nil || !validLatLon(in.Lat, in.Lon) || in.Agglo == nil {
+		httpError(w, http.StatusBadRequest, `JSON attendu : {"lat", "lon", "radiusM", "minutes", "agglo": true|false}`)
 		return
 	}
-	id, err := a.store.AddOccultation(r.Context(), store.Occultation{Lat: in.Lat, Lon: in.Lon, RadiusM: in.RadiusM, For: time.Duration(in.Minutes) * time.Minute})
+	id, err := a.store.AddOccultation(r.Context(), store.Occultation{Lat: in.Lat, Lon: in.Lon, RadiusM: in.RadiusM, Agglo: *in.Agglo, For: time.Duration(in.Minutes) * time.Minute})
 	switch {
 	case errors.Is(err, store.ErrOccultation):
 		httpError(w, http.StatusBadRequest, err.Error())
 	case err != nil:
 		a.serverError(w, r, err)
 	default:
-		a.log.Info("interdiction préfectorale", "id", id, "rayon_m", in.RadiusM, "minutes", in.Minutes)
+		a.log.Info("interdiction préfectorale", "id", id, "rayon_m", in.RadiusM, "agglo", *in.Agglo, "minutes", in.Minutes)
 		writeJSON(w, http.StatusCreated, map[string]int64{"id": id})
 	}
 }
