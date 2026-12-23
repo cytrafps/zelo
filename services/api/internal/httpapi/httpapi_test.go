@@ -736,19 +736,18 @@ func TestRouteLimitsAfterRefusal(t *testing.T) {
 	}
 }
 
-// refusingRouter : deux itinéraires, le premier impossible à relire.
-type refusingRouter struct {
-	fakeRouter
-	calls int
-}
+// refusingRouter : deux itinéraires, le premier (0 m) impossible à relire.
+type refusingRouter struct{ fakeRouter }
 
 func (f *refusingRouter) Routes(ctx context.Context, from, to route.Point, mode route.Mode, opts route.Options) ([]route.Route, error) {
-	r, err := f.fakeRouter.Routes(ctx, from, to, mode, opts)
-	return append(r, r...), err
+	first, _ := f.fakeRouter.Routes(ctx, from, to, mode, opts)
+	second, err := f.fakeRouter.Routes(ctx, from, to, mode, opts)
+	first[0].Distance, second[0].Distance = 0, 1000
+	return append(first[:1:1], second[0]), err
 }
 
-func (f *refusingRouter) Edges(context.Context, route.Route, route.Mode) ([]route.Limit, []toll.Stretch, error) {
-	if f.calls++; f.calls == 1 {
+func (*refusingRouter) Edges(_ context.Context, r route.Route, _ route.Mode) ([]route.Limit, []toll.Stretch, error) {
+	if r.Distance == 0 {
 		return nil, nil, errors.New("valhalla: arêtes : HTTP 400")
 	}
 	return []route.Limit{{Kmh: 80}}, nil, nil
