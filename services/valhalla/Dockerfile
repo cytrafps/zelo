@@ -1,5 +1,4 @@
-# Valhalla avec le graphe routier du Grand Est et des Hauts-de-France embarqué (construit par
-# build.sh en CI).
+# Valhalla avec le graphe routier de la France entière embarqué (construit par build.sh en CI).
 # Le service ne fait que lire ces fichiers : aucune construction au démarrage (0,4 s).
 # Version publiée, épinglée par tag et empreinte. build.sh lit cette ligne : le graphe est construit par la
 # version qui le sert. Dependabot la met à jour ici seulement.
