@@ -18,7 +18,8 @@ filtres=()
 for r in $EXTRACTS; do
   nom=$(basename "$r")
   # Toujours le même nom : chaque fichier remplace le précédent, il n'y en a jamais deux sur le disque.
-  curl -fsSL --retry 3 -o "$TRAVAIL/brut.osm.pbf" "$BASE/$r-latest.osm.pbf"
+  # Sous 100 Ko/s pendant une minute, le téléchargement est figé : on abandonne et on recommence.
+  curl -fsSL --retry 3 --speed-limit 100000 --speed-time 60 -o "$TRAVAIL/brut.osm.pbf" "$BASE/$r-latest.osm.pbf"
   attendu=$(curl -fsSL --retry 3 "$BASE/$r-latest.osm.pbf.md5" | cut -d' ' -f1)
   echo "$attendu  $TRAVAIL/brut.osm.pbf" | md5sum -c -
   printf '%s %s\n' "$nom" "$(curl -fsSL "$BASE/$r-updates/state.txt" | sed -n 's/^timestamp=//p' | tr -d '\\')" >> "$OUT/etat.txt"
