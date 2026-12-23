@@ -28,6 +28,7 @@ Stocké en SQLite local (`expo-sqlite/kv-store`). Tout est effacé en désinstal
 | Vote sur un signalement | Retirer les signalements faux | Intérêt légitime | Effacé avec le signalement | PostgreSQL | — |
 | Réponse « elle marche ? » sur une borne, avec empreintes | Moteur de confiance, fiabilité des opérateurs | Intérêt légitime | 400 jours. Empreinte de l'appareil effacée à 4 jours et celle du réseau à 90 jours (après #277) | PostgreSQL | Agrégée seulement : probabilité, nombre de preuves |
 | Adresse IP | Limite de débit, empreinte du réseau (/24 ou /64) | Intérêt légitime (sécurité) | En mémoire le temps de la limite. Seule l'empreinte HMAC du réseau est écrite | API | Cloudflare (tunnel) voit l'IP |
+| Actions de l'équipe : prénom, action, heure, sans position (ADR 0033) | Savoir qui a retiré un signalement ou saisi une interdiction | Intérêt légitime | 6 mois | PostgreSQL | L'équipe |
 
 L'empreinte HMAC utilise une clé rangée hors de la base (ADR 0023). Pour qui a la clé, ce sont des **données pseudonymes**, pas anonymes : le RGPD s'applique. Depuis l'ADR 0030, chaque empreinte est propre à un signalement ou à un point de charge : deux lieux visités par un même téléphone ne se relient pas, même avec la base et la clé (`httpapi.voter`, `store.Voter.For`).
 

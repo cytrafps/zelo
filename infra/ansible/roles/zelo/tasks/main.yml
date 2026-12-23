@@ -98,7 +98,7 @@
   no_log: true
   when: cloudflare_tunnel_token is defined
 
-# Jeton des interdictions préfectorales (ADR 0027) : variable zelo_admin_token. Sans lui, /v1/admin répond 404.
+# Jetons de l'équipe, « Luka:jeton, Alex:jeton » (ADR 0033) : variable zelo_admin_token. Sans eux, /v1/admin répond 404.
 - name: Jeton d'administration
   ansible.builtin.shell: |
     set -o pipefail

@@ -6,7 +6,6 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
-	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -100,6 +99,11 @@ type Store interface {
 	Reports(context.Context, store.BBox, int) ([]store.Report, error)
 	AddReport(ctx context.Context, in store.NewReport, voter store.Voter) (store.Report, bool, error)
 	AddOccultation(ctx context.Context, o store.Occultation) (int64, error)
+	Occultations(context.Context) ([]store.ActiveOccultation, error)
+	LiftOccultation(ctx context.Context, id int64, author string) error
+	RemoveReport(ctx context.Context, id int64, author string) error
+	RequestRun(ctx context.Context, source, author string) error
+	Actions(ctx context.Context, limit int) ([]store.Action, error)
 	Vote(ctx context.Context, id int64, voter store.Voter, up bool, ttl func(kind string) time.Duration) (store.Report, bool, error)
 }
 
@@ -136,9 +140,11 @@ type Config struct {
 	ZoneDepartements []string
 	// ZoneNom : la zone dite à l'utilisateur (« le Grand Est et les Hauts-de-France ») ; vide : rien.
 	ZoneNom string
-	// AdminToken : jeton des points d'entrée d'administration (Authorization: Bearer) ; vide : ils
-	// n'existent pas (404).
-	AdminToken string
+	// Admins : l'équipe, un jeton par personne (Authorization: Bearer) ; vide : les points d'entrée
+	// d'administration n'existent pas (404).
+	Admins []Admin
+	// Sources : noms des collectes que l'équipe peut relancer.
+	Sources []string
 	// VoterKey : clé des empreintes d'appareil et de réseau (ADR 0023) ; vide : SHA-256 sans clé.
 	VoterKey []byte
 	// Weather : prévision au quart d'heure (Open-Meteo, en cache) ; nil : pas de météo.
@@ -205,7 +211,12 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("POST /v1/reports", a.addReport)
 	mux.HandleFunc("POST /v1/reports/{id}/votes", a.vote)
 	mux.HandleFunc("GET /v1/live", a.liveFeed)
-	mux.HandleFunc("POST /v1/admin/occultations", a.addOccultation)
+	mux.HandleFunc("GET /v1/admin/occultations", a.admin(a.occultations))
+	mux.HandleFunc("POST /v1/admin/occultations", a.admin(a.addOccultation))
+	mux.HandleFunc("DELETE /v1/admin/occultations/{id}", a.admin(a.liftOccultation))
+	mux.HandleFunc("DELETE /v1/admin/reports/{id}", a.admin(a.removeReport))
+	mux.HandleFunc("POST /v1/admin/sources/{source}/runs", a.admin(a.requestRun))
+	mux.HandleFunc("GET /v1/admin/actions", a.admin(a.actions))
 	mux.HandleFunc("GET /v1/route", a.route)
 	mux.HandleFunc("POST /v1/road", a.road)
 	mux.HandleFunc("GET /v1/park-ride", a.parkRide)
@@ -681,41 +692,6 @@ func (a *API) vote(w http.ResponseWriter, r *http.Request) {
 	default:
 		metrics.Votes.WithLabelValues(strconv.FormatBool(*in.Up)).Inc()
 		writeJSON(w, http.StatusOK, map[string]any{"report": rep, "removed": removed})
-	}
-}
-
-// addOccultation : POST /v1/admin/occultations {"lat", "lon", "radiusM", "minutes", "agglo"} — une
-// interdiction de rediffusion reçue de la préfecture (L130-11), saisie à la main en attendant le
-// canal officiel (ADR 0027). Elle commence à la saisie. agglo est obligatoire : l'ordre dit si le
-// contrôle est en agglomération, la carte ne le sait pas.
-func (a *API) addOccultation(w http.ResponseWriter, r *http.Request) {
-	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if a.cfg.AdminToken == "" || !ok || subtle.ConstantTimeCompare([]byte(token), []byte(a.cfg.AdminToken)) != 1 {
-		http.NotFound(w, r) // sans jeton, le point d'entrée n'existe pas
-		return
-	}
-	var in struct {
-		Lat     float64 `json:"lat"`
-		Lon     float64 `json:"lon"`
-		RadiusM int     `json:"radiusM"`
-		Minutes int     `json:"minutes"`
-		Agglo   *bool   `json:"agglo"`
-	}
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&in); err != nil || !validLatLon(in.Lat, in.Lon) || in.Agglo == nil {
-		httpError(w, http.StatusBadRequest, `JSON attendu : {"lat", "lon", "radiusM", "minutes", "agglo": true|false}`)
-		return
-	}
-	id, err := a.store.AddOccultation(r.Context(), store.Occultation{Lat: in.Lat, Lon: in.Lon, RadiusM: in.RadiusM, Agglo: *in.Agglo, For: time.Duration(in.Minutes) * time.Minute})
-	switch {
-	case errors.Is(err, store.ErrOccultation):
-		httpError(w, http.StatusBadRequest, err.Error())
-	case err != nil:
-		a.serverError(w, r, err)
-	default:
-		a.log.Info("interdiction préfectorale", "id", id, "rayon_m", in.RadiusM, "agglo", *in.Agglo, "minutes", in.Minutes)
-		writeJSON(w, http.StatusCreated, map[string]int64{"id": id})
 	}
 }
 

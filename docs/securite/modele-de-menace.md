@@ -55,6 +55,7 @@ S : usurpation · T : altération · R : répudiation · I : fuite d'information
 | T | Signaler un radar ou la police avec précision | Types fermés : `police` et `radar` refusés (`TestAddReportRejects`) ; `zone_danger` affichée en section d'au moins 300 m, point placé au hasard (ADR 0027) | Interdictions préfectorales à appliquer (L130-11, ADR 0027) |
 | R | Nier avoir signalé | Volontairement impossible à prouver : pas de compte, empreintes HMAC seulement (ADR 0023) | Choix assumé |
 | I | Relier les signalements d'un même téléphone | Empreintes HMAC sous une clé hors base (ADR 0023), identifiant tourné tous les 30 jours (#287), signalement effacé avec ses votes 1 jour après expiration | Pendant 30 jours, les signalements d'un appareil restent reliables pour qui a la clé |
+| E | Retirer un signalement ou lever une interdiction sans être de l'équipe | Un jeton par personne, comparé en temps constant, 404 sans lui ; chaque action signée dans la même transaction (`httpapi/admin.go`, ADR 0033) | Jetons à la main jusqu'à la connexion GitHub ; en retirer un demande de redémarrer l'API |
 | D | Inonder de signalements | 5 d'un coup puis 1 toutes les 12 s par réseau ; doublons à moins de 150 m fusionnés | Voir **M3** pour les réseaux partagés |
 
 ### F3 · « elle marche ? »

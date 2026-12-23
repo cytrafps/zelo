@@ -273,6 +273,7 @@ type Occultation struct {
 	RadiusM  int
 	Agglo    bool // le contrôle est en agglomération, d'après l'ordre du préfet
 	For      time.Duration
+	Author   string // qui l'a saisie
 }
 
 // ErrOccultation : cercle ou durée hors des bornes de l'article L130-11.
@@ -294,19 +295,12 @@ func (s *Store) AddOccultation(ctx context.Context, o Occultation) (id int64, er
 	}
 	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO occultation (center, radius_m, ends_at)
-			VALUES (ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography, $3, now() + make_interval(secs => $4))
-			RETURNING id`, o.Lat, o.Lon, o.RadiusM, o.For.Seconds()).Scan(&id); err != nil {
+			INSERT INTO occultation (center, radius_m, ends_at, author)
+			VALUES (ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography, $3, now() + make_interval(secs => $4), $5)
+			RETURNING id`, o.Lat, o.Lon, o.RadiusM, o.For.Seconds(), o.Author).Scan(&id); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `
-			SELECT r.id FROM report r, occultation o
-			WHERE o.id = $1 AND r.expires_at > now() AND r.kind NOT IN `+neverHidden+`
-			  AND (ST_DWithin(r.geom, o.center, o.radius_m) OR ST_DWithin(r.shown, o.center, o.radius_m + r.zone_m / 2.0))`, id)
-		if err != nil {
-			return err
-		}
-		hidden, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+		hidden, err := hiddenBy(ctx, tx, id)
 		if err != nil {
 			return err
 		}
@@ -315,9 +309,21 @@ func (s *Store) AddOccultation(ctx context.Context, o Occultation) (id int64, er
 				return err
 			}
 		}
-		return nil
+		return sign(ctx, tx, o.Author, ActionBan, strconv.FormatInt(id, 10), map[string]any{"radiusM": o.RadiusM, "minutes": int(o.For.Minutes())})
 	})
 	return id, err
+}
+
+// hiddenBy donne les signalements actifs qu'une interdiction cache.
+func hiddenBy(ctx context.Context, tx pgx.Tx, occultation int64) ([]int64, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT r.id FROM report r, occultation o
+		WHERE o.id = $1 AND r.expires_at > now() AND r.kind NOT IN `+neverHidden+`
+		  AND (ST_DWithin(r.geom, o.center, o.radius_m) OR ST_DWithin(r.shown, o.center, o.radius_m + r.zone_m / 2.0))`, occultation)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
 func reportScope(id int64) string { return "report:" + strconv.FormatInt(id, 10) }
