@@ -6,15 +6,15 @@ import { useStored } from '@/hooks/use-stored';
 import { espace, texte, useTheme } from '@/theme';
 import { CLE_LIEUX, NOM_LIEU, type Lieux } from '@/utils/lieux';
 
-const REIMS = { lat: 49.2583, lon: 4.0317 };
-
 /** Maison et Travail : au premier lancement, puis dans Réglages. Les adresses restent sur le téléphone. */
 export function ChoixLieux() {
   const { c } = useTheme();
   const [lieux, setLieux] = useStored<Lieux>(CLE_LIEUX, {});
   const [edite, setEdite] = useState<keyof Lieux | null>(null);
   const [requete, setRequete] = useState('');
-  const { places, loading, failed } = useGeocode(edite ? requete : '', REIMS);
+  // La ville regardée en dernier sur la carte ; au premier lancement, aucune : toute la France se vaut.
+  const [centre] = useStored<[number, number] | null>('zelo.carte.centre', null);
+  const { places, loading, failed } = useGeocode(edite ? requete : '', centre && { lat: centre[1], lon: centre[0] });
 
   return (
     <>

@@ -7,7 +7,10 @@ import Animated, { FadeIn, FadeOut, LinearTransition, useAnimatedKeyboard, useAn
 import type { Place } from '@/api/geocode';
 import { useGeocode } from '@/hooks/use-geocode';
 import { espace, rayon, texte, type Couleurs } from '@/theme';
+import { distance, formatDistance, type LatLon } from '@/utils/geo';
 import { NOM_LIEU, type Lieux } from '@/utils/lieux';
+
+import { iconeLieu, type Icone } from './icone-lieu';
 
 const ios = Platform.OS === 'ios';
 const FIELD_HEIGHT = ios ? 52 : 56;
@@ -24,7 +27,9 @@ const SWIPE = 24;
 type Props = {
   c: Couleurs;
   bottomInset: number;
-  near: { lat: number; lon: number };
+  near: LatLon;
+  /** Position du conducteur, pour écrire la distance ; null sans GPS. */
+  position: LatLon | null;
   recents: Place[];
   carParked: boolean;
   /** Minuteur de stationnement en cours (#163) : « 52 min · fin 15 h 45 », urgent sous 10 min. */
@@ -55,7 +60,7 @@ type Props = {
  * poignée se glisse (ou se touche) pour passer d'une hauteur à l'autre.
  */
 export function HomePanel(props: Props) {
-  const { c, bottomInset, near, recents, carParked, parking, carPrompt, onCarDetails, onCarLater, onSelect, onCar, lieux, onLieu } = props;
+  const { c, bottomInset, near, position, recents, carParked, parking, carPrompt, onCarDetails, onCarLater, onSelect, onCar, lieux, onLieu } = props;
   const { partir, onPartir, demande, onDemandeOui, onDemandeNon, encart } = props;
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
@@ -125,7 +130,7 @@ export function HomePanel(props: Props) {
         </View>
 
         {searching && (
-          <Results places={places} loading={loading} failed={failed} c={c} onChoose={choose} />
+          <Results places={places} position={position} loading={loading} failed={failed} c={c} onChoose={choose} />
         )}
         {(focused ? !searching : detent === 'grand') && recents.length > 0 && (
           <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={styles.section}>
@@ -311,20 +316,27 @@ export function HomePanel(props: Props) {
   );
 }
 
-function Results(props: { places: Place[]; loading: boolean; failed: boolean; c: Couleurs; onChoose: (p: Place) => void }) {
-  const { places, loading, failed, c, onChoose } = props;
+function Results(props: { places: Place[]; position: LatLon | null; loading: boolean; failed: boolean; c: Couleurs; onChoose: (p: Place) => void }) {
+  const { places, position, loading, failed, c, onChoose } = props;
   if (places.length === 0) {
     if (loading) return null;
     return (
       <Text style={[texte.secondaire, styles.empty, { color: failed ? c.alerte.base : c.texte.secondaire }]}>
-        {failed ? 'Recherche indisponible, vérifie ta connexion.' : 'Aucune adresse trouvée.'}
+        {failed ? 'Recherche indisponible, vérifie ta connexion.' : 'Aucun résultat.'}
       </Text>
     );
   }
   return (
     <View style={styles.section}>
       {places.slice(0, 5).map((p) => (
-        <Row key={p.id} place={p} icon={{ ios: 'mappin.circle.fill', android: 'location_on' }} c={c} onPress={() => onChoose(p)} />
+        <Row
+          key={p.id}
+          place={p}
+          icon={iconeLieu(p.category)}
+          distance={position ? formatDistance(distance(position, p)) : null}
+          c={c}
+          onPress={() => onChoose(p)}
+        />
       ))}
     </View>
   );
@@ -332,11 +344,12 @@ function Results(props: { places: Place[]; loading: boolean; failed: boolean; c:
 
 function Row(props: {
   place: Place;
-  icon: { ios: 'clock' | 'mappin.circle.fill'; android: 'history' | 'location_on' };
+  icon: Icone;
+  distance?: string | null;
   c: Couleurs;
   onPress: () => void;
 }) {
-  const { place, icon, c, onPress } = props;
+  const { place, icon, distance: loin, c, onPress } = props;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.fond.attenue }]}>
       <View style={[styles.rowIcon, { backgroundColor: c.fond.attenue }]}>
@@ -352,6 +365,7 @@ function Row(props: {
           </Text>
         ) : null}
       </View>
+      {loin ? <Text style={[texte.secondaire, styles.chiffres, { color: c.texte.secondaire }]}>{loin}</Text> : null}
     </Pressable>
   );
 }

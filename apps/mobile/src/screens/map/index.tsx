@@ -618,6 +618,7 @@ export function MapScreen() {
               c={c}
               bottomInset={insets.bottom}
               near={{ lat: center[1], lon: center[0] }}
+              position={location.position}
               recents={recents}
               carParked={parked.car !== null}
               parking={parkingLabel}
