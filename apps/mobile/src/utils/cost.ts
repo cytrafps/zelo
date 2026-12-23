@@ -36,13 +36,17 @@ export const energyUsed = (per100: number, meters: number) => (meters / 100_000)
 /** Coût (euros) pour `meters`, à `per100` unités aux 100 km et `price` euros l'unité. */
 export const tripCost = (per100: number, price: number, meters: number) => energyUsed(per100, meters) * price;
 
-const euros = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Un montant en euros, au centime : « 14,60 ». */
+export const euros = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Un montant estimé, à l'euro : « 65 ». */
+const wholeEuros = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 
 /** « ≈ 4,20 € », ou « ≈ 4,20 € · 2,10 €/pers. » à plusieurs. Sous 10 centimes : « < 0,10 € ». */
-export function formatCost(total: number, people = 1) {
+export function formatCost(total: number, people = 1, format = euros) {
   if (total < 0.1) return '< 0,10 €';
-  const all = `≈ ${euros.format(total)} €`;
-  return people > 1 ? `${all} · ${euros.format(total / people)} €/pers.` : all;
+  const all = `≈ ${format.format(total)} €`;
+  return people > 1 ? `${all} · ${format.format(total / people)} €/pers.` : all;
 }
 
 /**
@@ -56,27 +60,31 @@ export function tollYear(asOf: string | undefined, now: number) {
 }
 
 /**
- * Coût affiché sous un itinéraire : énergie et péage, partagés entre les passagers. `total` n'est
- * renseigné que si tout est chiffré (énergie connue, péage complet) : c'est lui qui compare les
- * itinéraires. null quand on ne connaît ni l'un ni l'autre.
+ * Coût affiché sous un itinéraire : énergie et péage, partagés entre les passagers. Avec un péage
+ * estimé, tout s'affiche à l'euro. `total` n'est renseigné que si tout est chiffré (énergie connue,
+ * péage complet) : c'est lui qui compare les itinéraires, jamais une estimation. null quand on ne
+ * connaît ni l'un ni l'autre.
  */
 export function routeCost(
   energy: number | null,
-  toll: { price: number; complete: boolean; asOf?: string } | undefined,
+  toll: { price: number; complete: boolean; estimate?: number; asOf?: string } | undefined,
   people = 1,
   now = Date.now(),
 ) {
   if (energy === null && !toll) return null;
-  const unpriced = toll && !toll.complete && toll.price === 0;
+  const estimate = toll?.complete ? undefined : toll?.estimate;
+  const unpriced = toll && !toll.complete && !estimate && toll.price === 0;
   const tollText = !toll
     ? ''
     : unpriced
       ? 'péage non chiffré'
-      : `${toll.complete ? '' : 'au moins '}${euros.format(toll.price)} € de péage${tollYear(toll.asOf, now)}`;
+      : estimate
+        ? `environ ${wholeEuros.format(estimate)} € de péage${tollYear(toll.asOf, now)}`
+        : `${toll.complete ? '' : 'au moins '}${euros.format(toll.price)} € de péage${tollYear(toll.asOf, now)}`;
   const total = energy !== null && (!toll || toll.complete) ? energy + (toll?.price ?? 0) : null;
   if (energy === null) return { total, text: tollText };
   if (unpriced) return { total, text: `${formatCost(energy, people)} + ${tollText}` };
-  const base = formatCost(energy + (toll?.price ?? 0), people);
+  const base = formatCost(energy + (estimate ?? toll?.price ?? 0), people, estimate ? wholeEuros : euros);
   return { total, text: toll ? `${base} dont ${tollText}` : base };
 }
 

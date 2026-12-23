@@ -98,6 +98,18 @@ func TestParseDepartements(t *testing.T) {
 	}
 }
 
+func TestParseDepartementsFrance(t *testing.T) {
+	got, err := ParseDepartements(" France ")
+	if err != nil || len(got) != 101 {
+		t.Fatalf("%d départements, err %v", len(got), err)
+	}
+	for _, d := range got {
+		if !validDepartement(string(d)) {
+			t.Errorf("code invalide : %q", d)
+		}
+	}
+}
+
 // Un département passe par son contour administratif : la zone est définie en tête, puis chaque
 // sélecteur la reprend.
 func TestDepartementZone(t *testing.T) {

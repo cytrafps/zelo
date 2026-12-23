@@ -8,17 +8,38 @@ resources:
   - ../../base
   - ../../monitoring
   - compress.yaml
+  - tunnel.yaml
 configMapGenerator:
   - name: api-config
     namespace: zelo
     literals:
-      # Grand Est + Hauts-de-France, comme le graphe routier : découpe exacte par département pour
-      # les bornes, parkings, feux, aires et péages ; la boîte englobante sert aux rues fermées et ZFE.
-      - IMPORT_DEPARTEMENTS=02,08,10,51,52,54,55,57,59,60,62,67,68,80,88
-      - IMPORT_BBOX=1.37,47.41,8.24,51.09
+      # France entière, comme le graphe routier (ADR 0032). La boîte (métropole et Corse) sert aux flux
+      # sans département : rues fermées, événements des routes nationales, ZFE, panneaux de vitesse.
+      - IMPORT_DEPARTEMENTS=france
+      - IMPORT_BBOX=-5.3,41.2,9.8,51.2
+      - ZONE_NOM=la France
+      # Parkings, feux, aires et péages : extraits refaits chaque semaine par la CI (services/osm).
+      - OSM_EXTRAITS_URL=https://github.com/cytrafps/zelo/releases/download/osm-france
       # Réseau des pods K3s : Traefik y est, l'IP cliente est lue dans X-Forwarded-For.
       - TRUSTED_PROXIES=10.42.0.0/16
 patches:
+  # API publique derrière le tunnel : l'IP du client est lue dans CF-Connecting-IP, posé par
+  # Cloudflare, pour les connexions venues des pods (TRUSTED_PROXIES : cloudflared, Traefik).
+  # L'API refuse alors de démarrer sans la clé des empreintes (secret zelo-voter, créé par Ansible).
+  - target: { kind: Deployment, name: api }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: api
+      spec:
+        template:
+          spec:
+            containers:
+              - name: api
+                env:
+                  - name: TRUST_PROXY
+                    value: "true"
   - target: { kind: Ingress, name: api }
     patch: |-
       - op: replace
@@ -39,8 +60,8 @@ patches:
           traefik.ingress.kubernetes.io/router.middlewares: zelo-compress@kubernetescrd
 images:
   - name: ghcr.io/cytrafps/zelo-api
-    newTag: sha-728d93b
+    newTag: sha-96e43e6
   - name: ghcr.io/cytrafps/zelo-web
     newTag: sha-cc18157
   - name: ghcr.io/cytrafps/zelo-valhalla
-    newTag: osm-20261207-b5b4364
+    newTag: osm-20261223-afa9629

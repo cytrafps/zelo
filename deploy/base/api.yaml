@@ -87,7 +87,7 @@ spec:
               value: http://valhalla:8002
             # Le ramasse-miettes de Go travaille plus tôt à l'approche de la limite plutôt que de la dépasser (OOM).
             - name: GOMEMLIMIT
-              value: 460MiB
+              value: 700MiB
           envFrom:
             - configMapRef:
                 name: api-config
@@ -117,7 +117,7 @@ spec:
             failureThreshold: 30
           resources:
             requests: { cpu: 100m, memory: 64Mi }
-            limits: { memory: 512Mi } # l'import IRVE dynamique lit ~90 000 lignes
+            limits: { memory: 768Mi } # imports de la France entière lancés ensemble au démarrage : 464 Mo mesurés
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

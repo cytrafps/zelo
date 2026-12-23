@@ -5,10 +5,11 @@ import type { ChargeStation, FuelStation, Parking, Report } from '@/api/zelo';
 import { REPORT_META, type Couleurs } from '@/theme';
 import { allOutOfOrder, fitsCar } from '@/utils/charge';
 import { badge, freeShown } from '@/utils/trust';
-import { pickFuel } from '@/utils/format';
+import { ancien, datePrix } from '@/utils/detour';
+import { etiquette, type Mode } from '@/utils/prix-carte';
 import { formatMetres, passeSous } from '@/utils/vehicules';
 
-import { BADGE_OFFSET, chargePin, fuelPin, PIN_MIN_ZOOM, TEXT_OFFSET } from './pins';
+import { BADGE_OFFSET, chargePin, fuelPin, PIN_MIN_ZOOM, reportPin, TEXT_OFFSET } from './pins';
 
 type Press = NonNullable<GeoJSONSourceProps['onPress']>;
 
@@ -23,44 +24,38 @@ const collection = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => (
   features,
 });
 
-/** Prix affiché sous le point : le carburant de la voiture, ou le plus courant sans fiche voiture. */
-function headlinePrice(prices: Record<string, number>, mine?: string | null) {
-  const fuel = pickFuel(prices, mine);
-  return fuel ? `${fuel} ${prices[fuel].toFixed(3).replace('.', ',')}` : '';
-}
-
 const radius = ['interpolate', ['linear'], ['zoom'], 11, 4, 15, 8] as const;
 const font = ['Noto Sans Bold'];
-
-/** Prix de la pastille : 2 décimales suffisent à comparer d'un coup d'œil. */
-function pinPrice(prices: Record<string, number>, mine?: string | null) {
-  const fuel = pickFuel(prices, mine);
-  return fuel ? prices[fuel].toFixed(2).replace('.', ',') : '';
-}
+/** Prix du carburant dès que toute une ville tient à l'écran. */
+const PRIX_MIN_ZOOM = 10.5;
+/** Signalements : un point pour toute la ville, l'icône dès qu'un quartier tient à l'écran. */
+const SIGNAL_MIN_ZOOM = 12.5;
 
 /**
  * Pastille des maquettes au zoom de rue : image + valeur, dessinée par la carte (pas par React).
  * Toujours affichée, même sur un nom de rue, comme les vues qu'elle remplace ; quand deux
  * pastilles se chevauchent, `sort` met la plus intéressante au-dessus (la plus grande valeur).
+ * `degage` : de loin, elles se gêneraient. La plus intéressante gagne, les autres restent des ronds.
  */
-function PinLayer({ id, c }: { id: string; c: Couleurs }) {
+function PinLayer({ id, c, textColor, minzoom = PIN_MIN_ZOOM, degage }: { id: string; c: Couleurs; textColor?: unknown[]; minzoom?: number; degage?: boolean }) {
   return (
     <Layer
       id={`${id}-pin`}
       type="symbol"
-      minzoom={PIN_MIN_ZOOM}
+      minzoom={minzoom}
       layout={{
         'icon-image': ['get', 'pin'] as never,
-        'icon-allow-overlap': true,
-        'text-allow-overlap': true,
-        'symbol-sort-key': ['get', 'sort'] as never,
+        'icon-allow-overlap': !degage,
+        'text-allow-overlap': !degage,
+        // Sans chevauchement, la carte place d'abord la plus petite clé : l'ordre s'inverse.
+        'symbol-sort-key': (degage ? ['-', ['get', 'sort']] : ['get', 'sort']) as never,
         'text-field': ['get', 'pinLabel'] as never,
         'text-font': font,
         'text-size': 15,
         'text-anchor': 'left',
         'text-offset': TEXT_OFFSET as never,
       }}
-      paint={{ 'text-color': ['case', ['get', 'muted'], c.texte.secondaire, c.texte.principal] as never }}
+      paint={{ 'text-color': (textColor ?? ['case', ['get', 'muted'], c.texte.secondaire, c.texte.principal]) as never }}
     />
   );
 }
@@ -68,12 +63,22 @@ function PinLayer({ id, c }: { id: string; c: Couleurs }) {
 export function FuelLayer({
   stations,
   fuel,
+  mode,
+  plein,
+  moins,
+  now,
   c,
   onPress,
 }: {
   stations: FuelStation[];
-  /** Carburant de la fiche voiture ; null sans fiche. */
-  fuel: string | null;
+  /** Carburant affiché : celui choisi sur la carte, sinon celui de la fiche voiture. */
+  fuel: string;
+  mode: Mode;
+  /** Plein habituel (L), pour le mode « Le plein ». */
+  plein: number;
+  /** La station la moins chère (moinsChere) : en vert, avec « Le moins cher » écrit au-dessus. */
+  moins: string | null;
+  now: number;
   c: Couleurs;
   onPress: Press;
 }) {
@@ -81,43 +86,62 @@ export function FuelLayer({
     () =>
       collection(
         stations.map((s) => {
-          const pinLabel = pinPrice(s.prices, fuel);
+          const prix = s.prices[fuel];
+          // Fermée : « Fermée » à la place du prix, en gris, dans la pastille large (maquette prix-carte V3).
+          const ferme = prix !== undefined && s.open === false;
+          const pinLabel = prix === undefined ? '' : ferme ? 'Fermée' : etiquette(prix, mode, plein);
+          const vert = s.id === moins;
           return point(s.lon, s.lat, {
             id: s.id,
-            label: headlinePrice(s.prices, fuel),
-            pin: fuelPin(pinLabel),
+            pin: fuelPin(pinLabel, ferme ? 'plein' : mode, vert),
             pinLabel,
-            // Ne vend pas le carburant de la voiture, ou en rupture : grisée, sans prix.
-            muted: !pinLabel,
-            // La moins chère au-dessus quand les pastilles se chevauchent.
-            sort: pinLabel ? -Number(pinLabel.replace(',', '.')) : -99,
+            // Ne vend pas ce carburant, ou en rupture : grisée, sans prix. Prix de plus de 7 jours ou fermée : en gris.
+            tone: vert ? 'moins' : !pinLabel || ferme || ancien(datePrix(s, fuel), now) ? 'gris' : '',
+            moins: vert,
+            // La moins chère au-dessus quand les pastilles se chevauchent, puis par prix croissant, les fermées dessous.
+            sort: vert ? 1000 : prix === undefined ? -99 : ferme ? -98 : -prix,
           });
         }),
       ),
-    [stations, fuel],
+    [stations, fuel, mode, plein, moins, now],
   );
   return (
     <GeoJSONSource id="fuel" data={data} onPress={onPress}>
+      {/* Rond sous chaque pastille : c'est lui qu'on voit quand le prix n'a pas la place de s'afficher. */}
       <Layer
         id="fuel-dot"
         type="circle"
-        maxzoom={PIN_MIN_ZOOM}
         paint={{
           'circle-radius': radius as never,
-          'circle-color': c.carburant.base,
+          'circle-color': ['case', ['get', 'moins'], c.moinsCher.base, c.carburant.base] as never,
           'circle-stroke-color': '#FFFFFF',
           'circle-stroke-width': 2,
         }}
       />
-      <Layer
-        id="fuel-price"
-        type="symbol"
-        minzoom={13.5}
-        maxzoom={PIN_MIN_ZOOM}
-        layout={{ 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top' }}
-        paint={{ 'text-color': c.carburant.texte, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 }}
+      <PinLayer
+        id="fuel"
+        minzoom={PRIX_MIN_ZOOM}
+        degage
+        c={c}
+        textColor={['match', ['get', 'tone'], 'moins', c.moinsCher.texte, 'gris', c.texte.secondaire, c.texte.principal]}
       />
-      <PinLayer id="fuel" c={c} />
+      {/* « Le moins cher » écrit, pas seulement la couleur (maquette : lisible en daltonien). */}
+      <Layer
+        id="fuel-moins"
+        type="symbol"
+        filter={['get', 'moins'] as never}
+        minzoom={PIN_MIN_ZOOM}
+        layout={{
+          'text-field': 'Le moins cher',
+          'text-font': font,
+          'text-size': 13,
+          'text-anchor': 'bottom',
+          'text-offset': [0, -1.45],
+          'text-allow-overlap': true,
+          'icon-allow-overlap': true,
+        }}
+        paint={{ 'text-color': c.moinsCher.base, 'text-halo-color': c.fond.surface, 'text-halo-width': 2 }}
+      />
     </GeoJSONSource>
   );
 }
@@ -188,7 +212,7 @@ export function ChargeLayer({
         minzoom={13.5}
         maxzoom={PIN_MIN_ZOOM}
         layout={{ 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top' }}
-        paint={{ 'text-color': c.recharge.texte, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 }}
+        paint={{ 'text-color': c.recharge.texte, 'text-halo-color': c.fond.surface, 'text-halo-width': 1.5 }}
       />
       <PinLayer id="charge" c={c} />
       <Layer
@@ -254,14 +278,15 @@ export function ParkingLayer({ parkings, hauteur, c, onPress }: { parkings: Park
         type="symbol"
         minzoom={PIN_MIN_ZOOM}
         layout={{ 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 12, 'text-offset': [0, 1.7], 'text-anchor': 'top' }}
-        paint={{ 'text-color': ['case', ['get', 'bas'], c.alerte.base, c.stationnement.texte] as never, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 }}
+        paint={{ 'text-color': ['case', ['get', 'bas'], c.alerte.base, c.stationnement.texte] as never, 'text-halo-color': c.fond.surface, 'text-halo-width': 1.5 }}
       />
       <PinLayer id="parking" c={c} />
     </GeoJSONSource>
   );
 }
 
-export function ReportLayer({ reports, onPress }: { reports: Report[]; onPress: Press }) {
+/** pause : hors ligne, les signalements ne sont plus à jour ; ils passent en pâle (maquette etats.html). */
+export function ReportLayer({ reports, pause = false, onPress }: { reports: Report[]; pause?: boolean; onPress: Press }) {
   const data = useMemo(
     () =>
       collection(
@@ -270,6 +295,8 @@ export function ReportLayer({ reports, onPress }: { reports: Report[]; onPress: 
           point(r.lon, r.lat, {
             id: r.id,
             color: REPORT_META[r.kind]?.couleur ?? '#5F5B54',
+            pin: reportPin(r.kind),
+            sort: r.confirmations,
             // Plus un signalement est confirmé, plus son halo est large (plafonné).
             halo: 16 + 2 * Math.min(r.confirmations, 5),
           }),
@@ -282,12 +309,20 @@ export function ReportLayer({ reports, onPress }: { reports: Report[]; onPress: 
       <Layer
         id="report-halo"
         type="circle"
-        paint={{ 'circle-radius': ['get', 'halo'], 'circle-color': ['get', 'color'], 'circle-opacity': 0.2 }}
+        paint={{ 'circle-radius': ['step', ['zoom'], ['get', 'halo'], SIGNAL_MIN_ZOOM, ['+', ['get', 'halo'], 6]] as never, 'circle-color': ['get', 'color'], 'circle-opacity': pause ? 0.08 : 0.2 }}
       />
       <Layer
         id="report-dot"
         type="circle"
-        paint={{ 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }}
+        maxzoom={SIGNAL_MIN_ZOOM}
+        paint={{ 'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5, 'circle-opacity': pause ? 0.45 : 1, 'circle-stroke-opacity': pause ? 0.45 : 1 }}
+      />
+      <Layer
+        id="report-pin"
+        type="symbol"
+        minzoom={SIGNAL_MIN_ZOOM}
+        layout={{ 'icon-image': ['get', 'pin'] as never, 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'sort'] as never }}
+        paint={{ 'icon-opacity': pause ? 0.45 : 1 }}
       />
     </GeoJSONSource>
   );

@@ -79,7 +79,23 @@ func poolConfig(url string) (*pgxpool.Config, error) {
 		// Large : les collectes écrivent des dizaines de milliers de lignes en une requête.
 		cfg.ConnConfig.RuntimeParams["statement_timeout"] = "60s"
 	}
+	// Compilation à la volée coupée : sur les grandes tables, PostgreSQL y passait 130 ms par requête
+	// pour des lectures de quelques millisecondes.
+	if _, ok := cfg.ConnConfig.RuntimeParams["jit"]; !ok {
+		cfg.ConnConfig.RuntimeParams["jit"] = "off"
+	}
 	return cfg, nil
+}
+
+// bulk ouvre la transaction d'un gros import : des centaines de milliers de lignes, qui peuvent
+// dépasser sur un disque dur le délai d'une requête ordinaire. Le contexte de la collecte la borne.
+func (s *Store) bulk(ctx context.Context, fn func(pgx.Tx) error) error {
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SET LOCAL statement_timeout = 0`); err != nil {
+			return err
+		}
+		return fn(tx)
+	})
 }
 
 // schemaLock sérialise l'application du schéma : deux répliques qui démarrent ensemble
@@ -177,7 +193,7 @@ func (s *Store) SaveFuel(ctx context.Context, stations []fuel.Station) error {
 			return fmt.Errorf("flux carburant de %d stations pour %d connues : import refusé", len(stations), known)
 		}
 		if _, err := tx.Exec(ctx, `
-			CREATE TEMP TABLE tmp_station (id text, lon float8, lat float8, address text, city text, postcode text) ON COMMIT DROP;
+			CREATE TEMP TABLE tmp_station (id text, lon float8, lat float8, address text, city text, postcode text, hours jsonb) ON COMMIT DROP;
 			CREATE TEMP TABLE tmp_price (station_id text, fuel text, price numeric(6,3), updated_at timestamptz) ON COMMIT DROP;
 			CREATE TEMP TABLE tmp_outage (station_id text, fuel text, since timestamptz) ON COMMIT DROP;`); err != nil {
 			return err
@@ -185,7 +201,7 @@ func (s *Store) SaveFuel(ctx context.Context, stations []fuel.Station) error {
 		now := time.Now()
 		var prices, outages [][]any
 		if _, err := tx.CopyFrom(ctx, pgx.Identifier{"tmp_station"},
-			[]string{"id", "lon", "lat", "address", "city", "postcode"},
+			[]string{"id", "lon", "lat", "address", "city", "postcode", "hours"},
 			pgx.CopyFromSlice(len(stations), func(i int) ([]any, error) {
 				st := stations[i]
 				for _, p := range st.Prices {
@@ -196,7 +212,7 @@ func (s *Store) SaveFuel(ctx context.Context, stations []fuel.Station) error {
 						outages = append(outages, []any{st.ID, o.Fuel, o.Since})
 					}
 				}
-				return []any{st.ID, st.Lon, st.Lat, st.Address, st.City, st.Postcode}, nil
+				return []any{st.ID, st.Lon, st.Lat, st.Address, st.City, st.Postcode, st.Hours}, nil
 			})); err != nil {
 			return err
 		}
@@ -209,17 +225,17 @@ func (s *Store) SaveFuel(ctx context.Context, stations []fuel.Station) error {
 			return err
 		}
 		_, err := tx.Exec(ctx, `
-			INSERT INTO fuel_station (id, geom, address, city, postcode, seen_at)
-			SELECT DISTINCT ON (id) id, ST_SetSRID(ST_MakePoint(lon, lat), 4326)::geography, address, city, postcode, now()
+			INSERT INTO fuel_station (id, geom, address, city, postcode, hours, seen_at)
+			SELECT DISTINCT ON (id) id, ST_SetSRID(ST_MakePoint(lon, lat), 4326)::geography, address, city, postcode, hours, now()
 			FROM tmp_station
 			ON CONFLICT (id) DO UPDATE SET geom = EXCLUDED.geom, address = EXCLUDED.address,
-				city = EXCLUDED.city, postcode = EXCLUDED.postcode, seen_at = now()
+				city = EXCLUDED.city, postcode = EXCLUDED.postcode, hours = EXCLUDED.hours, seen_at = now()
 			-- Toutes les 10 min, ~10 000 stations inchangées : on ne réécrit une ligne que si elle change,
 			-- ou une fois par jour pour seen_at (la purge à 7 jours n'a pas besoin de plus de précision).
 			WHERE fuel_station.seen_at < now() - interval '1 day'
 				OR ST_AsBinary(fuel_station.geom) IS DISTINCT FROM ST_AsBinary(EXCLUDED.geom)
-				OR (fuel_station.address, fuel_station.city, fuel_station.postcode)
-					IS DISTINCT FROM (EXCLUDED.address, EXCLUDED.city, EXCLUDED.postcode);
+				OR (fuel_station.address, fuel_station.city, fuel_station.postcode, fuel_station.hours)
+					IS DISTINCT FROM (EXCLUDED.address, EXCLUDED.city, EXCLUDED.postcode, EXCLUDED.hours);
 
 			-- Chaque changement de prix entre aussi dans l'historique (fuel_price_day) : le prix du
 			-- jour, ou NULL pour un carburant que la station ne vend plus.
@@ -330,7 +346,7 @@ func (s *Store) FuelTrend(ctx context.Context, b BBox, fuel string, days int) ([
 }
 
 func (s *Store) SaveChargePoints(ctx context.Context, points []irve.ChargePoint) error {
-	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+	return s.bulk(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `CREATE TEMP TABLE tmp_cp (
 			id text, station_id text, station_name text, operator text, address text,
 			lon float8, lat float8, power_kw real, sockets text[], free boolean, card_payment boolean, hours text,
@@ -463,7 +479,8 @@ const (
 	checkNetKeep    = 90 * 24 * time.Hour
 )
 
-// PruneChargeHistory efface l'historique des états et les preuves terrain de plus de 400 jours, et
+// PruneChargeHistory efface l'historique des états de plus de 90 jours (France entière : de l'ordre de
+// 100 Mo par jour, ADR 0032) et les preuves terrain de plus de 400 jours, et
 // retire des preuves plus récentes les empreintes qui ne servent plus.
 func (s *Store) PruneChargeHistory(ctx context.Context) (int64, error) {
 	var n int64
@@ -471,7 +488,7 @@ func (s *Store) PruneChargeHistory(ctx context.Context) (int64, error) {
 		sql string
 		arg any
 	}{
-		{`DELETE FROM charge_status_history WHERE observed_at < now() - interval '400 days'`, nil},
+		{`DELETE FROM charge_status_history WHERE observed_at < now() - interval '90 days'`, nil},
 		{`DELETE FROM charge_check WHERE created_at < now() - interval '400 days'`, nil},
 		{`UPDATE charge_check SET device = '' WHERE device <> '' AND created_at < now() - make_interval(secs => $1)`, checkDeviceKeep.Seconds()},
 		{`UPDATE charge_check SET net = '' WHERE net <> '' AND created_at < now() - make_interval(secs => $1)`, checkNetKeep.Seconds()},
@@ -494,7 +511,7 @@ func (s *Store) SaveParkings(ctx context.Context, parkings []parking.Parking) er
 	if len(parkings) == 0 {
 		return errors.New("aucun parking reçu : import ignoré pour ne pas vider la table")
 	}
-	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+	return s.bulk(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `CREATE TEMP TABLE tmp_pk (
 			id text, name text, operator text, kind text, lon float8, lat float8, capacity int, disabled int,
 			charging int, fee boolean, max_height real, opening_hours text, park_ride boolean, vehicle text, covered boolean) ON COMMIT DROP`); err != nil {
@@ -535,7 +552,7 @@ func (s *Store) SaveControls(ctx context.Context, controls []junction.Control) e
 	if len(controls) == 0 {
 		return errors.New("aucun feu ni stop reçu : import ignoré pour ne pas vider la table")
 	}
-	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+	return s.bulk(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `CREATE TEMP TABLE tmp_jc (id text, kind text, lon float8, lat float8) ON COMMIT DROP`); err != nil {
 			return err
 		}
@@ -562,7 +579,7 @@ func (s *Store) SaveSpeedSigns(ctx context.Context, signs []vma.Sign) error {
 	if len(signs) == 0 {
 		return errors.New("aucun panneau de vitesse reçu : import ignoré pour ne pas vider la table")
 	}
-	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+	return s.bulk(ctx, func(tx pgx.Tx) error {
 		var known int
 		if err := tx.QueryRow(ctx, `SELECT count(*) FROM speed_sign`).Scan(&known); err != nil {
 			return err
@@ -676,8 +693,8 @@ func (s *Store) SaveTollPoints(ctx context.Context, points []TollPoint) error {
 }
 
 // TollPointsAlong : postes de péage à moins de `within` mètres du tracé (sans ordre : le trajet
-// les ordonne). Un premier filtre en degrés sur l'index évite la distance géodésique à chaque poste
-// de l'emprise du tracé.
+// les ordonne). Le tracé est coupé en petits morceaux, comme pour les feux, et un premier filtre en
+// degrés sur l'index évite la distance géodésique à chaque poste de l'emprise d'un morceau.
 func (s *Store) TollPointsAlong(ctx context.Context, line [][2]float64, within float64) ([]TollPoint, error) {
 	if len(line) < 2 {
 		return nil, nil
@@ -688,13 +705,12 @@ func (s *Store) TollPointsAlong(ctx context.Context, line [][2]float64, within f
 	}
 	rows, err := s.db.Query(ctx, `
 		WITH line AS (
-			SELECT ST_MakeLine(ST_SetSRID(ST_MakePoint(lon, lat), 4326) ORDER BY ord) AS g
+			SELECT ST_Subdivide(ST_MakeLine(ST_SetSRID(ST_MakePoint(lon, lat), 4326) ORDER BY ord), 64) AS g
 			FROM unnest($1::float8[], $2::float8[]) WITH ORDINALITY AS p(lon, lat, ord)
 		)
-		SELECT t.id, coalesce(t.gare, ''), ST_Y(t.geom::geometry), ST_X(t.geom::geometry)
-		FROM toll_point t, line
-		WHERE ST_DWithin(t.geom::geometry, line.g, $3 / 70000.0)
-		  AND ST_DWithin(t.geom, line.g::geography, $3)`,
+		SELECT DISTINCT ON (t.id) t.id, coalesce(t.gare, ''), ST_Y(t.geom::geometry), ST_X(t.geom::geometry)
+		FROM line JOIN toll_point t ON ST_DWithin(t.geom::geometry, line.g, $3 / 70000.0)
+			AND ST_DWithin(t.geom, line.g::geography, $3)`,
 		lons, lats, within)
 	if err != nil {
 		return nil, err
@@ -761,7 +777,8 @@ type AreaOnRoute struct {
 }
 
 // AreasAlong : aires à moins de within mètres du tracé ([lon, lat]). Carburant : le prix le plus
-// bas de chaque carburant aux stations de l'aire ; recharge : ses points et leur état.
+// bas de chaque carburant aux stations de l'aire ; recharge : ses points et leur état. Le tracé est
+// coupé en petits morceaux, comme pour les feux.
 func (s *Store) AreasAlong(ctx context.Context, line [][2]float64, within float64) ([]AreaOnRoute, error) {
 	if len(line) < 2 {
 		return nil, nil
@@ -772,8 +789,10 @@ func (s *Store) AreasAlong(ctx context.Context, line [][2]float64, within float6
 	}
 	rows, err := s.db.Query(ctx, `
 		WITH line AS (
-			SELECT ST_Simplify(ST_MakeLine(ST_SetSRID(ST_MakePoint(lon, lat), 4326) ORDER BY ord), 0.00005)::geography AS g
+			SELECT ST_Subdivide(ST_Simplify(ST_MakeLine(ST_SetSRID(ST_MakePoint(lon, lat), 4326) ORDER BY ord), 0.00005), 64)::geography AS g
 			FROM unnest($1::float8[], $2::float8[]) WITH ORDINALITY AS p(lon, lat, ord)
+		), near AS (
+			SELECT DISTINCT a.id FROM line JOIN service_area a ON ST_DWithin(a.geom, line.g, $3)
 		)
 		SELECT a.id, a.kind, a.name, ST_Y(a.center::geometry), ST_X(a.center::geometry), a.services,
 			coalesce((
@@ -784,15 +803,14 @@ func (s *Store) AreasAlong(ctx context.Context, line [][2]float64, within float6
 						AND NOT EXISTS (SELECT 1 FROM fuel_outage o WHERE o.station_id = p.station_id AND o.fuel = p.fuel)
 					GROUP BY p.fuel) x), '{}'),
 			c.total, c.free, c.broken, c.known
-		FROM service_area a, line
+		FROM near JOIN service_area a USING (id)
 		CROSS JOIN LATERAL (
 			SELECT count(*) AS total,
 				count(*) FILTER (WHERE st.occupancy = 'libre' AND st.state = 'en_service' AND st.observed_at > now() - interval '24 hours') AS free,
 				count(*) FILTER (WHERE st.state = 'hors_service' AND st.observed_at > now() - interval '24 hours') AS broken,
 				count(st.id) FILTER (WHERE st.observed_at > now() - interval '24 hours') AS known
 			FROM charge_point cp LEFT JOIN charge_status st ON st.id = cp.id
-			WHERE ST_DWithin(cp.geom, a.geom, 30)) c
-		WHERE ST_DWithin(a.geom, line.g, $3)`, lons, lats, within)
+			WHERE ST_DWithin(cp.geom, a.geom, 30)) c`, lons, lats, within)
 	if err != nil {
 		return nil, err
 	}
@@ -803,7 +821,9 @@ func (s *Store) AreasAlong(ctx context.Context, line [][2]float64, within float6
 	})
 }
 
-// ControlsAlong : feux, stops et cédez-le-passage à moins de within mètres du tracé.
+// ControlsAlong : feux, stops et cédez-le-passage à moins de within mètres du tracé, coupé en
+// petits morceaux : l'emprise d'un trajet de 1 000 km d'un seul tenant contient presque tous les
+// feux du pays, et l'index ne servirait à rien (7 s ; 0,2 s coupé).
 func (s *Store) ControlsAlong(ctx context.Context, line [][2]float64, within float64) ([]junction.Control, error) {
 	if len(line) < 2 {
 		return nil, nil
@@ -814,12 +834,11 @@ func (s *Store) ControlsAlong(ctx context.Context, line [][2]float64, within flo
 	}
 	rows, err := s.db.Query(ctx, `
 		WITH line AS (
-			SELECT ST_MakeLine(ST_SetSRID(ST_MakePoint(lon, lat), 4326) ORDER BY ord)::geography AS g
+			SELECT ST_Subdivide(ST_MakeLine(ST_SetSRID(ST_MakePoint(lon, lat), 4326) ORDER BY ord), 64)::geography AS g
 			FROM unnest($1::float8[], $2::float8[]) WITH ORDINALITY AS p(lon, lat, ord)
 		)
-		SELECT j.id, j.kind, ST_Y(j.geom::geometry), ST_X(j.geom::geometry)
-		FROM junction_control j, line
-		WHERE ST_DWithin(j.geom, line.g, $3)`,
+		SELECT DISTINCT ON (j.id) j.id, j.kind, ST_Y(j.geom::geometry), ST_X(j.geom::geometry)
+		FROM line JOIN junction_control j ON ST_DWithin(j.geom, line.g, $3)`,
 		lons, lats, within)
 	if err != nil {
 		return nil, err
@@ -842,6 +861,13 @@ type FuelStation struct {
 	PricedAt map[string]time.Time `json:"pricedAt"`
 	// UpdatedAt est la mise à jour de prix la plus récente de la station.
 	UpdatedAt time.Time `json:"updatedAt"`
+	// Open : la station délivre du carburant maintenant ; nil si ses horaires du moment ne sont
+	// pas publiés (un tiers des stations). Une station fermée n'est jamais « la moins chère ».
+	Open *bool `json:"open"`
+	// Automate : un automate 24/24 délivre le carburant, même boutique fermée.
+	Automate bool `json:"automate"`
+	// OpensAt : prochaine ouverture d'une station fermée, si ses horaires la donnent.
+	OpensAt *time.Time `json:"opensAt"`
 }
 
 func (s *Store) FuelStations(ctx context.Context, b BBox, limit int) ([]FuelStation, error) {
@@ -852,7 +878,8 @@ func (s *Store) FuelStations(ctx context.Context, b BBox, limit int) ([]FuelStat
 			coalesce((SELECT jsonb_object_agg(p.fuel, p.updated_at) FROM fuel_price p WHERE p.station_id = s.id
 				AND NOT EXISTS (SELECT 1 FROM fuel_outage o WHERE o.station_id = s.id AND o.fuel = p.fuel)), '{}'),
 			coalesce((SELECT jsonb_object_agg(o.fuel, o.since) FROM fuel_outage o WHERE o.station_id = s.id), '{}'),
-			coalesce((SELECT max(p.updated_at) FROM fuel_price p WHERE p.station_id = s.id), s.seen_at)
+			coalesce((SELECT max(p.updated_at) FROM fuel_price p WHERE p.station_id = s.id), s.seen_at),
+			s.hours
 		FROM fuel_station s
 		WHERE ST_Intersects(s.geom, `+envelope+`)
 		ORDER BY s.geom <-> `+center+`
@@ -860,10 +887,21 @@ func (s *Store) FuelStations(ctx context.Context, b BBox, limit int) ([]FuelStat
 	if err != nil {
 		return nil, err
 	}
+	now := time.Now()
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (FuelStation, error) {
 		var f FuelStation
-		err := r.Scan(&f.ID, &f.Lat, &f.Lon, &f.Address, &f.City, &f.Prices, &f.PricedAt, &f.OutOfStock, &f.UpdatedAt)
-		return f, err
+		var h *fuel.Hours
+		if err := r.Scan(&f.ID, &f.Lat, &f.Lon, &f.Address, &f.City, &f.Prices, &f.PricedAt, &f.OutOfStock, &f.UpdatedAt, &h); err != nil {
+			return f, err
+		}
+		if open, known, opens := h.State(now); known {
+			f.Open = &open
+			f.Automate = h.Automate
+			if !opens.IsZero() {
+				f.OpensAt = &opens
+			}
+		}
+		return f, nil
 	})
 }
 

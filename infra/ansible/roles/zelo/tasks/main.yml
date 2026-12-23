@@ -81,6 +81,38 @@
   no_log: true
   when: meteofrance_api_key is defined
 
+# Cloudflare Tunnel (deploy/overlays/homelab/tunnel.yaml) : variable cloudflare_tunnel_token, le jeton
+# donné par Cloudflare Zero Trust à la création du tunnel, jamais versionné. Sans lui, l'API reste
+# joignable sur le réseau local seulement (api.zelo.lan) et les pods du tunnel attendent leur secret.
+- name: Jeton du tunnel Cloudflare
+  ansible.builtin.shell: |
+    set -o pipefail
+    k3s kubectl -n zelo create secret generic zelo-tunnel \
+      --from-literal=token="$TOKEN" --dry-run=client -o yaml | k3s kubectl apply -f -
+  args:
+    executable: /bin/bash
+  environment:
+    TOKEN: "{{ cloudflare_tunnel_token }}"
+  register: zelo_tunnel_secret
+  changed_when: "'unchanged' not in zelo_tunnel_secret.stdout"
+  no_log: true
+  when: cloudflare_tunnel_token is defined
+
+# Jeton des interdictions préfectorales (ADR 0027) : variable zelo_admin_token. Sans lui, /v1/admin répond 404.
+- name: Jeton d'administration
+  ansible.builtin.shell: |
+    set -o pipefail
+    k3s kubectl -n zelo create secret generic zelo-admin \
+      --from-literal=token="$TOKEN" --dry-run=client -o yaml | k3s kubectl apply -f -
+  args:
+    executable: /bin/bash
+  environment:
+    TOKEN: "{{ zelo_admin_token }}"
+  register: zelo_admin_secret
+  changed_when: "'unchanged' not in zelo_admin_secret.stdout"
+  no_log: true
+  when: zelo_admin_token is defined
+
 - name: Espace de noms monitoring
   ansible.builtin.shell: |
     set -o pipefail

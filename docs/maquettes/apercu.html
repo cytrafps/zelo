@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
 /* Aperçu du trajet : une seule question, « à quelle heure je suis à la porte, et où je me gare ».
-   Mêmes jetons que l'accueil et la recherche (un seul bleu #3E6AE1, carbone, étain, blanc, filets). */
+   Mêmes jetons que l'accueil et la recherche (un seul bleu #0B57D0, carbone, étain, blanc, filets). */
 
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -23,7 +23,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg button:focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.seg button:focus-visible{outline:2px solid #0B57D0;outline-offset:2px}
 .why{border-top:1px solid var(--line);padding-top:18px}
 .why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
 .why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
@@ -33,10 +33,10 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
 
 
-.tel{--dest:#171a20;--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#3e6ae1;--fuel:#c2570c;--ev:#0b7a61;--park:#1d5fd1;--warn:#b45309;--rouge:#c62828;--ok:#1e7a46;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+.tel{--dest:#171a20;--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#0B57D0;--fuel:#c2570c;--ev:#0b7a61;--park:#1d5fd1;--warn:#b45309;--rouge:#c62828;--ok:#1e7a46;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
   --sol:#eef0f2;--rue:#ffffff;--rue2:#f8f9fa;--bloc:#e3e6e9;--parc:#d7ebd9;--eau:#cfe3f3;--alt:#a9b0ba;--txt:#5c5e62;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--sol);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1)}
-.tel.sombre{--dest:#5a606b;--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--fuel:#f97316;--ev:#2bd46a;--park:#5b8def;--warn:#f59e0b;--rouge:#ff7b72;--ok:#5cc98a;
+.tel.sombre{--dest:#5a606b;--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--fuel:#f97316;--ev:#2bd46a;--park:#A8C7FA;--warn:#f59e0b;--rouge:#ff7b72;--ok:#5cc98a;
   --sol:#1d2026;--rue:#33373f;--rue2:#2a2e35;--bloc:#23262c;--parc:#1f3326;--eau:#1b2d3d;--alt:#6b717b;--txt:#a2a4a8}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
 .sb{position:absolute;inset:0 0 auto;height:48px;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);color:var(--t1)}
@@ -65,7 +65,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @keyframes fondu{from{opacity:0;transform:translateY(4px)}}
 .carte svg{transition:transform .5s cubic-bezier(.22,1,.36,1)}.carte.bouge svg{transition:none}
 .trois-d{position:absolute;right:16px;width:44px;height:44px;border-radius:22px;border:0;background:var(--surface);color:var(--t1);box-shadow:0 0 0 1px var(--line);font:600 14px var(--f)}
-.trois-d[aria-pressed=true]{background:var(--action);color:#fff;box-shadow:none}
+.trois-d[aria-pressed=true]{background:var(--action);color:var(--sur-action,#fff);box-shadow:none}
 .tel.paysage .trois-d,.tel.aa .trois-d,.tel.cp .trois-d{display:none}
 @media (prefers-reduced-motion:reduce){.tel .feuille,.carte svg,.feuille .contenu>*{transition:none;animation:none}.moi.cherche .halo{animation:none}}
 /* Caméra libre : glisser, pincer, tourner, incliner. Valeurs posées par le script. */
@@ -167,7 +167,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .pied{flex:none;display:flex;gap:10px;padding:14px 20px 30px;border-top:1px solid var(--line)}
 .ios .pied{padding-bottom:40px}
 .pied .sec{height:52px;padding:0 18px;border-radius:26px;border:0;background:var(--surface2);color:var(--t1);font:600 16px var(--f);display:flex;align-items:center;gap:8px}
-.pied .go{flex:1;height:52px;border-radius:26px;border:0;background:var(--action);color:#fff;font:600 17px var(--f);letter-spacing:.1px}
+.pied .go{flex:1;height:52px;border-radius:26px;border:0;background:var(--action);color:var(--sur-action,#fff);font:600 17px var(--f);letter-spacing:.1px}
 .ios .pied .go{font-size:17px;letter-spacing:-.374px}
 .ios .duree{letter-spacing:-.8px}.ios .sous,.ios .alt{font-size:15px;letter-spacing:-.24px}
 .dot{fill:var(--action)}
@@ -198,7 +198,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .feuille{transition:height .33s cubic-bezier(.5,0,0,.75),transform .6s cubic-bezier(.5,0,0,.75)}
 .conduite .prixp,.conduite .bul,.conduite .altr,.conduite .recentrer{opacity:0;transition:opacity .3s}
 .bandeau,.bas{position:absolute;left:12px;right:12px;opacity:0;transform:translateY(-12px);transition:opacity .4s .5s,transform .4s .5s cubic-bezier(.5,0,0,.75);pointer-events:none;z-index:6}
-.bandeau{top:56px;background:var(--action);color:#fff;border-radius:22px;padding:14px 16px;display:flex;gap:14px;align-items:center}
+.bandeau{top:56px;background:var(--action);color:var(--sur-action,#fff);border-radius:22px;padding:14px 16px;display:flex;gap:14px;align-items:center}
 .ios .bandeau{top:62px}
 .bandeau b{display:block;font:700 26px/30px var(--f)}.bandeau small{font:500 16px var(--f);opacity:.9}
 .bas{bottom:24px;background:var(--surface);border-radius:24px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;transform:translateY(12px);box-shadow:0 0 0 1px var(--line)}
@@ -208,10 +208,10 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .carte-p.tous{display:flex;flex-direction:column;justify-content:center}
 .carte-p.tous b{color:var(--park);padding-right:0}
 
-.jetons{--dest:#171a20;--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#3e6ae1;--fuel:#c2570c;--ev:#0b7a61;--park:#1d5fd1;--warn:#b45309;--rouge:#c62828;--ok:#1e7a46;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+.jetons{--dest:#171a20;--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#0B57D0;--fuel:#c2570c;--ev:#0b7a61;--park:#1d5fd1;--warn:#b45309;--rouge:#c62828;--ok:#1e7a46;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
   --sol:#eef0f2;--rue:#ffffff;--rue2:#f8f9fa;--bloc:#e3e6e9;--parc:#d7ebd9;--eau:#cfe3f3;--alt:#a9b0ba;--txt:#5c5e62;
   font-family:"Google Sans Flex","Roboto Flex",Roboto,sans-serif}
-.jetons.sombre{--dest:#5a606b;--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--fuel:#f97316;--ev:#2bd46a;--park:#5b8def;--warn:#f59e0b;
+.jetons.sombre{--dest:#5a606b;--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--fuel:#f97316;--ev:#2bd46a;--park:#A8C7FA;--warn:#f59e0b;
   --sol:#1d2026;--rue:#33373f;--rue2:#2a2e35;--bloc:#23262c;--parc:#1f3326;--eau:#1b2d3d;--alt:#6b717b;--txt:#a2a4a8}
 .planche-ic{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 24px}
 .planche-ic .jetons{background:var(--sol);border-radius:18px;padding:8px}
@@ -237,7 +237,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
       <div class="sb"><span>19:57</span><span class="cam"></span><span style="display:flex;gap:6px;align-items:center"><svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.6" y="5.5" width="3" height="6.5" rx="1"/><rect x="9.2" y="3" width="3" height="9" rx="1"/><rect x="13.8" y="0" width="3" height="12" rx="1"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor"/><rect x="2" y="2" width="15" height="8" rx="1.6"/><rect x="22.5" y="4" width="2" height="4" rx="1"/></svg></span></div>
       <div class="ciel"></div>
       <div class="bandeau"><svg id="manI" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V10a3 3 0 0 1 3-3h7M13 3l4 4-4 4"/></svg><div><b id="manM">200 m</b><small id="manR">Rue</small></div></div>
-      <div class="bas"><div><b id="basH">20:06</b><small>à la porte · Opéraims</small></div><button id="revenir">Aperçu</button></div>
+      <div class="bas"><div><b id="basH">20 h 06</b><small>à la porte · Opéraims</small></div><button id="revenir">Aperçu</button></div>
       <div id="auto"></div>
       <div class="feuille" id="feuille"><button class="poignee" id="poignee" aria-label="Taille du panneau"></button><div class="contenu" id="contenu"></div><div class="pied" id="pied"></div></div>
     </div>
@@ -271,9 +271,9 @@ const V12 = [
   ['La carte s\'explore', "Pendant l'aperçu, la caméra est libre : glisser pour se déplacer, pincer pour zoomer, deux doigts pour tourner, deux doigts vers le haut pour incliner (60° au plus, la limite de MapLibre). Dès qu'on a bougé, « Vue d'ensemble » recadre tout le trajet ; la boussole, visible seulement si la carte est tournée ou inclinée, remet le nord en haut et la carte à plat."]
 ];
 const S = { gps: 'precis', cran: 'moyen', vue: 'apercu', autoListe: false, ecran: 'tel', etat: 'apercu', energie: 'essence', os: 'android', theme: 'clair', veh: 'polo', duree: 120, menu: false, flotte: false, derog: false, rt: 'frais' };
-// Véhicules de « Mon véhicule » (hauteurs RDW) ; Crit'Air selon l'énergie et l'année
+// Véhicules de « Ton véhicule » (hauteurs RDW) ; Crit'Air selon l'énergie et l'année
 const VEH = { polo: { n: 'Polo', h: 1.44, conso: 5.4, crit: 1 }, suv: { n: 'SUV + coffre', h: 2.15, conso: 7.4, crit: 1 }, trafic: { n: 'Trafic L2H2', h: 2.48, conso: 8.4, crit: 2 }, vieille: { n: 'Diesel 2004', h: 1.45, conso: 6.5, crit: 4 }, caravane: { n: 'Polo + caravane', h: 2.50, conso: 8.2, crit: 1, L: 9.57 } };
-const FLOTTE = [['polo', 'Ma voiture'], ['trafic', 'Utilitaire loué']];
+const FLOTTE = [['polo', 'Ta voiture'], ['trafic', 'Utilitaire loué']];
 const HAUT = { erlon: 1.90, bouling: 2.00 };   // Erlon : OSM ; Boulingrin : portique 2,00 m (Parkito, ParkMe)
 const MARGE = .05, PRIX_L = 1.76;               // prix du litre : exemple
 const passe = k => VEH[S.veh].h + MARGE <= HAUT[k] + 1e-9;
@@ -393,7 +393,7 @@ const carteP = (sel, c, lettre, titre, l1, l2, bas) => `<button class="carte-p${
 const marche = (q) => Math.max(1, Math.round(Math.hypot(q[0] - P.cine[0], q[1] - P.cine[1]) / C.echelle * 1.3 / 75));
 const D = { voit: Math.round(C.info.rapide.min * 1.25), boul: Math.round(C.info.bouling.min * 1.25) };
 D.alt = Math.round(C.info.alt1.min * 1.25) - D.voit; D.pE = marche(P.erlon); D.pB = marche(P.bouling);
-const hm = (min) => { const t = 19 * 60 + 57 + min; return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const hm = (min) => { const t = 19 * 60 + 57 + min; return `${Math.floor(t / 60)} h ${String(t % 60).padStart(2, '0')}`; };
 
 function arrivee() {
   const ch = choix(), ev = S.energie === 'electrique', d = S.duree;
@@ -405,7 +405,7 @@ function arrivee() {
     carteP(ch === 'bouling', 'var(--park)', 'P', 'Boulingrin', 'Prix inconnu', `${D.pB} min à pied`),
   ] : [
     ...(ch === 'voirie' ? [voirieC] : []),
-    carteP(ch === 'erlon', 'var(--park)', 'P', 'Erlon', passe('erlon') ? `${D.pE} min à pied · ${eur(tarif(ERLON, d))}` : bas('erlon'), passe('erlon') ? '41 libres · il y a 4 min' : `${D.pE} min à pied`, !passe('erlon')),
+    carteP(ch === 'erlon', 'var(--park)', 'P', 'Erlon', passe('erlon') ? `${D.pE} min à pied · ${eur(tarif(ERLON, d))}` : bas('erlon'), `${D.pE} min à pied`, !passe('erlon')),
     carteP(ch === 'bouling', 'var(--park)', 'P', 'Boulingrin', passe('bouling') ? `${D.pB} min à pied` : bas('bouling'), passe('bouling') ? 'Prix inconnu · 270 places' : `${D.pB} min à pied`, !passe('bouling')),
     carteP(false, '#5c5e62', 'dep', 'Te déposer', 'à l\'entrée', 'sans te garer'),
   ];
@@ -421,14 +421,14 @@ function contenu() {
   let h = `<div class="tete"><h2>Opéraims</h2><button class="rond" aria-label="Partager l'heure d'arrivée">${ico.partage}</button><button class="rond" aria-label="Options : péages, autoroutes">${ico.options}</button><button class="rond" aria-label="Fermer">${ico.fermer}</button></div>`;
   if (e === 'tard') {
     const tot = D.voit + D.pE;
-    h += `<div class="resume"><div class="duree">Pars à ${hm(28 - tot)}</div><div class="sous"><b>À la porte à 20:25</b> · ${D.voit} min de route + ${D.pE} à pied</div></div>
-      <p class="h">Être à la porte à</p><div class="heures"><button class="chip">20:15</button><button class="chip sel">20:25</button><button class="chip">20:30</button><button class="chip">Autre</button></div>
-      <div class="encart"><span class="ic">${ico.horloge}</span><div><b>Je te préviens à ${hm(23 - tot)}</b>Avec le trafic du moment, recalculé jusqu'au départ</div></div>`;
+    h += `<div class="resume"><div class="duree">Partir à ${hm(28 - tot)}</div><div class="sous"><b>À la porte à 20 h 25</b> · ${D.voit} min de route + ${D.pE} à pied</div></div>
+      <p class="h">Être à la porte à</p><div class="heures"><button class="chip">20 h 15</button><button class="chip sel">20 h 25</button><button class="chip">20 h 30</button><button class="chip">Autre</button></div>
+      <div class="encart"><span class="ic">${ico.horloge}</span><div><b>Je te préviens à ${hm(23 - tot)}</b>Recalculé jusqu'au départ, si une rue ferme</div></div>`;
     return h;
   }
   const ch = choix(), voit = ch === 'bouling' ? D.boul : D.voit, pied = ch === 'bouling' ? D.pB : ch === 'voirie' ? 1 : D.pE, tot = voit + pied, v = VEH[S.veh];
   h += `<div class="resume"><div class="duree"><span class="compte" data-v="${tot}">${tot}</span> min<small>porte à porte</small></div><div class="sous"><b>À la porte à ${hm(tot)}</b> · ${voit} min de route + ${pied} à pied</div></div>`;
-  if (S.derog && VEH[S.veh].crit >= 4) h += `<p class="derog">ZFE : dérogation déclarée dans Mon véhicule</p>`;
+  if (S.derog && VEH[S.veh].crit >= 4) h += `<p class="derog">ZFE : dérogation déclarée dans Ton véhicule</p>`;
   if (ZFE()) h += `<div class="encart zfe" role="alert"><span class="ic">${ico.zfe}</span><div><b>ZFE de Reims : Crit'Air 4 interdite</b>Départ et arrivée dans la zone · amende 68 €<button class="lien-d" data-derog>J'ai une dérogation</button></div></div>`;
   else {
     const carbu = ev ? 0 : C.info[ch === 'bouling' ? 'bouling' : 'rapide'].km * v.conso / 100 * PRIX_L;
@@ -452,13 +452,13 @@ const POURQUOI = {
     ['L\'heure à la porte', 'La durée compte la marche depuis la place : le parking Erlon est à une minute d\'Opéraims, d\'où « à la porte à ' + hm(D.voit + D.pE) + ' ».'],
     ['Un seul « Partir », une seule variante', 'La troisième route faisait 7 minutes de plus : un vrai GPS ne la propose pas. La variante garde son nom de rue, sur la carte et dans la pastille.'],
     ['Un seul système de repères', 'Carré arrondi, filet blanc, pictogramme dessiné, une couleur par sens : bleu parking (comme le panneau), vert recharge, orange carburant, gris si l\'état est inconnu. Le repère choisi grandit et se pose sur sa pointe ; l\'info utile (places, prix) est sur le repère.'],
-    ['Des places datées', '« 41 libres · il y a 4 min » : comme pour les prix, on dit de quand date l\'info, ou on ne l\'affiche pas.'],
-    ['Ce que coûte le trajet', 'Une ligne : le total, puis le parking et le carburant. Le parking suit la grille de Champagne Parc Auto (30 min offertes, puis au quart d\'heure : 3,60 € pour 2 h à Erlon), le carburant la consommation de Mon véhicule. La durée se touche (1 h à 3 h). Roole Map affiche 0,18 € de carburant ; Zelo ajoute le parking, qui pèse vingt fois plus en ville.'],
+    ['Des places datées', 'Les places libres ne s\'affichent que pour un parking qui les publie, avec leur âge (« 41 libres · il y a 4 min ») : sinon, la marche jusqu\'à la porte.'],
+    ['Ce que coûte le trajet', 'Une ligne : le total, puis le parking et le carburant. Le parking suit la grille de Champagne Parc Auto (30 min offertes, puis au quart d\'heure : 3,60 € pour 2 h à Erlon), le carburant la consommation de Ton véhicule. La durée se touche (1 h à 3 h). Roole Map affiche 0,18 € de carburant ; Zelo ajoute le parking, qui pèse vingt fois plus en ville.'],
     ['Ta hauteur choisit le parking', 'Avec un SUV et son coffre (2,15 m), Erlon (1,90 m) et Boulingrin (2,00 m) passent en « Trop bas » et Zelo propose la voirie, sans limite de hauteur. La voirie est limitée à 2 h en zone rouge et orange (grille de la Ville du 2 avril 2024) : si tu restes 3 h, Zelo le dit avant que tu partes, pas après le forfait de 25 €. Zone exacte autour d\'Opéraims : à vérifier.'],
     ['Paysage et écran de la voiture', 'En paysage, la feuille devient un panneau à gauche et le plan garde la droite. Sur Android Auto et CarPlay, Zelo ne peut pas dessiner librement : l\'aperçu suit le modèle imposé (sur Android Auto, le modèle d\'aperçu d\'itinéraire de la Car App Library ; sur CarPlay, l\'aperçu de trajet), avec des lignes courtes : la durée et l\'heure, la variante, le parking et son prix, un bouton. Prix et hauteur quittent la carte pour le panneau. Limites exactes de lignes et de caractères : à vérifier dans la documentation de chaque plateforme.'],
-    ['Sans la voiture', 'Le réseau s\'appelle Grand Reims Mobilités depuis 2024 (ex-Citura). Ticket 1H15 : 1,80 € par SMS (« 1H15 » au 93093) depuis le 14 octobre 2025, 2 € à bord, et 4,50 € au plus par jour en payant par carte bancaire sans contact. La carte bancaire passe en premier : elle marche pour un visiteur étranger, le SMS sans doute pas (à vérifier). Hors du Grand Reims, Zelo prend les tarifs publiés par le réseau sur transport.data.gouv.fr, sinon il écrit « prix non connu » (sources : grandreims-mobilites.fr, page « Où acheter », mise à jour le 2/12/2026 ; France 3 Grand Est, 14/10/2025 ; prix de la carte bancaire au trajet à confirmer). Retards : le flux temps réel que l\'API lit déjà (GTFS-RT) ; ici le retard d\'une minute (20:03 au lieu de 20:02) et « à l\'heure » sont des exemples, l\'extrait du dépôt date du 28 octobre. Sans donnée de moins de 2 minutes, Zelo écrit « prévu » en gris. Fauteuil : les quatre arrêts sont accessibles d\'après le GTFS. Nuit : rue de Vesle et place d\'Erlon ont « lit=yes » dans OpenStreetMap ; la rue Libergier n\'est pas renseignée, donc Zelo le dit. Avec une Crit\'Air 4, « Bus et tram » ouvre les vraies options, calculées sur les horaires du réseau (GTFS de la semaine du 2 novembre, un mercredi) : le tram de 20:02 à Vesle met à la porte à 20:10, le bus O1 de 20:09 à 20:13. À pied, c\'est 20:07 : Zelo le met en premier et le dit, au lieu de pousser un ticket inutile. Sur l\'écran de la voiture, le conducteur est déjà assis : l\'alerte ZFE reste au-dessus, le bouton reste « Partir ».'],
+    ['Sans la voiture', 'Le réseau s\'appelle Grand Reims Mobilités depuis 2024 (ex-Citura). Ticket 1H15 : 1,80 € par SMS (« 1H15 » au 93093) depuis le 14 octobre 2025, 2 € à bord, et 4,50 € au plus par jour en payant par carte bancaire sans contact. La carte bancaire passe en premier : elle marche pour un visiteur étranger, le SMS sans doute pas (à vérifier). Hors du Grand Reims, Zelo prend les tarifs publiés par le réseau sur transport.data.gouv.fr, sinon il écrit « prix non connu » (sources : grandreims-mobilites.fr, page « Où acheter », mise à jour le 2/12/2026 ; France 3 Grand Est, 14/10/2025 ; prix de la carte bancaire au trajet à confirmer). Retards : le flux temps réel que l\'API lit déjà (GTFS-RT) ; ici le retard d\'une minute (20 h 03 au lieu de 20 h 02) et « à l\'heure » sont des exemples, l\'extrait du dépôt date du 28 octobre. Sans donnée de moins de 2 minutes, Zelo écrit « prévu » en gris. Fauteuil : les quatre arrêts sont accessibles d\'après le GTFS. Nuit : rue de Vesle et place d\'Erlon ont « lit=yes » dans OpenStreetMap ; la rue Libergier n\'est pas renseignée, donc Zelo le dit. Avec une Crit\'Air 4, « Bus et tram » ouvre les vraies options, calculées sur les horaires du réseau (GTFS de la semaine du 2 novembre, un mercredi) : le tram de 20 h 02 à Vesle met à la porte à 20 h 10, le bus O1 de 20 h 09 à 20 h 13. À pied, c\'est 20 h 07 : Zelo le met en premier et le dit, au lieu de pousser un ticket inutile. Sur l\'écran de la voiture, le conducteur est déjà assis : l\'alerte ZFE reste au-dessus, le bouton reste « Partir ».'],
     ['Pour quel véhicule', 'La pastille « Polo · 1,44 m » dit pour quel véhicule Zelo calcule ; on la touche pour passer à l\'utilitaire loué. Avec la caravane, c\'est la longueur qui compte (9,6 m) : pas de parking couvert, une place longue en voirie.'],
-    ['ZFE : avant de partir', 'Une Crit\'Air 4 n\'a pas le droit de rouler dans la ZFE du Grand Reims (Crit\'Air 4, 5 et sans vignette interdites, 24 h/24, base nationale des ZFE). Ici, départ et arrivée sont dedans : Zelo le dit, avec l\'amende (68 €), et propose le bus et le tram en premier. « J\'ai une dérogation » la déclare (elle se range dans Mon véhicule) ; les règles de dérogation du Grand Reims restent à vérifier. L\'écran « Bus et tram » est à concevoir avec les horaires du réseau (GTFS déjà lu par l\'API).'],
+    ['ZFE : avant de partir', 'Une Crit\'Air 4 n\'a pas le droit de rouler dans la ZFE du Grand Reims (Crit\'Air 4, 5 et sans vignette interdites, 24 h/24, base nationale des ZFE). Ici, départ et arrivée sont dedans : Zelo le dit, avec l\'amende (68 €), et propose le bus et le tram en premier. « J\'ai une dérogation » la déclare (elle se range dans Ton véhicule) ; les règles de dérogation du Grand Reims restent à vérifier. L\'écran « Bus et tram » est à concevoir avec les horaires du réseau (GTFS déjà lu par l\'API).'],
   ],
   parking: [
     ['Le vrai compromis', 'Boulingrin est à ' + D.pB + ' min à pied : ' + (D.boul + D.pB) + ' min porte à porte au lieu de ' + (D.voit + D.pE) + '. Son prix n\'est pas vérifié (parking de la Ville, 270 places, portique à 2,00 m) : Zelo l\'écrit au lieu d\'inventer « gratuit ». Les chiffres défilent au changement, le tracé se redessine.'],
@@ -479,11 +479,11 @@ function panneauAuto() {
   const ch = choix(), v = VEH[S.veh], tot = (ch === 'bouling' ? D.boul + D.pB : D.voit + (ch === 'voirie' ? 1 : D.pE));
   const nav = S.ecran === 'aa' ? `<nav class="rail-aa" aria-hidden="true"><i></i><i class="on"></i><i></i><i></i><span>19:57</span></nav>` : `<nav class="dock-cp" aria-hidden="true"><span>19:57</span><i class="on"></i><i></i><i></i></nav>`;
   if (S.autoListe) {
-    const opts = [['apercu', 'erlon', 'Erlon', passe('erlon') ? `${eur(tarif(ERLON, S.duree))} · 41 libres` : `Trop bas · 1,90 m`], ['parking', 'bouling', 'Boulingrin', passe('bouling') ? `${D.pB} min à pied · prix inconnu` : 'Trop bas · 2,00 m']];
+    const opts = [['apercu', 'erlon', 'Erlon', passe('erlon') ? `${eur(tarif(ERLON, S.duree))}` : `Trop bas · 1,90 m`], ['parking', 'bouling', 'Boulingrin', passe('bouling') ? `${D.pB} min à pied · prix inconnu` : 'Trop bas · 2,00 m']];
     return `<div class="auto-p"><h2>Où te garer</h2><ul>${opts.map(([et, k, n, sub]) => `<li${ch === k ? ' class="sel"' : ''}>${passe(k) ? `<button class="ligne-a" data-auto-p="${et}">` : '<div class="ligne-a off">'}<b>${ic('P', passe(k) ? 'var(--park)' : '#5c5e62')}${n}</b><small>${sub}</small>${passe(k) ? '</button>' : '</div>'}</li>`).join('')}${ch === 'voirie' ? `<li class="sel"><div class="ligne-a"><b>${ic('P', '#5c5e62')}En voirie</b><small>2 h au plus</small></div></li>` : ''}</ul><button class="go-auto sec-a" data-auto-retour>Retour</button></div>${nav}`;
   }
   const park = ch === 'erlon' ? `Erlon · ${eur(tarif(ERLON, S.duree))}` : ch === 'bouling' ? 'Boulingrin · prix inconnu' : `En voirie · 2 h au plus`;
-  const sousP = ch === 'erlon' ? '41 libres · il y a 4 min' : ch === 'bouling' ? `${D.pB} min à pied` : `Trop haut pour Erlon · ${v.h.toFixed(2).replace('.', ',')} m`;
+  const sousP = ch === 'erlon' ? `${D.pE} min à pied` : ch === 'bouling' ? `${D.pB} min à pied` : `Trop haut pour Erlon · ${v.h.toFixed(2).replace('.', ',')} m`;
   const zfe = VEH[S.veh].crit >= 4 && !S.derog;
   const lignes = [
     ...(zfe ? [`<li class="zfe"><b>ZFE : Crit'Air 4 interdite</b><small>Amende 68 €</small></li>`] : []),
@@ -496,7 +496,7 @@ function panneauAuto() {
 const TC = { pied: Math.round(565 * 1.3 / 75),
   tram: { ligne: 'Tram', coul: '#E0001B', de: 'Vesle', a: 'Langlet', dep: '20:02', arr: '20:05', retard: 1, av: Math.round(160 * 1.3 / 75), ap: Math.round(277 * 1.3 / 75) },
   o1: { ligne: 'O1', coul: '#E94F0E', de: 'Opéra-Cathédrale', a: 'Étape', dep: '20:09', arr: '20:11', retard: 0, av: Math.round(368 * 1.3 / 75), ap: Math.round(139 * 1.3 / 75) } };
-const hmm = (h, m) => { const [a, b] = h.split(':').map(Number), t = a * 60 + b + m; return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const hmm = (h, m) => { const [a, b] = h.match(/\d+/g).map(Number), t = a * 60 + b + m; return `${Math.floor(t / 60)} h ${String(t % 60).padStart(2, '0')}`; };
 function ecranTC() {
   const live = S.rt === 'frais', p = TC.pied, ligne = (x, sel) => { const r = live ? x.retard : 0, dep = !live ? `${x.dep} <span class="rt prevu">prévu</span>` : r ? `<span class="rt tard">${hmm(x.dep, r)}</span> <s class="prev"><span class="vh">au lieu de </span>${x.dep}</s>` : `${x.dep} <span class="rt">à l'heure</span>`;
     return `<li><button class="tc${sel ? ' sel' : ''}"><span class="trait" style="background:${x.coul}"></span><span class="txt"><b>${x.ligne} · ${x.de} ${dep}</b><small>${ico.fauteuil}Descente ${x.a} · ${x.av} + ${x.ap} min à pied</small></span><span class="h-tc">${hmm(x.arr, x.ap + r)}</span></button></li>`; };

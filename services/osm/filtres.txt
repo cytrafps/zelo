@@ -1,0 +1,15 @@
+# Ce que lit extraire.py (syntaxe de `osmium tags-filter`).
+nwr/amenity=parking,motorcycle_parking,bicycle_parking
+nwr/amenity=toilets,shower,sanitary_dump_station,water_point
+nwr/shop
+nwr/leisure=playground,picnic_table
+nwr/tourism=picnic_site,caravan_site
+n/highway=traffic_signals,stop,give_way,motorway_junction
+n/barrier=toll_booth
+w/highway=services,rest_area,motorway,motorway_link
+# Lieux de la recherche
+nwr/amenity=arts_centre,bank,bar,cafe,car_rental,car_wash,cinema,clinic,college,courthouse,dentist,doctors,driving_school,fast_food,hospital,kindergarten,library,marketplace,nightclub,pharmacy,place_of_worship,police,post_office,pub,restaurant,school,theatre,townhall,university,veterinary
+nwr/tourism=attraction,hotel,museum
+nwr/healthcare=laboratory
+nwr/leisure=fitness_centre,ice_rink,park,sports_centre,sports_hall,stadium,swimming_pool
+nwr/railway=station

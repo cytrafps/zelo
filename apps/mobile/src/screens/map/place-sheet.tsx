@@ -2,10 +2,10 @@ import { BottomSheet, Button, Column, Host, List, ListItem, Row, Text } from '@e
 import { useState } from 'react';
 import { Linking } from 'react-native';
 
-import { type Booking, type ChargePoint, type ChargeStation, type FuelStation, type Parking } from '@/api/zelo';
+import { type Booking, type ChargePoint, type ChargeStation, type FuelStation, type Parking, type ReportKind } from '@/api/zelo';
 import { fuelLabel, type Combustion, type Fuel } from '@/utils/cost';
 import { ageJours, ancien, CLE_PLEIN, datePrix, PLEIN_DEFAUT, verdictDetour } from '@/utils/detour';
-import { texte, useTheme, type Couleurs } from '@/theme';
+import { REPORT_META, texte, useTheme, type Couleurs } from '@/theme';
 import { fitsCar, stationName } from '@/utils/charge';
 import type { EvModel } from '@/utils/ev';
 import { useChargePoints } from '@/hooks/use-charge-points';
@@ -13,6 +13,7 @@ import { useNow } from '@/hooks/use-now';
 import { useStored } from '@/hooks/use-stored';
 import { CLE_PROFIL, ligneHauteur, type ProfilVehicule } from '@/utils/vehicules';
 import { acces, guichet } from '@/utils/reserver';
+import { FICHE } from '@/utils/signaler';
 import { CLE_DUREE } from '@/utils/stationnement';
 import { distance, formatDistance, type LatLon } from '@/utils/geo';
 import { badge, BADGE_LABEL, headline, RELIABILITY_MIN_CHECKS, POINT_STATE, proofLine, reliabilityLine, type Badge } from '@/utils/trust';
@@ -33,9 +34,11 @@ type Props = {
   from?: LatLon | null;
   onDismiss: () => void;
   onGo: (s: Selection) => void;
+  /** Signaler un problème sur ce lieu (borne en panne, station à sec), à l'arrêt. */
+  onReport: (kind: ReportKind, at: LatLon) => void;
 };
 
-export function PlaceSheet({ selection, nearby = [], fuelNearby = [], from = null, onDismiss, onGo }: Props) {
+export function PlaceSheet({ selection, nearby = [], fuelNearby = [], from = null, onDismiss, onGo, onReport }: Props) {
   const { c, dark } = useTheme();
   // On garde le dernier contenu affiché pendant l'animation de fermeture.
   const [shown, setShown] = useState(selection);
@@ -63,6 +66,13 @@ export function PlaceSheet({ selection, nearby = [], fuelNearby = [], from = nul
           />
         )}
         {shown?.kind === 'parking' && <ParkingDetails p={shown.item} c={c} onGo={() => onGo(shown)} />}
+        {shown && shown.kind !== 'parking' && (
+          <Column spacing={0} style={{ paddingHorizontal: 20, paddingBottom: 16 }}>
+            {FICHE[shown.kind].map((k) => (
+              <Button key={k} variant="text" label={`Signaler : ${REPORT_META[k].label.toLowerCase()}`} onPress={() => onReport(k, shown.item)} />
+            ))}
+          </Column>
+        )}
       </BottomSheet>
     </Host>
   );

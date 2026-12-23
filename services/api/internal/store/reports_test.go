@@ -100,7 +100,28 @@ func TestPotholeNeedsTwoConfirmations(t *testing.T) {
 
 // Interdiction préfectorale (L130-11) : rien ne sort du cercle, ni sur la carte ni sur le flux, et
 // ce qui était déjà diffusé est retiré des cartes.
-func TestOccultationHidesEverything(t *testing.T) {
+// L130-11 : 2 km autour du contrôle en agglomération, 10 km ailleurs, 12 h au plus.
+func TestOccultationLimits(t *testing.T) {
+	for _, c := range []struct {
+		o    Occultation
+		want bool
+	}{
+		{Occultation{RadiusM: 2_000, Agglo: true, For: time.Hour}, true},
+		{Occultation{RadiusM: 2_001, Agglo: true, For: time.Hour}, false},
+		{Occultation{RadiusM: 10_000, For: 12 * time.Hour}, true},
+		{Occultation{RadiusM: 10_001, For: time.Hour}, false},
+		{Occultation{RadiusM: 0, For: time.Hour}, false},
+		{Occultation{RadiusM: 2_000, For: 0}, false},
+		{Occultation{RadiusM: 2_000, For: 12*time.Hour + time.Minute}, false},
+	} {
+		if got := c.o.valid(); got != c.want {
+			t.Errorf("%+v : %v, want %v", c.o, got, c.want)
+		}
+	}
+}
+
+// Dans le cercle, tout disparaît sauf ce qui protège les conducteurs (L130-11, II).
+func TestOccultation(t *testing.T) {
 	s := testStore(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -121,9 +142,25 @@ func TestOccultationHidesEverything(t *testing.T) {
 		}
 	}
 
+	// Sur une base déjà utilisée, l'interdiction (2 h) et les signalements (1 h) d'une exécution
+	// précédente restent dans la zone de ce test et faussent les événements attendus : on la vide
+	// avant, et après.
+	purge := func() {
+		const near = `ST_DWithin(%s, ST_SetSRID(ST_MakePoint(3.5, 44.05), 4326)::geography, 20000)`
+		for _, q := range []string{
+			`DELETE FROM occultation WHERE ` + fmt.Sprintf(near, "center"),
+			`DELETE FROM report WHERE ` + fmt.Sprintf(near, "geom"),
+		} {
+			if _, err := s.db.Exec(context.Background(), q); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	purge()
+	t.Cleanup(purge)
 	lat, lon := uniqueLat(44.0), 3.5
 	run := fmt.Sprint(time.Now().UnixNano())
-	before, _, err := s.AddReport(ctx, NewReport{Kind: "accident", Lat: lat, Lon: lon, TTL: time.Hour}, Voter{Device: "alice-" + run, Net: "net-a"})
+	before, _, err := s.AddReport(ctx, NewReport{Kind: "zone_danger", Lat: lat, Lon: lon, ZoneM: 300, TTL: time.Hour}, Voter{Device: "alice-" + run, Net: "net-a"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,8 +172,13 @@ func TestOccultationHidesEverything(t *testing.T) {
 		t.Fatal(err)
 	}
 	next()
+	crash, _, err := s.AddReport(ctx, NewReport{Kind: "accident", Lat: lat, Lon: lon, TTL: time.Hour}, Voter{Device: "alice-" + run, Net: "net-a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	next()
 
-	for _, bad := range []Occultation{{Lat: lat, Lon: lon, RadiusM: 10_001, For: time.Hour}, {Lat: lat, Lon: lon, RadiusM: 2000, For: 13 * time.Hour}} {
+	for _, bad := range []Occultation{{Lat: lat, Lon: lon, RadiusM: 10_001, For: time.Hour}, {Lat: lat, Lon: lon, RadiusM: 2001, Agglo: true, For: time.Hour}} {
 		if _, err := s.AddOccultation(ctx, bad); !errors.Is(err, ErrOccultation) {
 			t.Fatalf("%+v : %v, want ErrOccultation", bad, err)
 		}
@@ -156,15 +198,28 @@ func TestOccultationHidesEverything(t *testing.T) {
 	if _, _, err := s.Vote(ctx, during.ID, Voter{Device: "carol-" + run, Net: "net-c"}, true, func(string) time.Duration { return time.Hour }); err != nil {
 		t.Fatal(err)
 	}
-	if ev, ok := next(); ok {
-		t.Fatalf("rien ne doit sortir du cercle : %+v", ev)
+	if ev, ok := next(); ok { // ni ces travaux, ni un retrait de l'accident
+		t.Fatalf("rien d'autre ne doit sortir du cercle : %+v", ev)
+	}
+	ice, _, err := s.AddReport(ctx, NewReport{Kind: "verglas", Lat: lat, Lon: lon, TTL: time.Hour}, Voter{Device: "bob-" + run, Net: "net-b"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev, ok := next(); !ok || ev.Report == nil || ev.Report.ID != ice.ID {
+		t.Fatalf("le verglas doit être diffusé pendant l'interdiction : %+v", ev)
 	}
 	got, err := s.Reports(ctx, box(lat, lon, 8000), 500)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if has(got, before.ID) || has(got, during.ID) || !has(got, outside.ID) {
-		t.Fatalf("carte : avant=%v pendant=%v dehors=%v", has(got, before.ID), has(got, during.ID), has(got, outside.ID))
+	for _, c := range []struct {
+		name string
+		id   int64
+		want bool
+	}{{"zone de danger", before.ID, false}, {"travaux", during.ID, false}, {"accident", crash.ID, true}, {"verglas", ice.ID, true}, {"dehors", outside.ID, true}} {
+		if has(got, c.id) != c.want {
+			t.Errorf("carte, %s : %v, want %v", c.name, !c.want, c.want)
+		}
 	}
 }
 

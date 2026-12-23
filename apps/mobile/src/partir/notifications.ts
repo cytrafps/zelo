@@ -44,7 +44,11 @@ let ready: Promise<boolean> | null = null;
 export function preparerRappels() {
   ready ??= preparerCanal()
     .then(() => Notifications.requestPermissionsAsync())
-    .then((p) => p.granted)
+    .then((p) => {
+      // Refusée : on redemandera la prochaine fois (le conducteur a pu l'accorder dans les réglages).
+      if (!p.granted) ready = null;
+      return p.granted;
+    })
     .catch(() => {
       ready = null;
       return false;
@@ -54,7 +58,7 @@ export function preparerRappels() {
 
 const data = (d: Depart): Data => ({ type: CATEGORY, rdv: d.rdv, place: { lat: d.place.lat, lon: d.place.lon, name: d.nom } });
 
-/** « Départ à 7 h 49 · Alternance ADM », à l'heure `at` ; programmé sur le téléphone. */
+/** « Départ à 7 h 49 · Travail », à l'heure `at` ; programmé sur le téléphone. */
 export async function programmerRappel(d: Depart, at: number) {
   await preparerCanal();
   return Notifications.scheduleNotificationAsync({

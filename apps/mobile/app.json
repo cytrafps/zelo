@@ -89,7 +89,24 @@
         }
       ],
       "expo-status-bar",
-      "expo-background-task"
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { void <init>(); }"
+          }
+        }
+      ],
+      "expo-background-task",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

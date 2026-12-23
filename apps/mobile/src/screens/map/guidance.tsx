@@ -1,8 +1,10 @@
+import { useAudioPlayer } from 'expo-audio';
 import * as Location from 'expo-location';
 import { useKeepAwake } from 'expo-keep-awake';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { voteReport, type Report, type ReportKind } from '@/api/zelo';
 import { useNow } from '@/hooks/use-now';
@@ -10,6 +12,7 @@ import { useRouteDangers } from '@/hooks/use-route-dangers';
 import { useStored } from '@/hooks/use-stored';
 import { avancer, CONSIGNE, DEBUT, type Annonce, type Etat, type RoadKind } from '@/utils/annonces';
 import { stationName } from '@/utils/charge';
+import { consigne, enToutesLettres, enUneLigne, sortieTexte, suivante } from '@/utils/consigne';
 import { ALERTES, CLE_ALERTES, incidentsOn, nextIncident, roadKindOf, weatherAlert, zoneAlert, zonesOn, type Alertes, type Incident, type WeatherSegment } from '@/utils/dangers';
 import { dire, taire } from '@/utils/dire';
 import { tripLive } from '@/utils/live';
@@ -17,7 +20,9 @@ import { areaFuel, areaName, nextArea } from '@/utils/areas';
 import type { TripTarget } from '@/hooks/use-trip';
 import { espace, police, rayon, REPORT_META, type Couleurs } from '@/theme';
 import { course, distance, formatDistance, keepFix, type Fix, type LatLon, type TimedFix } from '@/utils/geo';
+import { nextToll, tollsOn, tollText } from '@/utils/peages';
 import { ASK_MS, passedOn, toAsk, type Passed } from '@/utils/toujours-la';
+import { CLE_VITESSE, exces, kmh, limiteA, VITESSE, VITESSE_PERIMEE_MS, type ReglagesVitesse } from '@/utils/vitesse';
 import {
   arrival,
   cumulative,
@@ -42,6 +47,12 @@ import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
 const ios = Platform.OS === 'ios';
 
 const REROUTE_EVERY_MS = 15_000;
+/** Rouge fixe du panneau, et du compteur au-dessus de la limite : 4,9:1 avec le blanc. */
+const ROUGE_EXCES = '#D62B20';
+const PANNEAU_CHANGE = ZoomIn.duration(260).withInitialValues({ transform: [{ scale: 0.78 }] });
+const ROND_POINT = require('../../../assets/guidage/rond-point.png');
+const PEAGE = require('../../../assets/signaler/peage.webp');
+const SON_EXCES = require('../../../assets/sounds/exces.wav');
 /** Au départ, le tracé peut commencer par un demi-tour : le contresens ne compte qu'ensuite (m parcourus). */
 const WRONG_WAY_AFTER_M = 100;
 
@@ -62,6 +73,7 @@ function useNavigationFix() {
         lon: l.coords.longitude,
         heading: course(l.coords),
         accuracy: l.coords.accuracy,
+        speed: l.coords.speed,
         at: l.timestamp,
       };
       // Même objet si la position est écartée : rien ne se recalcule.
@@ -73,7 +85,7 @@ function useNavigationFix() {
       if (ok) return;
       setBackground(false);
       try {
-        const s = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 5 }, take);
+        const s = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 0, timeInterval: 1000 }, take);
         if (cancelled) s.remove();
         else sub = s;
       } catch {
@@ -158,7 +170,10 @@ export function Guidance(props: Props) {
   const [alertHeight, setAlertHeight] = useState(0);
   // Zone de danger : la pastille dit ce qui reste, sans voix (maquette notifications).
   const zones = useMemo(() => zonesOn(route, cum, reports), [route, cum, reports]);
-  const zone = drive && !rerouting && alertes.zones ? zoneAlert(zones, traveled) : null;
+  const zone = drive && !rerouting && alertes.zones ? zoneAlert(zones, traveled, roadKind) : null;
+  // Un péage avant la prochaine manœuvre prend sa place dans le bandeau.
+  const peages = useMemo(() => tollsOn(route, cum), [route, cum]);
+  const peage = drive && !rerouting && p ? nextToll(peages, traveled, p.toNext, roadKind) : null;
   const alertShown = incidentShown != null || zone != null || meteo != null;
 
   // « Toujours là ? » : un signalement passé, une question, au calme (pas d'alerte, pas de manœuvre proche).
@@ -182,12 +197,30 @@ export function Guidance(props: Props) {
     if (q) voteReport(q.id, up).then(({ report, removed }) => onVoted(report, removed), () => {});
   };
 
-  /** Hauteur du bandeau (il grandit avec les voies) : « Puis » se place juste dessous. */
+  /** Hauteur du bandeau (il grandit avec les voies et « puis ») : les alertes se placent dessous. */
   const [bannerHeight, setBannerHeight] = useState(110);
   const offSince = useRef<number | null>(null);
   const lastReroute = useRef(0);
   const arrived = useRef<Route | null>(null);
   const [voiceOn, setVoiceOn] = useStored('zelo.voix', true);
+  // Vitesse (maquette en-route) : la limitation d'OpenStreetMap quand on la connaît, un son au dépassement.
+  const [reglagesVitesse] = useStored<ReglagesVitesse>(CLE_VITESSE, VITESSE);
+  const bip = useAudioPlayer(SON_EXCES);
+  const arme = useRef(true);
+  // Plus de position depuis 3 s (tunnel) : « – » plutôt qu'une vitesse figée.
+  // perimeeA : la position (son heure) restée sans suite ; une nouvelle position l'annule d'elle-même.
+  const [perimeeA, setPerimeeA] = useState<number | null>(null);
+  const fixAt = fix?.at;
+  useEffect(() => {
+    if (fixAt === undefined) return;
+    const t = setTimeout(() => setPerimeeA(fixAt), VITESSE_PERIMEE_MS);
+    return () => clearTimeout(t);
+  }, [fixAt]);
+  const compteur = phase === 'drive' && fix !== null;
+  const vitesse = compteur && perimeeA !== fix.at ? kmh(fix.speed) : null;
+  // Les distances de l'API (Valhalla) et du tracé local diffèrent de quelques mètres par kilomètre.
+  const limite = phase === 'drive' && reglagesVitesse.limite ? limiteA(route.limits, length > 0 ? (traveled * route.distance) / length : 0) : null;
+  const auDessus = reglagesVitesse.exces && vitesse !== null && limite !== null && vitesse > limite;
   /** Annonces déjà traitées pour la manœuvre en cours. */
   const spoken = useRef({ route: null as Route | null, step: -1, done: 0 });
   useEffect(() => () => taire(), []);
@@ -199,6 +232,12 @@ export function Guidance(props: Props) {
       arrived.current = route;
       onArrive(fix);
       return;
+    }
+    const e = exces(arme.current, vitesse, reglagesVitesse.exces ? limite : null);
+    arme.current = e.arme;
+    if (e.sonner && voiceOn) {
+      void bip.seekTo(0);
+      bip.play();
     }
     const s = spoken.current;
     const same = s.route === route && s.step === p.next;
@@ -228,13 +267,21 @@ export function Guidance(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fix]);
 
-  const step = p ? route.steps[p.next] : route.steps[0];
-  const then = p ? route.steps[p.next + 1] : undefined;
+  const index = p?.next ?? 0;
+  const ici = consigne(route.steps, index);
+  const step = ici?.step;
+  // « Puis » : seulement si la manœuvre suivante suit de près (< 260 m), à moins de 300 m du virage,
+  // et pas quand la bande de voies prend la place (< 150 m).
+  const apres = p && !rerouting ? suivante(route.steps, index) : null;
+  // Au péage, « puis » est la manœuvre elle-même, si elle suit d'aussi près.
+  const then = peage
+    ? p && p.toNext - peage.dans < 260 && peage.dans < 300 ? ici : null
+    : apres && p && apres.distance < 260 && p.toNext < 300 && !(step?.lanes && p.toNext < 150) ? apres.consigne : null;
   const remaining = p?.remainingTime ?? route.duration;
   const eta = formatClock(new Date(now + remaining * 1000));
   const km = formatDistance(p?.remaining ?? route.distance);
   // Live Update du trajet (#222) : puce = distance de la prochaine manœuvre, volet = heure d'arrivée.
-  const live = tripLive(p?.toNext ?? step?.distance ?? 0, step?.street || step?.instruction, eta, targetName(target));
+  const live = tripLive(p?.toNext ?? step?.distance ?? 0, ici ? enToutesLettres(ici) : undefined, eta, targetName(target));
   useEffect(() => {
     if (rerouting) return;
     const total = Math.max(1, Math.round(length));
@@ -261,27 +308,53 @@ export function Guidance(props: Props) {
 
   // Prochaine aire d'autoroute, à moins de 50 km : de quoi décider où s'arrêter.
   const area = phase === 'drive' ? nextArea(route.areas, traveled) : undefined;
+  /** Hauteur de la barre du bas, mesurée : la pile au-dessus la suit en très grand texte. */
+  const [barre, setBarre] = useState(72);
 
   return (
     <>
       <View
-        style={[styles.banner, { top }]}
+        style={[styles.banner, { top, backgroundColor: c.bandeau }]}
         accessibilityLiveRegion="polite"
         onLayout={(e) => setBannerHeight(e.nativeEvent.layout.height)}
       >
         <View style={styles.bannerRow}>
-          <SymbolView name={maneuverIcon(step?.type ?? 0)} tintColor="#FFFFFF" size={40} />
+          {peage ? <Image source={PEAGE} style={styles.peage} /> : ici?.sortie ? <RondPoint sortie={ici.sortie} /> : <SymbolView name={maneuverIcon(step?.type ?? 0)} tintColor="#FFFFFF" size={40} />}
           <View style={styles.flex}>
             <Text style={styles.distance}>
-              {rerouting ? 'Nouvel itinéraire…' : formatDistance(p?.toNext ?? step?.distance ?? 0)}
-              {!rerouting && step?.control && <Text style={styles.control}>{` · ${CONTROL[step.control]}`}</Text>}
+              {rerouting
+                ? 'Nouvel itinéraire…'
+                : peage
+                  ? formatDistance(peage.dans)
+                  : [formatDistance(p?.toNext ?? step?.distance ?? 0), ici?.sortie ? sortieTexte(ici.sortie) : step?.control && CONTROL[step.control]]
+                    .filter(Boolean)
+                    .join(', ')}
             </Text>
-            <Text numberOfLines={2} style={styles.street}>
-              {step?.street || step?.instruction || ''}
-            </Text>
+            {peage ? (
+              <Text style={styles.street}>{tollText(peage.toll)}</Text>
+            ) : ici?.panneau ? (
+              <View style={styles.sign} accessible accessibilityLabel={enToutesLettres({ ...ici, sortie: undefined })}>
+                {ici.panneau.numero && <Text style={[styles.signNumber, { color: c.bandeau }]}>{ici.panneau.numero}</Text>}
+                {ici.panneau.vers && (
+                  <Text numberOfLines={2} style={styles.signText}>
+                    {ici.panneau.vers}
+                  </Text>
+                )}
+              </View>
+            ) : (
+              <Text numberOfLines={2} style={styles.street}>
+                {step?.street || step?.instruction || ''}
+              </Text>
+            )}
           </View>
         </View>
-        {!rerouting && step?.lanes && <Lanes lanes={step.lanes} type={step.type} />}
+        {!rerouting && !peage && step?.lanes && <Lanes lanes={step.lanes} type={step.type} />}
+        {then && (
+          <View style={styles.next}>
+            <SymbolView name={maneuverIcon(then.step.type)} tintColor="#FFFFFF" size={24} />
+            <Text numberOfLines={1} style={styles.nextText}>{`puis ${enUneLigne(then)}`}</Text>
+          </View>
+        )}
       </View>
       {alertShown && (
         <View
@@ -292,7 +365,7 @@ export function Guidance(props: Props) {
         >
           {incidentShown ? (
             <>
-              <SymbolView name={{ ios: 'exclamationmark.triangle.fill', android: 'warning' }} tintColor="#FFFFFF" size={26} />
+              <Image source={INCIDENT_ICON[incidentShown.kind]} style={styles.alertIcon} />
               <View style={styles.flex}>
                 <Text style={styles.alertTitle}>{`${TITRE[incidentShown.kind]} · ${formatDistance(incidentShown.reste)}`}</Text>
                 <Text style={styles.alertText}>{CONSIGNE}</Text>
@@ -300,18 +373,20 @@ export function Guidance(props: Props) {
             </>
           ) : zone ? (
             <>
-              <SymbolView name={{ ios: 'exclamationmark.triangle.fill', android: 'warning' }} tintColor={ZONE_PINK} size={26} />
+              <Image source={ICON.zone_danger} style={styles.alertIcon} />
               <View style={styles.flex}>
-                <Text style={styles.alertTitle}>{`Zone de danger · ${formatDistance(zone.reste)}`}</Text>
-                <View style={styles.track}>
-                  <View style={[styles.trackDone, { width: `${Math.round(100 * Math.min(1, zone.fait))}%` }]} />
-                </View>
+                <Text style={styles.alertTitle}>{zone.phase === 'avant' ? `Zone de danger dans ${formatDistance(zone.dans)}` : `Zone de danger, encore ${formatDistance(zone.reste)}`}</Text>
+                {zone.phase === 'dedans' && (
+                  <View style={styles.track}>
+                    <View style={[styles.trackDone, { width: `${Math.round(100 * Math.min(1, zone.fait))}%` }]} />
+                  </View>
+                )}
               </View>
             </>
           ) : (
             meteo && (
               <>
-                <SymbolView name={WEATHER_ICON[meteo.hazard]} tintColor="#FFFFFF" size={26} />
+                <Image source={WEATHER_ICON[meteo.hazard]} style={styles.alertIcon} />
                 <View style={styles.flex}>
                   <Text style={styles.alertTitle}>
                     {meteo.phase === 'avant'
@@ -331,30 +406,22 @@ export function Guidance(props: Props) {
           )}
         </View>
       )}
-      {then && !rerouting && (
-        <View style={[styles.then, { top: top + bannerHeight + espace[2] + (alertShown ? alertHeight + espace[2] : 0) }]}>
-          <Text style={styles.thenLabel}>Puis</Text>
-          <SymbolView name={maneuverIcon(then.type)} tintColor="#FFFFFF" size={16} />
-          <Text numberOfLines={1} style={styles.thenStreet}>
-            {then.street ?? then.instruction}
-          </Text>
-        </View>
-      )}
-
       {!background && (
         <View
           style={[
-            styles.then,
             styles.warning,
-            { top: top + bannerHeight + espace[2] + (alertShown ? alertHeight + espace[2] : 0) + (then && !rerouting ? 40 : 0) },
+            { top: top + bannerHeight + espace[2] + (alertShown ? alertHeight + espace[2] : 0) },
           ]}
         >
-          <Text style={styles.thenStreet}>Garde Zelo à l’écran : en arrière-plan, le guidage s’arrête.</Text>
+          <Text style={styles.warningText}>Garde Zelo à l’écran : en arrière-plan, le guidage s’arrête.</Text>
         </View>
       )}
+      {/* Maquette en-route V3 : en bas à gauche, au-dessus de la barre, la carte du moment (question,
+          « Je suis garé » ou l'aire) puis le compteur, empilés : ils suivent la taille du texte. */}
+      <View style={[styles.pile, { bottom: barre + espace[3] }]}>
       {question ? (
         <View
-          style={[styles.ask, { backgroundColor: c.fond.surface, bottom: bottomInset + espace[3] + 72 + espace[2] }]}
+          style={[styles.ask, { backgroundColor: c.fond.surface }]}
           accessible={false}
           accessibilityLiveRegion="polite"
         >
@@ -388,7 +455,7 @@ export function Guidance(props: Props) {
           style={({ pressed }) => [
             styles.area,
             styles.parked,
-            { backgroundColor: c.action, bottom: bottomInset + espace[3] + 72 + espace[2], opacity: pressed ? 0.85 : 1 },
+            { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 },
           ]}
         >
           <SymbolView name={{ ios: 'parkingsign', android: 'local_parking' }} tintColor="#FFFFFF" size={18} />
@@ -396,26 +463,46 @@ export function Guidance(props: Props) {
         </Pressable>
       ) : area && (
         <View
-          style={[styles.area, { backgroundColor: c.fond.surface, bottom: bottomInset + espace[3] + 72 + espace[2] }]}
+          style={[styles.area, { backgroundColor: c.fond.surface }]}
           accessible
           accessibilityLabel={`Prochaine aire : ${areaName(area)}, dans ${formatDistance(area.along - traveled)}`}
         >
-          <Text numberOfLines={1} style={[styles.areaName, { color: c.texte.principal }]}>
+          <Text numberOfLines={2} style={[styles.areaName, { color: c.texte.principal }]}>
             {areaName(area)}
           </Text>
-          <Text numberOfLines={1} style={[styles.areaFacts, { color: c.texte.secondaire }]}>
+          <Text numberOfLines={2} style={[styles.areaFacts, { color: c.texte.secondaire }]}>
             {[formatDistance(area.along - traveled), areaFuel(area)].filter(Boolean).join(' · ')}
           </Text>
         </View>
       )}
 
-      <View style={[styles.bar, { backgroundColor: c.fond.surface, bottom: bottomInset + espace[3] }]}>
-        <View style={styles.flex}>
-          <Text style={[styles.remaining, { color: c.recharge.base }]}>{formatDuration(remaining)}</Text>
-          <Text style={[styles.eta, { color: c.texte.secondaire }]}>{`Vers ${eta} · ${km}`}</Text>
+      {(compteur || limite !== null) && (
+        <View
+          style={[styles.compteur, { backgroundColor: auDessus ? ROUGE_EXCES : c.bandeau }]}
+          accessible
+          accessibilityLabel={[compteur && (vitesse !== null ? `Vitesse ${vitesse} km/h` : 'Vitesse inconnue'), limite !== null && `limitation ${limite}`].filter(Boolean).join(', ')}
+        >
+          {limite !== null && (
+            // `key` : à chaque nouvelle limitation, le panneau revient avec un petit mouvement.
+            <Animated.View key={limite} entering={PANNEAU_CHANGE} style={[styles.panneau, auDessus && styles.panneauExces]}>
+              <Text maxFontSizeMultiplier={1.2} style={[styles.panneauV, limite > 99 && styles.panneauCent]}>{limite}</Text>
+            </Animated.View>
+          )}
+          {compteur && (
+            <View style={styles.compteurBas}>
+              <Text style={[styles.compteurV, vitesse !== null && vitesse > 99 && styles.compteurCent]}>{vitesse ?? '–'}</Text>
+              <Text style={[styles.compteurU, auDessus && { color: '#FFFFFF' }]}>km/h</Text>
+            </View>
+          )}
         </View>
-        <View style={[styles.sep, { backgroundColor: c.fond.separateur }]} />
-        <Stop phase={phase} target={target} c={c} />
+      )}
+      </View>
+
+      <View onLayout={(e) => setBarre(e.nativeEvent.layout.height)} style={[styles.bar, { backgroundColor: c.fond.surface, paddingBottom: bottomInset + espace[4] }]}>
+        <View style={styles.flex}>
+          <Text style={[styles.eta, { color: c.texte.principal }]}>{eta}</Text>
+          <Text style={[styles.remaining, { color: c.texte.secondaire }]}>{`${formatDuration(remaining)}${phase === 'walk' ? ' à pied' : ''}, ${km}`}</Text>
+        </View>
         <Pressable
           onPress={() => {
             if (voiceOn) taire();
@@ -430,7 +517,7 @@ export function Guidance(props: Props) {
           <SymbolView
             name={voiceOn ? { ios: 'speaker.wave.2.fill', android: 'volume_up' } : { ios: 'speaker.slash.fill', android: 'volume_off' }}
             tintColor={c.texte.principal}
-            size={18}
+            size={22}
           />
         </Pressable>
         <Pressable
@@ -440,7 +527,7 @@ export function Guidance(props: Props) {
           hitSlop={8}
           style={({ pressed }) => [styles.close, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
         >
-          <SymbolView name={{ ios: 'xmark', android: 'close' }} tintColor={c.texte.principal} size={18} />
+          <SymbolView name={{ ios: 'xmark', android: 'close' }} tintColor={c.texte.principal} size={22} />
         </Pressable>
       </View>
     </>
@@ -458,37 +545,21 @@ function Lanes({ lanes, type }: { lanes: Lane[]; type: number }) {
       accessibilityLabel={`${take} voie${take > 1 ? 's' : ''} sur ${lanes.length} pour cette manœuvre`}
     >
       {lanes.map((l, i) => (
-        <SymbolView
-          key={i}
-          name={laneIcon(l.directions, toward)}
-          tintColor={l.take ? '#FFFFFF' : 'rgba(255,255,255,0.3)'}
-          size={26}
-        />
+        <View key={i} style={[styles.lane, l.take && styles.laneTaken]}>
+          <SymbolView name={laneIcon(l.directions, toward)} tintColor={l.take ? '#FFFFFF' : 'rgba(255,255,255,0.4)'} size={32} />
+        </View>
       ))}
     </View>
   );
 }
 
-function Stop({ phase, target, c }: { phase: Props['phase']; target: TripTarget; c: Couleurs }) {
-  if (phase === 'walk')
-    return (
-      <View style={styles.stop}>
-        <SymbolView name={{ ios: 'figure.walk', android: 'directions_walk' }} tintColor={c.action} size={20} />
-        <Text style={[styles.stopText, { color: c.texte.principal }]}>À pied</Text>
-      </View>
-    );
-  if (target.kind === 'dropoff') return null;
+/** Rond-point : l'anneau, le chemin à suivre et le numéro de la sortie au centre. Le texte à côté le dit déjà. */
+function RondPoint({ sortie }: { sortie: number }) {
   return (
-    <View style={styles.stop}>
-      <View style={[styles.tile, { backgroundColor: target.kind !== 'charge' ? c.stationnement.base : c.recharge.base }]}>
-        {target.kind !== 'charge' ? (
-          <Text style={styles.tileLetter}>P</Text>
-        ) : (
-          <SymbolView name={{ ios: 'bolt.fill', android: 'bolt' }} tintColor="#FFFFFF" size={13} />
-        )}
-      </View>
-      <Text numberOfLines={1} style={[styles.stopText, { color: c.texte.principal }]}>
-        {target.kind === 'charge' ? stationName(target.item.name, target.item.operator) : target.item.name || 'Parking'}
+    <View style={styles.rond} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Image source={ROND_POINT} style={StyleSheet.absoluteFill} />
+      <Text allowFontScaling={false} style={styles.rondNumber}>
+        {sortie}
       </Text>
     </View>
   );
@@ -499,17 +570,11 @@ const shadow = { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 14, sha
 const CONTROL = { feu: 'au feu', stop: 'au stop', cédez: 'au cédez-le-passage' } as const;
 
 const TITRE: Record<Incident['kind'], string> = { accident: 'Accident sur la voie', vehicule_arrete: 'Véhicule arrêté sur la voie' };
+const INCIDENT_ICON = { accident: ICON.accident, vehicule_arrete: ICON.vehicule };
 /** Rouge de l'alerte (thème clair) : 5:1 avec le blanc, dans les deux apparences. */
 const ALERT_RED = '#C8361F';
-/** Couleur de la zone de danger (thème sombre de la catégorie) : lisible sur la pastille foncée. */
-const ZONE_PINK = '#E35A9B';
 const WEATHER_NAME: Record<WeatherSegment['hazard'], string> = { brouillard: 'Brouillard', neige: 'Neige', verglas: 'Verglas', 'pluie forte': 'Pluie forte' };
-const WEATHER_ICON = {
-  brouillard: { ios: 'cloud.fog.fill', android: 'foggy' },
-  neige: { ios: 'snowflake', android: 'ac_unit' },
-  verglas: { ios: 'thermometer.snowflake', android: 'ac_unit' },
-  'pluie forte': { ios: 'cloud.heavyrain.fill', android: 'rainy' },
-} as const;
+const WEATHER_ICON = { brouillard: ICON.brouillard, neige: ICON.neige, verglas: ICON.verglas, 'pluie forte': ICON.meteo };
 
 /** Nom du stationnement ou de la borne visés, pour le volet de la notification. */
 function targetName(target: TripTarget) {
@@ -528,41 +593,62 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: espace[2],
     right: espace[2],
-    backgroundColor: '#1C1B19',
     borderRadius: ios ? 28 : 24,
+    // La nuit, un liseré détache le noir de la carte sombre.
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.14)',
     paddingHorizontal: espace[5],
     paddingVertical: espace[4],
     ...shadow,
   },
   bannerRow: { flexDirection: 'row', alignItems: 'center', gap: espace[4] },
-  distance: { color: '#FFFFFF', fontFamily: police, fontSize: 36, lineHeight: 42, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  distance: { color: '#FFFFFF', fontFamily: police, fontSize: 28, lineHeight: 34, fontWeight: '600', fontVariant: ['tabular-nums'] },
   street: { color: '#FFFFFF', fontFamily: police, fontSize: 20, lineHeight: 26, fontWeight: '500' },
-  control: { color: 'rgba(255,255,255,0.7)', fontSize: 24, fontWeight: '600' },
-  lanes: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: espace[4],
-    marginTop: espace[3],
-    paddingTop: espace[3],
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255,255,255,0.2)',
-  },
-  then: {
-    position: 'absolute',
-    left: espace[2],
-    maxWidth: '90%',
+  // Le panneau tel qu'il est sur la route : cadre blanc, numéro de sortie en négatif.
+  sign: {
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: espace[2],
-    backgroundColor: 'rgba(28,27,25,0.9)',
-    borderRadius: rayon.s,
-    paddingHorizontal: espace[3],
-    paddingVertical: espace[2],
+    marginTop: espace[1],
+    paddingHorizontal: 10,
+    paddingVertical: espace[1],
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    borderRadius: 8,
   },
+  signNumber: { backgroundColor: '#FFFFFF', borderRadius: 4, paddingHorizontal: 6, fontFamily: police, fontSize: 17, lineHeight: 22, fontWeight: '700', overflow: 'hidden' },
+  signText: { color: '#FFFFFF', fontFamily: police, fontSize: 17, lineHeight: 22, fontWeight: '600', flexShrink: 1 },
+  peage: { width: 52, height: 52 },
+  rond: { width: 60, height: 60, marginHorizontal: -espace[2] },
+  // Centre de l'anneau : 22/48 de la hauteur du dessin (assets/guidage/rond-point.svg).
+  rondNumber: { position: 'absolute', left: 0, right: 0, top: 16.5, textAlign: 'center', color: '#FFFFFF', fontFamily: police, fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  lanes: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: espace[1],
+    marginTop: espace[3],
+    paddingTop: espace[3],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(255,255,255,0.4)',
+  },
+  // Six voies ou plus : elles se serrent au lieu de sortir du bandeau.
+  lane: { flexShrink: 1, width: 56, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  laneTaken: { backgroundColor: 'rgba(255,255,255,0.18)' },
+  next: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espace[4],
+    marginTop: espace[3],
+    paddingTop: espace[3],
+    paddingLeft: espace[2],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(255,255,255,0.4)',
+  },
+  nextText: { color: '#FFFFFF', fontFamily: police, fontSize: 16, lineHeight: 24, flexShrink: 1 },
+  pile: { position: 'absolute', pointerEvents: 'box-none', left: espace[2], right: espace[2], flexDirection: 'column-reverse', alignItems: 'flex-start', gap: espace[2] },
   ask: {
-    position: 'absolute',
-    left: espace[2],
-    right: espace[2],
+    alignSelf: 'stretch',
     borderRadius: 20,
     borderCurve: 'continuous',
     padding: espace[3],
@@ -581,8 +667,6 @@ const styles = StyleSheet.create({
   askButton: { flex: 1, height: 56, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   askLabel: { fontFamily: police, fontSize: 19, fontWeight: '700' },
   area: {
-    position: 'absolute',
-    left: espace[2],
     maxWidth: '80%',
     borderRadius: rayon.m,
     paddingHorizontal: espace[4],
@@ -591,9 +675,10 @@ const styles = StyleSheet.create({
   },
   parked: { flexDirection: 'row', alignItems: 'center', gap: espace[2], paddingVertical: espace[3] },
   parkedText: { color: '#FFFFFF', fontFamily: police, fontSize: 17, fontWeight: '600' },
-  areaName: { fontFamily: police, fontSize: 15, fontWeight: '600' },
-  areaFacts: { fontFamily: police, fontSize: 13, fontVariant: ['tabular-nums'] },
-  warning: { backgroundColor: 'rgba(160,82,0,0.95)' },
+  areaName: { fontFamily: police, fontSize: 16, fontWeight: '600' },
+  areaFacts: { fontFamily: police, fontSize: 16, fontVariant: ['tabular-nums'] },
+  warning: { position: 'absolute', left: espace[2], maxWidth: '90%', backgroundColor: 'rgba(160,82,0,0.95)', borderRadius: rayon.s, paddingHorizontal: espace[3], paddingVertical: espace[2] },
+  warningText: { color: '#FFFFFF', fontFamily: police, fontSize: 14, fontWeight: '600' },
   alert: {
     position: 'absolute',
     left: espace[2],
@@ -606,31 +691,37 @@ const styles = StyleSheet.create({
     paddingVertical: espace[3],
     ...shadow,
   },
+  alertIcon: { width: 40, height: 40 },
   alertTitle: { color: '#FFFFFF', fontFamily: police, fontSize: 20, lineHeight: 26, fontWeight: '700', fontVariant: ['tabular-nums'] },
   alertText: { color: '#FFFFFF', fontFamily: police, fontSize: 16, lineHeight: 21 },
   track: { height: 6, borderRadius: 3, marginTop: espace[2], backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
   trackDone: { height: 6, backgroundColor: '#FFFFFF' },
-  thenLabel: { color: 'rgba(255,255,255,0.7)', fontFamily: police, fontSize: 14 },
-  thenStreet: { color: '#FFFFFF', fontFamily: police, fontSize: 14, fontWeight: '600', flexShrink: 1 },
   bar: {
     position: 'absolute',
-    left: espace[2],
-    right: espace[2],
-    borderRadius: ios ? 28 : 24,
-    paddingLeft: espace[5],
-    paddingRight: espace[3],
-    paddingVertical: espace[3],
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderTopLeftRadius: ios ? 28 : 24,
+    borderTopRightRadius: ios ? 28 : 24,
+    paddingHorizontal: espace[4],
+    paddingTop: espace[4],
     flexDirection: 'row',
     alignItems: 'center',
     gap: espace[3],
     ...shadow,
   },
-  remaining: { fontFamily: police, fontSize: 24, lineHeight: 30, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  eta: { fontFamily: police, fontSize: 13, fontVariant: ['tabular-nums'] },
-  sep: { width: StyleSheet.hairlineWidth, height: 36 },
-  stop: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: 140 },
-  stopText: { fontFamily: police, fontSize: 17, fontWeight: '600', flexShrink: 1 },
-  tile: { width: 22, height: 22, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  tileLetter: { color: '#FFFFFF', fontFamily: police, fontSize: 14, fontWeight: '700' },
-  close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  eta: { fontFamily: police, fontSize: 28, lineHeight: 34, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  remaining: { fontFamily: police, fontSize: 16, lineHeight: 22, fontVariant: ['tabular-nums'] },
+  close: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  // Maquette premium.html : le noir du bandeau, la limitation en grand, la vitesse dessous.
+  compteur: { alignSelf: 'flex-start', marginLeft: espace[1], minWidth: 84, padding: espace[2], paddingBottom: espace[3], borderRadius: 28, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', gap: espace[2], ...shadow },
+  compteurBas: { alignItems: 'center' },
+  compteurV: { fontFamily: police, fontSize: 40, lineHeight: 42, fontWeight: '600', letterSpacing: -1, color: '#FFFFFF', fontVariant: ['tabular-nums'] },
+  compteurCent: { fontSize: 35 },
+  compteurU: { fontFamily: police, fontSize: 13, lineHeight: 15, fontWeight: '500', color: '#B4BCC8' },
+  // Panneau B14 : blanc cerclé de rouge, le même en clair et en sombre.
+  panneau: { width: 62, height: 62, borderRadius: 31, borderWidth: 7, borderColor: ROUGE_EXCES, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  panneauExces: { boxShadow: '0 0 0 3px #FFFFFF' },
+  panneauV: { fontFamily: police, fontSize: 25, lineHeight: 30, fontWeight: '700', color: '#15181D', fontVariant: ['tabular-nums'] },
+  panneauCent: { fontSize: 20 },
 });

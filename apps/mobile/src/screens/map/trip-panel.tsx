@@ -1,28 +1,31 @@
 import { MenuView } from '@expo/ui/community/menu';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, LinearTransition, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SymbolView } from 'expo-symbols';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Image, Linking, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 
-import { getWeather, type Avoid, type Outlook, type Parking, type Report, type Vehicle, type Vigilance } from '@/api/zelo';
+import { getWeather, type Avoid, type Parking, type Report, type Vehicle, type Vigilance } from '@/api/zelo';
 import { useNow } from '@/hooks/use-now';
-import { useEnergyPrice, type EnergyPrice, type EnergySource } from '@/hooks/use-energy-price';
+import { useEnergyPrice, type EnergySource } from '@/hooks/use-energy-price';
 import { useStored } from '@/hooks/use-stored';
-import type { Trip, TripTarget } from '@/hooks/use-trip';
+import { afterDrive, type Trip, type TripTarget } from '@/hooks/use-trip';
 import { espace, police, rayon, REPORT_META, texte, type Couleurs } from '@/theme';
+import { autreRoute, difference } from '@/utils/apercu';
 import { stationName } from '@/utils/charge';
 import { areaCharge, areaFuel, areaName, areaServices } from '@/utils/areas';
-import { linesLabel, relayDuration, stopName } from '@/utils/transit';
+import { linesLabel, stopName } from '@/utils/transit';
 import { formatCents, formatStay } from '@/utils/format';
 import { formatDistance, walkingMinutes } from '@/utils/geo';
 import { along, cumulative, formatClock, formatDuration, type Area, type Route } from '@/utils/route';
 import { CLE_DUREE, DUREES_SUR_PLACE, prixSurPlace } from '@/utils/stationnement';
-import { forVehicle, sameTarget, sheltered, targetPoint, tooLow } from '@/utils/targets';
+import { forVehicle, sameTarget, targetPoint, tooLow } from '@/utils/targets';
 import { CLE_PROFIL, formatMetres, type ProfilVehicule } from '@/utils/vehicules';
-import { cheapestRoute, FUELS, fuelLabel, HOME_KWH, LITRE_STEPS, routeCost, tripCost, type ChargeAt, type Combustion, type Fuel } from '@/utils/cost';
+import { FUELS, fuelLabel, HOME_KWH, LITRE_STEPS, routeCost, tripCost, type ChargeAt, type Combustion } from '@/utils/cost';
 import { arrivalPercent, LOW_PERCENT, type EvModel } from '@/utils/ev';
 import { CRITAIR, critairLabel, paris, refused, ruleActive, zoneAt, zoneCrossed, type Critair, type Zone } from '@/utils/zfe';
+
+import { driveTo } from './car-sheet';
+import { ICON } from './report-icons';
 
 const ios = Platform.OS === 'ios';
 
@@ -44,320 +47,123 @@ type Props = {
   onClose: () => void;
   /** « Prévoir un trajet » : conduite et marche du trajet affiché (s), et où l'on s'arrête. */
   onPrevoir: (dureeS: number, arret: string) => void;
-  size: PanelSize;
-  onSize: (s: PanelSize) => void;
 };
 
-/**
- * Hauteur du panneau (maquette aperçu V13). Réduit : le trajet choisi, son coût et « Y aller ».
- * Moyen : tout, sur 62 % de l'écran au plus. Plein : tout l'écran sous la barre d'état.
- */
-export type PanelSize = 'reduit' | 'moyen' | 'plein';
-const SIZES: PanelSize[] = ['reduit', 'moyen', 'plein'];
-const SIZE_LABEL: Record<PanelSize, string> = { reduit: 'réduit', moyen: 'moyen', plein: 'plein écran' };
-/** Glissé au-delà, la poignée passe au cran suivant. */
+/** Glissé au-delà (pt), la poignée ouvre ou ferme les options. */
 const DRAG = 40;
-/** Lancer : au-delà de cette vitesse (pt/ms), un geste même court passe au cran suivant. */
-const FLICK = 0.5;
-/** Ressort des crans (maquette V14) : rapide, avec un léger rebond. */
-const SPRING = { damping: 18, stiffness: 220, mass: 0.9 };
-/** Au-delà des crans, la feuille résiste : elle ne suit plus le doigt qu'au tiers. */
-const RESIST = 0.3;
 
 /** Départs proposés, en minutes à partir de maintenant (0 : maintenant). */
 const DEPARTS = [0, 15, 30, 60, 120];
 
-/** Aperçu du trajet (maquettes 03 et 03b) : où se garer, puis les itinéraires et « Y aller ». */
-export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid, vehicle, zones, onChange, onClose, onPrevoir, size, onSize }: Props) {
-  const bike = vehicle === 'bike';
+/**
+ * Aperçu du trajet (maquette epure.html V2) : une durée, une arrivée, une seule proposition (se garer
+ * tout près, sinon l'autre route qui vaut la peine) et « Partir ». Tout ce qui se règle est dans les
+ * options ; une alerte ne s'affiche que si elle change la décision.
+ */
+export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid, vehicle, zones, onChange, onClose, onPrevoir }: Props) {
+  const [ouvert, setOuvert] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const { height } = useWindowDimensions();
   // Les arrêts qui valent pour ce véhicule (arceaux à vélo, places motos d'abord à moto).
   const options = forVehicle(trip.options, vehicle);
-  const [choosing, setChoosing] = useState(false);
   const now = useNow();
   // Heure de départ : choisie, ou maintenant.
   const start = trip.depart ?? now;
-  const walkTime = trip.walk?.duration ?? 0;
-  /**
-   * Après la conduite : la marche, ou par le relais la marche au quai, l'attente, le tram et la
-   * marche finale ; null s'il n'y a plus de départ à l'arrivée au relais (l'heure serait fausse).
-   */
-  const afterDrive = (r: Route) => {
-    const t = trip.target;
-    if (t.kind !== 'parkride') return walkTime;
-    return relayDuration(t.relay.journeys, start + r.duration * 1000, walkTime);
-  };
+  const car = vehicle === 'car';
+  const target = trip.target;
 
   // Coût du trajet (voiture) : carburant de la fiche voiture, ou électricité pour une électrique.
   const [ev] = useStored<EvModel | null>('zelo.ve', null);
   const [combustion, setCombustion] = useStored<Combustion | null>('zelo.carburant', null);
   const [chargeAt, setChargeAt] = useStored<ChargeAt>('zelo.recharge', 'base');
+  const [battery, setBattery] = useStored('zelo.batterie', 80);
   const [people, setPeople] = useState(1);
   // Hauteur de « Mon véhicule » : un parking trop bas se voit dans la liste, mais ne se choisit pas.
   const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
-  const hauteur = vehicle === 'car' ? (profil?.hauteur ?? null) : null;
+  const hauteur = car ? (profil?.hauteur ?? null) : null;
   // Durée sur place : le prix du parking pour ce temps-là, pas seulement pour 1 h.
   const [stay, setStay] = useStored<number>(CLE_DUREE, 120);
-  const target = trip.target;
-  // Puce seulement pour un parking dont les tarifs sont relevés : sinon il n'y a rien à chiffrer.
-  const stayPrice = target.kind === 'parking' && target.item.vehicle === 'car' && target.item.tariff ? prixSurPlace(target.item.tariff, stay) : undefined;
-  const car = vehicle === 'car';
   const source: EnergySource | null = !car ? null : ev ? { kind: 'electric', at: chargeAt } : combustion ? { kind: 'fuel', fuel: combustion.fuel } : null;
   const origin = trip.routes[0]?.coordinates[0];
   const energy = useEnergyPrice(source, origin ? { lat: origin[1], lon: origin[0] } : null);
   const per100 = ev ? ev.kwhPer100km : combustion?.litresPer100;
   const costOf = car && energy && energy !== 'error' && per100 ? (meters: number) => tripCost(per100, energy.price, meters) : null;
   const costs = trip.routes.map((r) => (vehicle === 'bike' ? null : routeCost(costOf ? costOf(r.distance) : null, r.toll, people)));
-  const cheapest = cheapestRoute(costs.map((x) => x?.total ?? null));
+
+  const route = trip.routes[trip.selected];
+  const after = route ? afterDrive(trip, route, start) : 0;
+  const total = (route?.duration ?? 0) + (after ?? 0);
+  const eta = route && after !== null ? formatClock(new Date(start + total * 1000)) : null;
+  const choix = trip.routes.map((r, i) => ({ duree: r.duration + (afterDrive(trip, r, start) ?? 0), metres: r.distance, cout: costs[i]?.total ?? null }));
+  const autre = autreRoute(choix, trip.selected);
+  // Se garer tout près : proposé en un appui, jamais imposé. Un arrêt déjà choisi reste affiché, coché.
+  const parking = options.length < 2 ? undefined : target.kind !== 'dropoff' ? target : options.find((t) => t.kind === 'parking' && !tooLow(t, hauteur));
+  const arrive = start + (route?.duration ?? 0) * 1000;
+  // Batterie trop juste pour ce trajet : la recharge devient la décision à prendre.
+  const reste = car && ev && route ? Math.round(arrivalPercent(ev, battery, route.distance)) : null;
 
   const share = () => {
-    const route = trip.routes[trip.selected];
     if (!route) return;
-    const after = afterDrive(route);
-    if (after === null) return void Share.share({ message: `Je pars pour ${trip.destination.name}.` });
-    const eta = formatClock(new Date((trip.depart ?? Date.now()) + (route.duration + after) * 1000));
-    void Share.share({ message: `J'arrive à ${trip.destination.name} vers ${eta}.` });
+    void Share.share({ message: eta ? `J'arrive à ${trip.destination.name} vers ${eta}.` : `Je pars pour ${trip.destination.name}.` });
   };
 
-  const { height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const maxHeight = size === 'plein' ? height - insets.top - espace[2] : size === 'moyen' ? Math.round(height * 0.62) : undefined;
-  const step = (d: 1 | -1) => onSize(SIZES[Math.max(0, Math.min(2, SIZES.indexOf(size) + d))]!);
-  // Poignée : glisser vers le haut ou le bas change de cran ; toucher fait monter (plein : redescend).
-  // La feuille suit le doigt (vers le bas librement, vers le haut en résistant), puis le changement
-  // de hauteur se fait en ressort (layout) et le décalage revient à zéro.
-  const offset = useSharedValue(0);
-  const follow = useAnimatedStyle(() => ({ transform: [{ translateY: offset.get() }] }));
-  const drag = useMemo(
+  const grip = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
-        onPanResponderMove: (_, g) => {
-          offset.set(g.dy > 0 ? g.dy : g.dy * RESIST);
-        },
         onPanResponderRelease: (_, g) => {
-          const i = SIZES.indexOf(size);
-          const flick = Math.abs(g.vy) > FLICK;
-          const next =
-            !flick && Math.abs(g.dy) < DRAG ? (i === 2 ? 1 : i + 1) : (flick ? g.vy : g.dy) < 0 ? Math.min(2, i + 1) : Math.max(0, i - 1);
-          offset.set(withSpring(0, SPRING));
-          onSize(SIZES[next]!);
-        },
-        onPanResponderTerminate: () => {
-          offset.set(withSpring(0, SPRING));
+          if (Math.abs(g.dy) < DRAG) return setOuvert((o) => !o);
+          setOuvert(g.dy < 0);
         },
       }),
-    [size, onSize, offset],
+    [],
   );
-  const route = trip.routes[trip.selected];
-  const reduced = size === 'reduit';
+
+  const pret = route && trip.horsZone == null && !trip.error;
 
   return (
     <Animated.View
-      layout={LinearTransition.springify().damping(SPRING.damping).stiffness(SPRING.stiffness).mass(SPRING.mass)}
+      layout={LinearTransition.duration(220)}
       style={[
         ios ? styles.cardIos : styles.cardAndroid,
-        { backgroundColor: c.fond.surface, paddingBottom: espace[4] + (ios ? 0 : bottomInset), maxHeight },
+        { backgroundColor: c.fond.surface, paddingBottom: espace[4] + (ios ? 0 : bottomInset), maxHeight: Math.round(height * 0.8) },
         ios && { marginBottom: Math.max(espace[2], bottomInset - espace[3]) },
-        follow,
       ]}
     >
       <View
-        {...drag.panHandlers}
+        {...grip.panHandlers}
         style={styles.grip}
         accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={`Panneau ${SIZE_LABEL[size]}`}
-        accessibilityHint="Balaie vers le haut ou le bas pour changer sa hauteur"
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
+        accessibilityRole="button"
+        accessibilityLabel={ouvert ? 'Fermer les options' : 'Ouvrir les options'}
+        onAccessibilityTap={() => setOuvert((o) => !o)}
       >
         <View style={[styles.handle, { backgroundColor: c.texte.tertiaire }]} />
       </View>
       <View style={styles.header}>
-        <Text numberOfLines={1} style={[texte.titre, styles.title, { color: c.texte.principal }]}>
-          {trip.destination.name}
+        <Text numberOfLines={1} style={[texte.titre, styles.title, { color: c.texte.principal }]} accessibilityRole="header">
+          {choosing ? 'Me garer' : ouvert ? 'Options du trajet' : trip.destination.name}
         </Text>
-        <RoundButton c={c} label="Partager mon heure d'arrivée" icon={{ ios: 'square.and.arrow.up', android: 'share' }} onPress={share} />
-        <RoundButton c={c} label="Fermer" icon={{ ios: 'xmark', android: 'close' }} onPress={onClose} />
-      </View>
-
-      {reduced ? (
-        <Animated.View key="reduit" entering={FadeIn.duration(220)}>
-          <ZfeNotice
-            zones={zones}
-            trip={trip}
-            vehicle={vehicle}
-            options={options}
-            arrive={start + (route?.duration ?? 0) * 1000}
-            c={c}
-            onPark={(target) => onChange({ target })}
-          />
-          {route ? (
-            <RouteRow
-              cheapest={trip.selected === cheapest}
-              route={route}
-              walk={afterDrive(route)}
-              now={start}
-              reports={reports}
-              selected
-              first
-              cost={costs[trip.selected]?.text ?? null}
-              c={c}
-              onPress={() => onSize('moyen')}
-              onGo={() => onGo(trip.selected)}
-            />
-          ) : (
-            <ActivityIndicator style={styles.message} color={c.texte.tertiaire} />
-          )}
-        </Animated.View>
-      ) : (
-      <Animated.ScrollView key="complet" entering={FadeIn.duration(220)} style={styles.body} bounces={false} keyboardShouldPersistTaps="handled">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips} contentContainerStyle={styles.chipsRow}>
-        <MenuView
-          title="Véhicule"
-          actions={VEHICLES.map(([id, title]) => ({ id, title, state: id === vehicle ? 'on' : 'off' }))}
-          onPressAction={(e) => {
-            const id = e.nativeEvent.event as Vehicle;
-            if (id !== vehicle) onChange({ vehicle: id });
-          }}
-        >
-          <View style={[styles.chip, { borderColor: c.fond.separateur }]} accessibilityRole="button" accessibilityLabel="Véhicule">
-            <SymbolView name={VEHICLE_ICON[vehicle]} tintColor={c.texte.principal} size={16} />
-            <Text style={[texte.corpsFort, { color: c.texte.principal }]}>{VEHICLES.find(([id]) => id === vehicle)?.[1]}</Text>
-            <Chevron c={c} />
-          </View>
-        </MenuView>
-
-        {/* Sans choix d'arrêt (« Y aller » vers une station, ou rien à proposer), pas de puce. */}
-        {(trip.target.kind !== 'dropoff' || options.length > 1) && (
+        {ouvert ? (
+          <Pressable onPress={() => (choosing ? setChoosing(false) : setOuvert(false))} accessibilityRole="button" style={styles.ok}>
+            <Text style={[texte.corpsFort, { color: c.action }]}>{choosing ? 'Retour' : 'OK'}</Text>
+          </Pressable>
+        ) : (
           <Pressable
-            onPress={() => setChoosing((v) => !v)}
-            disabled={options.length < 2}
+            onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="Choisir où se garer"
-            style={[styles.chip, { borderColor: c.fond.separateur }]}
+            accessibilityLabel="Fermer"
+            style={({ pressed }) => [styles.round, { opacity: pressed ? 0.6 : 1 }]}
           >
-            <TargetIcon t={trip.target} c={c} size={16} />
-            <Text numberOfLines={1} style={[texte.corpsFort, styles.chipText, { color: c.texte.principal }]}>
-              {short(trip.target)}
-            </Text>
-            {options.length > 1 && <Chevron c={c} />}
+            <SymbolView name={{ ios: 'xmark', android: 'close' }} tintColor={c.texte.principal} size={20} />
           </Pressable>
         )}
+      </View>
 
-        {car && stayPrice !== undefined && (
-          <MenuView
-            title="Sur place"
-            actions={DUREES_SUR_PLACE.map((m) => ({ id: String(m), title: `${formatStay(m)} sur place`, state: m === stay ? 'on' : 'off' }))}
-            onPressAction={(e) => setStay(Number(e.nativeEvent.event))}
-          >
-            <View style={[styles.chip, { borderColor: c.fond.separateur }]} accessibilityRole="button" accessibilityLabel="Durée sur place">
-              <Text style={[texte.corpsFort, { color: c.texte.principal, fontVariant: ['tabular-nums'] }]}>
-                {stayPrice === null ? `${formatStay(stay)} sur place` : `${formatCents(stayPrice)} pour ${formatStay(stay)}`}
-              </Text>
-              <Chevron c={c} />
-            </View>
-          </MenuView>
-        )}
-
-        <MenuView
-          title="Départ"
-          actions={[
-            ...DEPARTS.map((m) => ({
-              id: String(m),
-              title: m === 0 ? 'Maintenant' : `Dans ${m < 60 ? `${m} min` : `${m / 60} h`}`,
-            })),
-            // Le relais (tram, bus) dépend des horaires : pas d'heure de départ à prévoir sans eux.
-            ...(target.kind === 'parkride' ? [] : [{ id: 'prevoir', title: 'Prévoir un trajet…' }]),
-          ]}
-          onPressAction={(e) => {
-            const id = e.nativeEvent.event;
-            const route = trip.routes[trip.selected];
-            if (id === 'prevoir') {
-              if (route) onPrevoir(route.duration + walkTime, arretLabel(target));
-              return;
-            }
-            const m = Number(id);
-            onChange({ depart: m === 0 ? null : Date.now() + m * 60_000 });
-          }}
-        >
-          <View style={[styles.chip, { borderColor: c.fond.separateur }]} accessibilityRole="button" accessibilityLabel="Heure de départ">
-            <Text style={[texte.corpsFort, { color: c.texte.principal }]}>
-              {trip.depart === null ? 'Maintenant' : `Départ ${formatClock(new Date(trip.depart))}`}
-            </Text>
-            <Chevron c={c} />
-          </View>
-        </MenuView>
-
-        {!bike && (
-          <MenuView
-            title="Éviter"
-            actions={AVOID.map(([id, title]) => ({ id, title, state: avoid.includes(id) ? 'on' : 'off' }))}
-            onPressAction={(e) => {
-              const id = e.nativeEvent.event as Avoid;
-              onChange({ avoid: avoid.includes(id) ? avoid.filter((a) => a !== id) : [...avoid, id] });
-            }}
-          >
-            <View
-              style={[styles.chip, { borderColor: avoid.length ? c.action : c.fond.separateur }]}
-              accessibilityRole="button"
-              accessibilityLabel="Éviter les péages ou les autoroutes"
-            >
-              <Text style={[texte.corpsFort, { color: avoid.length ? c.action : c.texte.principal }]}>{avoidLabel(avoid)}</Text>
-              <Chevron c={c} />
-            </View>
-          </MenuView>
-        )}
-      </ScrollView>
-
-      {!choosing && vehicle === 'car' && (
-        <BatteryNotice
-          distance={trip.routes[trip.selected]?.distance ?? null}
-          options={options}
-          target={trip.target}
-          c={c}
-          onCharge={(target) => onChange({ target })}
-        />
-      )}
-      {!choosing && car && (
-        <CostNotice
-          ev={ev}
-          combustion={combustion}
-          onCombustion={setCombustion}
-          chargeAt={chargeAt}
-          onChargeAt={setChargeAt}
-          energy={energy}
-          people={people}
-          onPeople={setPeople}
-          c={c}
-        />
-      )}
-      {!choosing && (
-        <WeatherNotice
-          trip={trip}
-          options={options}
-          arrive={start + (trip.routes[trip.selected]?.duration ?? 0) * 1000}
-          c={c}
-          onPark={(target) => onChange({ target })}
-        />
-      )}
-      {!choosing && (
-        <ZfeNotice
-          zones={zones}
-          trip={trip}
-          vehicle={vehicle}
-          options={options}
-          arrive={start + (trip.routes[trip.selected]?.duration ?? 0) * 1000}
-          c={c}
-          onPark={(target) => onChange({ target })}
-        />
-      )}
-
-      {choosing ? (
-        <View style={styles.list}>
-          <Text style={[texte.petit, styles.caption, { color: c.texte.secondaire }]}>À l’arrivée</Text>
+      {choosing && ouvert ? (
+        <Animated.ScrollView entering={FadeIn.duration(160)} style={styles.body} bounces={false}>
           {options.map((t) => {
-            const on = sameTarget(t, trip.target);
+            const on = sameTarget(t, target);
             const bas = tooLow(t, hauteur);
             return (
               <Pressable
@@ -384,82 +190,289 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
               </Pressable>
             );
           })}
+        </Animated.ScrollView>
+      ) : ouvert ? (
+        <Animated.ScrollView entering={FadeIn.duration(160)} style={styles.body} bounces={false}>
+          <Reglage
+            c={c}
+            nom="Départ"
+            valeur={trip.depart === null ? 'Maintenant' : formatClock(new Date(trip.depart))}
+            actions={[
+              ...DEPARTS.map((m) => ({ id: String(m), title: m === 0 ? 'Maintenant' : `Dans ${m < 60 ? `${m} min` : `${m / 60} h`}` })),
+              // Le relais (tram, bus) dépend des horaires : pas d'heure de départ à prévoir sans eux.
+              ...(target.kind === 'parkride' ? [] : [{ id: 'prevoir', title: 'Prévoir un trajet…' }]),
+            ]}
+            onChoose={(id) => {
+              if (id === 'prevoir') return route && onPrevoir(route.duration + (trip.walk?.duration ?? 0), arretLabel(target));
+              onChange({ depart: id === '0' ? null : Date.now() + Number(id) * 60_000 });
+            }}
+          />
+          <Reglage
+            c={c}
+            nom="Véhicule"
+            valeur={VEHICLES.find(([id]) => id === vehicle)![1]}
+            actions={VEHICLES.map(([id, t]) => ({ id, title: t, on: id === vehicle }))}
+            onChoose={(id) => id !== vehicle && onChange({ vehicle: id as Vehicle })}
+          />
+          {vehicle !== 'bike' && (
+            <Reglage
+              c={c}
+              nom="Éviter"
+              valeur={avoid.length === 0 ? 'Rien' : AVOID.filter(([id]) => avoid.includes(id)).map(([, t]) => t).join(', ')}
+              actions={AVOID.map(([id, t]) => ({ id, title: t, on: avoid.includes(id) }))}
+              onChoose={(id) => {
+                const a = id as Avoid;
+                onChange({ avoid: avoid.includes(a) ? avoid.filter((x) => x !== a) : [...avoid, a] });
+              }}
+            />
+          )}
+          {options.length > 1 && <Ligne c={c} nom="Me garer" valeur={target.kind === 'dropoff' ? 'À la destination' : short(target)} onPress={() => setChoosing(true)} />}
+          {car && target.kind === 'parking' && target.item.tariff && (
+            <Reglage
+              c={c}
+              nom="Durée sur place"
+              valeur={formatStay(stay)}
+              actions={DUREES_SUR_PLACE.map((m) => ({ id: String(m), title: formatStay(m), on: m === stay }))}
+              onChoose={(id) => setStay(Number(id))}
+            />
+          )}
+          {car && ev && (
+            <>
+              <Reglage
+                c={c}
+                nom="Batterie au départ"
+                valeur={`${battery} %`}
+                actions={BATTERY_STEPS.map((p) => ({ id: String(p), title: `${p} %`, on: p === battery }))}
+                onChoose={(id) => setBattery(Number(id))}
+              />
+              <Reglage
+                c={c}
+                nom="Je recharge"
+                valeur={chargeAt === 'borne' ? 'En borne' : chargeAt === 'creuses' ? 'En heures creuses' : 'Chez moi'}
+                actions={CHARGE_AT.map(([id, t]) => ({ id, title: t, on: id === chargeAt }))}
+                onChoose={(id) => setChargeAt(id as ChargeAt)}
+              />
+            </>
+          )}
+          {car && !ev && (
+            <Reglage
+              c={c}
+              nom="Carburant"
+              valeur={combustion ? fuelLabel(combustion.fuel) : 'À choisir'}
+              actions={FUELS.map((f) => ({ id: f.fuel, title: f.label, on: f.fuel === combustion?.fuel }))}
+              onChoose={(id) => {
+                const f = FUELS.find((x) => x.fuel === id)!;
+                setCombustion({ fuel: f.fuel, litresPer100: combustion?.litresPer100 ?? f.litresPer100 });
+              }}
+            />
+          )}
+          {car && !ev && combustion && (
+            <Reglage
+              c={c}
+              nom="Consommation"
+              valeur={litres(combustion.litresPer100)}
+              actions={LITRE_STEPS.map((l) => ({ id: String(l), title: litres(l), on: l === combustion.litresPer100 }))}
+              onChoose={(id) => setCombustion({ ...combustion, litresPer100: Number(id) })}
+            />
+          )}
+          {car && (
+            <Reglage
+              c={c}
+              nom="Passagers"
+              valeur={people === 1 ? 'Seul' : `${people} personnes`}
+              actions={PEOPLE.map((n) => ({ id: String(n), title: n === 1 ? 'Seul' : `${n} personnes`, on: n === people }))}
+              onChoose={(id) => setPeople(Number(id))}
+            />
+          )}
+          <Ligne c={c} nom="Partager mon heure d’arrivée" onPress={share} />
+          {source && (
+            <Text style={[texte.secondaire, styles.prix, { color: c.texte.secondaire }]}>
+              {energy === undefined
+                ? 'Prix en cours…'
+                : energy === 'error'
+                  ? 'Prix indisponible, vérifie ta connexion'
+                  : energy === null
+                    ? 'Aucun prix publié autour de toi'
+                    : `Coût compté à ${unitPrice.format(energy.price)} €/${ev ? 'kWh' : 'L'}, ${energy.where}`}
+            </Text>
+          )}
+          <Areas areas={route?.areas} c={c} />
+        </Animated.ScrollView>
+      ) : trip.horsZone != null ? (
+        // Maquette etats.html : le dire, et passer la main à l'app de cartes du téléphone.
+        <View style={styles.horsZone}>
+          <Text style={[texte.corpsFort, { color: c.texte.principal }]}>{`Zelo ne guide pas encore jusqu’à ${trip.destination.name}`}</Text>
+          <Text style={[texte.corps, { color: c.texte.secondaire }]}>
+            {`${trip.horsZone ? `Pour l’instant, le guidage couvre ${trip.horsZone}. ` : ''}Ouvre ce trajet dans l’app de cartes de ton téléphone.`}
+          </Text>
+          <Pressable
+            onPress={() => driveTo(trip.destination)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.cartes, { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 }]}
+          >
+            <Text style={[texte.corpsFort, { color: c.texte.inverse }]}>{Platform.OS === 'ios' ? 'Ouvrir dans Plans' : 'Ouvrir dans Maps'}</Text>
+          </Pressable>
         </View>
       ) : trip.error ? (
         <Text style={[texte.corps, styles.message, { color: c.alerte.base }]}>{trip.error}</Text>
-      ) : trip.loading && trip.routes.length === 0 ? (
+      ) : !route ? (
         <ActivityIndicator style={styles.message} color={c.texte.tertiaire} />
       ) : (
-        <View style={styles.routes}>
-          {trip.routes.map((r, i) => (
-            <RouteRow
-              cheapest={i === cheapest}
-              key={i}
-              route={r}
-              walk={afterDrive(r)}
-              now={start}
-              reports={reports}
-              selected={i === trip.selected}
-              first={i === 0}
-              cost={costs[i]?.text ?? null}
+        <Animated.View entering={FadeIn.duration(160)} style={trip.loading && { opacity: 0.5 }}>
+          <Text style={[styles.duration, { color: c.texte.principal }]}>{formatDuration(total)}</Text>
+          <Text style={[texte.corps, styles.chiffres, { color: eta ? c.texte.secondaire : c.alerte.base }]}>
+            {/* Temps de Valhalla sans trafic : l'écran le dit, une heure approchée n'est pas une promesse. */}
+            {eta ? `Arrivée vers ${eta}${vehicle === 'bike' ? '' : ', sans compter les bouchons'}` : 'Plus de tram ni de bus à l’arrivée au relais'}
+          </Text>
+          <Text style={[texte.corps, styles.chiffres, { color: c.texte.secondaire }]}>
+            {[
+              `${kilometres(route.distance)} km`,
+              after ? `${formatDuration(route.duration)} de route, puis ${formatDuration(after)} ${target.kind === 'parkride' ? 'en transport et à pied' : 'à pied'}` : null,
+              costs[trip.selected]?.text,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+          <Gene route={route} reports={reports} c={c} />
+          {reste !== null && reste < LOW_PERCENT && (
+            <Text style={[texte.corpsFort, styles.alerte, { color: c.alerte.base }]}>
+              {reste <= 0 ? 'Batterie insuffisante pour arriver' : `≈ ${reste} % de batterie à l’arrivée`}
+            </Text>
+          )}
+          <VigilanceNotice trip={trip} arrive={arrive} c={c} />
+          <ZfeNotice zones={zones} trip={trip} vehicle={vehicle} options={options} arrive={arrive} c={c} onPark={(t) => onChange({ target: t })} />
+
+          {parking ? (
+            <Proposition
               c={c}
-              onPress={() => onSelect(i)}
-              onGo={() => onGo(i)}
+              icon={<TargetIcon t={parking} c={c} size={22} />}
+              titre={parking.kind === 'parking' ? parkingName(parking.item) : short(parking)}
+              texteDetail={[detail(parking, stay), passe(parking, hauteur)].filter(Boolean).join(' · ')}
+              coche={target.kind !== 'dropoff'}
+              onPress={() => onChange({ target: target.kind === 'dropoff' ? parking : { kind: 'dropoff' } })}
             />
-          ))}
-          <Areas areas={trip.routes[trip.selected]?.areas} c={c} />
-        </View>
+          ) : (
+            autre !== null && (
+              <Proposition
+                c={c}
+                titre={formatDuration(choix[autre]!.duree)}
+                texteDetail={difference(choix[trip.selected]!, choix[autre]!)}
+                onPress={() => onSelect(autre)}
+              />
+            )
+          )}
+        </Animated.View>
       )}
-      </Animated.ScrollView>
+
+      {!ouvert && (pret || trip.error) && (
+        <View style={styles.actions}>
+          {pret && (
+            <Pressable
+              onPress={() => onGo(trip.selected)}
+              disabled={trip.loading}
+              accessibilityRole="button"
+              accessibilityLabel={`Partir, ${formatDuration(total)}`}
+              style={({ pressed }) => [styles.partir, { backgroundColor: c.action, opacity: pressed || trip.loading ? 0.7 : 1 }]}
+            >
+              <Text style={[texte.corpsFort, styles.gros, { color: c.surAction }]}>Partir</Text>
+            </Pressable>
+          )}
+          <Pressable
+            onPress={() => setOuvert(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.secondaire, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
+          >
+            <Text style={[texte.corpsFort, { color: c.texte.principal }]}>Options</Text>
+          </Pressable>
+        </View>
       )}
     </Animated.View>
   );
 }
 
-const BATTERY_STEPS = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10];
+const kilometres = (m: number) => (m < 10_000 ? (m / 1000).toFixed(1).replace('.', ',') : String(Math.round(m / 1000)));
 
-/**
- * Voiture électrique renseignée (fiche voiture) : batterie estimée à l'arrivée avec l'itinéraire
- * choisi, à partir du niveau au départ. Trop basse, on propose de s'arrêter à une borne.
- */
-function BatteryNotice(props: {
-  distance: number | null;
-  options: TripTarget[];
-  target: TripTarget;
-  c: Couleurs;
-  onCharge: (t: TripTarget) => void;
-}) {
-  const { distance, options, target, c, onCharge } = props;
-  const [ev] = useStored<EvModel | null>('zelo.ve', null);
-  const [battery, setBattery] = useStored('zelo.batterie', 80);
-  if (!ev || distance === null) return null;
-  const left = Math.round(arrivalPercent(ev, battery, distance));
-  const low = left < LOW_PERCENT;
-  const charge = target.kind !== 'charge' ? options.find((t) => t.kind === 'charge') : undefined;
+/** « passe (1,80 m) » : seulement quand les deux hauteurs sont connues. */
+const passe = (t: TripTarget, hauteur: number | null) =>
+  (t.kind === 'parking' || t.kind === 'parkride') && hauteur !== null && t.item.maxHeight != null && !tooLow(t, hauteur)
+    ? `ta voiture passe (${formatMetres(t.item.maxHeight)})`
+    : null;
+
+/** La seule proposition de l'aperçu : un parking à ajouter (coché une fois pris) ou une autre route. */
+function Proposition(props: { c: Couleurs; icon?: ReactNode; titre: string; texteDetail: string; coche?: boolean; onPress: () => void }) {
+  const { c, icon, titre, texteDetail, coche, onPress } = props;
   return (
-    <View style={[styles.notice, styles.noticeRow]}>
-      <MenuView
-        title="Batterie au départ"
-        actions={BATTERY_STEPS.map((p) => ({ id: String(p), title: `${p} %`, state: p === battery ? 'on' : 'off' }))}
-        onPressAction={(e) => setBattery(Number(e.nativeEvent.event))}
-      >
-        <View style={[styles.chip, { borderColor: c.fond.separateur }]} accessibilityRole="button" accessibilityLabel="Batterie au départ">
-          <SymbolView name={{ ios: 'battery.75percent', android: 'battery_5_bar' }} tintColor={c.texte.principal} size={16} />
-          <Text style={[texte.corpsFort, { color: c.texte.principal }]}>{`${battery} %`}</Text>
-          <Chevron c={c} />
-        </View>
-      </MenuView>
-      <Text style={[texte.secondaire, { color: low ? c.alerte.base : c.texte.secondaire }]}>
-        {left <= 0 ? "Batterie insuffisante pour l'arrivée" : `≈ ${left} % à l'arrivée`}
+    <Pressable
+      onPress={onPress}
+      accessibilityRole={coche === undefined ? 'button' : 'checkbox'}
+      accessibilityState={coche === undefined ? undefined : { checked: coche }}
+      style={({ pressed }) => [styles.proposition, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
+    >
+      {icon}
+      <View style={styles.flex}>
+        <Text numberOfLines={1} style={[texte.corpsFort, { color: c.texte.principal }]}>{titre}</Text>
+        <Text numberOfLines={2} style={[texte.secondaire, styles.chiffres, { color: c.texte.secondaire }]}>{texteDetail}</Text>
+      </View>
+      <SymbolView
+        name={
+          coche === undefined
+            ? { ios: 'chevron.right', android: 'chevron_right' }
+            : coche
+              ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
+              : { ios: 'plus.circle', android: 'add_circle' }
+        }
+        tintColor={coche ? c.action : c.texte.secondaire}
+        size={22}
+      />
+    </Pressable>
+  );
+}
+
+/** Ligne des options : un nom, une valeur. */
+function Ligne({ c, nom, valeur, onPress }: { c: Couleurs; nom: string; valeur?: string; onPress?: () => void }) {
+  const contenu = (
+    <>
+      <Text style={[texte.corps, { color: c.texte.principal }]}>{nom}</Text>
+      {valeur && <Text numberOfLines={1} style={[texte.corps, styles.valeur, { color: c.texte.secondaire }]}>{valeur}</Text>}
+    </>
+  );
+  const style = [styles.ligne, { borderTopColor: c.fond.separateur }];
+  // Dans un menu, c'est lui qui prend l'appui.
+  if (!onPress) return <View style={style} accessible accessibilityRole="button" accessibilityLabel={[nom, valeur].filter(Boolean).join(', ')}>{contenu}</View>;
+  return <Pressable onPress={onPress} accessibilityRole="button" style={style}>{contenu}</Pressable>;
+}
+
+function Reglage(props: { c: Couleurs; nom: string; valeur: string; actions: { id: string; title: string; on?: boolean }[]; onChoose: (id: string) => void }) {
+  const { c, nom, valeur, actions, onChoose } = props;
+  return (
+    <MenuView
+      title={nom}
+      actions={actions.map(({ id, title: t, on }) => ({ id, title: t, state: on === undefined ? undefined : on ? 'on' : 'off' }))}
+      onPressAction={(e) => onChoose(e.nativeEvent.event)}
+    >
+      <Ligne c={c} nom={nom} valeur={valeur} />
+    </MenuView>
+  );
+}
+
+/** Le premier signalement gênant rencontré sur ce trajet. */
+function Gene({ route, reports, c }: { route: Route; reports: Report[]; c: Couleurs }) {
+  const hit = useMemo(() => {
+    const cum = cumulative(route.coordinates);
+    return along(route, cum, reports.filter((r) => BLOCKING.has(r.kind))).sort((a, b) => a.along - b.along)[0];
+  }, [route, reports]);
+  if (!hit) return null;
+  return (
+    <View style={styles.report}>
+      <Image source={ICON[hit.item.kind]} style={styles.geneIcon} />
+      <Text numberOfLines={1} style={[texte.corpsFort, styles.flex, { color: c.texte.principal }]}>
+        {REPORT_META[hit.item.kind].label + (hit.street ? ` · ${hit.street}` : '')}
       </Text>
-      {low && charge && (
-        <Pressable onPress={() => onCharge(charge)} accessibilityRole="button" style={[styles.chip, { borderColor: c.action }]}>
-          <Text numberOfLines={1} style={[texte.corpsFort, styles.chipText, { color: c.action }]}>{`Recharger : ${short(charge)}`}</Text>
-        </Pressable>
-      )}
     </View>
   );
 }
+
+const BATTERY_STEPS = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10];
 
 const PEOPLE = [1, 2, 3, 4, 5];
 const CHARGE_AT: [ChargeAt, string][] = [
@@ -470,160 +483,32 @@ const CHARGE_AT: [ChargeAt, string][] = [
 const litres = (l: number) => `${String(l).replace('.', ',')} L/100 km`;
 const unitPrice = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 
-/**
- * Coût du trajet en voiture : énergie au prix autour du départ, partagée entre les passagers.
- * Le carburant et la consommation sont demandés une fois et restent sur le téléphone ; une
- * électrique de la fiche voiture donne sa consommation.
- */
-function CostNotice(props: {
-  ev: EvModel | null;
-  combustion: Combustion | null;
-  onCombustion: (c: Combustion) => void;
-  chargeAt: ChargeAt;
-  onChargeAt: (a: ChargeAt) => void;
-  energy: EnergyPrice;
-  people: number;
-  onPeople: (n: number) => void;
-  c: Couleurs;
-}) {
-  const { ev, combustion, onCombustion, chargeAt, onChargeAt, energy, people, onPeople, c } = props;
-
-  if (!ev && !combustion)
-    return (
-      <View style={styles.notice}>
-        <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>Combien coûte ce trajet ? Ton carburant :</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-          {FUELS.map((f) => (
-            <Pressable
-              key={f.fuel}
-              onPress={() => onCombustion({ fuel: f.fuel, litresPer100: f.litresPer100 })}
-              accessibilityRole="button"
-              style={[styles.chip, { borderColor: c.fond.separateur }]}
-            >
-              <Text style={[texte.corpsFort, { color: c.texte.principal }]}>{f.label}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-        <Text style={[texte.petit, { color: c.texte.tertiaire }]}>Électrique : choisis ton modèle dans la fiche voiture.</Text>
-      </View>
-    );
-
-  const unit = ev ? 'kWh' : 'L';
-  return (
-    <View style={[styles.notice, styles.noticeRow]}>
-      {ev ? (
-        <MenuView
-          title="Recharge"
-          actions={CHARGE_AT.map(([id, title]) => ({ id, title, state: id === chargeAt ? 'on' : 'off' }))}
-          onPressAction={(e) => onChargeAt(e.nativeEvent.event as ChargeAt)}
-        >
-          <View style={[styles.chip, { borderColor: c.fond.separateur }]} accessibilityRole="button" accessibilityLabel="Où je recharge">
-            <SymbolView name={{ ios: 'bolt.fill', android: 'bolt' }} tintColor={c.texte.principal} size={14} />
-            <Text style={[texte.corpsFort, { color: c.texte.principal }]}>{chargeAt === 'borne' ? 'En borne' : chargeAt === 'creuses' ? 'Heures creuses' : 'Chez moi'}</Text>
-            <Chevron c={c} />
-          </View>
-        </MenuView>
-      ) : (
-        combustion && (
-          <>
-            <MenuView
-              title="Carburant"
-              actions={FUELS.map((f) => ({ id: f.fuel, title: f.label, state: f.fuel === combustion.fuel ? 'on' : 'off' }))}
-              onPressAction={(e) => onCombustion({ ...combustion, fuel: e.nativeEvent.event as Fuel })}
-            >
-              <View style={[styles.chip, { borderColor: c.fond.separateur }]} accessibilityRole="button" accessibilityLabel="Carburant">
-                <SymbolView name={{ ios: 'fuelpump.fill', android: 'local_gas_station' }} tintColor={c.texte.principal} size={14} />
-                <Text style={[texte.corpsFort, { color: c.texte.principal }]}>{fuelLabel(combustion.fuel)}</Text>
-                <Chevron c={c} />
-              </View>
-            </MenuView>
-            <MenuView
-              title="Consommation"
-              actions={LITRE_STEPS.map((l) => ({ id: String(l), title: litres(l), state: l === combustion.litresPer100 ? 'on' : 'off' }))}
-              onPressAction={(e) => onCombustion({ ...combustion, litresPer100: Number(e.nativeEvent.event) })}
-            >
-              <View style={[styles.chip, { borderColor: c.fond.separateur }]} accessibilityRole="button" accessibilityLabel="Consommation">
-                <Text style={[texte.corpsFort, { color: c.texte.principal }]}>{litres(combustion.litresPer100)}</Text>
-                <Chevron c={c} />
-              </View>
-            </MenuView>
-          </>
-        )
-      )}
-      <MenuView
-        title="Passagers, conducteur compris"
-        actions={PEOPLE.map((n) => ({ id: String(n), title: n === 1 ? 'Seul' : `${n} personnes`, state: n === people ? 'on' : 'off' }))}
-        onPressAction={(e) => onPeople(Number(e.nativeEvent.event))}
-      >
-        <View style={[styles.chip, { borderColor: c.fond.separateur }]} accessibilityRole="button" accessibilityLabel="Partager le coût entre les passagers">
-          <SymbolView name={{ ios: 'person.2.fill', android: 'group' }} tintColor={c.texte.principal} size={14} />
-          <Text style={[texte.corpsFort, { color: c.texte.principal }]}>{people === 1 ? 'Seul' : `${people} pers.`}</Text>
-          <Chevron c={c} />
-        </View>
-      </MenuView>
-      <Text style={[texte.secondaire, { color: c.texte.secondaire, fontVariant: ['tabular-nums'] }]}>
-        {energy === undefined
-          ? 'Prix en cours…'
-          : energy === 'error'
-            ? 'Prix indisponible, vérifie ta connexion'
-            : energy === null
-              ? 'Aucun prix publié autour de toi'
-              : `${unitPrice.format(energy.price)} €/${unit} · ${energy.where}`}
-      </Text>
-    </View>
-  );
-}
-
-/**
- * Pluie ou gel à l'arrivée (prévision Météo-France via Open-Meteo) : propose un parking à
- * l'abri si l'arrêt choisi ne l'est pas. Sans prévision, rien.
- */
-function WeatherNotice(props: { trip: Trip; options: TripTarget[]; arrive: number; c: Couleurs; onPark: (t: TripTarget) => void }) {
-  const { trip, options, arrive, c, onPark } = props;
+/** Vigilance orange ou rouge de Météo-France à l'arrivée. La pluie et la vigilance jaune ne changent pas la décision. */
+function VigilanceNotice({ trip, arrive, c }: { trip: Trip; arrive: number; c: Couleurs }) {
   const stop = targetPoint(trip.target, trip.destination);
   // Une demande par quart d'heure d'arrivée et par arrêt, pas à chaque seconde du compte à rebours.
   const slot = Math.round(arrive / 900_000);
-  const [weather, setWeather] = useState<{ outlook: Outlook | null; vigilance: Vigilance | null } | null>(null);
+  const [vigilance, setVigilance] = useState<Vigilance | null>(null);
   useEffect(() => {
     const ctl = new AbortController();
-    getWeather(stop, slot * 900_000, ctl.signal).then(setWeather, () => setWeather(null));
+    getWeather(stop, slot * 900_000, ctl.signal).then(
+      (w) => setVigilance(w.vigilance),
+      () => setVigilance(null),
+    );
     return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stop.lat, stop.lon, slot]);
-  const outlook = weather?.outlook;
-  const vigilance = weather?.vigilance && (
-    <View style={[styles.notice, styles.noticeRow]} accessible accessibilityLabel={`Vigilance ${weather.vigilance.color} Météo-France`}>
-      <View style={[styles.dot, { backgroundColor: VIGILANCE_COLOR[weather.vigilance.color] }]} />
-      <Text style={[texte.corps, { color: c.texte.principal }]}>
-        {`Vigilance ${weather.vigilance.color} · ${weather.vigilance.phenomena.join(', ')}`}
-      </Text>
-    </View>
-  );
-  if (!outlook || (!outlook.rain && !outlook.cold) || sheltered(trip.target)) return vigilance ?? null;
-  const shelter = options.find(sheltered);
-  const label = outlook.rain ? "Pluie prévue à l'arrivée" : `Gel possible à l'arrivée (${Math.round(outlook.temperature)} °C)`;
+  if (!vigilance || vigilance.color === 'jaune') return null;
   return (
-    <>
-      {vigilance}
-      <View style={[styles.notice, styles.noticeRow]}>
-        <SymbolView
-          name={outlook.rain ? { ios: 'cloud.rain.fill', android: 'rainy' } : { ios: 'snowflake', android: 'ac_unit' }}
-          tintColor={c.texte.secondaire}
-          size={18}
-        />
-        <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>{label}</Text>
-        {shelter && (
-          <Pressable onPress={() => onPark(shelter)} accessibilityRole="button" style={[styles.chip, { borderColor: c.action }]}>
-            <Text numberOfLines={1} style={[texte.corpsFort, styles.chipText, { color: c.action }]}>{`À l'abri : ${short(shelter)}`}</Text>
-          </Pressable>
-        )}
-      </View>
-    </>
+    <View style={styles.report} accessible accessibilityLabel={`Vigilance ${vigilance.color} Météo-France, ${vigilance.phenomena.join(', ')}`}>
+      <View style={[styles.dot, { backgroundColor: VIGILANCE_COLOR[vigilance.color] }]} />
+      <Text style={[texte.corpsFort, styles.flex, { color: c.texte.principal }]}>{`Vigilance ${vigilance.color} · ${vigilance.phenomena.join(', ')}`}</Text>
+    </View>
   );
 }
 
 /** Couleurs officielles de la carte de vigilance. */
-const VIGILANCE_COLOR = { jaune: '#FFE600', orange: '#FF8C00', rouge: '#E4002B' } as const;
+const VIGILANCE_COLOR = { orange: '#FF8C00', rouge: '#E4002B' } as const;
 
 /**
  * ZFE : là où la voiture s'arrête (parking, borne, relais, ou la destination pour une dépose),
@@ -721,72 +606,6 @@ function ZfeNotice(props: {
   );
 }
 
-function RouteRow(props: {
-  route: Route;
-  /** Après la conduite (s) ; null : plus de départ en tram à l'arrivée au relais. */
-  walk: number | null;
-  now: number;
-  reports: Report[];
-  selected: boolean;
-  first: boolean;
-  /** Coût (énergie et péage), déjà mis en forme ; null s'il n'est pas connu. */
-  cost: string | null;
-  cheapest: boolean;
-  c: Couleurs;
-  onPress: () => void;
-  onGo: () => void;
-}) {
-  const { route, walk, now, reports, selected, first, cost, cheapest, c, onPress, onGo } = props;
-  // Le premier signalement gênant rencontré sur ce trajet.
-  const hit = useMemo(() => {
-    const cum = cumulative(route.coordinates);
-    return along(route, cum, reports.filter((r) => BLOCKING.has(r.kind))).sort((a, b) => a.along - b.along)[0];
-  }, [route, reports]);
-  // Temps de Valhalla sans trafic : une heure approchée, pas une promesse.
-  const eta = walk === null ? null : formatClock(new Date(now + (route.duration + walk) * 1000));
-  const km = (route.distance / 1000).toFixed(1).replace('.', ',');
-
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }} style={[styles.route, !first && { borderTopColor: c.fond.separateur, borderTopWidth: StyleSheet.hairlineWidth }]}>
-      <View style={styles.flex}>
-        <Text style={[styles.duration, { color: c.texte.principal }]}>{formatDuration(route.duration + (walk ?? 0))}</Text>
-        <Text style={[texte.secondaire, { color: eta ? c.texte.secondaire : c.alerte.base, fontVariant: ['tabular-nums'] }]}>
-          {eta ? `Arrivée vers ${eta} · ${km} km` : `Jusqu’au relais · plus de tram à l’arrivée · ${km} km`}
-        </Text>
-        {cost && (
-          <Text numberOfLines={2} style={[texte.secondaire, { color: cheapest ? c.action : c.texte.secondaire, fontVariant: ['tabular-nums'] }]}>
-            {(cheapest ? 'Le moins cher · ' : '') + cost}
-          </Text>
-        )}
-        {!!route.areas?.length && (
-          <Text numberOfLines={1} style={[texte.secondaire, { color: c.texte.secondaire }]}>
-            {`${route.areas.length} aire${route.areas.length > 1 ? 's' : ''} · première à ${formatDistance(route.areas[0].along)}`}
-          </Text>
-        )}
-        {hit && (
-          <View style={styles.report}>
-            <View style={[styles.dot, { backgroundColor: REPORT_META[hit.item.kind].couleur }]} />
-            <Text numberOfLines={1} style={[texte.secondaire, { color: c.texte.secondaire }]}>
-              {REPORT_META[hit.item.kind].label + (hit.street ? ` · ${hit.street}` : '')}
-            </Text>
-          </View>
-        )}
-      </View>
-      <Pressable
-        onPress={onGo}
-        accessibilityRole="button"
-        accessibilityLabel={`Y aller, ${formatDuration(route.duration + (walk ?? 0))}`}
-        style={({ pressed }) => [
-          styles.go,
-          { backgroundColor: selected ? c.texte.principal : c.fond.attenue, opacity: pressed ? 0.85 : 1 },
-        ]}
-      >
-        <Text style={[texte.corpsFort, { color: selected ? c.texte.inverse : c.texte.principal }]}>Y aller</Text>
-      </Pressable>
-    </Pressable>
-  );
-}
-
 /** Aires du trajet choisi : où s'arrêter, ce qu'on y trouve, le prix du plein et les bornes libres. */
 function Areas({ areas, c }: { areas: Area[] | undefined; c: Couleurs }) {
   if (!areas?.length) return null;
@@ -815,49 +634,16 @@ function Areas({ areas, c }: { areas: Area[] | undefined; c: Couleurs }) {
   );
 }
 
-function Chevron({ c }: { c: Couleurs }) {
-  return <SymbolView name={{ ios: 'chevron.down', android: 'expand_more' }} tintColor={c.texte.secondaire} size={14} />;
-}
-
 const VEHICLES: [Vehicle, string][] = [
   ['car', 'Voiture'],
   ['moto', 'Moto'],
   ['bike', 'Vélo'],
 ];
 
-const VEHICLE_ICON: Record<Vehicle, SymbolViewProps['name']> = {
-  car: { ios: 'car.fill', android: 'directions_car' },
-  moto: { ios: 'motorcycle', android: 'two_wheeler' },
-  bike: { ios: 'bicycle', android: 'directions_bike' },
-};
-
 const AVOID: [Avoid, string][] = [
   ['tolls', 'Péages'],
   ['highways', 'Autoroutes'],
 ];
-
-function avoidLabel(avoid: readonly Avoid[]) {
-  const tolls = avoid.includes('tolls');
-  const highways = avoid.includes('highways');
-  if (tolls && highways) return 'Sans péage ni autoroute';
-  if (tolls) return 'Sans péage';
-  if (highways) return 'Sans autoroute';
-  return 'Éviter';
-}
-
-function RoundButton(props: { c: Couleurs; label: string; icon: { ios: 'xmark' | 'square.and.arrow.up'; android: 'close' | 'share' }; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={props.onPress}
-      accessibilityRole="button"
-      accessibilityLabel={props.label}
-      hitSlop={6}
-      style={({ pressed }) => [styles.round, { backgroundColor: props.c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
-    >
-      <SymbolView name={props.icon} tintColor={props.c.texte.principal} size={16} />
-    </Pressable>
-  );
-}
 
 function TargetIcon({ t, c, size }: { t: TripTarget; c: Couleurs; size: number }) {
   if (t.kind === 'parkride') {
@@ -904,7 +690,12 @@ function detail(t: TripTarget, stay: number) {
     const j = t.relay.journeys[0];
     return j ? `${linesLabel(j)} jusqu'à ${stopName(j.legs.at(-1)!.to.name)}, puis ${walk}` : walk;
   }
-  if (t.kind === 'charge') return `${t.item.available} libre${(t.item.available ?? 0) > 1 ? 's' : ''} · ${walk}`;
+  if (t.kind === 'charge') {
+    // Comme sur la carte : sans état publié depuis 1 h, on ne compte pas les points libres.
+    const { available: n, observedAt } = t.item;
+    const frais = n !== null && observedAt !== null && Date.now() - Date.parse(observedAt) <= 60 * 60_000;
+    return frais ? `${n} libre${n > 1 ? 's' : ''} · ${walk}` : walk;
+  }
   if (t.kind === 'parking' && t.item.vehicle !== 'car') {
     const places = t.item.capacity ? `${t.item.capacity} places` : null;
     return [places, t.item.covered ? 'Abrité' : null, walk].filter(Boolean).join(' · ');
@@ -929,31 +720,40 @@ const styles = StyleSheet.create({
   body: { flexShrink: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: espace[2] },
   title: { flex: 1 },
-  round: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  chips: { marginTop: espace[3], marginHorizontal: -espace[4], flexGrow: 0 },
+  round: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   chipsRow: { gap: espace[2], paddingHorizontal: espace[4] },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: espace[2],
-    height: 36,
+    minHeight: 44,
     paddingHorizontal: espace[3],
     borderRadius: rayon.s,
     borderWidth: 1,
   },
   chipText: { maxWidth: 200 },
-  list: { marginTop: espace[3] },
   caption: { marginBottom: espace[1] },
   option: { flexDirection: 'row', alignItems: 'center', gap: espace[3], paddingHorizontal: espace[3], paddingVertical: espace[2], borderRadius: rayon.s },
   message: { paddingVertical: espace[5] },
-  routes: { marginTop: espace[2] },
   areas: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: espace[3], marginTop: espace[1] },
   area: { paddingVertical: espace[2], gap: 2 },
-  route: { flexDirection: 'row', alignItems: 'center', gap: espace[3], paddingVertical: espace[3] },
   flex: { flex: 1 },
-  duration: { fontFamily: police, fontSize: 22, lineHeight: 28, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  duration: { fontFamily: police, fontSize: 36, lineHeight: 44, fontWeight: '600', fontVariant: ['tabular-nums'] },
   report: { flexDirection: 'row', alignItems: 'center', gap: espace[2], marginTop: 2 },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  go: { height: 44, paddingHorizontal: espace[5], borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
+  geneIcon: { width: 28, height: 28 },
+  chiffres: { fontVariant: ['tabular-nums'] },
+  alerte: { marginTop: espace[2] },
+  ok: { minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  proposition: { flexDirection: 'row', alignItems: 'center', gap: espace[3], minHeight: 56, marginTop: espace[4], paddingHorizontal: espace[4], paddingVertical: espace[2], borderRadius: rayon.m },
+  ligne: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espace[4], minHeight: 56, borderTopWidth: StyleSheet.hairlineWidth },
+  valeur: { flexShrink: 1, textAlign: 'right' },
+  prix: { paddingVertical: espace[3], fontVariant: ['tabular-nums'] },
+  actions: { flexDirection: 'row', gap: espace[2], marginTop: espace[4] },
+  partir: { flex: 1, height: 56, borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
+  gros: { fontSize: 18 },
+  secondaire: { height: 56, paddingHorizontal: espace[6], borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
+  horsZone: { gap: espace[2], paddingVertical: espace[4] },
+  cartes: { minHeight: 52, marginTop: espace[2], borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
 });
 

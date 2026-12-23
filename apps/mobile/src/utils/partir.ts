@@ -202,9 +202,10 @@ export function jour(t: number, now: number) {
 
 /** Les quarts d'heure de 6 h à 23 h 45, en minutes depuis minuit. */
 export const QUARTS = Array.from({ length: 72 }, (_, i) => 360 + i * 15);
-/** Le premier quart d'heure qui laisse au moins `marge` minutes, ou 20 h ce soir-là s'il est trop tard. */
+/** Le premier quart d'heure qui laisse au moins `marge` minutes : aujourd'hui (j = 0), sinon demain matin. */
 export function quartSuivant(now: number, marge = 60) {
   const d = new Date(now);
   const m = Math.ceil((d.getHours() * 60 + d.getMinutes() + marge) / 15) * 15;
-  return QUARTS.includes(m) ? m : 20 * 60;
+  if (m <= QUARTS[QUARTS.length - 1]) return { j: 0, m: Math.max(m, QUARTS[0]) };
+  return { j: 1, m: Math.max(m - 1440, QUARTS[0]) };
 }

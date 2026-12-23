@@ -12,30 +12,6 @@ import (
 	"testing"
 )
 
-// encodePolyline6 : l'inverse de decodePolyline6, pour écrire les réponses de test.
-func encodePolyline6(pts [][2]float64) string {
-	var b strings.Builder
-	var lat, lon int64
-	put := func(v int64) {
-		u := uint64(v << 1)
-		if v < 0 {
-			u = ^u
-		}
-		for u >= 0x20 {
-			b.WriteByte(byte(0x20|u&0x1f) + 63)
-			u >>= 5
-		}
-		b.WriteByte(byte(u) + 63)
-	}
-	for _, p := range pts {
-		la, lo := int64(math.Round(p[1]*1e6)), int64(math.Round(p[0]*1e6))
-		put(la - lat)
-		put(lo - lon)
-		lat, lon = la, lo
-	}
-	return b.String()
-}
-
 // Réponse à la forme documentée de trace_attributes : deux tronçons, la dernière position sur le
 // second (avenue à deux voies), la toute dernière non recalée.
 func traceFixture() string {

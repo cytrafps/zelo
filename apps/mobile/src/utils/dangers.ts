@@ -100,10 +100,18 @@ export function zonesOn(
     .sort((a, b) => a.fromM - b.fromM);
 }
 
-/** Dans une zone : ce qui reste et la part faite. Visuel seulement, sans voix (maquette notifications). */
-export function zoneAlert(zones: readonly DangerZone[], traveled: number) {
-  const z = zones.find((s) => traveled >= s.fromM && traveled < s.toM);
-  return z ? { id: z.id, reste: z.toM - traveled, fait: (traveled - z.fromM) / (z.toM - z.fromM) } : null;
+/** Distance à laquelle l'entrée d'une zone est annoncée : une trentaine de secondes à la vitesse de la route. */
+export const ZONE_AHEAD_M: Record<RoadKind, number> = { autoroute: 1000, horsAgglo: 600, agglo: 300 };
+
+export type ZoneAlert = { phase: 'avant'; id: number; dans: number } | { phase: 'dedans'; id: number; reste: number; fait: number };
+
+/** La zone où l'on est, sinon celle dont l'entrée approche. Visuel seulement, sans voix (maquette notifications). */
+export function zoneAlert(zones: readonly DangerZone[], traveled: number, road: RoadKind): ZoneAlert | null {
+  const z = zones.find((s) => traveled < s.toM);
+  if (!z) return null;
+  if (traveled >= z.fromM) return { phase: 'dedans', id: z.id, reste: z.toM - traveled, fait: (traveled - z.fromM) / (z.toM - z.fromM) };
+  const dans = z.fromM - traveled;
+  return dans <= ZONE_AHEAD_M[road] ? { phase: 'avant', id: z.id, dans } : null;
 }
 
 /** Les coordonnées du tracé entre deux distances depuis le départ, pour dessiner une section. */

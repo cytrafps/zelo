@@ -62,6 +62,12 @@ type Step struct {
 	// Lanes : voies à l'approche de la manœuvre, de gauche à droite ; absent si la route n'en
 	// décrit pas ou si toutes conviennent (rien à montrer).
 	Lanes []Lane `json:"lanes,omitempty"`
+	// RoundaboutExit : numéro de la sortie à prendre (1, 2…), sur l'entrée du rond-point.
+	RoundaboutExit int `json:"roundaboutExit,omitempty"`
+	// Exit : numéro de la sortie sur le panneau (« 23 », « 9a ») ; absent si la route n'en a pas.
+	Exit string `json:"exit,omitempty"`
+	// Toward : ce que dit le panneau, dans l'ordre : routes (« A 34 ») puis villes ; au plus MaxToward.
+	Toward []string `json:"toward,omitempty"`
 	// Control : feu, stop ou cédez-le-passage au carrefour de la manœuvre, voir Annotate.
 	Control string `json:"control,omitempty"`
 	// Voice : annonces vocales de la manœuvre, la plus lointaine d'abord.
@@ -93,6 +99,9 @@ type Route struct {
 	Controls []Control `json:"controls,omitempty"`
 	// Toll : péage du trajet, pour le véhicule demandé ; absent sans péage (voir toll.Compute).
 	Toll *toll.Fare `json:"toll,omitempty"`
+
+	// Limits : limitations de vitesse le long du tracé (OpenStreetMap, maxspeed), voir Client.Edges.
+	Limits []Limit `json:"limits,omitempty"`
 
 	// motorway[i] : le segment i → i+1 du tracé est sur autoroute ; tolled[i] : il est à péage.
 	motorway, tolled []bool
@@ -185,10 +194,14 @@ type osrmStep struct {
 	Name     string  `json:"name"`
 	Distance float64 `json:"distance"` // m
 	Duration float64 `json:"duration"` // s
-	Maneuver struct {
+	// Panneau : « 23 » et « A 34: Charleroi, Reims Centre » (routes, puis villes).
+	Exits        string `json:"exits"`
+	Destinations string `json:"destinations"`
+	Maneuver     struct {
 		Type        string `json:"type"`
 		Modifier    string `json:"modifier"`
 		Instruction string `json:"instruction"`
+		Exit        int    `json:"exit"` // rond-point : numéro de la sortie
 	} `json:"maneuver"`
 	Intersections []osrmIntersection `json:"intersections"`
 	// Annonces menant à la manœuvre suivante, placées en mètres avant la fin de l'étape.
@@ -221,6 +234,11 @@ type response struct {
 
 // MaxAlternates : Valhalla propose au plus deux itinéraires en plus du meilleur.
 const MaxAlternates = 2
+
+// drivingPace : Valhalla compte chaque route à sa limitation, on roule en moyenne un peu dessous. Médiane
+// sur huit trajets entre villes dont la durée est publiée (Mappy, Uber, Rome2rio), de 25 à 200 min : le calcul
+// donne 0,86 fois la durée (0,76 à 0,92, mesuré le 23/12/2026). À recaler avec de vrais trajets, surtout en ville.
+const drivingPace = 1.16
 
 // Routes calcule l'itinéraire de from à to, puis jusqu'à opts.Alternates autres, du plus rapide au plus lent.
 func (c *Client) Routes(ctx context.Context, from, to Point, mode Mode, opts Options) ([]Route, error) {
@@ -265,7 +283,8 @@ func (c *Client) Routes(ctx context.Context, from, to Point, mode Mode, opts Opt
 	defer res.Body.Close()
 
 	var out response
-	if err := json.NewDecoder(io.LimitReader(res.Body, 8<<20)).Decode(&out); err != nil {
+	// Jusqu'à 9 Mo pour Brest – Nice sans autoroute, trois itinéraires et leurs annonces.
+	if err := json.NewDecoder(io.LimitReader(res.Body, 32<<20)).Decode(&out); err != nil {
 		return nil, fmt.Errorf("valhalla: réponse illisible (HTTP %d): %w", res.StatusCode, err)
 	}
 	if res.StatusCode != http.StatusOK || out.Code != "Ok" {
@@ -283,6 +302,12 @@ func (c *Client) Routes(ctx context.Context, from, to Point, mode Mode, opts Opt
 		r, err := o.route()
 		if err != nil {
 			return nil, err
+		}
+		if mode.Motorized() {
+			r.Duration *= drivingPace
+			for i := range r.Steps {
+				r.Steps[i].Duration *= drivingPace
+			}
 		}
 		routes = append(routes, r)
 	}
@@ -331,6 +356,11 @@ func (o osrmRoute) route() (Route, error) {
 				Distance:    st.Distance,
 				Duration:    st.Duration,
 				Shape:       st.Intersections[0].GeometryIndex,
+				Exit:        st.Exits,
+				Toward:      toward(st.Destinations),
+			}
+			if s.Type == roundaboutEnter {
+				s.RoundaboutExit = st.Maneuver.Exit
 			}
 			if st.Maneuver.Type == "arrive" {
 				s.Street = "" // la consigne (« destination sur la droite ») dit mieux l'arrivée que la rue
@@ -348,6 +378,21 @@ func (o osrmRoute) route() (Route, error) {
 		}
 	}
 	return r, nil
+}
+
+// MaxToward : au-delà, un panneau ne se lit plus en roulant.
+const MaxToward = 3
+
+// toward découpe « A 34: Charleroi, Reims Centre » en routes puis villes. Les routes seules
+// (« A 344 ») et les villes seules (« Reims-centre, Centre des congrès ») passent aussi.
+func toward(destinations string) []string {
+	var out []string
+	for _, part := range strings.Split(strings.Replace(destinations, ": ", ", ", 1), ", ") {
+		if part = strings.TrimSpace(part); part != "" && !slices.Contains(out, part) {
+			out = append(out, part)
+		}
+	}
+	return out[:min(len(out), MaxToward)]
 }
 
 // prefaces : débuts d'annonce que Valhalla fait suivre d'une majuscule (« Ensuite, Tournez… »).
@@ -452,9 +497,11 @@ func meters(a, b [2]float64) float64 {
 	return math.Hypot((b[0]-a[0])*mPerDeg*c, (b[1]-a[1])*mPerDeg)
 }
 
+// roundaboutEnter : type Valhalla de l'entrée d'un rond-point (kRoundaboutEnter).
+const roundaboutEnter = 26
+
 // maneuverType traduit la manœuvre OSRM en type Valhalla (valhalla/odin/maneuver.h), que l'app
-// connaît déjà pour choisir ses icônes. Demi-tour par la gauche : on roule à droite (le champ
-// driving_side de Valhalla 3.9 vaut « left » même en France, il n'est pas fiable).
+// connaît déjà pour choisir ses icônes. Demi-tour par la gauche : on roule à droite.
 func maneuverType(kind, modifier string) int {
 	side := func(straight, right, left int) int {
 		switch {
@@ -471,7 +518,7 @@ func maneuverType(kind, modifier string) int {
 	case "arrive":
 		return side(4, 5, 6)
 	case "roundabout", "rotary", "roundabout turn":
-		return 26
+		return roundaboutEnter
 	case "exit roundabout", "exit rotary":
 		return 27
 	case "on ramp":
@@ -533,4 +580,28 @@ func decodePolyline6(s string) ([][2]float64, error) {
 		pts = append(pts, [2]float64{float64(lon) / 1e6, float64(lat) / 1e6})
 	}
 	return pts, nil
+}
+
+// encodePolyline6 : l'inverse de decodePolyline6.
+func encodePolyline6(pts [][2]float64) string {
+	var b strings.Builder
+	var lat, lon int64
+	put := func(v int64) {
+		u := uint64(v << 1)
+		if v < 0 {
+			u = ^u
+		}
+		for u >= 0x20 {
+			b.WriteByte(byte(0x20|u&0x1f) + 63)
+			u >>= 5
+		}
+		b.WriteByte(byte(u) + 63)
+	}
+	for _, p := range pts {
+		la, lo := int64(math.Round(p[1]*1e6)), int64(math.Round(p[0]*1e6))
+		put(la - lat)
+		put(lo - lon)
+		lat, lon = la, lo
+	}
+	return b.String()
 }

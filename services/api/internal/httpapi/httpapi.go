@@ -21,13 +21,16 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/coder/websocket"
 	"golang.org/x/time/rate"
 
 	"github.com/cytrafps/zelo/services/api/internal/closure"
+	"github.com/cytrafps/zelo/services/api/internal/departement"
 	"github.com/cytrafps/zelo/services/api/internal/evdata"
 	"github.com/cytrafps/zelo/services/api/internal/junction"
+	"github.com/cytrafps/zelo/services/api/internal/lieu"
 	"github.com/cytrafps/zelo/services/api/internal/live"
 	"github.com/cytrafps/zelo/services/api/internal/metrics"
 	"github.com/cytrafps/zelo/services/api/internal/reserve"
@@ -89,6 +92,7 @@ type Store interface {
 	ChargePoints(ctx context.Context, stationID string) ([]store.ChargePoint, error)
 	AddCheck(ctx context.Context, pointID string, kind trust.Kind, v store.Voter) (station string, created bool, err error)
 	Parkings(ctx context.Context, b store.BBox, limit int, vehicle string) ([]store.Parking, error)
+	Places(ctx context.Context, q lieu.Query, lat, lon float64, limit int) ([]store.Place, error)
 	ControlsAlong(ctx context.Context, line [][2]float64, within float64) ([]junction.Control, error)
 	TollPointsAlong(ctx context.Context, line [][2]float64, within float64) ([]store.TollPoint, error)
 	AreasAlong(ctx context.Context, line [][2]float64, within float64) ([]store.AreaOnRoute, error)
@@ -127,6 +131,11 @@ type Config struct {
 	Zones func() []zfe.Zone
 	// Zone : zone couverte (celle du graphe routier) ; la météo n'est servie que dedans. Vide : partout.
 	Zone store.BBox
+	// ZoneDepartements : départements couverts (codes INSEE) ; s'ils sont donnés, ils décident à la
+	// place de la boîte Zone, qui déborde d'une région sur l'autre.
+	ZoneDepartements []string
+	// ZoneNom : la zone dite à l'utilisateur (« le Grand Est et les Hauts-de-France ») ; vide : rien.
+	ZoneNom string
 	// AdminToken : jeton des points d'entrée d'administration (Authorization: Bearer) ; vide : ils
 	// n'existent pas (404).
 	AdminToken string
@@ -136,10 +145,9 @@ type Config struct {
 	Weather *weather.Cache[[]weather.Slot]
 	// Conditions : le temps qu'il fait maintenant (Open-Meteo, en cache) ; nil : pas de conditions.
 	Conditions *weather.Cache[weather.Conditions]
-	// Vigilance : dernière carte de Météo-France, et le département de la zone couverte (« 51 ») ;
-	// nil : pas de clé, pas de vigilance.
-	Vigilance           func() *vigilance.Map
-	VigilanceDepartment string
+	// Vigilance : dernière carte de Météo-France, lue pour le département du point ; nil : pas de
+	// clé, pas de vigilance.
+	Vigilance func() *vigilance.Map
 	// Now : l'heure courante ; nil : time.Now. Les tests la figent sur la semaine de leurs horaires.
 	Now func() time.Time
 }
@@ -169,6 +177,7 @@ type API struct {
 	votes   *ipLimiter // votes, plus fréquents
 	checks  *ipLimiter // « elle marche ? » et preuves de la caméra
 	routes  *ipLimiter // itinéraires (recalculés en roulant)
+	search  *ipLimiter // recherche de lieux : une requête à chaque pause dans la frappe
 	reads   *ipLimiter // lectures coûteuses : météo (appel Open-Meteo), tendance des prix, relais
 	sockets *connLimiter
 }
@@ -179,6 +188,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 		votes:   newIPLimiter(rate.Every(3*time.Second), 10),
 		checks:  newIPLimiter(rate.Every(3*time.Second), 10),
 		routes:  newIPLimiter(rate.Every(time.Second), 20),
+		search:  newIPLimiter(rate.Every(time.Second/3), 30),
 		reads:   newIPLimiter(rate.Every(time.Second), 30),
 		sockets: &connLimiter{max: maxSocketsPerNet, open: map[string]int{}}}
 	mux := http.NewServeMux()
@@ -191,6 +201,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/charge-stations/{id}/points", a.chargePoints)
 	mux.HandleFunc("POST /v1/confirmations", a.addConfirmation)
 	mux.HandleFunc("GET /v1/parkings", a.parkings)
+	mux.HandleFunc("GET /v1/places", a.places)
 	mux.HandleFunc("GET /v1/reports", a.reports)
 	mux.HandleFunc("POST /v1/reports", a.addReport)
 	mux.HandleFunc("POST /v1/reports/{id}/votes", a.vote)
@@ -206,6 +217,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/conditions", a.conditions)
 	mux.HandleFunc("POST /v1/route/conditions", a.routeConditions)
 	mux.HandleFunc("GET /v1/ev-models", evModels)
+	mux.HandleFunc("GET /v1/zone", a.zone)
 	return compress(instrument(mux))
 }
 
@@ -330,6 +342,53 @@ func (a *API) parkings(w http.ResponseWriter, r *http.Request) {
 	}, 300) // données OSM rafraîchies une fois par jour
 }
 
+// maxPlaces : une page de résultats. maxQuery : au-delà, ce n'est plus une recherche.
+const (
+	maxPlaces = 30
+	maxQuery  = 80
+)
+
+// places : GET /v1/places?near=lat,lon&q=texte ou &category=manger — les restaurants, commerces et
+// services les plus proches, partout en France. Le texte tapé n'est ni gardé ni journalisé.
+func (a *API) places(w http.ResponseWriter, r *http.Request) {
+	if !a.search.allow(limitKey(a.clientIP(r))) {
+		httpError(w, http.StatusTooManyRequests, "trop de requêtes, réessaie dans un instant")
+		return
+	}
+	v := r.URL.Query()
+	p, err := parsePoint(v.Get("near"))
+	if err != nil {
+		httpError(w, http.StatusBadRequest, "attendu : near=lat,lon")
+		return
+	}
+	if utf8.RuneCountInString(v.Get("q")) > maxQuery {
+		httpError(w, http.StatusBadRequest, "q : 80 caractères au plus")
+		return
+	}
+	q := lieu.Parse(v.Get("q"))
+	if c := v.Get("category"); c != "" {
+		if !lieu.Categories[c] {
+			httpError(w, http.StatusBadRequest, "category inconnue")
+			return
+		}
+		q = lieu.Query{Category: c}
+	}
+	if q.Empty() {
+		httpError(w, http.StatusBadRequest, "attendu : q=texte ou category")
+		return
+	}
+	items, err := a.store.Places(r.Context(), q, p.Lat, p.Lon, maxPlaces)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	if items == nil {
+		items = []store.Place{}
+	}
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
 func (a *API) reports(w http.ResponseWriter, r *http.Request) {
 	list(a, w, r, a.store.Reports, 0)
 }
@@ -391,8 +450,10 @@ func (a *API) weather(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	var alert *vigilance.Alert
-	if a.cfg.Vigilance != nil {
-		alert = a.cfg.Vigilance().At(a.cfg.VigilanceDepartment, at)
+	// Le département du point, partout en métropole : hors de France (ou outre-mer), pas d'alerte
+	// plutôt que celle d'un autre département.
+	if dep := departement.At(p.Lat, p.Lon); a.cfg.Vigilance != nil && dep != "" {
+		alert = a.cfg.Vigilance().At(dep, at)
 	}
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	writeJSON(w, http.StatusOK, map[string]any{"outlook": out, "vigilance": alert})
@@ -468,10 +529,26 @@ func (a *API) routeConditions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// inZone : le point est dans la zone couverte (Config.Zone) ; sans zone configurée, partout.
+// inZone : le point est dans la zone couverte (ses départements, sinon Config.Zone) ; sans zone
+// configurée, partout.
 func (a *API) inZone(p route.Point) bool {
+	if len(a.cfg.ZoneDepartements) > 0 {
+		return slices.Contains(a.cfg.ZoneDepartements, departement.At(p.Lat, p.Lon))
+	}
 	z := a.cfg.Zone
 	return z == (store.BBox{}) || (p.Lon >= z.MinLon && p.Lon <= z.MaxLon && p.Lat >= z.MinLat && p.Lat <= z.MaxLat)
+}
+
+// zone : GET /v1/zone?at=lat,lon — le point est-il dans la zone que Zelo couvre (guidage, bornes,
+// parkings) ? Hors zone, l'app le dit au lieu d'une carte vide (maquette etats.html, #361).
+func (a *API) zone(w http.ResponseWriter, r *http.Request) {
+	p, err := parsePoint(r.URL.Query().Get("at"))
+	if err != nil {
+		httpError(w, http.StatusBadRequest, "attendu : at=lat,lon")
+		return
+	}
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	writeJSON(w, http.StatusOK, map[string]any{"covered": a.inZone(p), "name": a.cfg.ZoneNom})
 }
 
 // evModels : GET /v1/ev-models — voitures électriques (Open EV Data), une liste figée à chaque
@@ -608,9 +685,10 @@ func (a *API) vote(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// addOccultation : POST /v1/admin/occultations {"lat", "lon", "radiusM", "minutes"} — une
+// addOccultation : POST /v1/admin/occultations {"lat", "lon", "radiusM", "minutes", "agglo"} — une
 // interdiction de rediffusion reçue de la préfecture (L130-11), saisie à la main en attendant le
-// canal officiel (ADR 0027). Elle commence à la saisie.
+// canal officiel (ADR 0027). Elle commence à la saisie. agglo est obligatoire : l'ordre dit si le
+// contrôle est en agglomération, la carte ne le sait pas.
 func (a *API) addOccultation(w http.ResponseWriter, r *http.Request) {
 	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if a.cfg.AdminToken == "" || !ok || subtle.ConstantTimeCompare([]byte(token), []byte(a.cfg.AdminToken)) != 1 {
@@ -622,21 +700,22 @@ func (a *API) addOccultation(w http.ResponseWriter, r *http.Request) {
 		Lon     float64 `json:"lon"`
 		RadiusM int     `json:"radiusM"`
 		Minutes int     `json:"minutes"`
+		Agglo   *bool   `json:"agglo"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&in); err != nil || !validLatLon(in.Lat, in.Lon) {
-		httpError(w, http.StatusBadRequest, `JSON attendu : {"lat", "lon", "radiusM", "minutes"}`)
+	if err := dec.Decode(&in); err != nil || !validLatLon(in.Lat, in.Lon) || in.Agglo == nil {
+		httpError(w, http.StatusBadRequest, `JSON attendu : {"lat", "lon", "radiusM", "minutes", "agglo": true|false}`)
 		return
 	}
-	id, err := a.store.AddOccultation(r.Context(), store.Occultation{Lat: in.Lat, Lon: in.Lon, RadiusM: in.RadiusM, For: time.Duration(in.Minutes) * time.Minute})
+	id, err := a.store.AddOccultation(r.Context(), store.Occultation{Lat: in.Lat, Lon: in.Lon, RadiusM: in.RadiusM, Agglo: *in.Agglo, For: time.Duration(in.Minutes) * time.Minute})
 	switch {
 	case errors.Is(err, store.ErrOccultation):
 		httpError(w, http.StatusBadRequest, err.Error())
 	case err != nil:
 		a.serverError(w, r, err)
 	default:
-		a.log.Info("interdiction préfectorale", "id", id, "rayon_m", in.RadiusM, "minutes", in.Minutes)
+		a.log.Info("interdiction préfectorale", "id", id, "rayon_m", in.RadiusM, "agglo", *in.Agglo, "minutes", in.Minutes)
 		writeJSON(w, http.StatusCreated, map[string]int64{"id": id})
 	}
 }
@@ -963,7 +1042,8 @@ func (a *API) route(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, route.ErrOutOfArea):
 		metrics.Routes.WithLabelValues(q.Get("mode"), "hors_zone").Inc()
-		httpError(w, http.StatusUnprocessableEntity, "cette adresse est hors de la zone couverte par Zelo")
+		// code et zone : l'app propose alors l'app de cartes du téléphone (maquette etats.html).
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "cette adresse est hors de la zone couverte par Zelo", "code": "hors_zone", "zone": a.cfg.ZoneNom})
 	case errors.Is(err, route.ErrNoRoute):
 		metrics.Routes.WithLabelValues(q.Get("mode"), "sans_itineraire").Inc()
 		httpError(w, http.StatusUnprocessableEntity, "aucun itinéraire trouvé")
@@ -976,12 +1056,34 @@ func (a *API) route(w http.ResponseWriter, r *http.Request) {
 		if mode != route.Walk {
 			a.annotate(ctx, res, mode.Motorized())
 			if mode.Motorized() {
-				a.tolls(ctx, res, mode)
+				a.tolls(ctx, res, mode, at, a.edges(ctx, res, mode))
 			}
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, http.StatusOK, map[string]any{"routes": res})
 	}
+}
+
+// edges ajoute les limitations de vitesse du tracé (maquette en-route) quand le calculateur sait les
+// lire, et renvoie les morceaux à péage de chaque trajet. Sans eux, l'app n'affiche que la vitesse et
+// les péages connus : une erreur est seulement journalisée.
+func (a *API) edges(ctx context.Context, routes []route.Route, mode route.Mode) [][]toll.Stretch {
+	tolled := make([][]toll.Stretch, len(routes))
+	l, ok := a.cfg.Router.(interface {
+		Edges(context.Context, route.Route, route.Mode) ([]route.Limit, []toll.Stretch, error)
+	})
+	if !ok {
+		return tolled
+	}
+	for i := range routes {
+		limits, stretches, err := l.Edges(ctx, routes[i], mode)
+		if err != nil {
+			a.log.Warn("limitations de vitesse", "err", err)
+			continue // les autres itinéraires gardent les leurs
+		}
+		routes[i].Limits, tolled[i] = limits, stretches
+	}
+	return tolled
 }
 
 // annotate ajoute feux et stops aux manœuvres, et les aires d'autoroute desservies. Sans eux,
@@ -1015,8 +1117,9 @@ func (a *API) annotate(ctx context.Context, routes []route.Route, areas bool) {
 
 // tolls : péage de chaque trajet à péage, d'après les postes franchis dans l'ordre. Un trajet à
 // péage dont rien n'a pu être chiffré (postes pas encore importés, base indisponible) reçoit un
-// péage incomplet à 0 : « péage non chiffré », jamais « sans péage ».
-func (a *API) tolls(ctx context.Context, routes []route.Route, mode route.Mode) {
+// péage incomplet à 0 : « péage non chiffré », jamais « sans péage ». Quand il manque un tarif, le total est
+// estimé d'après les kilomètres payants (tolled).
+func (a *API) tolls(ctx context.Context, routes []route.Route, mode route.Mode, day time.Time, tolled [][]toll.Stretch) {
 	class := toll.Car
 	if mode == route.Motorcycle {
 		class = toll.Moto
@@ -1034,10 +1137,11 @@ func (a *API) tolls(ctx context.Context, routes []route.Route, mode route.Mode) 
 		for k, p := range found {
 			points[k] = route.TollPoint{Gare: p.Gare, Lat: p.Lat, Lon: p.Lon}
 		}
-		r.Toll = toll.Compute(class, route.TollPassages(r, points))
+		r.Toll = toll.Compute(class, day, route.TollPassages(r, points))
 		if r.Toll == nil || err != nil {
 			r.Toll = &toll.Fare{Gares: []string{}, AsOf: toll.GridDate}
 		}
+		r.Toll.Guess(class, tolled[i])
 	}
 }
 

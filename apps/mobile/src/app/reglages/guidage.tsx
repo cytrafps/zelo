@@ -5,9 +5,11 @@ import { useStored } from '@/hooks/use-stored';
 import { texte, useTheme } from '@/theme';
 import { ALERTES, CLE_ALERTES, type Alertes } from '@/utils/dangers';
 import { taire } from '@/utils/dire';
+import { CLE_VITESSE, VITESSE, type ReglagesVitesse } from '@/utils/vitesse';
 
 /**
- * Réglages › Guidage (maquette guidage-reglages.html, V2) : la voix, et les alertes qui se coupent.
+ * Réglages › Guidage (maquettes guidage-reglages.html V2 et en-route.html) : la voix, la vitesse, et
+ * les alertes qui se coupent.
  * Accidents et secours restent affichés (arrêté du 24 mars 2026).
  */
 export default function Guidage() {
@@ -15,6 +17,7 @@ export default function Guidage() {
   // Le même réglage que le bouton haut-parleur du guidage.
   const [voix, setVoix] = useStored('zelo.voix', true);
   const [alertes, setAlertes] = useStored<Alertes>(CLE_ALERTES, ALERTES);
+  const [vitesse, setVitesse] = useStored<ReglagesVitesse>(CLE_VITESSE, VITESSE);
   const titre = (t: string) => <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{t}</Text>;
   const alerte = (k: keyof Alertes, nom: string, sous?: string) => (
     <ListItem supportingText={sous} trailing={<Switch value={alertes[k]} onValueChange={(v) => setAlertes((a) => ({ ...a, [k]: v }))} />}>
@@ -39,6 +42,20 @@ export default function Guidage() {
               }
             >
               {titre('Voix')}
+            </ListItem>
+          </FieldGroup.Section>
+          <FieldGroup.Section title="Vitesse">
+            <ListItem
+              supportingText="Quand elle est connue"
+              trailing={<Switch value={vitesse.limite} onValueChange={(v) => setVitesse((x) => ({ ...x, limite: v }))} />}
+            >
+              {titre('Afficher la limitation')}
+            </ListItem>
+            <ListItem
+              supportingText="Le compteur passe au rouge, un son bref"
+              trailing={<Switch value={vitesse.exces} onValueChange={(v) => setVitesse((x) => ({ ...x, exces: v }))} />}
+            >
+              {titre('Prévenir au-dessus de la limite')}
             </ListItem>
           </FieldGroup.Section>
           <FieldGroup.Section title="Alertes">

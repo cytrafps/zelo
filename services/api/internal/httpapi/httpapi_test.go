@@ -17,12 +17,14 @@ import (
 	"github.com/prometheus/client_golang/prometheus/testutil"
 
 	"github.com/cytrafps/zelo/services/api/internal/junction"
+	"github.com/cytrafps/zelo/services/api/internal/lieu"
 	"github.com/cytrafps/zelo/services/api/internal/live"
 	"github.com/cytrafps/zelo/services/api/internal/metrics"
 	"github.com/cytrafps/zelo/services/api/internal/route"
 	"github.com/cytrafps/zelo/services/api/internal/store"
 	"github.com/cytrafps/zelo/services/api/internal/toll"
 	"github.com/cytrafps/zelo/services/api/internal/trust"
+	"github.com/cytrafps/zelo/services/api/internal/vigilance"
 	"github.com/cytrafps/zelo/services/api/internal/vma"
 	"github.com/cytrafps/zelo/services/api/internal/weather"
 )
@@ -42,6 +44,7 @@ type fakeStore struct {
 	checks    []string // preuves terrain reçues : type + appareil
 	last      store.NewReport
 	occ       []store.Occultation
+	search    lieu.Query // dernière recherche de lieux
 }
 
 func (f *fakeStore) Ping(context.Context) error { return nil }
@@ -77,6 +80,11 @@ func (f *fakeStore) AddCheck(_ context.Context, id string, kind trust.Kind, v st
 	f.checks = append(f.checks, string(kind)+v.Device)
 	return "FR-S1", true, nil
 }
+func (f *fakeStore) Places(_ context.Context, q lieu.Query, _, _ float64, _ int) ([]store.Place, error) {
+	f.search = q
+	return nil, nil
+}
+
 func (f *fakeStore) Parkings(_ context.Context, _ store.BBox, _ int, vehicle string) ([]store.Parking, error) {
 	f.vehicle = vehicle
 	if f.parkings != nil {
@@ -218,7 +226,7 @@ func TestZoneDangerLength(t *testing.T) {
 
 // Sans jeton configuré, ou avec un mauvais jeton, le point d'entrée n'existe pas.
 func TestOccultationNeedsToken(t *testing.T) {
-	body := `{"lat":49.25,"lon":4.03,"radiusM":2000,"minutes":120}`
+	body := `{"lat":49.25,"lon":4.03,"radiusM":2000,"minutes":120,"agglo":true}`
 	s := &fakeStore{hub: live.NewHub(0)}
 	h := New(s, s.hub, slog.New(slog.NewTextHandler(io.Discard, nil)), Config{AdminToken: "secret"})
 	for _, c := range []struct {
@@ -240,12 +248,20 @@ func TestOccultationNeedsToken(t *testing.T) {
 			t.Errorf("%q : code %d, want %d", c.auth, rec.Code, c.want)
 		}
 	}
-	if len(s.occ) != 1 || s.occ[0].For != 2*time.Hour || s.occ[0].RadiusM != 2000 {
+	if len(s.occ) != 1 || s.occ[0].For != 2*time.Hour || s.occ[0].RadiusM != 2000 || !s.occ[0].Agglo {
 		t.Fatalf("interdiction enregistrée : %+v", s.occ)
 	}
-	noToken, _, _ := newTestAPI()
+	// Sans « agglo », on ne sait pas quel rayon la loi permet : rien n'est enregistré.
+	req := httptest.NewRequest(http.MethodPost, "/v1/admin/occultations", strings.NewReader(`{"lat":49.25,"lon":4.03,"radiusM":2000,"minutes":120}`))
+	req.Header.Set("Authorization", "Bearer secret")
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/v1/admin/occultations", strings.NewReader(body))
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest || len(s.occ) != 1 {
+		t.Fatalf("sans agglo : code %d, %d interdictions", rec.Code, len(s.occ))
+	}
+	noToken, _, _ := newTestAPI()
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/v1/admin/occultations", strings.NewReader(body))
 	req.Header.Set("Authorization", "Bearer ")
 	noToken.ServeHTTP(rec, req)
 	if rec.Code != http.StatusNotFound {
@@ -519,6 +535,10 @@ func TestRoute(t *testing.T) {
 			t.Errorf("%v : %d, attendu %d", err, rec.Code, code)
 		}
 	}
+	// Hors zone : un code et le nom de la zone, pour proposer l'app de cartes du téléphone.
+	if rec := call(Config{Router: &fakeRouter{err: route.ErrOutOfArea}, ZoneNom: "la Marne"}, ok); !strings.Contains(rec.Body.String(), `"code":"hors_zone"`) || !strings.Contains(rec.Body.String(), `"zone":"la Marne"`) {
+		t.Errorf("hors zone : %s", rec.Body)
+	}
 }
 
 func TestParkingsTariff(t *testing.T) {
@@ -668,8 +688,8 @@ func TestRouteToll(t *testing.T) {
 	taissy, _ := toll.Match(toll.Booth{Name: "Péage de Taissy"})
 	// Les deux postes sous le tracé du faux routeur (4,0245 49,2591 → 4,0341 49,2535).
 	fs := &fakeStore{tolls: []store.TollPoint{
-		{Gare: thillois.Name(), Lat: 49.2591, Lon: 4.0245},
-		{Gare: taissy.Name(), Lat: 49.2535, Lon: 4.0341},
+		{Gare: thillois.Name, Lat: 49.2591, Lon: 4.0245},
+		{Gare: taissy.Name, Lat: 49.2535, Lon: 4.0341},
 	}}
 	for _, c := range []struct {
 		mode   string
@@ -695,6 +715,50 @@ func TestRouteToll(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), `"toll":{"price":0,"complete":false`) {
 		t.Errorf("péage non chiffré : %s", rec.Body.String())
 	}
+	// Le même, avec 250 km payants chez Vinci (A7) : le total est estimé.
+	h = New(&fakeStore{}, live.NewHub(0), quiet, Config{Router: &vinciRouter{fakeRouter{tolled: true}}})
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/route?from=49.2591,4.0245&to=49.2535,4.0341&mode=car", nil))
+	if !strings.Contains(rec.Body.String(), `"toll":{"price":0,"complete":false,"estimate":29`) {
+		t.Errorf("péage estimé : %s", rec.Body.String())
+	}
+}
+
+// Un itinéraire que Valhalla ne sait pas relire ne prive pas les suivants de leurs limitations.
+func TestRouteLimitsAfterRefusal(t *testing.T) {
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	h := New(&fakeStore{}, live.NewHub(0), quiet, Config{Router: &refusingRouter{}})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/route?from=49.2591,4.0245&to=49.2535,4.0341&mode=car&alternates=1", nil))
+	var got struct{ Routes []route.Route }
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || len(got.Routes) != 2 || got.Routes[0].Limits != nil || len(got.Routes[1].Limits) != 1 {
+		t.Fatalf("%v %s", err, rec.Body)
+	}
+}
+
+// refusingRouter : deux itinéraires, le premier impossible à relire.
+type refusingRouter struct {
+	fakeRouter
+	calls int
+}
+
+func (f *refusingRouter) Routes(ctx context.Context, from, to route.Point, mode route.Mode, opts route.Options) ([]route.Route, error) {
+	r, err := f.fakeRouter.Routes(ctx, from, to, mode, opts)
+	return append(r, r...), err
+}
+
+func (f *refusingRouter) Edges(context.Context, route.Route, route.Mode) ([]route.Limit, []toll.Stretch, error) {
+	if f.calls++; f.calls == 1 {
+		return nil, nil, errors.New("valhalla: arêtes : HTTP 400")
+	}
+	return []route.Limit{{Kmh: 80}}, nil, nil
+}
+
+// vinciRouter lit aussi les arêtes du tracé, comme Valhalla.
+type vinciRouter struct{ fakeRouter }
+
+func (*vinciRouter) Edges(context.Context, route.Route, route.Mode) ([]route.Limit, []toll.Stretch, error) {
+	return []route.Limit{{Kmh: 130}}, []toll.Stretch{{From: 20_000, To: 270_000, Lat: 44.52, Lon: 4.79}}, nil
 }
 
 func TestNetKey(t *testing.T) {
@@ -812,5 +876,28 @@ func TestWeatherOutsideZone(t *testing.T) {
 	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/v1/weather?at=49.25,4.03", nil))
 	if calls != 1 {
 		t.Fatalf("échec rappelé : %d appels", calls)
+	}
+}
+
+// La vigilance est celle du département du point, plus toujours celle de la Marne (#361).
+func TestWeatherVigilanceOfPoint(t *testing.T) {
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	now := time.Now()
+	m := &vigilance.Map{Spans: map[string][]vigilance.Span{
+		"51": {{Phenomenon: "5", Color: 2, From: now.Add(-time.Hour), To: now.Add(time.Hour)}},
+		"13": {{Phenomenon: "1", Color: 3, From: now.Add(-time.Hour), To: now.Add(time.Hour)}},
+	}}
+	h := New(&fakeStore{}, live.NewHub(0), quiet, Config{Vigilance: func() *vigilance.Map { return m }})
+	for _, c := range []struct{ name, at, want string }{
+		{"Reims", "49.25,4.03", `"department":"51"`},
+		{"Marseille", "43.30,5.37", `"department":"13"`},
+		{"Laon (vert)", "49.56,3.62", `"vigilance":null`},
+		{"Bruxelles", "50.85,4.35", `"vigilance":null`},
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/weather?at="+c.at, nil))
+		if rec.Code != 200 || !strings.Contains(rec.Body.String(), c.want) {
+			t.Errorf("%s : %d %s, veut %s", c.name, rec.Code, rec.Body.String(), c.want)
+		}
 	}
 }

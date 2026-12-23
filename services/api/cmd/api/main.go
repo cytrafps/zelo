@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/netip"
 	"os"
@@ -27,6 +28,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/httpapi"
 	"github.com/cytrafps/zelo/services/api/internal/irve"
 	"github.com/cytrafps/zelo/services/api/internal/junction"
+	"github.com/cytrafps/zelo/services/api/internal/lieu"
 	"github.com/cytrafps/zelo/services/api/internal/live"
 	"github.com/cytrafps/zelo/services/api/internal/metrics"
 	"github.com/cytrafps/zelo/services/api/internal/overpass"
@@ -46,7 +48,15 @@ import (
 
 func main() {
 	once := flag.Bool("once", false, "collecter une fois toutes les sources puis quitter")
+	check := flag.Bool("healthcheck", false, "interroger /healthz de l'API locale (healthcheck Docker, l'image n'a pas de shell)")
 	flag.Parse()
+	if *check {
+		if err := healthcheck(envOr("ADDR", ":8080")); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	if err := run(log, *once); err != nil {
@@ -176,58 +186,34 @@ func run(log *slog.Logger, once bool) error {
 			return 0, err
 		}})
 	}
-	// Overpass ne sert qu'une zone limitée : sans département ni IMPORT_BBOX, pas d'import de
-	// parkings ni de feux.
-	osmURL := envOr("OVERPASS_URL", overpass.URL)
-	if zones := zonesFor(deps, overpass.BBox(bbox)); len(zones) > 0 {
-		jobs = append(jobs, job{"parkings", 24 * time.Hour, func(ctx context.Context) (int, error) {
-			p, err := collect(zones, func(z overpass.Zone) ([]parking.Parking, error) {
-				return parking.Fetch(ctx, client, osmURL, z)
-			}, func(p parking.Parking) string { return p.ID })
-			if err != nil {
-				return 0, err
-			}
-			return len(p), db.SaveParkings(ctx, p)
-		}}, job{"feux_stops", 24 * time.Hour, func(ctx context.Context) (int, error) {
-			c, err := collect(zones, func(z overpass.Zone) ([]junction.Control, error) {
-				return junction.Fetch(ctx, client, osmURL, z)
-			}, func(c junction.Control) string { return c.ID })
-			if err != nil {
-				return 0, err
-			}
-			return len(c), db.SaveControls(ctx, c)
-		}})
-	} else {
-		log.Warn("ni IMPORT_DEPARTEMENTS ni IMPORT_BBOX : import des parkings et des feux désactivé")
-	}
-
-	// Les aires servent les trajets : leur zone suit celle du graphe routier. Avec des
+	// OpenStreetMap : l'extrait de la France préparé chaque semaine en CI (services/osm) ; à défaut
+	// Overpass, qui ne sert qu'une zone limitée (départements ou IMPORT_BBOX).
+	osm := osmSource{client: client, extraits: strings.TrimRight(os.Getenv("OSM_EXTRAITS_URL"), "/"), overpass: envOr("OVERPASS_URL", overpass.URL)}
+	// Les aires et les péages servent les trajets : leur zone suit celle du graphe routier. Avec des
 	// départements, ce sont les mêmes ; sinon AREAS_BBOX, à défaut IMPORT_BBOX.
 	areasBox, err := parseBBox(envOr("AREAS_BBOX", os.Getenv("IMPORT_BBOX")))
 	if err != nil {
 		return fmt.Errorf("AREAS_BBOX: %w", err)
 	}
-	if zones := zonesFor(deps, overpass.BBox(areasBox)); len(zones) > 0 {
-		jobs = append(jobs, job{"aires", 24 * time.Hour, func(ctx context.Context) (int, error) {
-			a, err := collect(zones, func(z overpass.Zone) ([]servicearea.Area, error) {
-				return servicearea.Fetch(ctx, client, osmURL, z)
-			}, func(a servicearea.Area) string { return a.ID })
-			if err != nil {
-				return 0, err
-			}
-			return len(a), db.SaveAreas(ctx, a)
-		}}, job{"peages", 24 * time.Hour, func(ctx context.Context) (int, error) {
-			booths, err := collect(zones, func(z overpass.Zone) ([]toll.Booth, error) {
-				return toll.Fetch(ctx, client, osmURL, z)
-			}, func(b toll.Booth) string { return b.ID })
-			if err != nil {
-				return 0, err
-			}
-			points, unmatched := matchBooths(booths)
-			// Les postes sans gare (nom absent de la grille, sortie ambiguë) : à relire pour compléter.
-			log.Info("péages", "postes", len(booths), "rattachés", len(booths)-len(unmatched), "sans_gare", unmatched)
-			return len(points), db.SaveTollPoints(ctx, points)
-		}})
+	if zones := zonesFor(deps, overpass.BBox(bbox)); osm.extraits != "" || len(zones) > 0 {
+		jobs = append(jobs,
+			osmJob(osm, zones, "parkings", osmBatch, parking.FromElements, parking.Fetch, func(p parking.Parking) string { return p.ID }, db.SaveParkings),
+			osmJob(osm, zones, "feux_stops", osmBatch, junction.FromElements, junction.Fetch, func(c junction.Control) string { return c.ID }, db.SaveControls))
+	} else {
+		log.Warn("ni OSM_EXTRAITS_URL, ni IMPORT_DEPARTEMENTS, ni IMPORT_BBOX : import des parkings et des feux désactivé")
+	}
+	if osm.extraits != "" { // un pays de commerces : seul l'extrait peut le servir
+		jobs = append(jobs, osmJob(osm, nil, "lieux", osmBatch, lieu.FromElements, nil, nil, db.SavePlaces))
+	}
+	if zones := zonesFor(deps, overpass.BBox(areasBox)); osm.extraits != "" || len(zones) > 0 {
+		jobs = append(jobs,
+			osmJob(osm, zones, "aires", 0, servicearea.FromElements, servicearea.Fetch, func(a servicearea.Area) string { return a.ID }, db.SaveAreas),
+			osmJob(osm, zones, "peages", 0, toll.FromElements, toll.Fetch, func(b toll.Booth) string { return b.ID }, func(ctx context.Context, booths []toll.Booth) error {
+				points, unmatched := matchBooths(booths)
+				// Les postes sans gare (nom absent de la grille, sortie ambiguë) : à relire pour compléter.
+				log.Info("péages", "postes", len(booths), "rattachés", len(booths)-len(unmatched), "sans_gare", unmatched)
+				return db.SaveTollPoints(ctx, points)
+			}))
 	}
 
 	if once {
@@ -262,6 +248,13 @@ func run(log *slog.Logger, once bool) error {
 	trusted, err := parsePrefixes(os.Getenv("TRUSTED_PROXIES"))
 	if err != nil {
 		return fmt.Errorf("TRUSTED_PROXIES: %w", err)
+	}
+	voterKey, err := voterKeyFrom(os.Getenv("VOTER_KEY"), os.Getenv("TRUST_PROXY") == "true")
+	if err != nil {
+		return err
+	}
+	if len(voterKey) == 0 {
+		log.Warn("VOTER_KEY vide : empreintes des IP sans clé, réversibles par force brute (ADR 0023) ; refusé derrière le tunnel")
 	}
 	if os.Getenv("TRUST_PROXY") == "true" && len(trusted) == 0 {
 		// Sinon n'importe quel client choisirait son IP par CF-Connecting-IP (quotas contournés).
@@ -316,28 +309,29 @@ func run(log *slog.Logger, once bool) error {
 	} else {
 		log.Warn("METEOFRANCE_API_KEY vide : pas de vigilance Météo-France")
 	}
-	voterKey, err := hex.DecodeString(os.Getenv("VOTER_KEY"))
-	switch {
-	case err != nil || len(voterKey) > 0 && len(voterKey) < 32:
-		return fmt.Errorf("VOTER_KEY : 32 octets au moins, en hexadécimal (openssl rand -hex 32)")
-	case len(voterKey) == 0:
-		log.Warn("VOTER_KEY vide : empreintes des IP sans clé, réversibles par force brute (ADR 0023)")
+	// Quota gratuit d'Open-Meteo : 10 000 appels par jour. On s'arrête à 9 000 pour garder de la marge
+	// (autres instances, relances) ; au-delà, les points restent sans réponse et l'app le sait.
+	perDay, err := strconv.Atoi(envOr("OPEN_METEO_PER_DAY", "9000"))
+	if err != nil || perDay < 0 {
+		return fmt.Errorf("OPEN_METEO_PER_DAY : un nombre d'appels par jour")
 	}
+	meteo := &weather.Budget{PerDay: perDay, OnCall: func(n int) { metrics.WeatherCalls.Set(float64(n)) }}
 	cfg := httpapi.Config{
-		VoterKey:            voterKey,
-		AdminToken:          os.Getenv("ADMIN_TOKEN"),
-		TrustProxy:          os.Getenv("TRUST_PROXY") == "true",
-		TrustedProxies:      trusted,
-		Transit:             timetable.Load,
-		Realtime:            realtime.Load,
-		Vigilance:           vigil.Load,
-		VigilanceDepartment: envOr("VIGILANCE_DEPARTMENT", "51"),
-		Zone:                store.BBox{MinLon: areasBox.MinLon, MinLat: areasBox.MinLat, MaxLon: areasBox.MaxLon, MaxLat: areasBox.MaxLat},
-		Weather: &weather.Cache[[]weather.Slot]{TTL: 15 * time.Minute, Fetch: func(ctx context.Context, lat, lon float64) ([]weather.Slot, error) {
+		VoterKey:         voterKey,
+		AdminToken:       os.Getenv("ADMIN_TOKEN"),
+		TrustProxy:       os.Getenv("TRUST_PROXY") == "true",
+		TrustedProxies:   trusted,
+		Transit:          timetable.Load,
+		Realtime:         realtime.Load,
+		Vigilance:        vigil.Load,
+		Zone:             store.BBox{MinLon: areasBox.MinLon, MinLat: areasBox.MinLat, MaxLon: areasBox.MaxLon, MaxLat: areasBox.MaxLat},
+		ZoneDepartements: depCodes,
+		ZoneNom:          os.Getenv("ZONE_NOM"),
+		Weather: &weather.Cache[[]weather.Slot]{TTL: 15 * time.Minute, Budget: meteo, Fetch: func(ctx context.Context, lat, lon float64) ([]weather.Slot, error) {
 			return weather.Fetch(ctx, weatherClient, envOr("WEATHER_URL", weather.BaseURL), lat, lon)
 		}},
 		// Maille de 0,02° (environ 2 km) : le brouillard et les averses sont locaux.
-		Conditions: &weather.Cache[weather.Conditions]{TTL: 15 * time.Minute, Mesh: 0.02, Fetch: func(ctx context.Context, lat, lon float64) (weather.Conditions, error) {
+		Conditions: &weather.Cache[weather.Conditions]{TTL: 15 * time.Minute, Mesh: 0.02, Budget: meteo, Fetch: func(ctx context.Context, lat, lon float64) (weather.Conditions, error) {
 			return weather.FetchConditions(ctx, weatherClient, envOr("WEATHER_URL", weather.BaseURL), lat, lon)
 		}},
 		Zones: func() []zfe.Zone {
@@ -409,6 +403,12 @@ func (j job) runOnce(ctx context.Context, log *slog.Logger) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	n, err := j.fn(ctx)
+	if errors.Is(err, overpass.ErrUnchanged) {
+		// Rien de neuf à la source : les données en place sont les bonnes.
+		metrics.IngestRuns.WithLabelValues(j.name, "ok").Inc()
+		metrics.IngestLastSuccess.WithLabelValues(j.name).SetToCurrentTime()
+		return nil
+	}
 	metrics.IngestDuration.WithLabelValues(j.name).Observe(time.Since(start).Seconds())
 	if err != nil {
 		metrics.IngestRuns.WithLabelValues(j.name, "erreur").Inc()
@@ -422,18 +422,75 @@ func (j job) runOnce(ctx context.Context, log *slog.Logger) error {
 	return nil
 }
 
-// loop lance la collecte tout de suite puis à intervalle régulier ; une erreur n'arrête pas la boucle.
+// Attente après un échec, doublée à chaque nouvel échec : une source qui ne répond pas au démarrage
+// ne doit pas priver l'app d'un import quotidien jusqu'au lendemain.
+const (
+	retryFirst = 5 * time.Minute
+	retryMax   = time.Hour
+)
+
+// loop lance la collecte tout de suite puis à intervalle régulier, plus tôt après un échec.
 func (j job) loop(ctx context.Context, log *slog.Logger) {
-	t := time.NewTicker(j.every)
-	defer t.Stop()
+	retry := retryFirst
 	for {
-		_ = j.runOnce(ctx, log)
+		wait := j.every
+		if j.runOnce(ctx, log) == nil {
+			retry = retryFirst
+		} else {
+			wait = min(retry, j.every)
+			retry = min(2*retry, retryMax)
+		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-t.C:
+		case <-time.After(wait):
 		}
 	}
+}
+
+// osmBatch : objets d'un extrait convertis à la fois. Assez pour aller vite, sans garder en mémoire
+// les étiquettes de tous les parkings de France.
+const osmBatch = 10_000
+
+// osmSource : d'où viennent les données d'OpenStreetMap.
+type osmSource struct {
+	client   *http.Client
+	extraits string // adresse des extraits de la France ; vide : Overpass
+	overpass string
+}
+
+// osmJob importe un thème chaque jour : l'extrait de la France s'il a changé, sinon Overpass, une
+// requête par zone. batch : voir overpass.Extract (0 quand les objets se lisent ensemble : une aire
+// et ses services, un péage et la sortie voisine).
+func osmJob[T any](
+	src osmSource, zones []overpass.Zone, name string, batch int,
+	convert func([]overpass.Element) []T,
+	fetch func(context.Context, *http.Client, string, overpass.Zone) ([]T, error),
+	id func(T) string,
+	save func(context.Context, []T) error,
+) job {
+	var etag string // de la dernière version enregistrée
+	return job{name, 24 * time.Hour, func(ctx context.Context) (int, error) {
+		if src.extraits == "" {
+			items, err := collect(zones, func(z overpass.Zone) ([]T, error) { return fetch(ctx, src.client, src.overpass, z) }, id)
+			if err != nil {
+				return 0, err
+			}
+			return len(items), save(ctx, items)
+		}
+		var items []T
+		next, err := overpass.Extract(ctx, src.client, src.extraits+"/"+name+".ndjson.gz", etag, batch, func(els []overpass.Element) {
+			items = append(items, convert(els)...)
+		})
+		if err != nil {
+			return 0, err
+		}
+		if err := save(ctx, items); err != nil {
+			return 0, err
+		}
+		etag = next
+		return len(items), nil
+	}}
 }
 
 // zonesFor : un département par requête Overpass (découpe exacte), à défaut la boîte.
@@ -750,7 +807,7 @@ func matchBooths(booths []toll.Booth) ([]store.TollPoint, []string) {
 	for _, b := range booths {
 		p := store.TollPoint{ID: b.ID, Lat: b.Lat, Lon: b.Lon}
 		if g, ok := toll.Match(b); ok {
-			p.Gare = g.Name()
+			p.Gare = g.Name
 		} else {
 			label := b.Name
 			if label == "" {
@@ -761,4 +818,35 @@ func matchBooths(booths []toll.Booth) ([]store.TollPoint, []string) {
 		points = append(points, p)
 	}
 	return points, unmatched
+}
+
+// voterKeyFrom : la clé des empreintes (ADR 0023). Vide, les empreintes des IP se retrouvent par
+// force brute ; c'est toléré en local, refusé derrière le tunnel (API publique).
+func voterKeyFrom(env string, public bool) ([]byte, error) {
+	key, err := hex.DecodeString(env)
+	switch {
+	case err != nil || len(key) > 0 && len(key) < 32:
+		return nil, errors.New("VOTER_KEY : 32 octets au moins, en hexadécimal (openssl rand -hex 32)")
+	case len(key) == 0 && public:
+		return nil, errors.New("VOTER_KEY obligatoire avec TRUST_PROXY=true (API publique) : openssl rand -hex 32 dans infra/.env (ADR 0023)")
+	}
+	return key, nil
+}
+
+// healthcheck : 0 si /healthz répond 200 (API et base joignables).
+func healthcheck(addr string) error {
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return err
+	}
+	c := &http.Client{Timeout: 3 * time.Second}
+	res, err := c.Get("http://127.0.0.1:" + port + "/healthz")
+	if err != nil {
+		return err
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("healthz : HTTP %d", res.StatusCode)
+	}
+	return nil
 }

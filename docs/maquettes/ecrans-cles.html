@@ -99,7 +99,7 @@ body{background:#E4E0D8;color:var(--t1);font:15px/20px -apple-system,BlinkMacSys
 .tag svg{flex:none}
 
 .btn{height:52px;border-radius:26px;border:0;font:inherit;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;cursor:pointer}
-.btn.pri{background:var(--action);color:#fff}
+.btn.pri{background:var(--action);color:var(--sur-action,#fff)}
 .btn.sec{background:var(--attenue);color:var(--t1)}
 .btn,.choice{transition:transform .12s var(--ease),filter .12s var(--ease)}.btn:active,.choice:active{transform:scale(.98);filter:brightness(.96)}.choice:focus-visible{outline:3px solid rgba(0,122,255,.4);outline-offset:2px}.btn:focus-visible{outline:3px solid rgba(0,122,255,.4);outline-offset:2px}
 
@@ -148,7 +148,7 @@ body{background:#E4E0D8;color:var(--t1);font:15px/20px -apple-system,BlinkMacSys
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body>
+<body><div id="remplacee" role="note" style="position:sticky;top:0;z-index:99;background:#FDECEA;color:#7A1F14;font:600 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center">Maquette remplacée, gardée pour l'historique : voir borne.html (V2) et arrivee.html (V4). Ses libellés, ses heures et ses couleurs ne font plus foi.</div>
 <div class="page">
   <header class="head">
     <div>

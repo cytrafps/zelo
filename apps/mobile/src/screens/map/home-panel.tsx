@@ -1,12 +1,16 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition, useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 
 import type { Place } from '@/api/geocode';
 import { useGeocode } from '@/hooks/use-geocode';
 import { espace, rayon, texte, type Couleurs } from '@/theme';
+import { distance, formatDistance, type LatLon } from '@/utils/geo';
+import { NOM_LIEU, type Lieux } from '@/utils/lieux';
+
+import { iconeLieu, type Icone } from './icone-lieu';
 
 const ios = Platform.OS === 'ios';
 const FIELD_HEIGHT = ios ? 52 : 56;
@@ -23,7 +27,9 @@ const SWIPE = 24;
 type Props = {
   c: Couleurs;
   bottomInset: number;
-  near: { lat: number; lon: number };
+  near: LatLon;
+  /** Position du conducteur, pour écrire la distance ; null sans GPS. */
+  position: LatLon | null;
   recents: Place[];
   carParked: boolean;
   /** Minuteur de stationnement en cours (#163) : « 52 min · fin 15 h 45 », urgent sous 10 min. */
@@ -33,14 +39,19 @@ type Props = {
   onCarDetails: () => void;
   onCarLater: () => void;
   onSelect: (place: Place) => void;
+  lieux: Lieux;
+  /** Maison ou Travail : y aller, ou choisir l'adresse si elle manque. */
+  onLieu: (k: keyof Lieux) => void;
   onCar: () => void;
   /** « Quand partir » (#344) : le prochain rendez-vous de l'agenda et l'heure de départ. */
   partir: { kick: string; nom: string; heure: string; porte: string } | null;
   onPartir: () => void;
-  /** Un trajet se répète : proposer de lire l'agenda (« Tu vas à ADM Bazancourt chaque lundi »). */
+  /** Un trajet se répète : proposer de lire l'agenda (« Tu vas à Bezannes chaque lundi »). */
   demande: string | null;
   onDemandeOui: () => void;
   onDemandeNon: () => void;
+  /** Les stations les moins chères, seulement quand « Carburant » est allumé sur la carte. */
+  encart?: ReactNode;
 };
 
 /**
@@ -49,8 +60,8 @@ type Props = {
  * poignée se glisse (ou se touche) pour passer d'une hauteur à l'autre.
  */
 export function HomePanel(props: Props) {
-  const { c, bottomInset, near, recents, carParked, parking, carPrompt, onCarDetails, onCarLater, onSelect, onCar } = props;
-  const { partir, onPartir, demande, onDemandeOui, onDemandeNon } = props;
+  const { c, bottomInset, near, position, recents, carParked, parking, carPrompt, onCarDetails, onCarLater, onSelect, onCar, lieux, onLieu } = props;
+  const { partir, onPartir, demande, onDemandeOui, onDemandeNon, encart } = props;
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const [detent, setDetent] = useState<Detent>('normal');
@@ -119,7 +130,7 @@ export function HomePanel(props: Props) {
         </View>
 
         {searching && (
-          <Results places={places} loading={loading} failed={failed} c={c} onChoose={choose} />
+          <Results places={places} position={position} loading={loading} failed={failed} c={c} onChoose={choose} />
         )}
         {(focused ? !searching : detent === 'grand') && recents.length > 0 && (
           <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={styles.section}>
@@ -129,8 +140,16 @@ export function HomePanel(props: Props) {
             ))}
           </Animated.View>
         )}
+        {!focused && detent === 'grand' && (
+          <Pressable onPress={() => router.push('/reglages')} accessibilityRole="button" style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: c.fond.attenue }]}>
+              <SymbolView name={{ ios: 'gearshape', android: 'settings' }} tintColor={c.texte.secondaire} size={18} />
+            </View>
+            <Text style={[texte.corps, { color: c.texte.principal }]}>Réglages</Text>
+          </Pressable>
+        )}
 
-        {demande && !focused && (
+        {demande && !encart && !focused && (
           <View style={[styles.prompt, { backgroundColor: c.fond.attenue }]} accessibilityRole="summary">
             <View style={styles.promptText}>
               <Kick c={c} label={demande} />
@@ -152,7 +171,7 @@ export function HomePanel(props: Props) {
           </View>
         )}
 
-        {partir && !demande && !focused && (
+        {partir && !encart && !demande && !focused && (
           <View style={styles.partir}>
             <Kick c={c} label={partir.kick} />
             <View style={styles.sugg}>
@@ -176,7 +195,8 @@ export function HomePanel(props: Props) {
           </View>
         )}
 
-        {carPrompt && !focused && (
+        {/* Un seul bouton bleu : la voiture garée attend que « Partir » ou la demande d'agenda soit passé. */}
+        {carPrompt && !encart && !partir && !demande && !focused && (
           <View style={[styles.prompt, { backgroundColor: c.fond.attenue }]}>
             <View style={styles.promptText}>
               <Text numberOfLines={1} style={[texte.corpsFort, { color: c.texte.principal }]}>{`Garée au ${carPrompt}`}</Text>
@@ -202,6 +222,8 @@ export function HomePanel(props: Props) {
             </View>
           </View>
         )}
+
+        {encart && !focused && detent !== 'reduit' && encart}
 
         {parking && !focused && (
           <Pressable
@@ -231,7 +253,7 @@ export function HomePanel(props: Props) {
               placeholder="Où vas-tu ?"
               placeholderTextColor={c.texte.secondaire}
               returnKeyType="search"
-              onSubmitEditing={() => places[0] && choose(places[0])}
+              onSubmitEditing={() => !loading && places[0] && choose(places[0])}
               autoCorrect={false}
               style={[texte.corps, styles.input, { color: c.texte.principal }]}
               accessibilityLabel="Rechercher une destination"
@@ -254,20 +276,26 @@ export function HomePanel(props: Props) {
           >
             <SymbolView name={{ ios: 'car.fill', android: 'directions_car' }} tintColor={carParked ? c.action : c.texte.principal} size={22} />
           </Pressable>
-          {!focused && (
-            <Pressable
-              onPress={() => router.push('/reglages')}
-              accessibilityRole="button"
-              accessibilityLabel="Réglages"
-              style={({ pressed }) => [styles.car, { borderColor: c.fond.separateur, backgroundColor: c.fond.attenue, opacity: pressed ? 0.8 : 1 }]}
-            >
-              <SymbolView name={{ ios: 'gearshape', android: 'settings' }} tintColor={c.texte.principal} size={22} />
-            </Pressable>
-          )}
         </View>
 
-        {!focused && detent === 'normal' && recents.length > 0 && (
+        {!focused && detent === 'normal' && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+            {(['maison', 'travail'] as const).map((k) => (
+              <Pressable
+                key={k}
+                onPress={() => onLieu(k)}
+                accessibilityRole="button"
+                accessibilityLabel={lieux[k] ? `Aller à ${NOM_LIEU[k]}` : `Ajouter l’adresse : ${NOM_LIEU[k]}`}
+                style={({ pressed }) => [styles.chip, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
+              >
+                <SymbolView
+                  name={k === 'maison' ? { ios: 'house.fill', android: 'home' } : { ios: 'briefcase.fill', android: 'work' }}
+                  tintColor={lieux[k] ? c.texte.principal : c.texte.secondaire}
+                  size={16}
+                />
+                <Text style={[texte.corpsFort, { color: lieux[k] ? c.texte.principal : c.texte.secondaire }]}>{NOM_LIEU[k]}</Text>
+              </Pressable>
+            ))}
             {recents.map((p) => (
               <Pressable
                 key={p.id}
@@ -288,20 +316,27 @@ export function HomePanel(props: Props) {
   );
 }
 
-function Results(props: { places: Place[]; loading: boolean; failed: boolean; c: Couleurs; onChoose: (p: Place) => void }) {
-  const { places, loading, failed, c, onChoose } = props;
+function Results(props: { places: Place[]; position: LatLon | null; loading: boolean; failed: boolean; c: Couleurs; onChoose: (p: Place) => void }) {
+  const { places, position, loading, failed, c, onChoose } = props;
   if (places.length === 0) {
     if (loading) return null;
     return (
       <Text style={[texte.secondaire, styles.empty, { color: failed ? c.alerte.base : c.texte.secondaire }]}>
-        {failed ? 'Recherche indisponible, vérifie ta connexion.' : 'Aucune adresse trouvée.'}
+        {failed ? 'Recherche indisponible, vérifie ta connexion.' : 'Aucun résultat.'}
       </Text>
     );
   }
   return (
     <View style={styles.section}>
       {places.slice(0, 5).map((p) => (
-        <Row key={p.id} place={p} icon={{ ios: 'mappin.circle.fill', android: 'location_on' }} c={c} onPress={() => onChoose(p)} />
+        <Row
+          key={p.id}
+          place={p}
+          icon={iconeLieu(p.category)}
+          distance={position ? formatDistance(distance(position, p)) : null}
+          c={c}
+          onPress={() => onChoose(p)}
+        />
       ))}
     </View>
   );
@@ -309,11 +344,12 @@ function Results(props: { places: Place[]; loading: boolean; failed: boolean; c:
 
 function Row(props: {
   place: Place;
-  icon: { ios: 'clock' | 'mappin.circle.fill'; android: 'history' | 'location_on' };
+  icon: Icone;
+  distance?: string | null;
   c: Couleurs;
   onPress: () => void;
 }) {
-  const { place, icon, c, onPress } = props;
+  const { place, icon, distance: loin, c, onPress } = props;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.fond.attenue }]}>
       <View style={[styles.rowIcon, { backgroundColor: c.fond.attenue }]}>
@@ -329,6 +365,7 @@ function Row(props: {
           </Text>
         ) : null}
       </View>
+      {loin ? <Text style={[texte.secondaire, styles.chiffres, { color: c.texte.secondaire }]}>{loin}</Text> : null}
     </Pressable>
   );
 }
@@ -384,7 +421,7 @@ const styles = StyleSheet.create({
   empty: { paddingVertical: espace[4] },
 });
 
-/** Ligne d'introduction : d'où vient la suggestion (« Agenda · Alternance ADM · 8:15 »). */
+/** Ligne d'introduction : d'où vient la suggestion (« Agenda · Travail · 8 h 15 »). */
 function Kick({ c, label }: { c: Couleurs; label: string }) {
   return (
     <View style={styles.kick}>

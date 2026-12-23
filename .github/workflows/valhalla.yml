@@ -1,6 +1,6 @@
 name: Valhalla
 
-# Graphe routier du Grand Est et des Hauts-de-France reconstruit chaque semaine avec les données OpenStreetMap du jour,
+# Graphe routier de la France entière reconstruit chaque semaine avec les données OpenStreetMap du jour,
 # embarqué dans une image, puis déployé par Argo CD comme l'API (commit « deploy: »).
 on:
   schedule:
@@ -22,6 +22,7 @@ concurrency:
 jobs:
   image:
     runs-on: ubuntu-latest
+    timeout-minutes: 150
     permissions:
       contents: read # le tag est poussé avec la clé de déploiement
       packages: write # publication sur ghcr.io
@@ -45,11 +46,37 @@ jobs:
           for i in $(seq 1 30); do curl -fs localhost:8002/status >/dev/null && break; sleep 1; done
           curl -fsS localhost:8002/route -d '{"locations":[{"lat":49.2593,"lon":4.0249},{"lat":49.2536,"lon":4.0340}],"costing":"auto","directions_options":{"language":"fr-FR"}}' \
             | jq -e '.trip.summary.length > 1 and .trip.summary.length < 4 and (.trip.legs[0].maneuvers | length) > 3'
-      - name: Vérifier un itinéraire entre les deux régions (gare de Soissons → gare de Reims)
-        working-directory: services/valhalla
+      # Numéro de sortie = une de plus que les sorties dépassées dans l'anneau. Faux dès que Valhalla croit rouler à gauche.
+      - name: Vérifier le sens de circulation et le numéro de sortie des ronds-points
         run: |
-          curl -fsS localhost:8002/route -d '{"locations":[{"lat":49.3887,"lon":3.3198},{"lat":49.2593,"lon":4.0249}],"costing":"auto"}' \
-            | jq -e '.trip.summary.length > 50 and .trip.summary.length < 80'
+          curl -fsS localhost:8002/route -d '{"locations":[{"lat":49.2593,"lon":4.0249},{"lat":49.2478,"lon":4.0420}],"costing":"auto","format":"osrm"}' \
+            | jq -e '[.routes[0].legs[].steps[]]
+              | all(.[]; .driving_side == "right")
+              and ([.[] | select(.maneuver.exit)
+                | .maneuver.exit == 1 + ([.intersections[1:][] | . as $x | select(any(range($x.entry | length); . != $x.out and $x.entry[.]))] | length)]
+                | length > 0 and all)'
+      - name: Vérifier des itinéraires partout en France
+        run: |
+          trajet() { # nom, départ, arrivée, km minimum, km maximum, puis minutes minimum et maximum si la durée est connue
+            curl -fsS -o r.json -w "$1 : %{time_total} s, " localhost:8002/route -d "{\"locations\":[{\"lat\":${2%,*},\"lon\":${2#*,}},{\"lat\":${3%,*},\"lon\":${3#*,}}],\"costing\":\"${COSTING:-auto}\",\"alternates\":2}"
+            jq -r '"\(.trip.summary.length | round) km, \(.trip.summary.time / 3600 * 10 | round / 10) h"' r.json
+            jq -e ".trip.summary | .length > $4 and .length < $5 and .time / 60 > ${6:-0} and .time / 60 < ${7:-1e9}" r.json >/dev/null
+          }
+          # Durées avant la correction de l'API (route.drivingPace) : 48 et 75 min le 23/12/2026, pour 52 et 88 min publiées.
+          trajet "Soissons, Reims" 49.3887,3.3198 49.2593,4.0249 50 80 42 56
+          trajet "Aurillac, Rodez" 44.9285,2.4433 44.3512,2.5728 80 105 65 88
+          trajet "Reims, Marseille" 49.2593,4.0249 43.3027,5.3804 720 950
+          COSTING=motorcycle trajet "Reims, Marseille à moto" 49.2593,4.0249 43.3027,5.3804 720 950
+          trajet "Brest, Nice" 48.3881,-4.4806 43.7046,7.2619 1300 1700
+          trajet "Lille, Biarritz" 50.6366,3.0706 43.4595,-1.5457 900 1150
+          trajet "Bastia, Ajaccio" 42.7028,9.4470 41.9273,8.7376 120 200
+          trajet "Pointe-à-Pitre, Basse-Terre" 16.2411,-61.5331 15.9958,-61.7292 40 90
+          trajet "Cayenne, Kourou" 4.9372,-52.3260 5.1597,-52.6503 45 90
+          trajet "Fort-de-France, Sainte-Anne" 14.6037,-61.0731 14.4360,-60.8810 30 70
+          trajet "Mamoudzou, Sada" -12.7806,45.2278 -12.8486,45.1047 12 50
+          trajet "Saint-Denis, Saint-Pierre" -20.8789,55.4481 -21.3393,55.4781 60 110
+          docker stats --no-stream valhalla-check
+          docker image inspect valhalla-test --format '{{.Size}}'
       - id: tag
         run: echo "tag=osm-$(date -u +%Y%m%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
       - if: github.event_name != 'pull_request'

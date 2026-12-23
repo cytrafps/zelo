@@ -33,8 +33,8 @@ export function PrevoirSheet({ place, dureeS, arret, onSave, onClose }: Props) {
   const { c, dark } = useTheme();
   const now = useNow(60_000);
   const [r] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
-  const [j, setJ] = useState(0);
-  const [m, setM] = useState(() => quartSuivant(Date.now()));
+  const [j, setJ] = useState(() => quartSuivant(Date.now()).j);
+  const [m, setM] = useState(() => quartSuivant(Date.now()).m);
 
   const debut = new Date(now);
   debut.setHours(0, 0, 0, 0);
@@ -43,8 +43,9 @@ export function PrevoirSheet({ place, dureeS, arret, onSave, onClose }: Props) {
   const passe = porte <= now;
 
   const fermer = () => {
-    setJ(0);
-    setM(quartSuivant(Date.now()));
+    const q = quartSuivant(Date.now());
+    setJ(q.j);
+    setM(q.m);
     onClose();
   };
 

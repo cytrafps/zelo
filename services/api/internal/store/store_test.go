@@ -740,6 +740,9 @@ func TestAreasAlong(t *testing.T) {
 	if far, _ := s.AreasAlong(ctx, [][2]float64{{4.40, 49.29}, {4.40, 49.32}}, 400); len(far) != 0 {
 		t.Fatalf("aire à 6 km retenue : %+v", far)
 	}
+	if cut, err := s.AreasAlong(ctx, zigzag(4.3110, 4.3120, 49.29, 49.32), 400); err != nil || len(cut) != 1 {
+		t.Fatalf("aire répétée ou perdue sur un tracé coupé : %+v %v", cut, err)
+	}
 	// La station la moins chère tombe en rupture de gazole : l'aire affiche le prix de l'autre.
 	if err := s.SaveFuel(ctx, []fuel.Station{
 		{ID: "T-AIRE-1", Lat: 49.305, Lon: 4.305, Prices: []fuel.Price{{Fuel: "Gazole", Value: 1.789, UpdatedAt: now}, {Fuel: "SP98", Value: 1.999, UpdatedAt: now}}},
@@ -751,6 +754,18 @@ func TestAreasAlong(t *testing.T) {
 	if got, err = s.AreasAlong(ctx, line, 400); err != nil || len(got) != 1 || got[0].Fuel["Gazole"] != 1.789 {
 		t.Fatalf("gazole en rupture compté : %+v %v", got, err)
 	}
+}
+
+// zigzag : un tracé de 400 points entre deux longitudes, que les recherches le long du trajet coupent en morceaux.
+func zigzag(lon1, lon2, lat1, lat2 float64) [][2]float64 {
+	line := make([][2]float64, 400)
+	for i := range line {
+		line[i] = [2]float64{lon1, lat1 + (lat2-lat1)*float64(i)/399}
+		if i%2 == 1 {
+			line[i][0] = lon2
+		}
+	}
+	return line
 }
 
 // Ruptures : le carburant en rupture sort des prix et passe dans outOfStock, même sans prix
@@ -792,6 +807,53 @@ func TestFuelOutages(t *testing.T) {
 	}
 	if got, _ = s.FuelStations(ctx, box, 10); len(got) != 1 || len(got[0].OutOfStock) != 0 || len(got[0].Prices) != 2 {
 		t.Errorf("après la fin des ruptures : %+v", got)
+	}
+}
+
+// Horaires : enregistrés, relus, et l'état du moment calculé à la lecture (#367).
+func TestFuelHours(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	var closed fuel.Hours
+	for i := range closed.Days {
+		closed.Days[i].Closed = true
+	}
+	at := func(id string, lon float64, h *fuel.Hours) fuel.Station {
+		return fuel.Station{ID: id, Lat: 49.60, Lon: lon, Hours: h}
+	}
+	save := func(st ...fuel.Station) {
+		t.Helper()
+		if err := s.SaveFuel(ctx, st); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save(at("T-H-AUTO", 4.601, &fuel.Hours{Automate: true, Days: closed.Days}), at("T-H-FERMEE", 4.602, &closed), at("T-H-INCONNUE", 4.603, nil))
+	read := func() map[string]FuelStation {
+		t.Helper()
+		got, err := s.FuelStations(ctx, BBox{4.60, 49.59, 4.61, 49.61}, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		by := map[string]FuelStation{}
+		for _, f := range got {
+			by[f.ID] = f
+		}
+		return by
+	}
+	by := read()
+	if f := by["T-H-AUTO"]; f.Open == nil || !*f.Open || !f.Automate {
+		t.Errorf("automate 24/24 : %+v", f)
+	}
+	if f := by["T-H-FERMEE"]; f.Open == nil || *f.Open || f.Automate || f.OpensAt != nil {
+		t.Errorf("toujours fermée : %+v", f)
+	}
+	if f := by["T-H-INCONNUE"]; f.Open != nil || f.OpensAt != nil {
+		t.Errorf("sans horaires : %+v", f)
+	}
+	// Un changement d'horaires seul est bien réécrit.
+	save(at("T-H-AUTO", 4.601, &fuel.Hours{Automate: true}), at("T-H-FERMEE", 4.602, &fuel.Hours{Automate: true}), at("T-H-INCONNUE", 4.603, nil))
+	if f := read()["T-H-FERMEE"]; f.Open == nil || !*f.Open {
+		t.Errorf("après passage à l'automate : %+v", f)
 	}
 }
 
@@ -960,6 +1022,10 @@ func TestTollPointsAlong(t *testing.T) {
 	}
 	if len(got) != 3 || ids["T-PEAGE-A"] != "A" || ids["T-PEAGE-X"] != "" || ids["T-PEAGE-B"] != "B" {
 		t.Fatalf("postes : %+v", got)
+	}
+	// Un tracé coupé en morceaux passe plusieurs fois à côté du poste : il ne compte qu'une fois.
+	if cut, err := s.TollPointsAlong(ctx, zigzag(5.59995, 5.60005, 45.0999, 45.1001), 15); err != nil || len(cut) != 1 {
+		t.Fatalf("poste répété ou perdu sur un tracé coupé : %+v %v", cut, err)
 	}
 	if err := s.SaveTollPoints(ctx, pts[:1]); err == nil {
 		t.Fatal("import de 1 poste rattaché sur 3 accepté")

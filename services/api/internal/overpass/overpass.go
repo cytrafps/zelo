@@ -51,8 +51,12 @@ func (Departement) Filter() string { return "(area.dep)" }
 
 func (d Departement) String() string { return "département " + string(d) }
 
-// ParseDepartements lit une liste de codes INSEE séparés par des virgules (« 02,51,59 »).
+// ParseDepartements lit une liste de codes INSEE séparés par des virgules (« 02,51,59 ») ;
+// « france » : tous, outre-mer compris.
 func ParseDepartements(s string) ([]Departement, error) {
+	if strings.EqualFold(strings.TrimSpace(s), "france") {
+		return france(), nil
+	}
 	var out []Departement
 	seen := map[Departement]bool{}
 	for _, f := range strings.Split(s, ",") {
@@ -67,6 +71,16 @@ func ParseDepartements(s string) ([]Departement, error) {
 		out = append(out, d)
 	}
 	return out, nil
+}
+
+func france() []Departement {
+	out := []Departement{"2A", "2B", "971", "972", "973", "974", "976"}
+	for i := 1; i <= 95; i++ {
+		if d := fmt.Sprintf("%02d", i); validDepartement(d) {
+			out = append(out, Departement(d))
+		}
+	}
+	return out
 }
 
 // validDepartement : 01 à 95, 2A, 2B, ou 971 à 976. Le code part tel quel dans la requête.

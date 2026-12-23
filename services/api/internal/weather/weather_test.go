@@ -2,6 +2,7 @@ package weather
 
 import (
 	"context"
+	"errors"
 	"os"
 	"strings"
 	"sync/atomic"
@@ -106,5 +107,33 @@ func TestLabels(t *testing.T) {
 		if got := strings.Join(labels(c.in), ","); got != c.want {
 			t.Errorf("%+v : %q, attendu %q", c.in, got, c.want)
 		}
+	}
+}
+
+// Au-delà du quota du jour, plus aucun appel : les points restent sans réponse (#370).
+func TestCacheBudget(t *testing.T) {
+	calls, seen := 0, 0
+	b := &Budget{PerDay: 2, OnCall: func(n int) { seen = n }}
+	c := &Cache[int]{TTL: time.Hour, Mesh: 0.01, Budget: b, Fetch: func(context.Context, float64, float64) (int, error) {
+		calls++
+		return 1, nil
+	}}
+	ctx := context.Background()
+	for i := range 3 {
+		_, err := c.Get(ctx, 49+float64(i)*0.1, 4) // trois mailles différentes
+		if i < 2 && err != nil || i == 2 && !errors.Is(err, ErrBudget) {
+			t.Fatalf("maille %d : %v", i, err)
+		}
+	}
+	if calls != 2 || seen != 2 {
+		t.Fatalf("%d appels (compteur %d), veut 2", calls, seen)
+	}
+	// Une maille déjà lue reste servie depuis le cache.
+	if v, err := c.Get(ctx, 49, 4); err != nil || v != 1 {
+		t.Fatal(v, err)
+	}
+	// Le lendemain (heure de Paris), le compteur repart de zéro.
+	if !b.Take(time.Now().Add(24 * time.Hour)) {
+		t.Fatal("nouveau jour refusé")
 	}
 }

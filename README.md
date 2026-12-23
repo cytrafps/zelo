@@ -31,7 +31,7 @@ flowchart LR
     A["API REST"]
     W["WebSocket /v1/live"]
   end
-  V["Valhalla<br/>itinéraires, Grand Est + Hauts-de-France"]
+  V["Valhalla<br/>itinéraires, France entière"]
   DB[("PostgreSQL + PostGIS")]
   App["App mobile<br/>Expo + MapLibre"]
 
@@ -53,7 +53,7 @@ flowchart LR
 | Dossier | Rôle |
 |---|---|
 | `services/api` | API en Go : collecte des données ouvertes, API REST, signalements en temps réel (WebSocket), métriques Prometheus |
-| `services/valhalla` | Image Valhalla (itinéraires) avec le graphe routier du Grand Est et des Hauts-de-France, reconstruite chaque semaine par la CI |
+| `services/valhalla` | Image Valhalla (itinéraires) avec le graphe routier de la France entière, reconstruite chaque semaine par la CI |
 | `apps/mobile` | App React Native + Expo : carte MapLibre, stations, bornes, parkings, signalements en temps réel |
 | `apps/web` | Tableau de bord ville (React + MapLibre GL JS) : stationnement, recharge, carburant, signalements |
 | `infra` | Développement (Docker Compose) et homelab décrit en code : VM Proxmox en Terraform, cluster K3s en Ansible ([guide](infra/README.md)) |
@@ -155,7 +155,7 @@ Cloudflare Tunnel publie l'API en HTTPS sans ouvrir de port sur ta box : `cloudf
 **Pour tester tout de suite, sans compte.** Cloudflare donne une adresse aléatoire en `trycloudflare.com`, nouvelle à chaque redémarrage :
 
 ```sh
-echo "TRUST_PROXY=true" > infra/.env        # quota de signalements par vraie IP client
+printf "TRUST_PROXY=true\nVOTER_KEY=$(openssl rand -hex 32)\n" > infra/.env   # vraie IP client ; clé exigée par l'API publique
 docker compose -f infra/compose.yaml --profile tunnel-rapide up -d
 docker compose -f infra/compose.yaml logs tunnel-rapide | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com'
 ```
@@ -168,7 +168,7 @@ Ensuite, sur le PC : `npm run dev -- --api https://….trycloudflare.com --tunne
 2. Dans l'onglet *Public Hostname*, crée `api.<ton-domaine>` vers le service `http://api:8080`.
 3. Lance le tunnel :
    ```sh
-   printf 'TRUST_PROXY=true\nTUNNEL_TOKEN=<jeton>\n' > infra/.env   # .env est ignoré par Git
+   printf "TRUST_PROXY=true\nTUNNEL_TOKEN=<jeton>\nVOTER_KEY=$(openssl rand -hex 32)\n" > infra/.env   # .env est ignoré par Git
    docker compose -f infra/compose.yaml --profile tunnel up -d
    ```
 
@@ -229,7 +229,7 @@ Les réponses JSON de plus de 1 Ko sont compressées en gzip quand le client l'a
 
 | Méthode et route | Description |
 |---|---|
-| `GET /v1/fuel-stations?bbox=minLon,minLat,maxLon,maxLat` | Stations, prix par carburant et ruptures de stock en cours (`outOfStock`) (zone de 1° de côté maximum, 500 résultats) |
+| `GET /v1/fuel-stations?bbox=minLon,minLat,maxLon,maxLat` | Stations, prix par carburant et ruptures de stock en cours (`outOfStock`) ; `open` (délivre du carburant maintenant, `null` si les horaires du moment ne sont pas publiés), `automate` (24/24), `opensAt` (prochaine ouverture d'une station fermée, si connue) (zone de 1° de côté maximum, 500 résultats) |
 | `GET /v1/fuel-trend?bbox=…&fuel=E10[&days=30]` | Prix moyen, minimum et maximum d'un carburant (`Gazole`, `SP95`, `SP98`, `E10`, `E85`, `GPLc`) pour chacun des derniers jours (35 au plus) : nombre de stations, jour collecté ou non (`complete`), évolution sur 7 jours station par station (`week`, `null` sans 7 jours d'historique) |
 | `GET /v1/closures?bbox=…` | Fermetures de rues publiées dans DiaLog et pas encore terminées : nom, lien vers l'arrêté, début et fin (`null` si sans limite), à heures fixes ou non, en cours ou non, tracé (en cours d'abord) |
 | `GET /v1/road-events?bbox=…` | Événements en cours des routes nationales publiés par Bison Futé (DIR, pas les conducteurs) : `kind` (`route_fermee`, `travaux`, `voie_reduite`, `accident`, `vehicule_arrete`, `obstacle`, `animal`, `neige`, `bouchon`), `detail` (type DATEX II), `road` (« N31 »), `comment` (arrêté, lieu), `from`, `to` (`null` si non annoncée), `line` (un point, ou début et fin du tronçon, `[lon, lat]`) ; le plus récent d'abord. Rien n'est servi si le flux n'a pas répondu depuis 1 h (ADR 0019) |
@@ -237,11 +237,12 @@ Les réponses JSON de plus de 1 Ko sont compressées en gzip quand le client l'a
 | `GET /v1/charge-stations/{id}/points` | Points d'une station, chacun avec le moteur de confiance (ADR 0022) : `trust.pFree` (probabilité qu'il soit libre), `pWorks`, `state` (`libre`, `occupee`, `en_panne`, `incertain`), `evidence` (nombre de preuves), `lastSeenAt` (dernière preuve), `checks` et `lastCheckAt` (preuves terrain seules, sans le statut officiel), et la fiabilité mesurée de l'opérateur. La liste des stations porte le même `trust`, résumé par station |
 | `POST /v1/confirmations` | Preuve terrain sur un point de charge : `{"pointId", "kind"}` avec `kind` = `marche`, `en_panne`, `paiement_refuse`, `libre` ou `occupee` (« elle marche ? », caméra ; un paiement refusé compte moitié d'une panne). Renvoie le point réévalué par le moteur de confiance ; un renvoi du même appareil dans les 10 min est ignoré (200 au lieu de 201). Limitée par adresse IPv4 ou par /64 IPv6 |
 | `GET /v1/parkings?bbox=…` | Parkings publics : places, payant ou gratuit, hauteur max, places PMR et recharge, horaires, tarifs pour 1 h, 3 h et 24 h quand ils ont été relevés (plus grands d'abord) |
+| `GET /v1/places?near=lat,lon&q=texte` ou `&category=manger` | Restaurants, commerces, santé et services les plus proches, partout en France (30 au plus) : nom, type, cuisine, adresse, horaires, téléphone, site. `q` accepte « resto italien », « mcdo », « étoile d'or » ; le texte n'est ni gardé ni journalisé |
 | `GET /v1/reports?bbox=…` | Signalements encore actifs |
 | `POST /v1/reports` | `{"kind", "lat", "lon"}` ; types : `accident`, `travaux`, `bouchon`, `obstacle`, `route_fermee`, `place_liberee`, `borne_hs` ; 5 par IP puis 1 toutes les 12 s |
 | `POST /v1/reports/{id}/votes` | `{"up": true}` (toujours là) ou `false` (plus là) ; un vote par appareil (`X-Zelo-Device`), modifiable ; jamais sur son propre signalement (409) |
 | `POST /v1/road` | `{"points": [{"lat", "lon"}, …]}`, les 2 à 50 dernières positions (la plus récente en dernier) : la route sous la voiture d'après la carte (ADR 0016), recalée par Valhalla (`trace_attributes`) : `lanes`, `class`, `use`, `names`, `roundabout`, `tunnel`, `bridge`, et `shape` (tracé du tronçon, `[lon, lat]`), avec `signs` : les panneaux de vitesse connus du tronçon (`kind`, `speed`, `reminder`, `aheadM`, `vehicles`, `alongM` depuis le début du tronçon, `side` droite, gauche ou incertain ; ADR 0025). Rien n'est gardé. 422 hors de la carte (« aucune route sous ces positions ») ou quand les positions ne se relient pas en un trajet (« positions impossibles à recaler sur une route ») ; même limite que `/v1/route` |
-| `GET /v1/route?from=lat,lon&to=lat,lon&mode=car\|moto\|bike\|walk` | `{"routes": […]}`, du plus rapide au plus lent : distance (m), durée (s), tracé `[lon, lat]`, étapes en français ; en voiture, `areas` liste les aires d'autoroute desservies (distance, services, prix du carburant, bornes libres) et chaque étape peut porter `control` (`feu`, `stop` : « Au feu, tournez… ») et `lanes` (voies à l'approche, `take` sur celles à prendre). Options : `alternates=0..2`, `heading` (cap au départ, en °), `depart` (heure Unix, 7 jours au plus), `avoid=tolls,highways`. 422 hors de la zone couverte ; 20 par IP puis 1 par seconde |
+| `GET /v1/route?from=lat,lon&to=lat,lon&mode=car\|moto\|bike\|walk` | `{"routes": […]}`, du plus rapide au plus lent : distance (m), durée (s), tracé `[lon, lat]`, étapes en français ; en voiture, `areas` liste les aires d'autoroute desservies (distance, services, prix du carburant, bornes libres) et chaque étape peut porter `control` (`feu`, `stop` : « Au feu, tournez… ») et `lanes` (voies à l'approche, `take` sur celles à prendre) ; en voiture et à moto, `limits` donne les limitations de vitesse d'OpenStreetMap le long du tracé (`at` en mètres depuis le départ, `kmh`, 0 si inconnue) ; `toll` donne le péage du trajet (`price`, `complete`, `gares`, `asOf`, et `estimate`, le total estimé en euros quand il manque un tarif) et `stops`, les péages franchis dans l'ordre (`lat`, `lon`, `kind` : `ticket` ou `paiement`, `price` quand il est sûr). Options : `alternates=0..2`, `heading` (cap au départ, en °), `depart` (heure Unix, 7 jours au plus), `avoid=tolls,highways`. 422 hors de la zone couverte ; 20 par IP puis 1 par seconde |
 | `GET /v1/conditions?at=lat,lon` | Le temps qu'il fait au point (ADR 0016) : `weatherCode` (WMO), `visibilityM` (absente si aucun modèle ne la donne), `day`, `snowfallCm`, `precipitationMm`, `temperature`, et `labels` parmi `brouillard`, `neige`, `pluie`, `nuit`. Open-Meteo en cache par maille de 2 km pendant 15 min ; `null` hors de la zone couverte ou si Open-Meteo ne répond pas |
 | `POST /v1/route/conditions` | `{"coordinates": [[lon, lat], …]}` (le tracé de `/v1/route`, 20 000 points au plus) : `segments`, les tronçons où la météo est dangereuse (`hazard` parmi `brouillard`, `neige`, `verglas`, `pluie forte` ; `fromM`, `toM` depuis le départ, `from`, `to` en `[lon, lat]`, `source` : `meteo`), `checkedM` (longueur lue, 300 km au plus) et `complete` (chaque point a répondu). Un point tous les 2 km, dans le même cache que `/v1/conditions` ; un point sans réponse ne porte aucun danger. Verglas : pluie ou bruine verglaçante, ou précipitations à 1 °C ou moins. Même limite que `/v1/route` (#209) |
 | `GET /v1/park-ride?to=lat,lon[&from=lat,lon][&at=…]` | Parkings relais d'où le tram ou le bus (deux correspondances au plus) mène à moins de 800 m de la destination, sur le chemin depuis `from` : les trajets des deux prochaines heures, étape par étape (horaires GTFS Citura) |
@@ -262,17 +263,20 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 |---|---|---|
 | `DATABASE_URL` | (obligatoire) | Connexion PostgreSQL + PostGIS |
 | `ADDR` | `:8080` | Adresse d'écoute |
-| `IMPORT_DEPARTEMENTS` | vide | Départements couverts, codes INSEE séparés par des virgules (ex. `02,51,59`). Découpe exacte, sans déborder chez le voisin : bornes (code commune), parkings, feux, aires et péages (une requête Overpass par département). Prioritaire sur les boîtes pour tout cela |
+| `IMPORT_DEPARTEMENTS` | vide | Départements couverts, codes INSEE séparés par des virgules (ex. `02,51,59`), ou `france` pour tous. Découpe exacte, sans déborder chez le voisin : bornes (code commune), parkings, feux, aires et péages (une requête Overpass par département). Prioritaire sur les boîtes pour tout cela |
 | `IMPORT_BBOX` | vide (France entière) | Zone d'import des bornes (lignes sans code commune), des rues fermées, des événements des routes nationales et des ZFE ; à défaut de départements, aussi des parkings, des feux et des stops (obligatoire pour ces deux derniers) |
-| `TRUST_PROXY` | `false` | Lire l'IP cliente dans `CF-Connecting-IP` (derrière Cloudflare), pour les connexions venues de `TRUSTED_PROXIES` seulement (obligatoire avec lui) |
+| `ZONE_NOM` | vide | La zone couverte dite à l'utilisateur (« la France »). Renvoyée par `GET /v1/zone?at=lat,lon` (`covered` : le point est dans les départements de `IMPORT_DEPARTEMENTS`, à défaut dans `AREAS_BBOX`) et avec l'erreur 422 `code: hors_zone` d'un itinéraire |
+| `TRUST_PROXY` | `false` | Lire l'IP cliente dans `CF-Connecting-IP` (derrière Cloudflare), pour les connexions venues de `TRUSTED_PROXIES` seulement (obligatoire avec lui). Avec `true`, l'API est publique : elle refuse de démarrer sans `VOTER_KEY` |
 | `GTFS_URL` | GTFS Grand Reims Mobilités (transport.data.gouv.fr) | Horaires du tram et des bus, rechargés chaque jour par chaque réplique |
 | `GTFS_RT_URL` | GTFS-RT Grand Reims Mobilités (transport.data.gouv.fr) | Temps réel du tram et des bus (heures prévues, courses supprimées), lu toutes les 30 s |
 | `AREAS_BBOX` | `IMPORT_BBOX` | Zone d'import des aires d'autoroute et des péages (OSM) sans départements, à caler sur celle du graphe routier |
 | `TRUSTED_PROXIES` | vide | Réseaux des proxys de confiance (ex. `10.42.0.0/16`, Traefik sur K3s ; `172.30.0.0/24`, réseau `proxys` de Compose) : l'IP cliente est lue dans `X-Forwarded-For` |
+| `OPEN_METEO_PER_DAY` | `9000` | Appels à Open-Meteo par jour (heure de Paris), partagés par la météo et les conditions ; au-delà, les points restent sans réponse (l'offre gratuite s'arrête à 10 000). Suivi dans `/metrics` : `zelo_open_meteo_calls_today` |
 | `METRICS_ADDR` | vide | `/metrics` sur cette adresse à part (ex. `:9090`), plus sur le port de l'API ; Compose l'utilise, le tunnel relayant tout le port 8080 |
 | `LIVE_MAX_CLIENTS` | `5000` | Clients du flux temps réel par instance, au-delà refusés (le client réessaie) |
 | `GOMEMLIMIT` | vide | Limite mémoire visée par Go, à ~90 % de la limite du conteneur |
-| `OVERPASS_URL` | `https://overpass-api.de/api/interpreter` | Instance Overpass pour l'import des parkings (exige `IMPORT_DEPARTEMENTS` ou `IMPORT_BBOX`) |
+| `OSM_EXTRAITS_URL` | vide | Adresse des extraits OpenStreetMap de la France entière (parkings, feux et stops, aires, péages, lieux), refaits chaque semaine par `services/osm` : `https://github.com/cytrafps/zelo/releases/download/osm-france`. Relus chaque jour, réimportés seulement s'ils ont changé. Vide : Overpass, zone par zone |
+| `OVERPASS_URL` | `https://overpass-api.de/api/interpreter` | Instance Overpass pour ces mêmes données sans `OSM_EXTRAITS_URL` (exige `IMPORT_DEPARTEMENTS` ou `IMPORT_BBOX`), et pour les noms des arrêts |
 | `WS_ORIGINS` | vide | Origines web autorisées pour le WebSocket (ex. `dashboard.zelo.app`) |
 | `VALHALLA_URL` | vide (itinéraires désactivés) | Service Valhalla, ex. `http://valhalla:8002` ; jamais exposé directement |
 
@@ -281,11 +285,11 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 | Source | Fréquence | Licence |
 |---|---|---|
 | [Prix des carburants](https://www.prix-carburants.gouv.fr/rubrique/opendata/) | 10 min | Licence Ouverte 2.0 |
-| [OpenStreetMap, extraits Geofabrik](https://download.geofabrik.de/europe/france.html) Alsace, Champagne-Ardenne, Lorraine, Nord-Pas-de-Calais, Picardie (itinéraires) | 7 j | ODbL |
+| [OpenStreetMap, extraits Geofabrik](https://download.geofabrik.de/europe/france.html) France et outre-mer (itinéraires, `services/osm`) | 7 j | ODbL |
 | [Bornes IRVE statiques](https://transport.data.gouv.fr/datasets/685965d0ab901919e14a4a1b) | 24 h | Licence Ouverte 2.0 |
 | [Horaires du réseau Grand Reims Mobilités](https://transport.data.gouv.fr/datasets/offre-de-transport-du-reseau-grand-reims-mobilites-communaute-urbaine-du-grand-reims) (GTFS, tram et bus) | 24 h | Licence Ouverte 2.0 |
 | [Temps réel du réseau Grand Reims Mobilités](https://transport.data.gouv.fr/datasets/offre-de-transport-du-reseau-grand-reims-mobilites-communaute-urbaine-du-grand-reims) (GTFS-RT) | 30 s | Licence Ouverte 2.0 |
-| [OpenStreetMap](https://www.openstreetmap.org/copyright) via Overpass (parkings, feux et stops, aires d'autoroute, noms des arrêts) | 24 h | ODbL (attribution « © contributeurs OpenStreetMap ») |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright), extraits de `services/osm` (parkings, feux et stops, aires d'autoroute, péages, restaurants et commerces) ; Overpass pour les noms des arrêts | 7 j | ODbL (attribution « © contributeurs OpenStreetMap ») ; les extraits sont publiés sous la même licence |
 | [Bornes IRVE dynamiques](https://transport.data.gouv.fr/) (bêta) | 5 min | Licence Ouverte 2.0 |
 | Tarifs des parkings du centre, relevés sur les sites de [Champagne Parc Auto](https://www.cpa-champagneparcauto.com/parkings/) et d'[Effia](https://www.effia.com/) | Chaque jour, lus sur la page de chaque parking (dernier relevé manuel en secours), datés | Seul le tarif affiché sur place fait foi |
 | Rues fermées : arrêtés publiés dans [DiaLog](https://dialog.beta.gouv.fr/) (base nationale de la réglementation de circulation), routes nationales fermées publiées par Bison Futé, et routes fermées signalées par les conducteurs | Chaque jour pour DiaLog, toutes les 10 min pour Bison Futé, en direct pour les signalements | Contournées par les itinéraires voiture, moto et vélo pendant qu'elles s'appliquent (créneaux horaires compris) ; pour Bison Futé, le début et la fin du tronçon fermé |
@@ -293,6 +297,7 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 | [Base nationale des zones à faibles émissions](https://www.data.gouv.fr/datasets/base-nationale-consolidee-des-zones-a-faibles-emissions) (transport.data.gouv.fr) | 24 h | Licence Ouverte 2.0 ; la vignette du conducteur reste sur le téléphone |
 | [Open-Meteo](https://open-meteo.com/) (modèles Météo-France AROME et ARPEGE), prévision au quart d'heure | 15 min, par maille de 4 km | CC BY 4.0, usage non commercial gratuit |
 | [Panneaux de signalisation déterminant la vitesse maximale](https://www.data.gouv.fr/datasets/donnees-de-signalisation-routiere-determinant-la-vitesse-maximale-autorisee) (Délégation à la sécurité routière, 86 départements) | 7 j (millésime annuel) | Licence Ouverte 2.0 ; a priori de la caméra, jamais de radars (ADR 0025) |
+| Tarifs des péages : grille [Sanef](https://www.autoroutes.sanef.com/fr/grilles-tarifs-de-peage) (PDF, `scripts/sanef-grid`), grilles [APRR et AREA](https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr) et place des [gares de péage](https://www.data.gouv.fr/datasets/gares-de-peage-du-reseau-routier-national-concede) (`scripts/toll-grid`). A28 Rouen – Alençon, gares de l'A65 et barrières de l'A63, de l'A150 et du viaduc de Millau (tarif d'été compris) : [arrêté du 28 janvier 2026](https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000053417592). Vinci (ASF, Escota, Cofiroute, Arcour) et le reste de l'A28 et de l'A65 : prix estimé d'après les kilomètres payants et la recette moyenne au kilomètre de chaque société ([Autorité de régulation des transports](https://www.autorite-transports.fr/wp-content/uploads/2025/12/synthese_des_comptes_sca_2024-1.pdf)), affiché « environ ». Sapn, ATMB, SFTRF, Alicorne et les tunnels : péages montrés, sans prix | Chaque 1er février | APRR et AREA : Licence Ouverte ; arrêté : texte officiel ; gares : ODC-BY (ministère chargé des Transports) |
 | [Open EV Data](https://github.com/KilowattApp/open-ev-data) (batterie et consommation des voitures électriques) | À chaque version (`services/api/internal/evdata/update.py`) | MIT avec attribution |
 
 ## Licence

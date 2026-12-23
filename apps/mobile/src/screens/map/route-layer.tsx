@@ -5,7 +5,9 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import type { Report } from '@/api/zelo';
 import { police, REPORT_META, type Couleurs } from '@/theme';
 import { sliceRoute, zonesOn } from '@/utils/dangers';
-import { cumulative, formatDuration, pointAt, type Control, type Route } from '@/utils/route';
+import { tollPrice } from '@/utils/peages';
+import { PREMIERS_NOMS } from './map-style';
+import { cumulative, formatDuration, pointAt, type Control, type Route, type TollStop } from '@/utils/route';
 
 const line = (coords: [number, number][], props: Record<string, unknown>): GeoJSON.Feature => ({
   type: 'Feature',
@@ -13,18 +15,26 @@ const line = (coords: [number, number][], props: Record<string, unknown>): GeoJS
   properties: props,
 });
 
+/** Contour puis trait, les autres routes d'abord : celle qui est choisie passe au-dessus. Largeurs par paires zoom/points. */
+const TRAITS = [
+  { id: 'autres-bord', choisi: 0, couleur: 'autreBord', largeur: [9, 5.5, 12, 7, 17, 20] },
+  { id: 'autres-trait', choisi: 0, couleur: 'autre', largeur: [9, 3.5, 12, 5, 17, 16] },
+  { id: 'trajet-bord', choisi: 1, couleur: 'bord', largeur: [9, 7, 12, 9.5, 17, 28] },
+  { id: 'trajet-trait', choisi: 1, couleur: 'trait', largeur: [9, 4.6, 12, 6.8, 17, 22] },
+] as const;
+
 type Props = {
   routes: Route[];
   selected: number;
   walk: Route | null;
   c: Couleurs;
-  /** En aperçu : durée posée sur chaque itinéraire, touchable pour le choisir. */
-  badges?: boolean;
+  /** En aperçu : durée totale (s) posée sur chaque itinéraire, la même que dans la liste ; touchable pour le choisir. */
+  durations?: number[];
   onSelect?: (i: number) => void;
 };
 
 /** Itinéraires des maquettes 03/04 : le choisi en bleu par-dessus les alternatives, la marche en pointillés. */
-export function RouteLayer({ routes, selected, walk, c, badges, onSelect }: Props) {
+export function RouteLayer({ routes, selected, walk, c, durations, onSelect }: Props) {
   const drive = useMemo<GeoJSON.FeatureCollection>(
     () => ({
       type: 'FeatureCollection',
@@ -48,44 +58,37 @@ export function RouteLayer({ routes, selected, walk, c, badges, onSelect }: Prop
   return (
     <>
       <GeoJSONSource id="trajet" data={drive} onPress={onSelect ? (e) => onSelect(Number(e.nativeEvent.features[0]?.properties?.i ?? 0)) : undefined}>
-        <Layer
-          id="trajet-bord"
-          type="line"
-          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': '#FFFFFF', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 7, 17, 14] as never }}
-        />
-        <Layer
-          id="trajet-ligne"
-          type="line"
-          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{
-            'line-color': ['case', ['==', ['get', 'selected'], 1], c.action, c.texte.tertiaire] as never,
-            'line-opacity': ['case', ['==', ['get', 'selected'], 1], 1, 0.55] as never,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 4, 17, 9] as never,
-          }}
-        />
+        {TRAITS.map(({ id, choisi, couleur, largeur }) => (
+          <Layer
+            key={id}
+            id={id}
+            type="line"
+            beforeId={PREMIERS_NOMS}
+            filter={['==', ['get', 'selected'], choisi] as never}
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{ 'line-color': c.trajet[couleur], 'line-width': ['interpolate', ['linear'], ['zoom'], ...largeur] as never }}
+          />
+        ))}
       </GeoJSONSource>
       <GeoJSONSource id="trajet-pied" data={foot}>
         <Layer
           id="trajet-pied-ligne"
           type="line"
           layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': c.action, 'line-width': 4, 'line-dasharray': [0, 2] }}
+          beforeId={PREMIERS_NOMS}
+          paint={{ 'line-color': c.trajet.trait, 'line-width': 5, 'line-dasharray': [0, 1.8] }}
         />
       </GeoJSONSource>
-      {badges &&
-        routes.map((r, i) => (
+      {durations &&
+        durations.map((d, i) => (
           <ViewAnnotation key={`duree-${i}`} id={`duree-${i}`} lngLat={labels[i]} anchor="bottom">
             <Pressable
               onPress={() => onSelect?.(i)}
               accessibilityRole="button"
-              accessibilityLabel={`Itinéraire de ${formatDuration(r.duration)}`}
+              accessibilityLabel={`Itinéraire de ${formatDuration(d)}`}
               style={[styles.badge, { backgroundColor: i === selected ? c.action : c.fond.surface }]}
             >
-              <Text style={[styles.time, { color: i === selected ? '#FFFFFF' : c.texte.principal }]}>{formatDuration(r.duration)}</Text>
-              {i === 0 && routes.length > 1 && (
-                <Text style={[styles.hint, { color: i === selected ? '#FFFFFF' : c.texte.secondaire }]}>Plus rapide</Text>
-              )}
+              <Text style={[styles.time, { color: i === selected ? c.surAction : c.texte.principal }]}>{formatDuration(d)}</Text>
             </Pressable>
           </ViewAnnotation>
         ))}
@@ -106,7 +109,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   time: { fontFamily: police, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  hint: { fontFamily: police, fontSize: 11, fontWeight: '500' },
 });
 
 /**
@@ -139,6 +141,41 @@ export function ControlLayer({ controls }: { controls: Control[] }) {
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
         }}
+      />
+    </GeoJSONSource>
+  );
+}
+
+/** Péages du trajet : l'icône sur le tracé, et au-dessus ce qu'on y paiera quand c'est sûr. */
+export function TollLayer({ stops, c }: { stops: readonly TollStop[]; c: Couleurs }) {
+  const data = useMemo<GeoJSON.FeatureCollection>(
+    () => ({
+      type: 'FeatureCollection',
+      features: stops.map((t) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [t.lon, t.lat] }, properties: { prix: tollPrice(t) } })),
+    }),
+    [stops],
+  );
+  return (
+    <GeoJSONSource id="trajet-peages" data={data}>
+      <Layer id="trajet-peages-icones" type="symbol" layout={{ 'icon-image': 'peage', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} />
+      <Layer
+        id="trajet-peages-prix"
+        type="symbol"
+        filter={['!=', ['get', 'prix'], ''] as never}
+        layout={{
+          // L'étiquette et son texte sont centrés 38 pt au-dessus du péage (l'image porte 2 pt d'ombre de plus en bas).
+          'icon-image': 'peage-prix',
+          'icon-offset': [0, -36],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+          'text-field': ['get', 'prix'] as never,
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 15,
+          'text-offset': [0, -38 / 15],
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
+        }}
+        paint={{ 'text-color': c.texte.principal }}
       />
     </GeoJSONSource>
   );
@@ -246,22 +283,42 @@ function usePulse(on: boolean) {
   return on ? t : 0;
 }
 
-/** Zones de danger (ADR 0027) : seulement la section, du début à la fin, posée sur le tracé. Jamais un point. */
+/** Un cadre rouge et blanc autour du tracé, qui reste bleu : le rouge plein est réservé aux bouchons. Largeurs par paires zoom/points. */
+const CADRE_ZONE = [
+  { id: 'zone-rouge', couleur: REPORT_META.zone_danger.couleur, largeur: [9, 13, 12, 18, 17, 48] },
+  { id: 'zone-blanc', couleur: '#FFFFFF', largeur: [9, 9, 12, 12.5, 17, 34] },
+] as const;
+
+/** Zones de danger (ADR 0027) : la section, du début à la fin, et l'icône à l'entrée. Jamais le point signalé. */
 export function ZoneLayer({ route, reports }: { route: Route; reports: readonly Report[] }) {
   const data = useMemo<GeoJSON.FeatureCollection>(() => {
     const cum = cumulative(route.coordinates);
     return {
       type: 'FeatureCollection',
-      features: zonesOn(route, cum, reports).map((z) => line(sliceRoute(route.coordinates, cum, z.fromM, z.toM), {})),
+      features: zonesOn(route, cum, reports).flatMap((z) => {
+        const section = sliceRoute(route.coordinates, cum, z.fromM, z.toM);
+        // Départ déjà dans la zone : pas d'entrée à montrer.
+        return z.fromM > 0 ? [line(section, {}), { type: 'Feature', geometry: { type: 'Point', coordinates: section[0] }, properties: {} }] : [line(section, {})];
+      }),
     };
   }, [route, reports]);
   return (
     <GeoJSONSource id="zones-danger" data={data}>
+      {CADRE_ZONE.map(({ id, couleur, largeur }) => (
+        <Layer
+          key={id}
+          id={id}
+          type="line"
+          beforeId="trajet-bord"
+          layout={{ 'line-cap': 'butt', 'line-join': 'round' }}
+          paint={{ 'line-color': couleur, 'line-width': ['interpolate', ['linear'], ['zoom'], ...largeur] as never }}
+        />
+      ))}
       <Layer
-        id="zones-danger-ligne"
-        type="line"
-        layout={{ 'line-cap': 'butt', 'line-join': 'round' }}
-        paint={{ 'line-color': REPORT_META.zone_danger.couleur, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 4, 17, 9] as never }}
+        id="zone-entree"
+        type="symbol"
+        filter={['==', ['geometry-type'], 'Point'] as never}
+        layout={{ 'icon-image': 'signal-zone_danger', 'icon-allow-overlap': true, 'icon-ignore-placement': true }}
       />
     </GeoJSONSource>
   );

@@ -3,6 +3,7 @@ import { deviceId } from '@/utils/device';
 import { fetchWithin } from '@/utils/net';
 import type { LatLon } from '@/utils/geo';
 import type { RoadEvent, WeatherSegment } from '@/utils/dangers';
+import type { Lieu } from '@/utils/recherche';
 import type { Route } from '@/utils/route';
 import type { EvModel } from '@/utils/ev';
 import type { Fermeture } from '@/utils/partir';
@@ -27,6 +28,12 @@ export type FuelStation = {
   /** Date de chaque prix de `prices` : le flux date chaque carburant à part (absent sur une ancienne API). */
   pricedAt?: Record<string, string>;
   updatedAt: string;
+  /** Délivre du carburant maintenant ; null si les horaires du moment ne sont pas publiés (absent sur une ancienne API). */
+  open?: boolean | null;
+  /** Automate 24/24 : carburant disponible même boutique fermée. */
+  automate?: boolean;
+  /** Prochaine ouverture d'une station fermée, si ses horaires la donnent. */
+  opensAt?: string | null;
 };
 
 export type ChargeStation = {
@@ -177,22 +184,27 @@ export type LiveEvent =
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** Erreur nommée par l'API (« hors_zone ») et la zone couverte, si elle les donne. */
+  readonly code: string | null;
+  readonly zone: string | null;
+  constructor(status: number, message: string, code: string | null = null, zone: string | null = null) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.zone = zone;
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}, anonymous = false): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, anonymous = false, ms?: number): Promise<T> {
   // L'identifiant de l'appareil ne sert qu'aux signalements et aux votes : envoyé avec un
   // itinéraire ou une météo, il relierait départs et arrivées d'une même personne.
   const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json' };
   if (init.method === 'POST' && !anonymous) headers['X-Zelo-Device'] = deviceId();
   return fetchWithin(API_URL + path, { ...init, headers }, async (res) => {
     const body = await res.json().catch(() => null);
-    if (!res.ok) throw new ApiError(res.status, body?.error ?? `HTTP ${res.status}`);
+    if (!res.ok) throw new ApiError(res.status, body?.error ?? `HTTP ${res.status}`, body?.code ?? null, body?.zone || null);
     return body as T;
-  });
+  }, ms);
 }
 
 const list = <T>(path: string, bbox: BBox, signal?: AbortSignal) =>
@@ -292,6 +304,13 @@ export function getParkRides(to: LatLon, from: LatLon | null, signal?: AbortSign
   return request<{ options: ParkRide[] }>(`/v1/park-ride?${q.join('&')}`, { signal }).then((r) => r.options);
 }
 
+/**
+ * Restaurants, commerces et services les plus proches qui correspondent au texte. Position arrondie à environ 1 km,
+ * comme pour l'IGN. 2,5 s au plus : les adresses n'attendent pas un serveur lent.
+ */
+export const getPlaces = (q: string, near: LatLon, signal?: AbortSignal) =>
+  request<{ items: Lieu[] }>(`/v1/places?near=${near.lat.toFixed(2)},${near.lon.toFixed(2)}&q=${encodeURIComponent(q.slice(0, 80))}`, { signal }, true, 2500).then((r) => r.items);
+
 export type Avoid = 'tolls' | 'highways';
 
 /** Véhicule du trajet : à vélo, ni péage ni autoroute, et on s'arrête à la destination. */
@@ -306,7 +325,11 @@ export type RouteOptions = {
   avoid?: readonly Avoid[];
 };
 
-/** Itinéraires (Valhalla), du plus rapide au plus lent. 422 : point hors de la zone couverte. */
+/** Le point est-il dans la zone que Zelo couvre (guidage, bornes, parkings) ? name : la zone dite à l'utilisateur. */
+export const getZone = (lat: number, lon: number, signal?: AbortSignal) =>
+  request<{ covered: boolean; name: string }>(`/v1/zone?at=${lat.toFixed(3)},${lon.toFixed(3)}`, { signal });
+
+/** Itinéraires (Valhalla), du plus rapide au plus lent. 422 : point hors de la zone couverte (code « hors_zone »). */
 export function getRoutes(
   from: { lat: number; lon: number },
   to: { lat: number; lon: number },

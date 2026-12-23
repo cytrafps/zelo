@@ -52,7 +52,7 @@ func TestRouteGareCathedrale(t *testing.T) {
 		t.Fatal(routes, err)
 	}
 	r := routes[0]
-	if math.Round(r.Distance) != 2588 || math.Round(r.Duration) != 500 {
+	if math.Round(r.Distance) != 2588 || math.Round(r.Duration) != 580 {
 		t.Errorf("distance %v m, durée %v s", r.Distance, r.Duration)
 	}
 	if len(r.Steps) != 9 || r.Steps[1].Instruction != "Tournez à droite dans Boulevard Joffre." || r.Steps[1].Type != 10 {
@@ -77,6 +77,27 @@ func TestRouteGareCathedrale(t *testing.T) {
 }
 
 // Avec des alternatives : le meilleur d'abord, chacun avec son tracé et ses étapes.
+// En voiture, on roule un peu moins vite que la limitation ; à pied, la durée de Valhalla est la bonne.
+func TestDrivingPace(t *testing.T) {
+	body, err := os.ReadFile("testdata/gare-cathedrale.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for mode, want := range map[Mode]float64{Car: 580, Motorcycle: 580, Walk: 500, Bicycle: 500} {
+		routes, err := fakeValhalla(t, http.StatusOK, body).Routes(context.Background(), gare, cathedrale, mode, Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var steps float64
+		for _, s := range routes[0].Steps {
+			steps += s.Duration
+		}
+		if math.Round(routes[0].Duration) != want || math.Abs(steps-routes[0].Duration) > 1 {
+			t.Errorf("%s : %.0f s, étapes %.0f s, attendu %.0f s", mode, routes[0].Duration, steps, want)
+		}
+	}
+}
+
 func TestRoutesAlternatives(t *testing.T) {
 	body, err := os.ReadFile("testdata/gare-murigny-alternatives.json")
 	if err != nil {
@@ -455,5 +476,51 @@ func TestPlaceControls(t *testing.T) {
 	want := []string{"feu@184", "feu@227", "feu@4704", "feu@5495", "feu@6118", "stop@7744"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("repères %v, attendu %v", got, want)
+	}
+}
+
+// Sortie de rond-point et panneau : sur une vraie réponse de Valhalla (Châlons → Reims).
+func TestExitsAndSigns(t *testing.T) {
+	body, err := os.ReadFile("testdata/chalons-reims.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	routes, err := fakeValhalla(t, http.StatusOK, body).Routes(context.Background(), gare, cathedrale, Car, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var roundabouts int
+	var signed []string
+	for _, s := range routes[0].Steps {
+		if s.Type == roundaboutEnter {
+			roundabouts++
+			if s.RoundaboutExit != 2 {
+				t.Errorf("%q : sortie %d", s.Instruction, s.RoundaboutExit)
+			}
+		} else if s.RoundaboutExit != 0 {
+			t.Errorf("%q n'est pas une entrée de rond-point", s.Instruction)
+		}
+		if s.Type == 20 {
+			signed = append(signed, strings.Join(s.Toward, " | "))
+		}
+	}
+	if roundabouts == 0 {
+		t.Error("aucun rond-point")
+	}
+	if want := []string{"A 34 | Charleroi | Charleville Mézières", "Reims-centre | Centre des congrès"}; !slices.Equal(signed, want) {
+		t.Errorf("panneaux : %q", signed)
+	}
+}
+
+func TestToward(t *testing.T) {
+	for in, want := range map[string][]string{
+		"":                              nil,
+		"A 344":                         {"A 344"},
+		"A 4: Lyon, Troyes, Strasbourg": {"A 4", "Lyon", "Troyes"},
+		"Reims, Reims":                  {"Reims"},
+	} {
+		if got := toward(in); !slices.Equal(got, want) {
+			t.Errorf("toward(%q) = %q", in, got)
+		}
 	}
 }

@@ -6,7 +6,7 @@
 <title>Zelo signaler V4</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
-/* Guidage : la suite directe du « Partir » de l'aperçu. Mêmes jetons (un seul bleu #3E6AE1, carbone, étain, blanc, filets). */
+/* Guidage : la suite directe du « Partir » de l'aperçu. Mêmes jetons (un seul bleu #0B57D0, carbone, étain, blanc, filets). */
 
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -22,7 +22,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.seg button:focus-visible{outline:2px solid #3e6ae1;outline-offset:2px}
+.seg button:focus-visible{outline:2px solid #0B57D0;outline-offset:2px}
 .why{border-top:1px solid var(--line);padding-top:18px}
 .why h2{font-size:20px;margin:0 0 8px;letter-spacing:-.01em}
 .why p{margin:0 0 10px;color:var(--mute);font-size:15px;max-width:62ch}
@@ -32,9 +32,9 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
 
 
-.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#3e6ae1;--park:#1d5fd1;--ev:#0b7a61;--warn:#b45309;--ciel:#eef1f4;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
+.tel{--surface:#fff;--surface2:#f4f4f4;--t1:#171a20;--t2:#5c5e62;--line:#eee;--action:#0B57D0;--park:#1d5fd1;--ev:#0b7a61;--warn:#b45309;--ciel:#eef1f4;--f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:var(--ciel);box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1)}
-.tel.nuit{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--park:#5b8def;--ev:#2bd46a;--warn:#f59e0b;--action:#3e6ae1}
+.tel.nuit{--surface:#171a20;--surface2:#24272e;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--park:#A8C7FA;--ev:#2bd46a;--warn:#f59e0b;--action:#0B57D0}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
 /* très grand texte du téléphone : la consigne et l'heure d'arrivée grandissent, la fiche passe sur plusieurs lignes */
 .grand #manD{font-size:40px;line-height:44px}.grand #manR{font-size:22px;line-height:28px}
@@ -45,7 +45,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .grand .vitesse .v{width:70px;height:70px;font-size:28px}.grand .vitesse .v small{font-size:14px}
 .grand .lab{font-size:17px}.grand .propo b{font-size:21px;line-height:26px}.grand .propo small{font-size:18px;line-height:24px}.grand .propo button{height:auto;min-height:52px;font-size:20px}
 /* signal visuel (réglage d'accessibilité) : avant chaque manœuvre, le bandeau s'allume une fois et la distance grossit */
-.nuit .bandeau.signal{box-shadow:0 0 0 4px #7f9df0,0 0 0 10px #3e6ae155}
+.nuit .bandeau.signal{box-shadow:0 0 0 4px #7f9df0,0 0 0 10px #0B57D055}
 .bandeau.signal{box-shadow:0 0 0 4px #fff,0 0 0 10px color-mix(in srgb,var(--action) 45%,transparent)}
 .bandeau.signal #manD{font-size:48px;line-height:52px}
 @media (prefers-reduced-motion:no-preference){.bandeau.signal{animation:allume .6s cubic-bezier(.5,0,0,.75) 2}@keyframes allume{50%{background:#fff;color:var(--action)}}.nuit .bandeau.signal{animation-name:allumeNuit}@keyframes allumeNuit{50%{background:#7f9df0}}}
@@ -69,7 +69,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .mk.mini{padding:2px;gap:0;font-size:0;border-radius:8px}#mkB.mini{gap:5px;padding:2px 8px 2px 2px;font-size:12px}.mk.mini .g{width:18px;height:18px;border-radius:5px}.mk.mini .g svg{width:11px;height:11px}.mk.mini s{display:none}
 .mk.voit.mini{width:12px;height:12px;padding:0;box-shadow:0 0 0 3px #fff}
 .mk.voit{padding:0;width:20px;height:20px;border-radius:50%;background:var(--action);box-shadow:0 0 0 4px #fff;transform:translate(-50%,-50%)}
-.propo .voix{display:block;margin-top:10px;text-align:center;font:400 14px var(--f);color:var(--t2)}
+.propo .voix{display:block;margin-top:10px;text-align:center;font:400 16px var(--f);color:var(--t2)}
 .danger .zp{display:block;height:4px;border-radius:2px;background:#f59e0b40;margin-top:5px;overflow:hidden}.danger .zp i{display:block;height:100%;background:#f59e0b;border-radius:2px}
 [data-etat=danger] .vitesse .v{box-shadow:0 0 0 4px #f59e0b}
 .verrou{display:none;position:absolute;inset:0;z-index:9;background:linear-gradient(160deg,#2b3446,#11141b 60%);color:#fff;padding:120px 14px 0;font-family:var(--f)}
@@ -81,15 +81,15 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .tel.nuit:not(.ios) .v-act{background:#2b2d33;color:#e3e3e6}
 .tel:not(.ios):not(.nuit) .v-act .m>span svg{filter:invert(.88)}
 .tel:not(.ios) .v-act .pr{background:#1b1c1f1f}.tel.nuit:not(.ios) .v-act .pr{background:#ffffff2e}
-.appi{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#3e6ae1;color:#fff;font:700 11px var(--f);margin-right:6px;flex:none}
+.appi{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#0B57D0;color:#fff;font:700 11px var(--f);margin-right:6px;flex:none}
 .ios .appi{border-radius:6px}
 .v-act .h{opacity:1}.v-act .h{color:inherit}.tel:not(.ios) .v-act .h{opacity:.75}
 .v-act .msg{margin-top:14px;padding-top:12px;border-top:1px solid #8882}
 .v-act .msg b{display:block;font:500 17px/22px var(--f)}.v-act .msg span{display:block;font:400 15px/20px var(--f);opacity:.8;margin-top:2px}
 .v-act .nb,#heads .nb{display:flex;gap:8px;margin-top:10px}
 .v-act .nb button,#heads .nb button{flex:1;min-height:44px;border:0;border-radius:22px;background:#8883;color:inherit;font:600 15px var(--f)}
-.v-act .nb button.p{background:#3e6ae1;color:#fff}
-.chipD{display:none;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:12px;background:#3e6ae1;color:#fff;font:600 13px var(--f);margin-left:8px}
+.v-act .nb button.p{background:#0B57D0;color:#fff}
+.chipD{display:none;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:12px;background:#0B57D0;color:#fff;font:600 13px var(--f);margin-left:8px}
 .tel:not(.ios):is([data-etat=verrou],[data-etat=verrouP],[data-etat=autre]) .chipD{display:inline-flex}
 .ios[data-etat=autre] .ilot{display:flex}
 /* autre app ouverte : la notification arrive en haut */
@@ -116,8 +116,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .v-act .h{display:flex;align-items:center;gap:8px;font:500 13px var(--f);opacity:.7;margin-bottom:10px}
 .v-act .m{display:flex;align-items:center;gap:12px}.v-act .m b{display:block;font:600 30px/34px var(--f)}.v-act .m span{display:block;font:400 17px/22px var(--f);opacity:.9}
 .v-act .eta{margin-left:auto;text-align:right;white-space:nowrap}.v-act .eta b{font-size:22px}.v-act .eta span{font-size:14px}
-.v-act .pr{position:relative;height:6px;border-radius:3px;background:#ffffff2e;margin-top:14px}.v-act .pr i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#3e6ae1}
-.v-act .pr em{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #3e6ae1}
+.v-act .pr{position:relative;height:6px;border-radius:3px;background:#ffffff2e;margin-top:14px}.v-act .pr i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#0B57D0}
+.v-act .pr em{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #0B57D0}
 .ilot{position:absolute;left:50%;top:11px;z-index:10;transform:translateX(-50%);height:36px;min-width:124px;border-radius:20px;background:#000;color:#fff;display:none;align-items:center;justify-content:space-between;gap:46px;padding:0 14px;font:600 14px -apple-system,Inter,sans-serif}
 .ios[data-etat=verrou] .ilot{display:flex}
 .aa-alert,.cp-alert{display:none;position:absolute;z-index:3;color:#fff}
@@ -149,7 +149,7 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .g-tete b{display:block;font:500 22px/28px var(--f)}.g-tete small{display:block;font:400 15px/20px var(--f);color:var(--t2)}
 .fermer{width:44px;height:44px;border-radius:22px;border:0;background:var(--surface2);color:var(--t1);display:grid;place-items:center;flex:none;cursor:pointer}
 .tuiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 4px}.tuiles .tuile{font-size:14px;line-height:17px;text-align:center}
-.tuile{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;color:var(--t1);font:500 15px/18px var(--f);padding:4px 0;cursor:pointer;border-radius:16px}
+.tuile{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;color:var(--t1);font:500 16px/21px var(--f);padding:4px 0;cursor:pointer;border-radius:16px}
 .tuile .r{width:72px;height:72px;border-radius:22px;display:grid;place-items:center;color:#fff;background:var(--c);transition:transform .15s cubic-bezier(.5,0,0,.75)}
 .tuile:active .r{transform:scale(.94)}
 .tuile .r svg{width:42px;height:42px}
@@ -165,7 +165,7 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
 .n2-tete .r{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--c);flex:none}
 .n2-ret{width:44px;height:44px;border-radius:22px;border:0;background:var(--surface2);color:var(--t1);display:grid;place-items:center;cursor:pointer;flex:none}
 .n2-tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 6px}
-.n2-tuiles .tuile{font:500 14px/17px var(--f);text-align:center;animation:n2t .26s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 25ms)}
+.n2-tuiles .tuile{font:500 16px/21px var(--f);text-align:center;animation:n2t .26s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 25ms)}
 .n2-tuiles .tuile .r{width:64px;height:64px;border-radius:20px}
 @keyframes n2t{from{opacity:0;transform:translateY(8px) scale(.94)}}
 .n2-auto{margin-top:20px;position:relative;min-height:48px;border-radius:24px;background:var(--surface2);display:flex;align-items:center;justify-content:center;padding:0 16px;font:400 15px/19px var(--f);color:var(--t2);overflow:hidden;text-align:center}
@@ -188,11 +188,11 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
 .tj-b{display:flex;gap:8px;margin-top:16px}.tj-b button{flex:1;height:56px;border-radius:28px;border:0;background:var(--surface2);color:var(--t1);font:500 17px var(--f);cursor:pointer}
 .tj-d{position:absolute;left:0;top:0;height:3px;width:100%;background:var(--action);transform-origin:left;animation:n2v 8s linear forwards}
 .micro{display:flex;align-items:center;gap:12px;margin-top:20px;padding:6px 6px 6px 16px;min-height:56px;border-radius:28px;background:var(--surface2);font:400 15px/20px var(--f);color:var(--t2)}
-.micro span{flex:1}.micro button{width:44px;height:44px;border-radius:22px;border:0;background:var(--action);color:#fff;display:grid;place-items:center;cursor:pointer}
+.micro span{flex:1}.micro button{width:44px;height:44px;border-radius:22px;border:0;background:var(--action);color:var(--sur-action,#fff);display:grid;place-items:center;cursor:pointer}
 .envoi,.depart{padding:18px 20px 30px}
 .depart{display:none;position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-radius:28px 28px 0 0;font-family:var(--f);box-shadow:0 -1px 0 var(--line)}
 [data-etat=depart] .depart{display:block}[data-etat=depart] .feuille{transform:translateY(100%)}
-.depart .btns{display:flex;gap:8px;margin-top:16px}.depart .btns button{flex:1;height:56px;border-radius:28px;border:0;background:var(--surface2);color:var(--t1);font:500 17px var(--f);cursor:pointer}.depart .btns #dO{background:var(--action);color:#fff}
+.depart .btns{display:flex;gap:8px;margin-top:16px}.depart .btns button{flex:1;height:56px;border-radius:28px;border:0;background:var(--surface2);color:var(--t1);font:500 17px var(--f);cursor:pointer}.depart .btns #dO{background:var(--action);color:var(--sur-action,#fff)}
 [data-support=aa] .depart,[data-support=carplay] .depart{display:none!important}
 .e-l{display:flex;align-items:center;gap:14px}
 .e-l .r{width:48px;height:48px;border-radius:24px;flex:none;display:grid;place-items:center;color:#fff;background:var(--c)}
@@ -209,7 +209,7 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
 .tel:not([data-support=aa]):not([data-support=carplay])[data-etat=avant] .question{display:block}
 [data-etat=avant] :is(.feuille,.btn-sig,.etiq-sig){visibility:hidden}
 .question b{display:block;font:500 24px/30px var(--f)}.question small{display:block;font:400 17px/24px var(--f);color:var(--t2);margin-top:6px}
-.question .v-b .oui{background:var(--action);color:#fff}
+.question .v-b .oui{background:var(--action);color:var(--sur-action,#fff)}
 .assist{display:none;position:absolute;left:12px;right:12px;bottom:128px;z-index:8;align-items:center;gap:12px;padding:14px 16px;border-radius:24px;background:#202124;color:#fff;font:400 16px/22px var(--f)}
 .ios .assist{bottom:140px;background:#000c;border-radius:28px}
 .tel:not([data-support=aa]):not([data-support=carplay])[data-etat=mainsLibres] .assist{display:flex}
@@ -232,10 +232,10 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
 .rate>b{display:block;font:500 22px/28px var(--f);padding:0 4px}.rate>small{display:block;font:400 15px/20px var(--f);color:var(--t2);margin:4px 4px 12px}
 .liste{display:grid;gap:6px}.liste button{display:flex;align-items:center;gap:14px;min-height:60px;padding:6px 12px;border:0;border-radius:16px;background:var(--surface2);color:var(--t1);font:500 19px var(--f);text-align:left;cursor:pointer}
 .liste .r{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:#fff;background:var(--c);flex:none}.liste .r svg{width:24px;height:24px}
-.v-mic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;margin-top:10px;border:0;border-radius:28px;background:var(--action);color:#fff;font:500 17px var(--f);cursor:pointer}
+.v-mic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;margin-top:10px;border:0;border-radius:28px;background:var(--action);color:var(--sur-action,#fff);font:500 17px var(--f);cursor:pointer}
 [data-support=aa] .rate,[data-support=carplay] .rate{display:none!important}
 /* parler d'abord : le bouton devient un micro, l'étiquette reste, et la feuille commence par la voix */
-.parler .btn-sig{width:64px;height:64px;border-radius:32px;background:var(--action);color:#fff;box-shadow:none}
+.parler .btn-sig{width:64px;height:64px;border-radius:32px;background:var(--action);color:var(--sur-action,#fff);box-shadow:none}
 .parler .etiq-sig{right:86px;bottom:282px;height:40px;line-height:40px;border-radius:20px;font-size:17px;padding:0 16px}
 .ios.parler .etiq-sig{bottom:294px}
 .parler .tel-note{display:block}
@@ -251,7 +251,7 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
 @media (prefers-reduced-motion:no-preference){.ecoute .onde i{animation:onde 1s ease-in-out infinite}.ecoute .onde i:nth-child(2){animation-delay:.12s}.ecoute .onde i:nth-child(3){animation-delay:.24s}.ecoute .onde i:nth-child(4){animation-delay:.36s}.ecoute .onde i:nth-child(5){animation-delay:.48s}@keyframes onde{50%{height:100%}}}
 .ecoute b{display:block;font:500 22px/28px var(--f)}.ecoute small{display:block;font:400 15px/20px var(--f);color:var(--t2);margin-top:6px}
 .danger.acc .ai{background:color-mix(in srgb,#d93025 16%,transparent);color:#d93025}
-.danger small{display:block;font:400 13px/17px var(--f);color:var(--t2)}
+.danger small{display:block;font:400 16px/21px var(--f);color:var(--t2)}
 .repT.acc path:first-child{fill:#d93025}
 .aa-grid,.cp-grid{display:none;position:absolute;z-index:30;top:0;right:0;bottom:0;gap:12px;grid-template-columns:repeat(5,1fr);align-content:center;justify-items:center}
 .aa-grid::before,.cp-grid::before{content:attr(data-titre);position:absolute;left:72px;top:22px;font-size:22px}
@@ -270,7 +270,7 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
 .sb svg{fill:currentColor}
 
 /* bandeau de manœuvre : bleu d'action, un seul message */
-.bandeau{position:absolute;left:12px;right:12px;top:54px;z-index:4;background:var(--action);color:#fff;border-radius:24px;padding:14px 18px 14px 14px}
+.bandeau{position:absolute;left:12px;right:12px;top:54px;z-index:4;background:var(--action);color:var(--sur-action,#fff);border-radius:24px;padding:14px 18px 14px 14px}
 .ios .bandeau{top:60px;border-radius:30px}
 #man{display:flex;gap:12px;align-items:center}
 #man.change{animation:change .45s cubic-bezier(.5,0,0,.75)}
@@ -278,7 +278,7 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
 #manD{display:block;font:700 30px/34px var(--f);letter-spacing:-.4px}
 #manR{display:block;font:400 17px/22px var(--f)}
 .ios #manD{letter-spacing:-.8px}
-#puis{display:flex;align-items:center;gap:8px;margin:10px -4px 0;padding:8px 10px;border-radius:14px;background:#0000002e;font:600 15px var(--f)}
+#puis{display:flex;align-items:center;gap:8px;margin:10px -4px 0;padding:8px 10px;border-radius:14px;background:#0000002e;font:600 16px var(--f)}
 #voies{display:flex;gap:6px;margin-top:10px}
 #voies span{flex:1;height:34px;border-radius:10px;background:#ffffff26;display:grid;place-items:center}
 #voies span.cible{background:#fff}
@@ -303,17 +303,17 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
 #poignee::before{content:"";display:block;width:32px;height:4px;border-radius:2px;background:var(--line);margin:10px auto 0}
 .eta{display:flex;align-items:center;gap:12px}
 .eta .h{font:700 28px/32px var(--f);letter-spacing:-.4px}
-.eta .s{font:400 15px var(--f);color:var(--t2)}
+.eta .s{font:400 16px var(--f);color:var(--t2)}
 .eta .s b{color:var(--t1);font-weight:600}
 .eta .txt{flex:1}
 .stop{width:52px;height:52px;border-radius:26px;border:0;background:var(--surface2);color:var(--t1);display:grid;place-items:center}
-.pchip{display:inline-flex;align-items:center;gap:6px;margin-top:10px;height:34px;padding:0 12px 0 6px;border-radius:17px;background:var(--surface2);font:500 14px var(--f);color:var(--t2)}
+.pchip{display:inline-flex;align-items:center;gap:6px;margin-top:10px;height:34px;padding:0 12px 0 6px;border-radius:17px;background:var(--surface2);font:500 16px var(--f);color:var(--t2)}
 .pchip b{color:var(--t1);font-weight:600}
 #actions{display:none;margin-top:12px;border-top:1px solid var(--line)}
 .act{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--t1);text-align:left;font:inherit;padding:0 2px}
 .act:last-child{border-bottom:0}
 .act .ai{width:40px;height:40px;border-radius:20px;background:var(--surface2);display:grid;place-items:center;flex:none}
-.act b{display:block;font:600 16px/21px var(--f)}.act small{display:block;font:400 13px/18px var(--f);color:var(--t2)}
+.act b{display:block;font:600 16px/21px var(--f)}.act small{display:block;font:400 16px/21px var(--f);color:var(--t2)}
 .act:active,.stop:active{background:color-mix(in srgb,var(--t1) 8%,transparent)}
 [data-etat=feuille] #actions{display:block}
 [data-etat=feuille] .vitesse,[data-etat=feuille] .recentrer{opacity:0}
@@ -326,11 +326,11 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
 @keyframes monte{from{opacity:0;transform:translateY(12px)}}
 .propo .l1{display:flex;gap:10px;align-items:flex-start}
 .propo .l1 .ai{width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn);display:grid;place-items:center;flex:none}
-.propo b{display:block;font:500 17px/22px var(--f)}.propo small{display:block;font:400 14px/19px var(--f);color:var(--t2)}
+.propo b{display:block;font:500 17px/22px var(--f)}.propo small{display:block;font:400 16px/21px var(--f);color:var(--t2)}
 .propo .gain{color:var(--ev);font-weight:700}
 .propo .btns{display:flex;gap:8px;margin-top:12px}
 .propo button{height:48px;border-radius:24px;border:0;font:600 16px var(--f)}
-.propo .oui{flex:1;background:var(--action);color:#fff}
+.propo .oui{flex:1;background:var(--action);color:var(--sur-action,#fff)}
 .propo .non{padding:0 18px;background:var(--surface2);color:var(--t1)}
 .delai{height:3px;border-radius:2px;background:var(--line);margin-top:12px;overflow:hidden}
 .delai i{display:block;height:100%;background:var(--t2);transform-origin:left;animation:delai 8s linear forwards}
@@ -344,9 +344,9 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
 [data-support=aa] #sousT,[data-support=carplay] #sousT{display:none!important}
 .danger{display:none;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:18px;background:var(--surface);box-shadow:0 0 0 1px var(--line)}
 .danger .ai{width:30px;height:30px;border-radius:9px;background:#f59e0b;color:#171a20;display:grid;place-items:center}
-.danger b{display:block;font:600 14px/18px var(--f)}.danger small{display:block;font:400 12px/16px var(--f);color:var(--t2)}
+.danger b{display:block;font:600 16px/21px var(--f)}.danger small{display:block;font:400 16px/21px var(--f);color:var(--t2)}
 .danger:not([hidden]){display:flex;animation:monte .45s cubic-bezier(.5,0,0,.75)}
-#sousT{position:absolute;left:84px;right:84px;bottom:206px;margin:0;text-align:center;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,var(--surface) 92%,transparent);font:500 13px/18px var(--f);color:var(--t2);box-shadow:0 0 0 1px var(--line)}
+#sousT{position:absolute;left:84px;right:84px;bottom:206px;margin:0;text-align:center;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,var(--surface) 92%,transparent);font:500 16px/21px var(--f);color:var(--t2);box-shadow:0 0 0 1px var(--line)}
 .tel{transition:width .4s cubic-bezier(.5,0,0,.75),height .4s cubic-bezier(.5,0,0,.75)}
 
 /* paysage : la consigne et la fiche en colonne à gauche */
@@ -367,7 +367,7 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
 [data-support=aa],[data-support=carplay]{border-radius:14px;box-shadow:0 0 0 14px #0d0e10,0 0 0 15px #2d3036,0 40px 80px -30px #0007}
 .aa-rail{position:absolute;left:0;top:0;bottom:0;width:72px;background:#101114;display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:16px;color:#fff}
 .aa-rail b{font:500 17px Roboto,sans-serif}.aa-rail span{width:40px;height:40px;border-radius:20px;background:#2a2c31}.aa-rail i{margin-top:auto;margin-bottom:18px;font-style:normal;font-size:22px;opacity:.8}
-.aa-route{position:absolute;left:88px;top:14px;width:300px;border-radius:16px;background:var(--action);color:#fff;padding:14px}
+.aa-route{position:absolute;left:88px;top:14px;width:300px;border-radius:16px;background:var(--action);color:var(--sur-action,#fff);padding:14px}
 .aa-m{display:flex;gap:12px;align-items:center}.aa-m b{display:block;font:500 32px/36px Roboto,sans-serif}.aa-m span{display:block;font:400 20px/26px Roboto,sans-serif}
 .aa-p{display:flex;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid #ffffff40;font:400 17px Roboto,sans-serif}
 .aa-eta{position:absolute;left:88px;bottom:14px;width:300px;border-radius:16px;background:#202124;color:#fff;padding:12px 16px;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:baseline}
@@ -382,7 +382,7 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
 .cp-dock{position:absolute;left:0;top:0;bottom:0;width:76px;background:#000;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:14px;color:#fff;font-family:-apple-system,"SF Pro Text",Inter,sans-serif}
 .cp-dock b{font-size:16px;font-weight:600}.cp-dock span{width:46px;height:46px;border-radius:12px;background:#2a2c31}
 .cp-guide{position:absolute;left:90px;top:12px;width:290px;border-radius:18px;overflow:hidden;font-family:-apple-system,"SF Pro Text",Inter,sans-serif;box-shadow:0 0 0 1px #0002}
-.cp-m{display:flex;gap:12px;align-items:center;background:var(--action);color:#fff;padding:14px}
+.cp-m{display:flex;gap:12px;align-items:center;background:var(--action);color:var(--sur-action,#fff);padding:14px}
 .cp-m b{display:block;font-size:30px;line-height:34px;font-weight:700;letter-spacing:-.6px}.cp-m span{display:block;font-size:19px;line-height:24px;font-weight:500}
 .cp-eta{display:flex;justify-content:space-between;background:#f2f2f7;color:#111;padding:10px 14px}
 .nuit .cp-eta{background:#1c1c1e;color:#fff}
@@ -456,17 +456,17 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
         <div class="v-act" id="vAct"></div>
       </div>
       <div class="ov-aa">
-        <div class="aa-rail"><b class="aa-heure">20:01</b><span></span><span></span><span></span><i>⌂</i></div>
+        <div class="aa-rail"><b class="aa-heure">20 h 01</b><span></span><span></span><span></span><i>⌂</i></div>
         <div class="aa-route"><div class="aa-m"><span id="aaI"></span><div><b id="aaD">80 m</b><span id="aaR">Rue Buirette</span></div></div><div id="aaP" class="aa-p"></div></div>
-        <div class="aa-eta"><b id="aaH">20:06</b><span id="aaS">4 min · 650 m</span><small><i class="pp">P</i>à la porte · Erlon</small></div>
+        <div class="aa-eta"><b id="aaH">20 h 06</b><span id="aaS">4 min · 650 m</span><small><i class="pp">P</i>à la porte · Erlon</small></div>
         <div class="aa-alert" role="alertdialog" aria-label="Notification" id="aaN"></div>
         <div class="aa-act"><button class="pico mic-car" aria-label="Parler pour signaler"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button>Signaler</button><button class="pico"><i class="pp">P</i></button><button>Arrêter</button></div>
         <div class="aa-map"><button>✥</button><button>+</button><button>−</button><button>⌖</button></div>
       </div>
       <div class="ov-cp">
-        <div class="cp-dock"><b>20:01</b><span></span><span></span><span></span></div>
+        <div class="cp-dock"><b>20 h 01</b><span></span><span></span><span></span></div>
         <div class="cp-guide"><div class="cp-m"><span id="cpI"></span><div><b id="cpD">80 m</b><span id="cpR">Rue Buirette</span></div></div>
-          <div class="cp-eta"><div><b id="cpH">20:06</b><small>à la porte</small></div><div><b id="cpS">4 min · 650 m</b><small>Parking Erlon</small></div></div></div>
+          <div class="cp-eta"><div><b id="cpH">20 h 06</b><small>à la porte</small></div><div><b id="cpS">4 min · 650 m</b><small>Parking Erlon</small></div></div></div>
         <div class="cp-alert" role="alertdialog" aria-label="Notification" id="cpN"></div>
         <div class="cp-bar"><button class="mic-car" aria-label="Parler pour signaler"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button>Signaler</button><button>Parking</button><span></span><button>Fin</button></div>
         <div class="cp-map"><button>+</button><button>−</button></div>
@@ -474,10 +474,10 @@ img.pin.vol{background:none!important;width:68px;height:68px;object-fit:contain}
       <div class="feuille">
         <button id="poignee" aria-label="Déplier les actions"></button>
         <div class="eta">
-          <div class="txt"><div class="h" id="heureP">20:06</div><div class="s"><b>à la porte</b> · <span id="resteP">5 min · 700 m</span></div></div>
+          <div class="txt"><div class="h" id="heureP">20 h 06</div><div class="s"><b>à la porte</b> · <span id="resteP">5 min · 700 m</span></div></div>
           <button class="stop" aria-label="Arrêter le guidage (appui long)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
-        <div class="pchip"><svg width="22" height="22" viewBox="-12 -12 24 24"><rect x="-11" y="-11" width="22" height="22" rx="6" fill="var(--park)"/><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg><b>Parking Erlon</b> · 41 libres · il y a 4 min</div>
+        <div class="pchip"><svg width="22" height="22" viewBox="-12 -12 24 24"><rect x="-11" y="-11" width="22" height="22" rx="6" fill="var(--park)"/><path d="M-3.2 6.4V-6.4h4.1a3.8 3.8 0 0 1 0 7.7h-4.1" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg><b>Parking Erlon</b> · 2 min à pied</div>
         <div id="actions"></div>
       </div>
     </div>
@@ -4352,8 +4352,8 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tel = document.getElementById('tel'), canvas = document.getElementById('c');
 
 const PAL = {
-  jour: { marq: '#ffffff', ciel: '#eef1f4', sol: '#e8ebee', rue: '#bcc3cb', pieton: '#e2e6ea', toit: '#f5f6f8', mur: '#cdd3db', parc: '#d7ebd9', trajet: '#3e6ae1', alt: '#a9b0ba', hemiH: '#ffffff', hemiB: '#cfd2d6', hemi: 1.05, sI: 1.3, env: .45, caisse: '#f4f4f2', phares: 0, ombre: .35 },
-  nuit: { marq: '#c9ccd2', ciel: '#151a24', sol: '#1a1d22', rue: '#383d46', pieton: '#262a31', toit: '#323844', mur: '#252a32', parc: '#1f2924', trajet: '#5b8def', alt: '#59606b', hemiH: '#8597bb', hemiB: '#0b0c0f', hemi: .75, sI: .3, env: .16, caisse: '#d9dbe0', phares: 1, ombre: .5 },
+  jour: { marq: '#ffffff', ciel: '#eef1f4', sol: '#e8ebee', rue: '#bcc3cb', pieton: '#e2e6ea', toit: '#f5f6f8', mur: '#cdd3db', parc: '#d7ebd9', trajet: '#0B57D0', alt: '#a9b0ba', hemiH: '#ffffff', hemiB: '#cfd2d6', hemi: 1.05, sI: 1.3, env: .45, caisse: '#f4f4f2', phares: 0, ombre: .35 },
+  nuit: { marq: '#c9ccd2', ciel: '#151a24', sol: '#1a1d22', rue: '#383d46', pieton: '#262a31', toit: '#323844', mur: '#252a32', parc: '#1f2924', trajet: '#A8C7FA', alt: '#59606b', hemiH: '#8597bb', hemiB: '#0b0c0f', hemi: .75, sI: .3, env: .16, caisse: '#d9dbe0', phares: 1, ombre: .5 },
 };
 
 const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -4560,8 +4560,8 @@ const S = { etape2: false, mode: 'toucher', texte: 'normal', signal: 'non', etat
 const POS = { avant: 515, silence: 515, mainsLibres: 515, pasCompris: 515, guidage: 515, depart: 515, grille: 515, envoye: 515, voix: 515, horsReseau: 515, surRoute: 470, reperes: 330 };
 const ZONE = [440, 740];   // zone de danger d'exemple (environ 300 m), jamais un point précis
 let recul = 0, tangLisse = 30, sCar = POS.parking, roule = false, tRoule = 0, yawLisse = null, palCur = { ...PAL.jour }, palFrom = null, palT0 = 0;
-const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;   // départ 19:57, 8 min de route, 1 min à pied (aperçu)
-const hm = m => { const t = Math.round(m); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const T0 = 19 * 60 + 57, DUREE = 8, PIED = 1;   // départ 19 h 57, 8 min de route, 1 min à pied (aperçu)
+const hm = m => { const t = Math.round(m); return `${Math.floor(t / 60)} h ${String(t % 60).padStart(2, '0')}`; };
 const distTxt = d => d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : (d < 100 ? Math.max(10, Math.round(d / 10) * 10) : Math.round(d / 50) * 50) + ' m';
 const ICO = {
   droite: '<path d="M8 40V22c0-6 4-10 10-10h14m0 0-8-8m8 8-8 8"/>',
@@ -4615,7 +4615,7 @@ function feuilleBas() {
   for (const id of ['heureP', 'aaH', 'cpH']) document.getElementById(id).textContent = hm(T0 + DUREE + PIED);
   for (const id of ['aaS', 'cpS']) document.getElementById(id).textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
   document.getElementById('resteP').textContent = `${Math.max(1, Math.round(reste))} min · ${distTxt(mtr)}`;
-  document.getElementById('horloge').textContent = hm(T0 + DUREE * sCar / LONG);
+  document.getElementById('horloge').textContent = hm(T0 + DUREE * sCar / LONG).replace(/\u00a0h\u00a0/, ':');
   { let v = null; for (const [u, x] of D.vmax) if (u <= sCar) v = x; const l = document.getElementById('lim'); l.hidden = !v; if (v) l.textContent = v; }
   document.getElementById('vit').textContent = (S.etat === 'depart' || S.etat === 'avant') ? 0 : (sCar > LONG - 30 ? 12 : 31);
 }
@@ -4768,31 +4768,31 @@ const ICON_EV = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentCo
 const ICON_TRAV = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 20h16M6 20l3-12h6l3 12M9.5 12h5"/></svg>';
 // ——— langues : la carte de notification, la voix, le bandeau et la fiche suivent la langue du téléphone
 const LG = {
-  fr: { garder: 'Garder Erlon', ok: 'OK', non: 'Non', oui: 'Oui', porte: 'à la porte', libres: n => `${n} libres`, maint: 'maintenant', guid: 'Guidage',
+  fr: { garder: 'Garder Erlon', ok: 'Y aller', non: 'Non', oui: 'Oui', porte: 'à la porte', libres: n => `${n} libres`, maint: 'maintenant', guid: 'Guidage',
     droite: 'À droite', gauche: 'À gauche', feu: s => `Au feu, ${s.toLowerCase()}`, arrivee: 'Arrivée', puis: (s, r) => `puis ${s.toLowerCase()}, ${r}`, puisA: 'puis arrivée au parking',
-    zone: 'Zone de danger', trav: 'Travaux toujours là ?', travS: 'Rue Jeanne-d\'Arc, que tu viens de passer', travV: 'Ou dis « oui » ou « non »', prise: 'borne prise', complet: 'complet', erlonLibres: ' · 41 libres · il y a 4 min' },
-  en: { garder: 'Keep Erlon', ok: 'OK', non: 'No', oui: 'Yes', porte: 'at the door', libres: n => `${n} free`, maint: 'now', guid: 'Navigation',
+    zone: 'Zone de danger', trav: 'Travaux toujours là ?', travS: 'Rue Jeanne-d\'Arc, que tu viens de passer', travV: 'Ou dis « oui » ou « non »', prise: 'borne prise', complet: 'complet', erlonLibres: ' · 2 min à pied' },
+  en: { garder: 'Keep Erlon', ok: 'Go there', non: 'No', oui: 'Yes', porte: 'at the door', libres: n => `${n} free`, maint: 'now', guid: 'Navigation',
     droite: 'Turn right', gauche: 'Turn left', feu: s => `At the light, ${s.toLowerCase()}`, arrivee: 'Arrive', puis: (s, r) => `then ${s.toLowerCase()}, ${r}`, puisA: 'then arrive at the car park',
-    zone: 'Danger zone', trav: 'Roadworks still there?', travS: 'Rue Jeanne-d\'Arc, just passed', travV: 'Or say "yes" or "no"', prise: 'charger taken', complet: 'full', erlonLibres: ' · 41 free · 4 min ago' },
-  de: { garder: 'Erlon behalten', ok: 'OK', non: 'Nein', oui: 'Ja', porte: 'an der Tür', libres: n => `${n} frei`, maint: 'jetzt', guid: 'Navigation',
+    zone: 'Danger zone', trav: 'Roadworks still there?', travS: 'Rue Jeanne-d\'Arc, just passed', travV: 'Or say "yes" or "no"', prise: 'charger taken', complet: 'full', erlonLibres: ' · 2 min walk' },
+  de: { garder: 'Erlon behalten', ok: 'Hinfahren', non: 'Nein', oui: 'Ja', porte: 'an der Tür', libres: n => `${n} frei`, maint: 'jetzt', guid: 'Navigation',
     droite: 'Rechts abbiegen', gauche: 'Links abbiegen', feu: s => `An der Ampel ${s.replace(' abbiegen', '').toLowerCase()}`, arrivee: 'Ankunft', puis: (s, r) => `dann ${s.replace(' abbiegen', '').toLowerCase()}, ${r}`, puisA: 'dann Ankunft am Parkhaus',
-    zone: 'Gefahrenbereich', trav: 'Baustelle noch da?', travS: 'Rue Jeanne-d\'Arc, gerade passiert', travV: 'Oder sag „ja“ oder „nein“', prise: 'Ladesäule belegt', complet: 'voll', erlonLibres: ' · 41 frei · vor 4 Min.' } };
+    zone: 'Gefahrenbereich', trav: 'Baustelle noch da?', travS: 'Rue Jeanne-d\'Arc, gerade passiert', travV: 'Oder sag „ja“ oder „nein“', prise: 'Ladesäule belegt', complet: 'voll', erlonLibres: ' · 2 Min. zu Fuß' } };
 const L = () => LG[S.langue];
 // véhicules : hauteur (profil de la voiture) et parking de repli qui l'accepte
 const VEH = { voiture: { h: 1.45 }, suv: { h: 1.70 }, utilitaire: { h: 1.97 }, campingcar: { h: 2.90 }, camion: { h: 3.70 } };
 const REPLI = {
-  buirette: { nom: 'Buirette', heure: '20:06', reste: '5 min · 430 m', mrk: { fr: 'Buirette · 87', en: 'Buirette · 87', de: 'Buirette · 87' }, man: ['50 m', 'droite', 'Rue de Thillois'] },
-  joffre: { nom: 'Joffre', heure: '20:12', reste: '6 min · 1,2 km', mrk: { fr: 'Joffre · 2,10 m', en: 'Joffre · 2.10 m', de: 'Joffre · 2,10 m' }, man: ['320 m', 'droite', 'Bd du Général Leclerc'] },
-  bouling: { nom: 'Voirie, Boulingrin', heure: '20:15', reste: '8 min · 1,4 km', mrk: { fr: 'Voirie · sans limite', en: 'Street · no height limit', de: 'Straße · ohne Höhenlimit' }, man: ['320 m', 'droite', 'Bd du Général Leclerc'] },
-  cis: { nom: 'Aire camping-cars', heure: '20:15', reste: '2 min · 390 m', mrk: { fr: 'Aire · 7 places', en: 'Motorhome area · 7', de: 'Stellplatz · 7' }, man: ['40 m', 'droite', 'Rue de Vesle'] } };
+  buirette: { nom: 'Buirette', heure: '20 h 06', reste: '5 min · 430 m', mrk: { fr: 'Buirette · 87', en: 'Buirette · 87', de: 'Buirette · 87' }, man: ['50 m', 'droite', 'Rue de Thillois'] },
+  joffre: { nom: 'Joffre', heure: '20 h 12', reste: '6 min · 1,2 km', mrk: { fr: 'Joffre · 2,10 m', en: 'Joffre · 2.10 m', de: 'Joffre · 2,10 m' }, man: ['320 m', 'droite', 'Bd du Général Leclerc'] },
+  bouling: { nom: 'Voirie, Boulingrin', heure: '20 h 15', reste: '8 min · 1,4 km', mrk: { fr: 'Voirie · sans limite', en: 'Street · no height limit', de: 'Straße · ohne Höhenlimit' }, man: ['320 m', 'droite', 'Bd du Général Leclerc'] },
+  cis: { nom: 'Aire camping-cars', heure: '20 h 15', reste: '2 min · 390 m', mrk: { fr: 'Aire · 7 places', en: 'Motorhome area · 7', de: 'Stellplatz · 7' }, man: ['40 m', 'droite', 'Rue de Vesle'] } };
 // le scénario dépend du véhicule (hauteur), de l'énergie et du profil
 const SCN = () => {
   const v = S.vehicule, ev = S.energie === 'electrique', f = S.profil === 'fauteuil', lg = S.langue;
   if (v === 'camion') return { ic: ICON_P, cls: 'p', alt: null, un: true,
     t: { fr: 'Pas de parking pour ton camion ici', en: 'No car park for your truck here', de: 'Kein Parkplatz für deinen Lkw hier' }[lg],
-    s: { fr: 'Places poids lourds à 5 km · 20:21', en: 'Truck parking 5 km away · 20:21', de: 'Lkw-Parkplätze in 5 km · 20:21' }[lg],
+    s: { fr: 'Places poids lourds à 5 km · 20 h 21', en: 'Truck parking 5 km away · 20 h 21', de: 'Lkw-Parkplätze in 5 km · 20 h 21' }[lg],
     v: { fr: '« Pas de parking pour ton camion près d\'Erlon. On va au parking poids lourds, à cinq kilomètres. »', en: '"No car park for your truck near Erlon. Heading to the truck parking, five kilometres away."', de: '„Kein Parkplatz für deinen Lkw bei Erlon. Wir fahren zum Lkw-Parkplatz, fünf Kilometer entfernt.“' }[lg],
-    eM: ' · 1,90 m', fin: { heure: '20:21', reste: '9 min · 5,1 km', chip: ['Parking poids lourds', ' · 12 places'] } };
+    eM: ' · 1,90 m', fin: { heure: '20 h 21', reste: '9 min · 5,1 km', chip: ['Parking poids lourds', ' · 12 places'] } };
   // hauteur réelle : celle du véhicule, plus le coffre de toit ou les vélos ; 5 cm de marge sous la barre
   const H = VEH[v].h + (S.toit === 'oui' ? .45 : 0), passe = lim => H + .05 <= lim;
   if (v === 'campingcar' || !passe(1.90)) { const a = v === 'campingcar' ? 'cis' : passe(2.10) ? 'joffre' : 'bouling', R = REPLI[a];
@@ -4808,10 +4808,10 @@ const SCN = () => {
   const soir = S.moment === 'nuit' && !ev && !f, info = soir ? { fr: 'couvert', en: 'covered', de: 'überdacht' }[lg] : ev ? { fr: '2 bornes libres', en: '2 chargers free', de: '2 Ladesäulen frei' }[lg] : f ? { fr: 'places adaptées', en: 'accessible spaces', de: 'Behindertenplätze' }[lg] : { fr: '87 places', en: '87 spaces', de: '87 Plätze' }[lg];
   return { ic: ev ? ICON_EV : ICON_P, cls: ev ? 'ev' : 'p', alt: 'buirette',
     t: ev ? { fr: 'Ta borne vient d\'être prise', en: 'Your charger was just taken', de: 'Deine Ladesäule ist gerade belegt' }[lg] : { fr: 'Parking Erlon complet', en: 'Erlon car park is full', de: 'Parkhaus Erlon ist voll' }[lg],
-    s: { fr: `On va à Buirette · ${info} · 20:06`, en: `Going to Buirette · ${info} · 20:06`, de: `Nach Buirette · ${info} · 20:06` }[lg],
+    s: { fr: `On va à Buirette · ${info} · 20 h 06`, en: `Going to Buirette · ${info} · 20 h 06`, de: `Nach Buirette · ${info} · 20 h 06` }[lg],
     v: ev ? { fr: '« Ta borne vient d\'être prise. On va au parking Buirette, sauf si tu gardes Erlon. »', en: '"Your charger was just taken. Heading to Buirette car park, unless you keep Erlon."', de: '„Deine Ladesäule ist gerade belegt. Wir fahren zum Parkhaus Buirette, außer du behältst Erlon.“' }[lg]
           : { fr: '« Le parking Erlon est complet. On va au parking Buirette, sauf si tu gardes Erlon. »', en: '"Erlon car park is full. Heading to Buirette car park, unless you keep Erlon."', de: '„Das Parkhaus Erlon ist voll. Wir fahren zum Parkhaus Buirette, außer du behältst Erlon.“' }[lg],
-    eM: ' · ' + (ev ? L().prise : L().complet), fin: { heure: '20:06', reste: '5 min · 430 m', chip: ['Parking Buirette', ' · ' + (ev ? L().libres(2) : L().libres(87))] } };
+    eM: ' · ' + (ev ? L().prise : L().complet), fin: { heure: '20 h 06', reste: '5 min · 430 m', chip: ['Parking Buirette', ' · ' + (ev ? L().libres(2) : L().libres(87))] } };
 };
 // une seule notification à la fois ; titre, ligne, boutons (le dernier est le choix par défaut, pris à la fin du décompte)
 const NOTIF = () => { const c = SCN(), l = L();
@@ -4968,7 +4968,7 @@ function majSignal() {
   if (S.etat === 'avant') document.getElementById('vit').textContent = '0';
   document.getElementById('aT').textContent = S.os === 'ios' ? g.assistI : g.assistA;
   const ecouteCar = S.etat === 'voix' || S.etat === 'silence', cvI = document.getElementById('cvI');
-  cvI.style.setProperty('--c', ecouteCar ? '#3e6ae1' : KIND.bouchon.c);
+  cvI.style.setProperty('--c', ecouteCar ? '#0B57D0' : KIND.bouchon.c);
   cvI.innerHTML = ecouteCar ? MIC.replace(/20/g, '26') : KIND.bouchon.ic.replace(/width="30" height="30"/, 'width="26" height="26"');
   document.getElementById('cvT').textContent = ecouteCar ? g.carE + ' · ' + g.dit : g.envoye(g.k[S.kind] || g.k.bouchon);
   document.getElementById('cvS').textContent = ecouteCar ? g.ecoute : g.carS;
@@ -5072,7 +5072,7 @@ function majUI() {
     ['pompe', 'Ajouter un arrêt', 'Carburant ou recharge sur le trajet'],
     ['partage', 'Partager l\'heure à la porte', 'Lien qui se met à jour en route'],
     ['signal', 'Signaler', 'Accident, bouchon, travaux'],
-    ['p', 'Changer de parking', 'Erlon · 41 libres · il y a 4 min'],
+    ['p', 'Changer de parking', 'Erlon · 2 min à pied'],
     ['voix', 'Couper la voix', 'Les alertes restent'],
   ].map(([i, t, s]) => `<button class="act"><span class="ai">${ICOS[i]}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('');
   altMesh.visible = false; if (Object.keys(VMOD).length) majVehicule(); majNotif(); majSignal();

@@ -15,12 +15,21 @@ func TestTollPassages(t *testing.T) {
 	if len(got) != 3 || got[0].Gare != "A" || got[1].Gare != "B" || got[2].Gare != "C" {
 		t.Fatalf("ordre : %+v", got)
 	}
+	if got[1].Along <= got[0].Along || got[1].Lon != 4.015 || got[1].Lat != 49.0 {
+		t.Fatalf("place du péage sur le trajet : %+v", got)
+	}
 	if got[1].Break || !got[2].Break {
 		t.Fatalf("sortie d'autoroute entre B et C seulement : %+v", got)
 	}
 	if r.HasToll() {
 		t.Fatal("aucun tronçon à péage")
 	}
+	// La même route locale, mais à péage : c'est la bretelle d'un échangeur (A 4 → A 26), le ticket continue.
+	r.tolled[2], r.tolled[3] = true, true
+	if got := TollPassages(&r, []TollPoint{{Gare: "B", Lat: 49.0, Lon: 4.015}, {Gare: "C", Lat: 49.0, Lon: 4.045}}); len(got) != 2 || got[1].Break {
+		t.Fatalf("échangeur entre deux autoroutes à péage : %+v", got)
+	}
+	r.tolled[2], r.tolled[3] = false, false
 	r.tolled[3] = true
 	if !r.HasToll() {
 		t.Fatal("tronçon à péage non vu")
