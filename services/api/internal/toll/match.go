@@ -1,7 +1,12 @@
 package toll
 
 import (
+	"cmp"
+	_ "embed"
+	"encoding/json"
+	"math"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -38,25 +43,148 @@ type gareKeys struct {
 	plaza, main, exit string
 }
 
-// byName : gare de la grille par son nom exact (les noms sont uniques, voir TestGareNamesUnique).
-var byName = func() map[string]Gare {
-	m := map[string]Gare{}
-	for n, net := range Sanef {
-		for i, g := range net.Gares {
-			m[g] = Gare{n, i}
+//go:embed gares-2026.json
+var placed []byte
+
+// Gate : une gare sur le terrain. La même peut figurer dans plusieurs grilles, sous un autre nom.
+type Gate struct {
+	// Name : son nom dans la grille Sanef, à défaut APRR, à défaut AREA ; unique (TestGateNamesUnique).
+	Name string
+	// Points : positions officielles de ses voies [lat, lon] ; vide pour une gare qu'on n'a pas su placer.
+	Points [][2]float64
+	in     []Gare
+}
+
+// Gates : toutes les gares des grilles. unpriced : positions des gares officielles sans tarif connu.
+var Gates, unpriced = func() (out []*Gate, others [][2]float64) {
+	byGrid := map[Gare]bool{}
+	var raw struct {
+		Gares []struct {
+			Points            [][2]float64
+			Sanef, APRR, Area string
+		}
+		Autres [][2]float64
+	}
+	if err := json.Unmarshal(placed, &raw); err != nil {
+		panic("toll: gares illisibles : " + err.Error())
+	}
+	find := func(nets []*Network, offset int, name string) (Gare, bool) {
+		for n, net := range nets {
+			if i := slices.Index(net.Gares, name); i >= 0 {
+				return Gare{offset + n, i}, true
+			}
+		}
+		return Gare{}, false
+	}
+	last := len(Networks) - 1
+	for _, r := range raw.Gares {
+		g := &Gate{Name: cmp.Or(r.Sanef, r.APRR, r.Area), Points: r.Points}
+		for _, x := range []struct {
+			from, to int
+			name     string
+		}{{0, len(Sanef), r.Sanef}, {last - 1, last, r.APRR}, {last, last + 1, r.Area}} {
+			if x.name == "" {
+				continue
+			}
+			gare, ok := find(Networks[x.from:x.to], x.from, x.name)
+			if !ok {
+				panic("toll: gare placée mais absente de la grille : " + x.name)
+			}
+			g.in = append(g.in, gare)
+			byGrid[gare] = true
+		}
+		out = append(out, g)
+	}
+	// Les gares sans position restent reconnues par leur nom.
+	for n, net := range Networks {
+		for i, name := range net.Gares {
+			if gare := (Gare{n, i}); !byGrid[gare] {
+				out = append(out, &Gate{Name: name, in: []Gare{gare}})
+			}
 		}
 	}
-	return m
+	return out, raw.Autres
 }()
 
-// Lookup : la gare de ce nom dans la grille en vigueur.
-func Lookup(name string) (Gare, bool) {
+var (
+	byName = func() map[string]*Gate {
+		m := make(map[string]*Gate, len(Gates))
+		for _, g := range Gates {
+			m[g.Name] = g
+		}
+		return m
+	}()
+	byGare = func() map[Gare]*Gate {
+		m := map[Gare]*Gate{}
+		for _, g := range Gates {
+			for _, x := range g.in {
+				m[x] = g
+			}
+		}
+		return m
+	}()
+)
+
+// Lookup : la gare de ce nom.
+func Lookup(name string) (*Gate, bool) {
 	g, ok := byName[name]
 	return g, ok
 }
 
-// Name : nom de la gare dans la grille.
-func (g Gare) Name() string { return Sanef[g.Net].Gares[g.Index] }
+// price : tarif d'une gare à l'autre, dans la grille qui a les deux.
+func (g *Gate) price(c Class, to *Gate) (float64, bool) {
+	for _, a := range g.in {
+		for _, b := range to.in {
+			if a.Net != b.Net {
+				continue
+			}
+			if p, ok := Networks[a.Net].Price(c, a.Index, b.Index); ok {
+				return p, true
+			}
+		}
+	}
+	return 0, false
+}
+
+// flat : prix fixe de la gare ; only : elle n'en a pas d'autre, on n'y prend jamais de ticket.
+func (g *Gate) flat(c Class) (price float64, only, ok bool) {
+	for _, a := range g.in {
+		net := Networks[a.Net]
+		if p, found := net.Flat(c, net.Gares[a.Index]); found {
+			return p, !net.paired[a.Index], true
+		}
+	}
+	return 0, false, false
+}
+
+const (
+	// gateReach (m) : le poste est à la gare officielle la plus proche, jusqu'à cette distance. Les
+	// grandes barrières sont parfois saisies à plusieurs centaines de mètres de leur position officielle.
+	gateReach = 1000.0
+	// sameName (m) : au-delà, un nom identique désigne une autre gare.
+	sameName = 5000.0
+)
+
+// near : distance de la position [lat, lon] la plus proche du poste, à concurrence de most.
+func near(b Booth, points [][2]float64, most float64) float64 {
+	for _, p := range points {
+		if math.Abs(p[0]-b.Lat) < 0.1 { // 11 km : évite le calcul pour le reste du pays
+			most = min(most, meters(b.Lat, b.Lon, p[0], p[1]))
+		}
+	}
+	return most
+}
+
+// at : la gare la plus proche du poste, si son tarif est connu.
+func at(b Booth) (best *Gate) {
+	least := near(b, unpriced, gateReach)
+	for _, g := range Gates {
+		if d := near(b, g.Points, least); d < least {
+			best, least = g, d
+		}
+	}
+	return best
+}
 
 var index = func() (out []gareKeys) {
 	for n, net := range Sanef {
@@ -75,10 +203,46 @@ var index = func() (out []gareKeys) {
 	return out
 }()
 
-// Match : la gare de la grille que désigne un poste de péage. D'abord par son nom (« Péage de
+// byKey : gares par nom complet, dans toutes les grilles (« Chignin Barrière », « CHIGNIN BARRIERE »).
+var byKey = func() map[string][]*Gate {
+	m := map[string][]*Gate{}
+	for _, g := range Gates {
+		for _, x := range g.in {
+			if k := fullKey(Networks[x.Net].Gares[x.Index]); !slices.Contains(m[k], g) {
+				m[k] = append(m[k], g)
+			}
+		}
+	}
+	return m
+}()
+
+// fullKey : key, avec « St » et « Ste » en toutes lettres.
+func fullKey(s string) string {
+	return strings.TrimSpace(strings.NewReplacer(" ST ", " SAINT ", " STE ", " SAINTE ").Replace(" " + key(s) + " "))
+}
+
+// Match : la gare d'un poste de péage. D'abord par son nom, relevé sur place ; à défaut par sa position.
+func Match(b Booth) (*Gate, bool) {
+	var named []*Gate
+	if x, ok := matchName(b); ok {
+		named = append(named, byGare[x])
+	}
+	if same := byKey[fullKey(b.Name)]; len(same) == 1 {
+		named = append(named, same[0])
+	}
+	for _, g := range named {
+		if len(g.Points) == 0 || b.Lat == 0 || near(b, g.Points, sameName) < sameName {
+			return g, true
+		}
+	}
+	g := at(b)
+	return g, g != nil
+}
+
+// matchName : la gare Sanef que désigne le poste. D'abord par son nom (« Péage de
 // Thillois », « Reims Sud »), puis par la sortie toute proche : son numéro, départagé par son nom
 // quand deux autoroutes ont le même. Rien de sûr : pas de gare.
-func Match(b Booth) (Gare, bool) {
+func matchName(b Booth) (Gare, bool) {
 	// Une gare « REIMS (péage de Courcy) » ne se reconnaît qu'à « Courcy » : « Reims » seul
 	// désigne aussi Reims Nord, Sud, Ouest, Est. Un nom de sortie de plusieurs mots (« Reims Est »
 	// pour « REIMS EST (péage de Taissy) », nom donné par OSM) est assez précis pour suffire.
