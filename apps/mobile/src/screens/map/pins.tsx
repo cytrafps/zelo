@@ -67,10 +67,38 @@ const CONTROLS = {
   'puck-beam': Platform.OS === 'ios' ? require('../../../assets/map/puck-beam-ios.png') : require('../../../assets/map/puck-beam-android.png'),
 };
 
+/** Signalements : les icônes de la feuille « Signaler », à 36 pt (docs/maquettes/premium/icones.py). */
+const REPORTS = {
+  'signal-accident': require('../../../assets/map/signal-accident.png'),
+  'signal-bouchon': require('../../../assets/map/signal-bouchon.png'),
+  'signal-travaux': require('../../../assets/map/signal-travaux.png'),
+  'signal-danger': require('../../../assets/map/signal-danger.png'),
+  'signal-objet': require('../../../assets/map/signal-objet.png'),
+  'signal-vehicule': require('../../../assets/map/signal-vehicule.png'),
+  'signal-vehicule_bascote': require('../../../assets/map/signal-vehicule_bascote.png'),
+  'signal-nid': require('../../../assets/map/signal-nid.png'),
+  'signal-animal': require('../../../assets/map/signal-animal.png'),
+  'signal-feu': require('../../../assets/map/signal-feu.png'),
+  'signal-route_fermee': require('../../../assets/map/signal-route_fermee.png'),
+  'signal-voie': require('../../../assets/map/signal-voie.png'),
+  'signal-meteo': require('../../../assets/map/signal-meteo.png'),
+  'signal-verglas': require('../../../assets/map/signal-verglas.png'),
+  'signal-inondation': require('../../../assets/map/signal-inondation.png'),
+  'signal-neige': require('../../../assets/map/signal-neige.png'),
+  'signal-brouillard': require('../../../assets/map/signal-brouillard.png'),
+  'signal-place_liberee': require('../../../assets/map/signal-place_liberee.png'),
+  'signal-borne_hs': require('../../../assets/map/signal-borne_hs.png'),
+  'signal-borne_bloquee': require('../../../assets/map/signal-borne_bloquee.png'),
+  'signal-station_sec': require('../../../assets/map/signal-station_sec.png'),
+};
+
+/** Repère d'un signalement ; un type que cette version ne connaît pas prend celui du danger. */
+export const reportPin = (kind: string): string => (`signal-${kind}` in REPORTS ? `signal-${kind}` : 'signal-danger');
+
 export type PinImage = keyof typeof LIGHT;
 
-const LIGHT_ALL = { ...LIGHT, ...CONTROLS };
-const DARK_ALL = { ...DARK, ...CONTROLS };
+const LIGHT_ALL = { ...LIGHT, ...CONTROLS, ...REPORTS };
+const DARK_ALL = { ...DARK, ...CONTROLS, ...REPORTS };
 
 export function PinImages({ dark }: { dark: boolean }) {
   return <Images images={dark ? DARK_ALL : LIGHT_ALL} />;
