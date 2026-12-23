@@ -34,8 +34,10 @@ cat osm.state.txt
 # Sens de circulation. Valhalla le lit dans la frontière du pays ; quand l'extrait ne la contient pas en entier, il se
 # rabat sur « à gauche » : les sorties de rond-point sont comptées du mauvais côté (presque toujours « 2e sortie ») et
 # tourner à gauche coûte moins cher que tourner à droite. Sans la base des pays, il roule à droite, ce qui est vrai dans
-# toute la France, outre-mer compris. Le conteneur complète ce fichier.
-echo '{"mjolnir": {"data_processing": {"use_admin_db": false}}}' > valhalla.json
+# toute la France, outre-mer compris.
+# À moto, Valhalla refuse par défaut un trajet de plus de 500 km : même limite qu'en voiture, 5 000 km.
+# Le conteneur complète ce fichier sans changer ces valeurs.
+echo '{"mjolnir": {"data_processing": {"use_admin_db": false}}, "service_limits": {"motorcycle": {"max_distance": 5000000}}}' > valhalla.json
 
 # Vitesses : la limitation d'OpenStreetMap, à défaut une valeur par type de route. use_default_speeds_config les remplace
 # toutes par des moyennes mondiales, même quand la limitation est connue : une nationale y vaut 51 km/h, et Soissons – Reims
