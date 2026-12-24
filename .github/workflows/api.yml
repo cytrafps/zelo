@@ -90,6 +90,7 @@ jobs:
         with:
           context: services/api
           push: true
+          build-args: VERSION=${{ steps.tag.outputs.sha }}
           tags: |
             ${{ env.IMAGE }}:${{ steps.tag.outputs.sha }}
             ${{ env.IMAGE }}:latest

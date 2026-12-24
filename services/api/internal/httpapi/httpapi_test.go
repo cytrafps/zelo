@@ -16,6 +16,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus/testutil"
 
+	"github.com/cytrafps/zelo/services/api/internal/activity"
 	"github.com/cytrafps/zelo/services/api/internal/junction"
 	"github.com/cytrafps/zelo/services/api/internal/lieu"
 	"github.com/cytrafps/zelo/services/api/internal/live"
@@ -44,7 +45,10 @@ type fakeStore struct {
 	checks    []string // preuves terrain reçues : type + appareil
 	last      store.NewReport
 	occ       []store.Occultation
-	signed    []string   // actions de l'équipe : auteur, action, cible
+	signed    []string // actions de l'équipe : auteur, action, cible
+	sources   map[string]store.SourceState
+	late      []store.Late
+	slots     []activity.Slot
 	search    lieu.Query // dernière recherche de lieux
 }
 
@@ -114,6 +118,25 @@ func (f *fakeStore) Occultations(context.Context) ([]store.ActiveOccultation, er
 }
 func (f *fakeStore) Actions(context.Context, int) ([]store.Action, error) {
 	return []store.Action{}, nil
+}
+func (f *fakeStore) Sources(_ context.Context, names []string, _ int) ([]store.SourceState, error) {
+	out := make([]store.SourceState, len(names))
+	for i, n := range names {
+		out[i] = f.sources[n]
+		out[i].Source = n
+	}
+	return out, nil
+}
+func (f *fakeStore) LateSpans(context.Context, time.Time, map[string]time.Duration) ([]store.Late, error) {
+	return f.late, nil
+}
+func (f *fakeStore) Activity(_ context.Context, since time.Time) (out []activity.Slot, _ error) {
+	for _, s := range f.slots {
+		if !s.At.Before(since) {
+			out = append(out, s)
+		}
+	}
+	return out, nil
 }
 func (f *fakeStore) sign(author, action string, id int64, notFound error) error {
 	if id != 7 {

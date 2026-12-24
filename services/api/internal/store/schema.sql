@@ -276,6 +276,28 @@ CREATE TABLE IF NOT EXISTS admin_action (
     detail  jsonb NOT NULL
 );
 
+-- État de Zelo pour le tableau de bord (ADR 0034), gardé 60 jours : 30 montrés et les 4 semaines
+-- d'avant, comparées. source_run : chaque passage d'une collecte, et la sauvegarde de la nuit
+-- (deploy/base/backup.yaml). ended_at vide : en cours ; items vide : rien de neuf à la source.
+CREATE TABLE IF NOT EXISTS source_run (
+    id          bigserial PRIMARY KEY,
+    source      text NOT NULL,
+    started_at  timestamptz NOT NULL DEFAULT now(),
+    ended_at    timestamptz,
+    items       integer,
+    error       text NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS source_run_latest ON source_run (source, id);
+-- activity : ce que font les instances, par tranche de 5 minutes. Tranche absente : aucune ne tournait.
+CREATE TABLE IF NOT EXISTS activity (
+    slot            timestamptz PRIMARY KEY,
+    trips           integer NOT NULL,
+    fast            integer NOT NULL,
+    failed_trips    integer NOT NULL,
+    failed_reports  integer NOT NULL,
+    weather_calls   integer NOT NULL
+);
+
 -- Lieux de la recherche (OSM, paquet lieu) : restaurants, commerces, santé, services. key : nom, enseigne, type et cuisine
 -- sans accents ; l'index trigramme trouve un début de mot dans la France entière. La catégorie est dans l'index
 -- géographique (btree_gist) : la gare la plus proche se trouve sans passer devant tous les autres commerces.

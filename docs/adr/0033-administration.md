@@ -18,6 +18,6 @@ Le tableau de bord de l'équipe ([maquette](../maquettes/admin.html), validée l
 
 - La réponse à une relance (202) dit que la demande est prise, pas que la collecte a réussi. Une demande faite pendant la collecte de la même source en lance une seconde juste après.
 - La maquette montre la ville d'une interdiction ou d'un signalement dans le journal : le vrai journal ne l'aura pas. Une interdiction en cours garde sa position dans `GET /v1/admin/occultations`.
-- Deux sources de la maquette ne se relancent pas par ici : les rues fermées, que chaque instance garde en mémoire, et la carte des routes, construite par la CI.
+- La carte des routes ne se relance pas par ici : c'est la CI qui la construit.
 - « Annuler » un retrait se fait dans la page, qui attend quelques secondes avant d'appeler l'API. Un signalement retiré ne se remet pas.
-- Reste à faire pour le tableau de bord : l'état des sources et du serveur, la connexion avec un compte GitHub (elle remplacera les jetons, le nom viendra alors du compte), et une page hébergée hors du serveur.
+- Reste à faire pour le tableau de bord : l'état des sources et du serveur ([0034](0034-etat-de-zelo.md)), la connexion avec un compte GitHub (elle remplacera les jetons, le nom viendra alors du compte), et une page hébergée hors du serveur.

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/cytrafps/zelo/services/api/internal/live"
 )
@@ -17,7 +18,7 @@ func TestAdmin(t *testing.T) {
 	s := &fakeStore{hub: live.NewHub(0)}
 	h := New(s, s.hub, slog.New(slog.NewTextHandler(io.Discard, nil)), Config{
 		Admins:  []Admin{{"Luka", "jeton-a"}, {"Alex", "jeton-b"}},
-		Sources: []string{"parkings", "lieux"},
+		Sources: []Source{{"parkings", 24 * time.Hour}, {"lieux", 24 * time.Hour}},
 	})
 	call := func(method, path, token string) int {
 		req := httptest.NewRequest(method, "/v1/admin/"+path, nil)
@@ -46,6 +47,10 @@ func TestAdmin(t *testing.T) {
 		{http.MethodPost, "sources/lieux/runs", "jeton", http.StatusNotFound},
 		{http.MethodGet, "occultations", "", http.StatusNotFound},
 		{http.MethodGet, "actions", "", http.StatusNotFound},
+		{http.MethodGet, "sources", "", http.StatusNotFound},
+		{http.MethodGet, "activity", "", http.StatusNotFound},
+		{http.MethodGet, "server", "", http.StatusNotFound},
+		{http.MethodGet, "activity?days=8", "jeton-a", http.StatusBadRequest},
 	} {
 		if got := call(c.method, c.path, c.token); got != c.want {
 			t.Errorf("%s %s avec %q : code %d, want %d", c.method, c.path, c.token, got, c.want)
