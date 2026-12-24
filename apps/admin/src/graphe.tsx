@@ -33,13 +33,13 @@ export function Graphe({ d }: { d: Donnees }) {
   const jour = act.step === 'day';
   const at = (k: number) => act.trips[k]!.at;
   const titre = (k: number) =>
-    jour ? `${jourLong(at(k))}${k === fin ? ', en cours' : ''}` : `De ${heure(at(k))} à ${heure(new Date(at(k)).getTime() + 3_600_000)}`;
+    (jour ? jourLong(at(k)) : `De ${heure(at(k))} à ${heure(new Date(at(k)).getTime() + 3_600_000)}`) + (k === fin ? ', en cours' : '');
   const rep = (k: number) => (jour ? (k === n - 1 ? 'Auj.' : periode === 7 ? jourSemaine(at(k)) : jourCourt(at(k))) : heurePile(at(k)));
   const reperes = !jour ? [0, 6, 12, 18, n - 1] : periode === 7 ? [0, 1, 2, 3, 4, 5, 6] : W < 420 ? [0, 14, 29] : [0, 7, 14, 21, 29];
   const legende = periode === 1 && n > 0 ? [noms[0], `${nomJour(at(0)).replace(/^./, (c) => c.toUpperCase())} dernier`] : noms;
   const compare = avant.some((v) => v !== null);
-  // Le dernier jour n'est pas fini : son segment est en pointillé.
-  const plein = jour && fin > 0 ? a.map((v, k) => (k === fin ? null : v)) : a;
+  // Le jour ou l'heure en cours n'est pas fini : son segment est en pointillé, sinon la courbe semble plonger.
+  const plein = fin > 0 ? a.map((v, k) => (k === fin ? null : v)) : a;
 
   const montre = (e: PointerEvent) => {
     const r = boite.current!.getBoundingClientRect();
