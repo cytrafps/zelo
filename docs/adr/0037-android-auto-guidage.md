@@ -30,6 +30,8 @@ Un prototype répond à deux questions, sur l'unité de test (DHU) et sur le Pix
 - le moteur en JavaScript démarre-t-il quand la voiture ouvre Zelo, app fermée et téléphone verrouillé, et tient-il un trajet entier ?
 - MapLibre garde-t-il une image fluide sur l'écran de la voiture pendant que le téléphone affiche aussi sa carte ?
 
+Le prototype est sur la branche `feat/prototype-android-auto` ; la marche à suivre et les seuils sont dans le [README de `zelo-auto`](../../apps/mobile/modules/zelo-auto/README.md). Il a déjà montré qu'une tâche sans écran doit s'enregistrer dans `index.ts` : expo-router ne charge `app/_layout` qu'au premier rendu.
+
 Si la première réponse est non, le moteur passe en Kotlin et le téléphone lit le même : l'inverse, deux moteurs, ferait dire deux choses différentes à la voix et à l'écran.
 
 ## Conséquences

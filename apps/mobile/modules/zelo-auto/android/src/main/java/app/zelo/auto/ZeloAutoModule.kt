@@ -9,19 +9,34 @@ import org.json.JSONObject
 class ZeloAutoModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("ZeloAuto")
-    Events("onCarEvent")
+    Events("onCarEvent", "onVoiturePosition", "onVoitureArret")
 
     OnCreate {
       appContext.reactContext?.let { CarWatch.start(it) }
     }
 
-    OnStartObserving {
+    OnStartObserving("onCarEvent") {
       CarWatch.listener = { sendEvent("onCarEvent", it.toMap()) }
     }
 
-    OnStopObserving {
+    OnStopObserving("onCarEvent") {
       CarWatch.listener = null
     }
+
+    // Guidage sur l'écran de la voiture (prototype, ADR 0037) : positions vers le moteur, vues vers l'écran.
+    // Le moteur écoute l'arrêt du début à la fin de sa tâche : c'est ce qui dit qu'il est là.
+    OnStartObserving("onVoitureArret") {
+      Guidage.emettre = { nom, corps -> sendEvent(nom, corps) }
+    }
+
+    OnStopObserving("onVoitureArret") {
+      Guidage.emettre = null
+    }
+
+    Function("poserStyles") { clair: String, sombre: String -> Guidage.poserStyles(clair, sombre); Unit }
+    Function("poserTrace") { points: List<Double> -> Guidage.poserTrace(points); Unit }
+    Function("poserVue") { vue: Vue -> Guidage.poserVue(vue); Unit }
+    Function("poserMessage") { texte: String -> Guidage.poserMessage(texte) }
 
     Function("setApiUrl") { url: String ->
       val context = appContext.reactContext ?: return@Function

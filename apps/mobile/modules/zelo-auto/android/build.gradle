@@ -14,7 +14,14 @@ android {
   }
 }
 
+// La carte de la voiture utilise le MapLibre Native que l'app embarque déjà, à la même version.
+def maplibre = new Properties()
+file("$rootDir/../node_modules/@maplibre/maplibre-react-native/android/gradle.properties").withInputStream { maplibre.load(it) }
+def ml = "org.maplibre.reactnative.native"
+
 dependencies {
-  // Android for Cars App Library : gabarits dessinés par la voiture (catégories parking et recharge).
+  compileOnly "org.maplibre.gl:android-sdk-${maplibre["${ml}Variant"]}:${maplibre["${ml}Version"]}"
+  implementation "com.facebook.react:react-android"
+  // Android for Cars App Library : gabarits dessinés par la voiture.
   implementation "androidx.car.app:app:1.7.0"
 }
