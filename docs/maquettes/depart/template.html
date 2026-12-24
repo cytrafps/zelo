@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zelo, choisir le départ</title>
+<style>
+@font-face{font-family:Z;src:url(data:font/woff2;base64,%FONT%) format('woff2');font-weight:100 900}
+@font-face{font-family:I;src:url(data:font/woff2;base64,%ICONES%) format('woff2')}
+:root{--fond:#ECEEF2;--surface:#fff;--att:#F1F3F6;--sep:#E8EBEF;--t1:#15181D;--t2:#565D68;--bleu:#0B57D0;--sur:#fff;--choisi:#E8F0FE;--ombre:0 6px 24px rgba(21,27,42,.16);--courbe:cubic-bezier(.2,.8,.2,1)}
+:root[data-nuit]{--fond:#0B0D11;--surface:#17191E;--att:#24272E;--sep:#2A2E36;--t1:#F1F3F6;--t2:#AEB4BE;--bleu:#A8C7FA;--sur:#062E6F;--choisi:#1C2B45;--ombre:0 6px 24px rgba(0,0,0,.5)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--fond);color:var(--t1);font:400 16px/22px Z,system-ui,sans-serif;min-height:100vh;transition:background .3s}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:left}
+button{cursor:pointer;transition:transform .16s var(--courbe),opacity .16s}button:active{transform:scale(.975)}
+:focus-visible{outline:2px solid var(--bleu);outline-offset:2px}
+.i{font:400 24px/1 I;width:1em;height:1em;flex:none;display:block}
+main{display:flex;gap:72px;justify-content:center;align-items:center;min-height:100vh;padding:24px}
+.tel{position:relative;width:412px;height:868px;border-radius:52px;overflow:clip;background:var(--surface);box-shadow:0 0 0 10px #15181D,0 30px 70px rgba(20,28,48,.22);flex:none}
+.carte{position:absolute;left:0;top:-38px;width:412px;height:915px;opacity:0;transition:opacity .45s}.carte.vu{opacity:1}
+.carte img{width:100%;height:100%;display:block}
+.bout{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:#fff;border:6px solid #0B57D0;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pin{position:absolute;width:38px;height:46px;transform:translate(-50%,-96%);filter:drop-shadow(0 3px 5px rgba(0,0,0,.3))}
+.heure{position:absolute;top:15px;left:30px;font-weight:600;font-size:15px;z-index:5}
+.brume{position:absolute;inset:0 0 auto;height:150px;background:linear-gradient(var(--surface),transparent);opacity:.9;pointer-events:none}
+/* départ et arrivée */
+.trajet{position:absolute;top:48px;left:12px;right:12px;background:var(--surface);border-radius:26px;box-shadow:var(--ombre);display:grid;grid-template-columns:48px 1fr 52px;align-items:center;z-index:3;transition:transform .4s var(--courbe),opacity .25s}
+.trajet .ret,.trajet .inv{height:48px;display:grid;place-items:center}.trajet .inv .i{transition:transform .4s var(--courbe)}.trajet.tourne .inv .i{transform:rotate(180deg)}
+.pts{min-width:0;position:relative}
+.pt{display:flex;align-items:center;gap:12px;width:100%;height:52px;font-size:17px;font-weight:500;min-width:0}
+.pt span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt+.pt{border-top:1px solid var(--sep)}
+.rond{width:14px;height:14px;border-radius:50%;border:4px solid var(--bleu);margin:0 4px;flex:none}
+.pt .i{font-size:22px;color:var(--t1)}
+/* feuille */
+.feuille{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:28px 28px 0 0;padding:0 20px 28px;box-shadow:0 -6px 28px rgba(21,27,42,.12);z-index:4;transform:translateY(105%);transition:transform .46s var(--courbe),visibility 0s .46s;visibility:hidden}
+.feuille.vu{transform:none;visibility:visible;transition:transform .46s var(--courbe)}
+.poignee{width:36px;height:4px;border-radius:2px;background:var(--t2);opacity:.35;margin:9px auto 15px}
+.routes{display:flex;gap:10px}
+.route{flex:1;border-radius:18px;background:var(--att);padding:12px 14px;box-shadow:inset 0 0 0 0 var(--bleu);transition:box-shadow .2s,background .2s}
+.route b{display:block;font-size:27px;line-height:32px;font-weight:600;letter-spacing:-.6px}
+.route span{display:block;font-size:14px;line-height:19px;color:var(--t2);white-space:nowrap}
+.route[aria-pressed=true]{background:var(--choisi);box-shadow:inset 0 0 0 2px var(--bleu)}
+.seule{display:flex;align-items:baseline;gap:10px}.seule b{font-size:42px;line-height:46px;font-weight:600;letter-spacing:-1.2px}.seule span{color:var(--t2);font-size:16px}
+.ligne{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;border-bottom:1px solid var(--sep)}
+.ligne .txt{flex:1;min-width:0}.ligne strong{display:block;font-weight:500;font-size:17px;line-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ligne small{display:block;font-size:14px;line-height:19px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ligne em{font-style:normal;font-weight:600;font-size:17px;text-align:right}.ligne .i{font-size:22px;color:var(--t2)}
+.actions{display:flex;gap:10px;margin-top:18px}
+.b1,.b2{height:58px;border-radius:29px;font-weight:600;font-size:18px;text-align:center;flex:1}.b1{background:var(--bleu);color:var(--sur);flex:1.7}.b2{background:var(--att)}
+.note{font-size:14px;line-height:19px;color:var(--t2);margin-top:12px;text-align:center}
+/* recherche du départ, étapes */
+.plein{height:816px;padding-bottom:0;display:flex;flex-direction:column}
+.champ{display:flex;align-items:center;gap:12px;flex:1;height:54px;border-radius:27px;background:var(--att);padding:0 18px}.champ .i{color:var(--t2)}
+.champ input{flex:1;min-width:0;font-size:17px;outline:0}.champ input::placeholder{color:var(--t2)}
+.haut{display:flex;align-items:center;margin-bottom:8px}.haut button{width:48px;height:54px;display:grid;place-items:center;margin-right:-12px}
+.haut h2{flex:1;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.3px}
+.liste{overflow:auto;flex:1;padding-bottom:28px;scrollbar-width:none}
+.liste .ligne{min-height:66px}.liste .ligne .p{width:40px;height:40px;border-radius:50%;background:var(--att);display:grid;place-items:center;flex:none}.liste .ligne .p .i{color:var(--t1)}
+.liste h3{font-size:15px;font-weight:600;color:var(--t2);margin:20px 0 4px}
+.etape strong{white-space:normal}
+/* à côté */
+aside{width:380px}aside h1{font-size:38px;line-height:42px;letter-spacing:-1.2px;font-weight:600}aside>p{color:var(--t2);margin:12px 0 24px}
+aside ol{list-style:none;padding:0;border-top:1px solid var(--sep)}aside li{border-bottom:1px solid var(--sep)}
+aside li button{width:100%;padding:14px 0;font-weight:500;color:var(--t2)}aside li[aria-current] button{color:var(--t1);font-weight:600}
+aside li p{font-size:15px;line-height:21px;color:var(--t2);padding:0 0 16px;display:none}aside li[aria-current] p{display:block}
+.mode{margin-top:22px;height:44px;border-radius:22px;padding:0 18px;background:var(--surface);font-weight:500}
+@media(prefers-color-scheme:dark){:root:not([data-jour]):not([data-nuit]){color-scheme:dark}}
+@media(max-width:900px){main{flex-direction:column;gap:40px;padding:0 0 40px}.tel{border-radius:0;box-shadow:none;width:100vw;height:max(100svh,700px)}.tel .carte{left:50%;margin-left:-206px;transform-origin:top;transform:scale(max(1,calc(100vw/412px)))}.plein{height:calc(100% - 44px)}aside{width:auto;padding:0 20px}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="tel" id="tel"></div>
+<aside>
+<h1>Choisir le départ</h1>
+<p>Le départ et l’arrivée sont écrits en haut du trajet. Un appui sur l’un ou l’autre le change.</p>
+<ol id="pas"></ol>
+<button class="mode" id="mode">Voir de nuit</button>
+</aside>
+</main>
+<script>
+const IC=%IC%,IMG=%IMG%,POS=%POS%,ETAPES=%ETAPES%;
+const i=n=>`<span class="i" aria-hidden="true">${String.fromCodePoint(IC[n])}</span>`;
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+/* Temps, distances et péages : réponses de l'API Zelo le 24/12/2026, sans compter les bouchons. */
+const T={
+ rm:{c:'rm',a:'Ma position',b:'Marseille',r:[['7 h 43','801 km','21 h 45','environ 80 €'],['7 h 59','838 km','22 h 01','environ 80 €']]},
+ lm:{c:'lm',a:'Lille',b:'Marseille',r:[['9 h 35','1 004 km','23 h 37','environ 100 €'],['10 h 17','1 016 km','0 h 19','environ 88 €']]},
+ ml:{c:'lm',inv:1,a:'Marseille',b:'Lille',r:[['9 h 32','1 001 km','23 h 34','environ 100 €']]},
+ pb:{c:'pb',a:'Gare de Paris-Bercy',b:'Bazancourt',r:[['1 h 48','167 km','15 h 50','12,60 €']]}};
+const PAS=[['rm','trajet','Depuis la position','Le trajet habituel. « Ma position » est écrit en haut et se touche.'],
+['rm','depart','Changer le départ','Même recherche que l’accueil. Une ville, une adresse ou un lieu ; Maison, Travail et les récents restent à portée.'],
+['lm','trajet','Lille, Marseille','Le guidage n’a pas de sens à 200 km du départ : « Partir » devient « Prévoir », avec la feuille de route à côté.'],
+['lm','etapes','Les étapes','La feuille de route, regroupée par autoroute, avec la distance de chacune.'],
+['ml','trajet','Inverser','Un appui échange le départ et l’arrivée, et recalcule.'],
+['pb','trajet','Paris, Bazancourt','Un seul itinéraire : le temps passe en grand.']];
+const LIEUX=[['Lille','Nord, 59000','location_on','lm'],['Gare de Lille-Flandres','59000 Lille','train','lm'],['Gare de Lille-Europe','59000 Lille','train','lm'],['Aéroport de Lille','59810 Lesquin','flight','lm'],['Gare de Paris-Bercy','75012 Paris','train','pb'],['Paris','75000','location_on','pb'],['Reims','Marne, 51100','location_on','rm']];
+const tel=$('#tel');let pas=0,choisi=0;
+tel.innerHTML=`${['rm','lm','pb'].map(k=>`<div class="carte" data-c="${k}"><img alt=""></div>`).join('')}<div class="brume"></div><div class="heure">14:02</div>
+<div class="trajet"><button class="ret" aria-label="Retour">${i('arrow_back')}</button><div class="pts"></div><button class="inv" aria-label="Inverser le départ et l’arrivée">${i('swap_vert')}</button></div>
+<section class="feuille" data-f="trajet"></section><section class="feuille plein" data-f="depart"></section><section class="feuille plein" data-f="etapes"></section>`;
+const nuit=()=>document.documentElement.hasAttribute('data-nuit');
+const cartes=()=>$$('.carte').forEach(c=>$('img',c).src=IMG[c.dataset.c+(nuit()?'-nuit':'')]);
+const pin=`<svg class="pin" viewBox="0 0 38 46"><path d="M19 45C15 38 2 31 2 18.5a17 17 0 0 1 34 0C36 31 23 38 19 45Z" fill="#15181D" stroke="#fff" stroke-width="2"/><circle cx="19" cy="18.5" r="6" fill="#fff"/></svg>`;
+const place=(k,inv)=>{const c=$(`.carte[data-c=${k}]`),p=POS[k],[a,b]=inv?[p.b,p.a]:[p.a,p.b];$$('.bout,.pin',c).forEach(x=>x.remove());c.insertAdjacentHTML('beforeend',`<div class="bout" style="left:${a[0]}px;top:${a[1]}px"></div>${pin.replace('class="pin"',`class="pin" style="left:${b[0]}px;top:${b[1]}px"`)}`)};
+const ligne=(ic,t,s,fin='',x='')=>`<button class="ligne" ${x}><span class="p">${i(ic)}</span><span class="txt"><strong>${t}</strong>${s?`<small>${s}</small>`:''}</span>${fin}</button>`;
+let cle='rm';
+function va(n,opt={}){pas=n;const f=PAS[n][1],k=cle=opt.k||PAS[n][0],t=T[k],ici=t.a==='Ma position';if(!opt.garde)choisi=0;
+ $$('.carte').forEach(c=>c.classList.toggle('vu',c.dataset.c===t.c));place(t.c,t.inv);
+ $('.pts').innerHTML=`<button class="pt" data-a="depart" aria-label="Départ : ${t.a}. Changer"><span class="rond"></span><span>${t.a}</span></button><button class="pt" data-a="arrivee" aria-label="Arrivée : ${t.b}. Changer">${i('location_on')}<span>${t.b}</span></button>`;
+ const r=t.r[choisi]||t.r[0];
+ $('[data-f=trajet]').innerHTML=`<div class="poignee"></div>${t.r.length>1?`<div class="routes">${t.r.map((x,j)=>`<button class="route" data-r="${j}" aria-pressed="${j===choisi}"><b>${x[0]}</b><span>${x[1]}</span></button>`).join('')}</div>`:`<div class="seule"><b>${r[0]}</b><span>${r[1]}</span></div>`}
+ <div style="height:8px"></div><button class="ligne" data-a="heure"><span class="txt"><strong>Départ maintenant</strong><small>Arrivée à ${r[2]}, sans compter les bouchons</small></span>${i('expand_more')}</button>
+ <div class="ligne" style="border:0"><span class="txt"><strong>Péage</strong></span><em>${r[3]}</em></div>
+ <div class="actions" style="margin-top:8px"><button class="b1">${ici?'Partir':'Prévoir ce trajet'}</button><button class="b2" data-a="${ici?'':'etapes'}">${ici?'Options':'Étapes'}</button></div>
+ ${ici?'':`<p class="note">Le guidage s’ouvre une fois sur place, à ${t.a==='Gare de Paris-Bercy'?'Paris':t.a}.</p>`}`;
+ $('[data-f=etapes]').innerHTML=`<div class="poignee"></div><div class="haut"><h2>${t.a} vers ${t.b}</h2><button data-a="fermer" aria-label="Fermer">${i('close')}</button></div><p style="color:var(--t2);margin:-6px 0 8px">${r[0]}, ${r[1]}</p><div class="liste">${(ETAPES[k]||[]).map(e=>`<div class="ligne etape"><span class="p">${i(e[0])}</span><span class="txt"><strong>${e[1]}</strong>${e[2]?`<small>${e[2]}</small>`:''}</span><em>${e[3]}</em></div>`).join('')}</div>`;
+ if(f==='depart')depart('');
+ $$('.feuille').forEach(x=>x.classList.toggle('vu',x.dataset.f===f));
+ $('.trajet').style.cssText=f==='trajet'?'':'transform:translateY(-30px);opacity:0;pointer-events:none';
+ $$('#pas li').forEach((l,j)=>j===n?l.setAttribute('aria-current','step'):l.removeAttribute('aria-current'));
+}
+function depart(q){const s=$('[data-f=depart]');if(!$('input',s)){s.innerHTML=`<div class="poignee"></div><div class="haut"><label class="champ">${i('search')}<input placeholder="Point de départ" aria-label="Point de départ" autocomplete="off"></label><button data-a="fermer" aria-label="Fermer">${i('close')}</button></div><div class="liste"></div>`;$('input',s).oninput=e=>liste(e.target.value)}$('input',s).value=q;liste(q)}
+function liste(q){const n=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),l=$('[data-f=depart] .liste');
+ if(!q.trim()){l.innerHTML=ligne('my_location','Ma position','Reims','','data-v="rm"')+ligne('home','Maison','1 Rue Exemple','','data-v="rm"')+ligne('work','Travail','2 Route Exemple','','data-v="rm"')+'<h3>Récents</h3>'+LIEUX.filter((_,j)=>[0,4,6].includes(j)).map(x=>ligne(x[2],x[0],x[1],'',`data-v="${x[3]}"`)).join('');return}
+ const r=LIEUX.filter(x=>n(x[0]+' '+x[1]).includes(n(q.trim())));l.innerHTML=r.map(x=>ligne(x[2],x[0],x[1],'',`data-v="${x[3]}"`)).join('')||'<p style="color:var(--t2);padding:20px 0">Dans cette maquette, Lille, Paris et Reims répondent.</p>'}
+tel.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.r!==undefined){choisi=+b.dataset.r;return va(pas,{garde:1})}
+ if(b.dataset.v){return va({rm:0,lm:2,pb:5}[b.dataset.v])}
+ if(b.classList.contains('inv')){$('.trajet').classList.toggle('tourne');return va(cle==='lm'?4:cle==='ml'?2:pas)}
+ const a=b.dataset.a;if(a==='depart'||a==='arrivee')return va(1);if(a==='etapes')return va(3,{k:cle,garde:1});if(a==='fermer')return va(PAS[pas][1]==='etapes'?{lm:2,ml:4,pb:5}[cle]:0,{garde:1});if(b.classList.contains('ret'))va(0)};
+$('#pas').innerHTML=PAS.map((p,j)=>`<li><button data-j="${j}">${p[2]}</button><p>${p[3]}</p></li>`).join('');
+$('#pas').onclick=e=>{const b=e.target.closest('button');b&&va(+b.dataset.j)};
+const mode=n=>{document.documentElement.toggleAttribute('data-nuit',n);$('#mode').textContent=n?'Voir de jour':'Voir de nuit';cartes()};
+$('#mode').onclick=()=>mode(!nuit());mode(matchMedia('(prefers-color-scheme:dark)').matches);va(0);
+</script>
+</body>
+</html>
