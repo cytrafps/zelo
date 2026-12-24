@@ -127,8 +127,8 @@ func (a *API) adminDelete(w http.ResponseWriter, r *http.Request, author string,
 // n'attend pas la fin : certaines durent plusieurs minutes, et une autre instance peut s'en charger.
 func (a *API) requestRun(w http.ResponseWriter, r *http.Request, author string) {
 	source := r.PathValue("source")
-	if !slices.Contains(a.cfg.Sources, source) {
-		httpError(w, http.StatusNotFound, "source inconnue : "+strings.Join(a.cfg.Sources, ", "))
+	if !slices.ContainsFunc(a.cfg.Sources, func(s Source) bool { return s.Name == source }) {
+		httpError(w, http.StatusNotFound, "source inconnue")
 		return
 	}
 	if err := a.store.RequestRun(r.Context(), source, author); err != nil {

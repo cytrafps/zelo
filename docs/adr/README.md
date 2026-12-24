@@ -38,5 +38,6 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0031](0031-quand-partir-tache-de-fond.md) | « Partir plus tôt » : tâche de fond dans les 3 h avant le départ, qui ne prévient que pour une rue fermée sur le trajet | Proposée |
 | [0032](0032-france-entiere.md) | Couvrir la France entière : graphe et extraits OpenStreetMap construits chaque semaine par la CI | Proposée |
 | [0033](0033-administration.md) | Administrer par l'API : un jeton par personne, chaque action signée dans un journal sans position | Proposée |
+| [0034](0034-etat-de-zelo.md) | L'état de Zelo gardé 60 jours dans PostgreSQL : passages des collectes, activité par 5 minutes ; Prometheus reste pour les alertes | Proposée |
 
 Nouvelle décision : copier [le modèle](modele.md), prendre le numéro suivant, l'ajouter à ce tableau dans la même PR.

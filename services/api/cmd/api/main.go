@@ -13,6 +13,7 @@ import (
 	"net/netip"
 	"os"
 	"os/signal"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -23,6 +24,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
+	"github.com/cytrafps/zelo/services/api/internal/activity"
 	"github.com/cytrafps/zelo/services/api/internal/closure"
 	"github.com/cytrafps/zelo/services/api/internal/fuel"
 	"github.com/cytrafps/zelo/services/api/internal/httpapi"
@@ -45,6 +47,9 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/weather"
 	"github.com/cytrafps/zelo/services/api/internal/zfe"
 )
+
+// version : l'image construite par la CI (sha-abc1234), posée à la compilation.
+var version = "dev"
 
 func main() {
 	once := flag.Bool("once", false, "collecter une fois toutes les sources puis quitter")
@@ -172,6 +177,10 @@ func run(log *slog.Logger, once bool) error {
 			n, err := db.PruneFuelHistory(ctx)
 			return int(n), err
 		}},
+		{"purge_journaux", 24 * time.Hour, func(ctx context.Context) (int, error) {
+			n, err := db.PurgeStatus(ctx)
+			return int(n), err
+		}},
 	}
 
 	// Âge du graphe de Valhalla, pour l'alerte ZeloCarteAncienne : le graphe est reconstruit chaque
@@ -218,7 +227,7 @@ func run(log *slog.Logger, once bool) error {
 
 	if once {
 		for _, j := range jobs {
-			if err := j.runOnce(ctx, log); err != nil {
+			if err := j.runOnce(ctx, log, db); err != nil {
 				return err
 			}
 		}
@@ -227,21 +236,7 @@ func run(log *slog.Logger, once bool) error {
 
 	// Plusieurs instances peuvent tourner : une seule, élue par verrou PostgreSQL, fait les collectes.
 	go db.RunAsLeader(ctx, store.CollectorLock, func(ctx context.Context) {
-		var wg sync.WaitGroup
-		// Une demande par collecte au plus : celle qui arrive pendant une collecte en lance une autre après.
-		asked := make(map[string]chan struct{}, len(jobs))
-		for _, j := range jobs {
-			c := make(chan struct{}, 1)
-			asked[j.name] = c
-			wg.Go(func() { j.loop(ctx, log, c) })
-		}
-		db.WatchRuns(ctx, log, runsEvery, func(source string) {
-			select {
-			case asked[source] <- struct{}{}:
-			default:
-			}
-		})
-		wg.Wait()
+		runJobs(ctx, log, db, jobs)
 	}, func(leader bool) {
 		v := 0.0
 		if leader {
@@ -274,10 +269,6 @@ func run(log *slog.Logger, once bool) error {
 	if err != nil {
 		return fmt.Errorf("ADMIN_TOKEN: %w", err)
 	}
-	sources := make([]string, len(jobs))
-	for i, j := range jobs {
-		sources[i] = j.name
-	}
 	hub := live.NewHub(maxLive)
 	go db.Listen(ctx, log, hub.Broadcast)
 	prometheus.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{
@@ -285,24 +276,81 @@ func run(log *slog.Logger, once bool) error {
 	}, func() float64 { return float64(hub.Len()) }))
 	registerPoolMetrics(db)
 
-	// Horaires du tram et des bus : chaque réplique garde les siens en mémoire (quelques Mo), rechargés chaque jour.
+	// Gardées en mémoire, donc relues par chaque instance. Après un échec, les données précédentes
+	// restent servies.
 	var timetable atomic.Pointer[transit.Timetable]
 	var realtime atomic.Pointer[transit.Realtime]
-	go loadTimetable(ctx, log, client, envOr("GTFS_URL", transit.FeedURL), envOr("OVERPASS_URL", overpass.URL), &timetable)
-	go loadRealtime(ctx, log, envOr("GTFS_RT_URL", transit.RealtimeURL), &realtime)
-	go loadTariffs(ctx, log, client)
 	var closures atomic.Pointer[[]closure.Closure]
-	if bbox != (irve.BBox{}) {
-		go loadClosures(ctx, log, client, envOr("DIALOG_URL", closure.FeedURL), closure.BBox(bbox), &closures)
-	}
 	var roadEvents atomic.Pointer[roadEventSet]
-	if bbox != (irve.BBox{}) {
-		go loadRoadEvents(ctx, log, client, envOr("BISON_FUTE_URL", rrn.FeedURL), rrn.BBox(bbox), &roadEvents)
-	}
 	var zones atomic.Pointer[[]zfe.Zone]
-	if bbox != (irve.BBox{}) {
-		go loadZones(ctx, log, client, envOr("ZFE_URL", zfe.FeedURL), zfe.BBox(bbox), &zones)
+	var vigil atomic.Pointer[vigilance.Map]
+	local := []job{
+		timetableJob(log, client, envOr("GTFS_URL", transit.FeedURL), envOr("OVERPASS_URL", overpass.URL), &timetable),
+		// Tarifs des parkings sur le site des exploitants. Une page illisible garde la grille précédente :
+		// un exploitant qui refond son site se voit à l'alerte de fraîcheur.
+		{"tarifs", 24 * time.Hour, func(ctx context.Context) (int, error) {
+			n, changed, err := tarif.Refresh(ctx, client)
+			if len(changed) > 0 {
+				log.Info("tarifs des parkings modifiés", "parkings", changed)
+			}
+			return n, err
+		}},
 	}
+	if bbox != (irve.BBox{}) {
+		local = append(local,
+			// Fermetures de rues de DiaLog : flux national d'environ 80 Mo, lu au fil de l'eau ; seules
+			// celles de la zone restent en mémoire.
+			job{"fermetures", 24 * time.Hour, func(ctx context.Context) (int, error) {
+				c, err := closure.Fetch(ctx, client, envOr("DIALOG_URL", closure.FeedURL), closure.BBox(bbox))
+				if err == nil {
+					closures.Store(&c)
+				}
+				return len(c), err
+			}},
+			// Événements des routes nationales (Bison Futé, ADR 0019), servis une heure au plus.
+			job{"evenements_routes", 10 * time.Minute, func(ctx context.Context) (int, error) {
+				e, err := rrn.Fetch(ctx, client, envOr("BISON_FUTE_URL", rrn.FeedURL), rrn.BBox(bbox))
+				if err == nil {
+					roadEvents.Store(&roadEventSet{items: e, at: time.Now()})
+				}
+				return len(e), err
+			}},
+			job{"zfe", 24 * time.Hour, func(ctx context.Context) (int, error) {
+				z, err := zfe.Fetch(ctx, client, envOr("ZFE_URL", zfe.FeedURL), zfe.BBox(bbox))
+				if err == nil {
+					zones.Store(&z)
+				}
+				return len(z), err
+			}})
+	}
+	if key := os.Getenv("METEOFRANCE_API_KEY"); key != "" {
+		// Mise à jour au moins deux fois par jour, plus en cas d'évolution.
+		local = append(local, job{"vigilance", 15 * time.Minute, func(ctx context.Context) (int, error) {
+			m, err := vigilance.Fetch(ctx, client, envOr("VIGILANCE_URL", vigilance.URL), key)
+			if err != nil {
+				return 0, err
+			}
+			vigil.Store(m)
+			return len(m.Spans), nil
+		}})
+	} else {
+		log.Warn("METEOFRANCE_API_KEY vide : pas de vigilance Météo-France")
+	}
+	go runJobs(ctx, log, db, local)
+	go loadRealtime(ctx, log, envOr("GTFS_RT_URL", transit.RealtimeURL), &realtime)
+
+	// Ce que fait cette instance, ajouté chaque minute à la tranche en cours (ADR 0034).
+	counter := &activity.Counter{}
+	go func() {
+		for {
+			saveActivity(ctx, log, db, counter)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Minute):
+			}
+		}
+	}()
 
 	mux := http.NewServeMux()
 	// METRICS_ADDR : /metrics sur un port à part, jamais publié (Compose, où un tunnel relaie tout
@@ -321,23 +369,27 @@ func run(log *slog.Logger, once bool) error {
 		mux.Handle("/metrics", promhttp.Handler())
 	}
 	weatherClient := &http.Client{Timeout: 4 * time.Second}
-	var vigil atomic.Pointer[vigilance.Map]
-	if key := os.Getenv("METEOFRANCE_API_KEY"); key != "" {
-		go loadVigilance(ctx, log, envOr("VIGILANCE_URL", vigilance.URL), key, &vigil)
-	} else {
-		log.Warn("METEOFRANCE_API_KEY vide : pas de vigilance Météo-France")
-	}
 	// Quota gratuit d'Open-Meteo : 10 000 appels par jour. On s'arrête à 9 000 pour garder de la marge
 	// (autres instances, relances) ; au-delà, les points restent sans réponse et l'app le sait.
 	perDay, err := strconv.Atoi(envOr("OPEN_METEO_PER_DAY", "9000"))
 	if err != nil || perDay < 0 {
 		return fmt.Errorf("OPEN_METEO_PER_DAY : un nombre d'appels par jour")
 	}
-	meteo := &weather.Budget{PerDay: perDay, OnCall: func(n int) { metrics.WeatherCalls.Set(float64(n)) }}
+	meteo := &weather.Budget{PerDay: perDay, OnCall: func(n int) {
+		metrics.WeatherCalls.Set(float64(n))
+		counter.Add(activity.Counts{WeatherCalls: 1})
+	}}
+	var sources []httpapi.Source
+	for _, j := range slices.Concat(jobs, local) {
+		sources = append(sources, httpapi.Source{Name: j.name, Every: j.every})
+	}
 	cfg := httpapi.Config{
 		VoterKey:         voterKey,
 		Admins:           admins,
 		Sources:          sources,
+		Activity:         counter,
+		Version:          version,
+		WeatherPerDay:    perDay,
 		TrustProxy:       os.Getenv("TRUST_PROXY") == "true",
 		TrustedProxies:   trusted,
 		Transit:          timetable.Load,
@@ -377,7 +429,7 @@ func run(log *slog.Logger, once bool) error {
 	}
 	if u := os.Getenv("VALHALLA_URL"); u != "" {
 		valhalla := route.New(strings.TrimRight(u, "/"))
-		cfg.Router, cfg.Roads = valhalla, valhalla
+		cfg.Router, cfg.Roads, cfg.MapBuilt = valhalla, valhalla, valhalla.Tileset
 	} else {
 		log.Warn("VALHALLA_URL vide : itinéraires désactivés")
 	}
@@ -408,7 +460,40 @@ func run(log *slog.Logger, once bool) error {
 	}
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return srv.Shutdown(shutdownCtx)
+	err = srv.Shutdown(shutdownCtx)
+	saveActivity(shutdownCtx, log, db, counter) // la dernière minute
+	return err
+}
+
+// saveActivity enregistre les comptes de l'instance ; en échec, ils attendent la tranche suivante.
+func saveActivity(ctx context.Context, log *slog.Logger, db *store.Store, counter *activity.Counter) {
+	c := counter.Take()
+	if err := db.SaveActivity(ctx, c); err != nil {
+		counter.Add(c)
+		if ctx.Err() == nil {
+			log.Warn("activité", "err", err)
+		}
+	}
+}
+
+// runJobs fait tourner les collectes et lance tout de suite celles que l'équipe demande, jusqu'à
+// l'annulation de ctx.
+func runJobs(ctx context.Context, log *slog.Logger, db *store.Store, jobs []job) {
+	var wg sync.WaitGroup
+	// Une demande par collecte au plus : celle qui arrive pendant une collecte en lance une autre après.
+	asked := make(map[string]chan struct{}, len(jobs))
+	for _, j := range jobs {
+		c := make(chan struct{}, 1)
+		asked[j.name] = c
+		wg.Go(func() { j.loop(ctx, log, db, c) })
+	}
+	db.WatchRuns(ctx, log, runsEvery, func(source string) {
+		select {
+		case asked[source] <- struct{}{}:
+		default:
+		}
+	})
+	wg.Wait()
 }
 
 type job struct {
@@ -417,11 +502,31 @@ type job struct {
 	fn    func(context.Context) (int, error)
 }
 
-func (j job) runOnce(ctx context.Context, log *slog.Logger) error {
+// runLog garde chaque passage pour le tableau de bord (store.Store).
+type runLog interface {
+	StartRun(ctx context.Context, source string) (int64, error)
+	EndRun(ctx context.Context, id int64, items *int, failure error) error
+}
+
+func (j job) runOnce(ctx context.Context, log *slog.Logger, runs runLog) error {
 	start := time.Now()
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
-	defer cancel()
-	n, err := j.fn(ctx)
+	id, noted := runs.StartRun(ctx, j.name)
+	n, err := j.run(ctx)
+	if noted == nil {
+		items, failure := &n, err
+		switch {
+		case errors.Is(err, overpass.ErrUnchanged):
+			items, failure = nil, nil
+		case err != nil && ctx.Err() != nil:
+			failure = errors.New("coupée par l'arrêt de l'instance")
+		}
+		end, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		noted = runs.EndRun(end, id, items, failure)
+	}
+	if noted != nil && ctx.Err() == nil { // le tableau de bord attendra, pas les données
+		log.Warn("passage non noté", "source", j.name, "err", noted)
+	}
 	if errors.Is(err, overpass.ErrUnchanged) {
 		// Rien de neuf à la source : les données en place sont les bonnes.
 		metrics.IngestRuns.WithLabelValues(j.name, "ok").Inc()
@@ -441,6 +546,12 @@ func (j job) runOnce(ctx context.Context, log *slog.Logger) error {
 	return nil
 }
 
+func (j job) run(ctx context.Context) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpapi.RunTimeout)
+	defer cancel()
+	return j.fn(ctx)
+}
+
 // Attente après un échec, doublée à chaque nouvel échec : une source qui ne répond pas au démarrage
 // ne doit pas priver l'app d'un import quotidien jusqu'au lendemain.
 const (
@@ -453,11 +564,11 @@ const runsEvery = 3 * time.Second
 
 // loop lance la collecte tout de suite puis à intervalle régulier, plus tôt après un échec ou si
 // l'équipe le demande.
-func (j job) loop(ctx context.Context, log *slog.Logger, asked <-chan struct{}) {
+func (j job) loop(ctx context.Context, log *slog.Logger, runs runLog, asked <-chan struct{}) {
 	retry := retryFirst
 	for {
 		wait := j.every
-		if j.runOnce(ctx, log) == nil {
+		if j.runOnce(ctx, log, runs) == nil {
 			retry = retryFirst
 		} else {
 			wait = min(retry, j.every)
@@ -612,109 +723,22 @@ func envOr(key, def string) string {
 	return def
 }
 
-// loadTimetable charge le GTFS (tram et bus) au démarrage puis chaque jour ; après un échec, réessaie dans 15 min.
-// Les horaires précédents restent servis tant que les nouveaux ne sont pas lus.
-func loadTimetable(ctx context.Context, log *slog.Logger, client *http.Client, url, osmURL string, into *atomic.Pointer[transit.Timetable]) {
-	for {
-		wait := 24 * time.Hour
-		start := time.Now()
+// timetableJob lit les horaires du tram et des bus (quelques Mo en mémoire). Les noms accentués
+// viennent d'OpenStreetMap : sans eux, ceux du GTFS (en capitales) restent.
+func timetableJob(log *slog.Logger, client *http.Client, url, osmURL string, into *atomic.Pointer[transit.Timetable]) job {
+	return job{"transports", 24 * time.Hour, func(ctx context.Context) (int, error) {
 		tt, err := transit.Fetch(ctx, client, url)
 		if err != nil {
-			log.Error("horaires tram et bus", "err", err)
-			metrics.IngestRuns.WithLabelValues("transports", "erreur").Inc()
-			wait = 15 * time.Minute
+			return 0, err
+		}
+		if osm, err := tt.FetchNames(ctx, client, osmURL); err != nil {
+			log.Warn("noms des arrêts", "err", err)
 		} else {
-			// Noms accentués d'OSM : sans eux, les noms GTFS (en capitales) restent.
-			if osm, err := tt.FetchNames(ctx, client, osmURL); err != nil {
-				log.Warn("noms des arrêts", "err", err)
-			} else {
-				log.Info("noms des arrêts", "renommes", tt.Rename(osm))
-			}
-			into.Store(tt)
-			metrics.IngestRuns.WithLabelValues("transports", "ok").Inc()
-			metrics.IngestRows.WithLabelValues("transports").Set(float64(len(tt.Stops)))
-			metrics.IngestLastSuccess.WithLabelValues("transports").SetToCurrentTime()
-			log.Info("horaires tram et bus", "arrets", len(tt.Stops), "duree", time.Since(start).Round(time.Millisecond).String())
+			log.Info("noms des arrêts", "renommes", tt.Rename(osm))
 		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(wait):
-		}
-	}
-}
-
-// loadVigilance lit la carte de vigilance toutes les 15 min (Météo-France la met à jour au
-// moins deux fois par jour, plus en cas d'évolution) ; une carte en échec garde la précédente.
-func loadVigilance(ctx context.Context, log *slog.Logger, url, key string, into *atomic.Pointer[vigilance.Map]) {
-	client := &http.Client{Timeout: 30 * time.Second}
-	for {
-		m, err := vigilance.Fetch(ctx, client, url, key)
-		if err != nil {
-			log.Warn("vigilance Météo-France", "err", err)
-			metrics.IngestRuns.WithLabelValues("vigilance", "erreur").Inc()
-		} else {
-			into.Store(m)
-			metrics.IngestRuns.WithLabelValues("vigilance", "ok").Inc()
-			metrics.IngestLastSuccess.WithLabelValues("vigilance").SetToCurrentTime()
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(15 * time.Minute):
-		}
-	}
-}
-
-// loadZones lit chaque jour la base nationale des zones à faibles émissions ; après un échec,
-// les précédentes restent servies et un nouvel essai a lieu dans 1 h.
-func loadZones(ctx context.Context, log *slog.Logger, client *http.Client, url string, zone zfe.BBox, into *atomic.Pointer[[]zfe.Zone]) {
-	for {
-		wait := 24 * time.Hour
-		z, err := zfe.Fetch(ctx, client, url, zone)
-		if err != nil {
-			log.Warn("zones à faibles émissions", "err", err)
-			metrics.IngestRuns.WithLabelValues("zfe", "erreur").Inc()
-			wait = time.Hour
-		} else {
-			into.Store(&z)
-			metrics.IngestRuns.WithLabelValues("zfe", "ok").Inc()
-			metrics.IngestRows.WithLabelValues("zfe").Set(float64(len(z)))
-			metrics.IngestLastSuccess.WithLabelValues("zfe").SetToCurrentTime()
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(wait):
-		}
-	}
-}
-
-// loadClosures lit chaque jour les fermetures de rues publiées dans DiaLog (flux national
-// d'environ 80 Mo, lu au fil de l'eau : seules celles de la zone restent en mémoire). Après
-// un échec, les précédentes restent appliquées et un nouvel essai a lieu dans 1 h.
-func loadClosures(ctx context.Context, log *slog.Logger, client *http.Client, url string, zone closure.BBox, into *atomic.Pointer[[]closure.Closure]) {
-	for {
-		wait := 24 * time.Hour
-		start := time.Now()
-		c, err := closure.Fetch(ctx, client, url, zone)
-		if err != nil {
-			log.Warn("fermetures de rues (DiaLog)", "err", err)
-			metrics.IngestRuns.WithLabelValues("fermetures", "erreur").Inc()
-			wait = time.Hour
-		} else {
-			into.Store(&c)
-			metrics.IngestRuns.WithLabelValues("fermetures", "ok").Inc()
-			metrics.IngestRows.WithLabelValues("fermetures").Set(float64(len(c)))
-			metrics.IngestLastSuccess.WithLabelValues("fermetures").SetToCurrentTime()
-			log.Info("fermetures de rues (DiaLog)", "fermetures", len(c), "duree", time.Since(start).Round(time.Millisecond).String())
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(wait):
-		}
-	}
+		into.Store(tt)
+		return len(tt.Stops), nil
+	}}
 }
 
 // roadEventSet : derniers événements lus et l'heure de la lecture.
@@ -724,58 +748,6 @@ type roadEventSet struct {
 }
 
 const roadEventsMaxAge = time.Hour
-
-// loadRoadEvents relit toutes les 10 min les événements des routes nationales (Bison Futé, ADR
-// 0019). Après un échec, les précédents restent servis une heure au plus, et un nouvel essai a
-// lieu dans 2 min.
-func loadRoadEvents(ctx context.Context, log *slog.Logger, client *http.Client, url string, zone rrn.BBox, into *atomic.Pointer[roadEventSet]) {
-	for {
-		wait := 10 * time.Minute
-		e, err := rrn.Fetch(ctx, client, url, zone)
-		if err != nil {
-			log.Warn("événements des routes nationales (Bison Futé)", "err", err)
-			metrics.IngestRuns.WithLabelValues("evenements_routes", "erreur").Inc()
-			wait = 2 * time.Minute
-		} else {
-			into.Store(&roadEventSet{items: e, at: time.Now()})
-			metrics.IngestRuns.WithLabelValues("evenements_routes", "ok").Inc()
-			metrics.IngestRows.WithLabelValues("evenements_routes").Set(float64(len(e)))
-			metrics.IngestLastSuccess.WithLabelValues("evenements_routes").SetToCurrentTime()
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(wait):
-		}
-	}
-}
-
-// loadTariffs relit chaque jour les tarifs des parkings sur le site des exploitants, sur chaque
-// réplique (ils sont gardés en mémoire). Une page illisible garde la grille précédente et
-// réessaie dans 1 h : un exploitant qui refond son site se voit à l'alerte de fraîcheur.
-func loadTariffs(ctx context.Context, log *slog.Logger, client *http.Client) {
-	for {
-		wait := 24 * time.Hour
-		n, changed, err := tarif.Refresh(ctx, client)
-		if len(changed) > 0 {
-			log.Info("tarifs des parkings modifiés", "parkings", changed)
-		}
-		metrics.IngestRows.WithLabelValues("tarifs").Set(float64(n))
-		if err != nil {
-			log.Warn("tarifs des parkings", "err", err, "a_jour", n)
-			metrics.IngestRuns.WithLabelValues("tarifs", "erreur").Inc()
-			wait = time.Hour
-		} else {
-			metrics.IngestRuns.WithLabelValues("tarifs", "ok").Inc()
-			metrics.IngestLastSuccess.WithLabelValues("tarifs").SetToCurrentTime()
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(wait):
-		}
-	}
-}
 
 // loadRealtime lit le temps réel (GTFS-RT) toutes les 30 s ; un flux en échec n'efface pas le
 // précédent, que Plan ignore de lui-même passé quelques minutes.

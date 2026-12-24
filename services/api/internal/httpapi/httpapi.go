@@ -25,6 +25,7 @@ import (
 	"github.com/coder/websocket"
 	"golang.org/x/time/rate"
 
+	"github.com/cytrafps/zelo/services/api/internal/activity"
 	"github.com/cytrafps/zelo/services/api/internal/closure"
 	"github.com/cytrafps/zelo/services/api/internal/departement"
 	"github.com/cytrafps/zelo/services/api/internal/evdata"
@@ -104,6 +105,9 @@ type Store interface {
 	RemoveReport(ctx context.Context, id int64, author string) error
 	RequestRun(ctx context.Context, source, author string) error
 	Actions(ctx context.Context, limit int) ([]store.Action, error)
+	Sources(ctx context.Context, names []string, runs int) ([]store.SourceState, error)
+	LateSpans(ctx context.Context, since time.Time, limits map[string]time.Duration) ([]store.Late, error)
+	Activity(ctx context.Context, since time.Time) ([]activity.Slot, error)
 	Vote(ctx context.Context, id int64, voter store.Voter, up bool, ttl func(kind string) time.Duration) (store.Report, bool, error)
 }
 
@@ -143,8 +147,16 @@ type Config struct {
 	// Admins : l'équipe, un jeton par personne (Authorization: Bearer) ; vide : les points d'entrée
 	// d'administration n'existent pas (404).
 	Admins []Admin
-	// Sources : noms des collectes que l'équipe peut relancer.
-	Sources []string
+	// Sources : les collectes que l'équipe suit et peut relancer.
+	Sources []Source
+	// Activity compte les trajets et les pannes de cette instance (ADR 0034) ; nil : rien n'est compté.
+	Activity *activity.Counter
+	// Version : l'image en ligne (sha-abc1234).
+	Version string
+	// MapBuilt : date de construction de la carte des routes ; nil : pas de Valhalla.
+	MapBuilt func(context.Context) (time.Time, error)
+	// WeatherPerDay : appels à Open-Meteo permis par jour.
+	WeatherPerDay int
 	// VoterKey : clé des empreintes d'appareil et de réseau (ADR 0023) ; vide : SHA-256 sans clé.
 	VoterKey []byte
 	// Weather : prévision au quart d'heure (Open-Meteo, en cache) ; nil : pas de météo.
@@ -179,6 +191,7 @@ type API struct {
 	hub     *live.Hub
 	log     *slog.Logger
 	cfg     Config
+	started time.Time
 	limiter *ipLimiter // création de signalements
 	votes   *ipLimiter // votes, plus fréquents
 	checks  *ipLimiter // « elle marche ? » et preuves de la caméra
@@ -189,7 +202,7 @@ type API struct {
 }
 
 func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
-	a := &API{store: s, hub: hub, log: log, cfg: cfg,
+	a := &API{store: s, hub: hub, log: log, cfg: cfg, started: time.Now(),
 		limiter: newIPLimiter(rate.Every(12*time.Second), 5),
 		votes:   newIPLimiter(rate.Every(3*time.Second), 10),
 		checks:  newIPLimiter(rate.Every(3*time.Second), 10),
@@ -217,6 +230,9 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("DELETE /v1/admin/reports/{id}", a.admin(a.removeReport))
 	mux.HandleFunc("POST /v1/admin/sources/{source}/runs", a.admin(a.requestRun))
 	mux.HandleFunc("GET /v1/admin/actions", a.admin(a.actions))
+	mux.HandleFunc("GET /v1/admin/sources", a.admin(a.sources))
+	mux.HandleFunc("GET /v1/admin/activity", a.admin(a.activity))
+	mux.HandleFunc("GET /v1/admin/server", a.admin(a.server))
 	mux.HandleFunc("GET /v1/route", a.route)
 	mux.HandleFunc("POST /v1/road", a.road)
 	mux.HandleFunc("GET /v1/park-ride", a.parkRide)
@@ -228,13 +244,13 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("POST /v1/route/conditions", a.routeConditions)
 	mux.HandleFunc("GET /v1/ev-models", evModels)
 	mux.HandleFunc("GET /v1/zone", a.zone)
-	return compress(instrument(mux))
+	return compress(instrument(mux, cfg.Activity))
 }
 
 // instrument compte chaque requête par route déclarée et mesure sa durée. Le flux temps réel,
 // ouvert pendant des heures, est compté mais pas chronométré. Une URL inconnue est rangée
 // sous « autre » : un robot qui balaie des chemins ne crée pas de nouvelles séries.
-func instrument(mux *http.ServeMux) http.Handler {
+func instrument(mux *http.ServeMux, counter *activity.Counter) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
@@ -244,6 +260,9 @@ func instrument(mux *http.ServeMux) http.Handler {
 			route = "autre"
 		}
 		metrics.HTTPRequests.WithLabelValues(route, strconv.Itoa(rec.status)).Inc()
+		if r.Context().Err() == nil { // le client est parti : ni un trajet rendu, ni une panne
+			counter.Add(countsOf(route, rec.status, time.Since(start)))
+		}
 		if route != "GET /v1/live" {
 			metrics.HTTPDuration.WithLabelValues(route).Observe(time.Since(start).Seconds())
 		}

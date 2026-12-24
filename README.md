@@ -215,6 +215,7 @@ docker compose -f infra/compose.yaml start api
 Sur le cluster K3s, le CronJob `sauvegarde-db` (`deploy/base/backup.yaml`) fait le même `pg_dump` à
 3 h dans le volume `sauvegardes`, et la même copie rclone si le secret `zelo-rclone` existe. Les
 alertes `ZeloSauvegardeAncienne` (plus de 26 h) et `ZeloSauvegardeEnEchec` préviennent sur Discord.
+Une fois la copie faite, l'heure est notée dans la base pour le tableau de bord (ADR 0034).
 
 ```sh
 # Même configuration rclone que ci-dessus (fichier infra/rclone/rclone.conf)
@@ -247,7 +248,10 @@ Les réponses JSON de plus de 1 Ko sont compressées en gzip quand le client l'a
 | `POST /v1/route/conditions` | `{"coordinates": [[lon, lat], …]}` (le tracé de `/v1/route`, 20 000 points au plus) : `segments`, les tronçons où la météo est dangereuse (`hazard` parmi `brouillard`, `neige`, `verglas`, `pluie forte` ; `fromM`, `toM` depuis le départ, `from`, `to` en `[lon, lat]`, `source` : `meteo`), `checkedM` (longueur lue, 300 km au plus) et `complete` (chaque point a répondu). Un point tous les 2 km, dans le même cache que `/v1/conditions` ; un point sans réponse ne porte aucun danger. Verglas : pluie ou bruine verglaçante, ou précipitations à 1 °C ou moins. Même limite que `/v1/route` (#209) |
 | `GET /v1/park-ride?to=lat,lon[&from=lat,lon][&at=…]` | Parkings relais d'où le tram ou le bus (deux correspondances au plus) mène à moins de 800 m de la destination, sur le chemin depuis `from` : les trajets des deux prochaines heures, étape par étape (horaires GTFS Citura) |
 | `GET /v1/live` | WebSocket : `report` (nouveau ou mis à jour) et `report_removed` sont poussés à tous les clients, quelle que soit l'instance |
-| `POST /v1/admin/sources/{source}/runs` | Relance une collecte tout de suite (202) ; une source inconnue répond 404 avec la liste des noms. Comme tout `/v1/admin` : jeton de l'équipe (`Authorization: Bearer`), 404 sans lui, action signée dans le journal (ADR 0033) |
+| `GET /v1/admin/sources` | État de chaque source : `a_jour`, `en_cours`, `en_retard` ou `manquante`, éléments lus, dernière réussite et dix derniers passages avec leur erreur (ADR 0034) |
+| `GET /v1/admin/activity?days=1\|7\|30` | Trajets par heure ou par jour et la période d'avant, part calculée en moins de 1 s, incidents à 5 minutes près (`serveur`, `itineraires`, `rapidite`, `signalements`, `donnees`) |
+| `GET /v1/admin/server` | Disque et mémoire de la machine, version en ligne, date de la carte des routes, dernière sauvegarde, appels météo du jour ; `null` pour ce qui ne se lit pas |
+| `POST /v1/admin/sources/{source}/runs` | Relance une collecte tout de suite (202). Comme tout `/v1/admin` : jeton de l'équipe (`Authorization: Bearer`), 404 sans lui, action signée dans le journal (ADR 0033) |
 | `DELETE /v1/admin/reports/{id}` | Retire un signalement de toutes les cartes |
 | `GET`, `POST /v1/admin/occultations`, `DELETE /v1/admin/occultations/{id}` | Interdictions préfectorales (ADR 0027) : celles en cours, en saisir une, la lever avant sa fin |
 | `GET /v1/admin/actions` | Journal de l'équipe, 200 dernières actions : heure, auteur, action, cible |

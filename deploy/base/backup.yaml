@@ -71,7 +71,6 @@ spec:
                 limits: { memory: 256Mi }
               volumeMounts:
                 - { name: sauvegardes, mountPath: /backups }
-          containers:
             - name: copie-distante
               image: rclone/rclone:1.71
               command: ["/bin/sh", "-c"]
@@ -107,6 +106,25 @@ spec:
                 - { name: sauvegardes, mountPath: /backups, readOnly: true }
                 - { name: secret, mountPath: /secret, readOnly: true }
                 - { name: tmp, mountPath: /tmp }
+          # Après la sauvegarde et sa copie : l'heure qu'affiche le tableau de bord (ADR 0034).
+          containers:
+            - name: trace
+              image: postgis/postgis:17-3.5-alpine
+              command: ["psql", "-v", "ON_ERROR_STOP=1", "-c", "INSERT INTO source_run (source, ended_at) VALUES ('sauvegarde', now())"]
+              env:
+                - { name: PGHOST, value: db }
+                - { name: PGUSER, value: zelo }
+                - { name: PGDATABASE, value: zelo }
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: { name: zelo-db, key: password }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              resources:
+                requests: { cpu: 50m, memory: 32Mi }
+                limits: { memory: 64Mi }
           volumes:
             - name: sauvegardes
               persistentVolumeClaim: { claimName: sauvegardes }
