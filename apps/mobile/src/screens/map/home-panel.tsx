@@ -1,432 +1,530 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition, useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { ActivityIndicator, BackHandler, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, LinearTransition, useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 
 import type { Place } from '@/api/geocode';
+import { IconePleine, PLEINE, type NomIcone } from '@/components/icone';
 import { useGeocode } from '@/hooks/use-geocode';
-import { espace, rayon, texte, type Couleurs } from '@/theme';
+import { espace, police, rayon, texte, type Couleurs } from '@/theme';
+import type { Reponse } from '@/utils/accueil';
+import type { Duree } from '@/utils/durees';
 import { distance, formatDistance, type LatLon } from '@/utils/geo';
 import { NOM_LIEU, type Lieux } from '@/utils/lieux';
+import { formatDuration } from '@/utils/route';
 
-import { iconeLieu, type Icone } from './icone-lieu';
+import { iconeLieu } from './icone-lieu';
+import type { Category } from './pins';
 
 const ios = Platform.OS === 'ios';
-const FIELD_HEIGHT = ios ? 52 : 56;
 
-/** Hauteurs de la feuille : le champ seul, avec les récents en pastilles, ou en liste. */
-type Detent = 'reduit' | 'normal' | 'grand';
-const DETENTS: Detent[] = ['reduit', 'normal', 'grand'];
+/** Hauteurs du panneau : le champ seul, l'accueil, ou la recherche en plein écran. */
+type Cran = 'reduit' | 'normal' | 'plein';
+const CRANS: Cran[] = ['reduit', 'normal', 'plein'];
+const cranVoisin = (v: Cran, pas: number) => CRANS[Math.min(CRANS.length - 1, Math.max(0, CRANS.indexOf(v) + pas))]!;
 /** L'app est affichée bord à bord : hauteur totale du clavier, barres système comprises. */
 const EDGE_TO_EDGE = { isStatusBarTranslucentAndroid: true, isNavigationBarTranslucentAndroid: true };
+/** Glissement (pt) qui fait changer de cran. */
+const GLISSE = 24;
+const RECENTS_VUS = 4;
 
-/** Glissement (pt) sur la poignée qui fait changer de hauteur. */
-const SWIPE = 24;
+/** Ce qui passe en premier : un trajet probable, ou la voiture garée. Un chiffre, un nom, une action. */
+export type Tete = { chiffre: string; unite: string; nom: string; detail: string; action: string; onPress: () => void };
+
+/** Deux boutons au plus : ce que Zelo propose, une seule fois. */
+export type Proposition = { titre: string; detail: string; oui: string; non: string; onOui: () => void; onNon: () => void };
 
 type Props = {
   c: Couleurs;
+  /** Hauteur prise en haut par la barre d'état. */
+  haut: number;
   bottomInset: number;
   near: LatLon;
   /** Position du conducteur, pour écrire la distance ; null sans GPS. */
   position: LatLon | null;
-  recents: Place[];
-  carParked: boolean;
-  /** Minuteur de stationnement en cours (#163) : « 52 min · fin 15 h 45 », urgent sous 10 min. */
+  tete: Tete | null;
+  proposition: Proposition | null;
+  /** Minuteur de stationnement en cours (#163), urgent sous 10 min. */
   parking: { label: string; spoken: string; urgent: boolean } | null;
-  /** Garée dans un parking couvert, niveau et place pas encore demandés (#162) : son nom. */
-  carPrompt: string | null;
-  onCarDetails: () => void;
-  onCarLater: () => void;
-  onSelect: (place: Place) => void;
   lieux: Lieux;
-  /** Maison ou Travail : y aller, ou choisir l'adresse si elle manque. */
+  recents: Place[];
+  /** Durée en voiture, par identifiant de lieu (`maison`, `travail`, ou celui d'un récent). */
+  durees: Record<string, Duree>;
+  /** Une réponse par catégorie ; null : rien autour, undefined : pas encore reçue. */
+  reponses: Record<Category, Reponse | null | undefined>;
+  voiture: string;
+  onSelect: (place: Place) => void;
   onLieu: (k: keyof Lieux) => void;
-  onCar: () => void;
-  /** « Quand partir » (#344) : le prochain rendez-vous de l'agenda et l'heure de départ. */
-  partir: { kick: string; nom: string; heure: string; porte: string } | null;
-  onPartir: () => void;
-  /** Un trajet se répète : proposer de lire l'agenda (« Tu vas à Bezannes chaque lundi »). */
-  demande: string | null;
-  onDemandeOui: () => void;
-  onDemandeNon: () => void;
+  onModifier: (k: keyof Lieux) => void;
+  onVider: () => void;
+  onCategorie: (c: Category) => void;
+  onVoiture: () => void;
+  /** Le panneau couvre la carte : ses boutons n'ont plus de place. */
+  onPlein: (plein: boolean) => void;
   /** Les stations les moins chères, seulement quand « Carburant » est allumé sur la carte. */
   encart?: ReactNode;
 };
 
 /**
- * Feuille d'accueil des maquettes (01 · Accueil, 02 · Recherche) : « Où vas-tu ? », bouton
- * Ma voiture et destinations récentes. La saisie fait monter la feuille au-dessus du clavier ; la
- * poignée se glisse (ou se touche) pour passer d'une hauteur à l'autre.
+ * Accueil et recherche (maquette premium.html V5) : le même panneau. En bas, une seule chose en grand,
+ * Maison et Travail, et trois réponses. Tiré vers le haut ou touché, il devient la recherche.
  */
 export function HomePanel(props: Props) {
-  const { c, bottomInset, near, position, recents, carParked, parking, carPrompt, onCarDetails, onCarLater, onSelect, onCar, lieux, onLieu } = props;
-  const { partir, onPartir, demande, onDemandeOui, onDemandeNon, encart } = props;
+  const { c, haut, bottomInset, near, position, tete, proposition, parking, lieux, recents, durees, reponses, voiture, encart } = props;
+  const { onSelect, onLieu, onModifier, onVider, onCategorie, onVoiture, onPlein } = props;
+  const { height } = useWindowDimensions();
   const [query, setQuery] = useState('');
-  const [focused, setFocused] = useState(false);
-  const [detent, setDetent] = useState<Detent>('normal');
-  const { places, loading, failed } = useGeocode(focused ? query : '', near);
+  const [cran, setCran] = useState<Cran>('normal');
+  const champ = useRef<ComponentRef<typeof TextInput>>(null);
+  const plein = cran === 'plein';
+  const { places, loading, failed } = useGeocode(plein ? query : '', near);
 
-  // Le clavier, suivi image par image côté natif (y compris en plein écran sur Android, où la
-  // fenêtre ne se redimensionne plus) : la feuille monte de ce qu'il recouvre.
+  useEffect(() => onPlein(plein), [plein, onPlein]);
+
+  const ferme = () => {
+    Keyboard.dismiss();
+    setQuery('');
+    setCran('normal');
+  };
+  // Android : « retour » referme la recherche avant de quitter l'app.
+  useEffect(() => {
+    if (!plein) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      ferme();
+      return true;
+    });
+    return () => sub.remove();
+  }, [plein]);
+
+  // Le champ est en haut du panneau ouvert : seul le bas de la liste passe sous le clavier.
   const keyboard = useAnimatedKeyboard(EDGE_TO_EDGE);
-  // Android : la marge basse de la carte (barre de gestes) passe sous le clavier. iOS : la carte
-  // flotte, à espace[2] au-dessus du clavier comme au-dessus du bord.
-  const rest = ios ? (bottomInset > 0 ? bottomInset - espace[3] : espace[2]) : 0;
-  const reach = ios ? rest - espace[2] : bottomInset;
-  const lift = useAnimatedStyle(() => {
-    const k = keyboard.height.value;
-    return { transform: [{ translateY: k > 0 ? -Math.max(0, k - reach) : 0 }] };
-  });
+  const sousClavier = useAnimatedStyle(() => ({ height: keyboard.height.value }));
 
-  const handle = useMemo(
+  const geste = useMemo(
     () =>
       PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 4,
+        // Un glissement vertical, où qu'il commence ; un appui reste au bouton touché.
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx),
         onPanResponderRelease: (_, g) => {
-          const step = g.dy < -SWIPE ? 1 : g.dy > SWIPE ? -1 : 0;
-          setDetent((d) => {
-            const i = DETENTS.indexOf(d);
-            // Une simple touche agrandit, ou revient à la hauteur normale.
-            if (step === 0) return d === 'normal' ? 'grand' : 'normal';
-            return DETENTS[Math.min(DETENTS.length - 1, Math.max(0, i + step))];
-          });
+          const pas = g.dy < -GLISSE ? 1 : g.dy > GLISSE ? -1 : 0;
+          if (pas < 0) Keyboard.dismiss();
+          setCran((v) => cranVoisin(v, pas));
         },
       }),
     [],
   );
 
-  const choose = (place: Place) => {
-    Keyboard.dismiss();
-    setQuery('');
-    setFocused(false);
+  const choisir = (place: Place) => {
+    ferme();
     onSelect(place);
   };
+  const cherche = (mots: string) => {
+    setQuery(mots);
+    Keyboard.dismiss();
+  };
+  const categorie = (k: Category) => {
+    ferme();
+    onCategorie(k);
+  };
 
-  const searching = focused && query.trim().length >= 3;
+  const tape = plein && query.trim().length > 0;
+  const seul = !tete && !proposition && !encart && !plein;
 
   return (
-    <Animated.View style={[styles.avoid, lift]} pointerEvents="box-none">
-      <Animated.View
-        layout={LinearTransition.duration(220)}
-        style={[
-          ios ? styles.cardIos : styles.cardAndroid,
-          { backgroundColor: c.fond.surface, paddingBottom: (ios ? espace[4] : espace[4] + bottomInset) },
-          ios && { marginBottom: rest },
-        ]}
-      >
-        <View
-          {...handle.panHandlers}
-          style={styles.handleArea}
+    <Animated.View
+      layout={LinearTransition.duration(260)}
+      style={[
+        styles.panneau,
+        ios && styles.panneauIos,
+        { backgroundColor: c.fond.surface, paddingBottom: plein ? 0 : espace[4] + (ios ? 0 : bottomInset) },
+        ios && { marginBottom: plein ? 0 : Math.max(espace[2], bottomInset - espace[3]) },
+        plein && { height: height - haut - espace[3], borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+      ]}
+      {...(plein ? undefined : geste.panHandlers)}
+    >
+      <View {...(plein ? geste.panHandlers : undefined)}>
+        <Pressable
+          onPress={() => (plein ? ferme() : setCran(cran === 'normal' ? 'plein' : 'normal'))}
+          style={styles.zonePoignee}
           accessibilityRole="adjustable"
-          accessibilityLabel="Taille du panneau"
+          accessibilityLabel="Hauteur du panneau"
           accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-          onAccessibilityAction={(e) =>
-            setDetent((d) => DETENTS[Math.min(2, Math.max(0, DETENTS.indexOf(d) + (e.nativeEvent.actionName === 'increment' ? 1 : -1)))])
-          }
+          onAccessibilityAction={(e) => setCran((v) => cranVoisin(v, e.nativeEvent.actionName === 'increment' ? 1 : -1))}
         >
-          <View style={[styles.handle, { backgroundColor: c.fond.separateur }]} />
+          <View style={[styles.poignee, { backgroundColor: c.texte.secondaire }]} />
+        </Pressable>
+      </View>
+
+      {!plein && encart}
+      {!plein && !encart && proposition && <CarteProposition p={proposition} c={c} />}
+      {!plein && !encart && !proposition && tete && cran !== 'reduit' && <CarteTete t={tete} c={c} />}
+      {!plein && parking && (
+        <Pressable
+          onPress={onVoiture}
+          accessibilityRole="button"
+          accessibilityLabel={parking.spoken}
+          style={({ pressed }) => [styles.minuteur, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
+        >
+          <SymbolView name={{ ios: 'timer', android: 'timer' }} tintColor={parking.urgent ? c.alerte.base : c.action} size={20} />
+          <Text numberOfLines={1} style={[styles.minuteurTexte, { color: parking.urgent ? c.alerte.base : c.texte.principal }]}>
+            {parking.label}
+          </Text>
+        </Pressable>
+      )}
+
+      <View style={styles.rang}>
+        <View style={[styles.champ, seul && styles.champSeul, { backgroundColor: c.fond.attenue }]}>
+          <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} tintColor={c.texte.secondaire} size={24} />
+          <TextInput
+            ref={champ}
+            value={query}
+            onChangeText={setQuery}
+            onFocus={() => setCran('plein')}
+            placeholder="Rechercher une destination"
+            placeholderTextColor={seul ? c.texte.principal : c.texte.secondaire}
+            returnKeyType="search"
+            onSubmitEditing={() => !loading && places[0] && choisir(places[0])}
+            autoCorrect={false}
+            style={[styles.saisie, seul && styles.saisieSeule, { color: c.texte.principal }]}
+            accessibilityLabel="Rechercher une destination"
+          />
+          {loading ? <ActivityIndicator size="small" color={c.texte.secondaire} /> : null}
         </View>
-
-        {searching && (
-          <Results places={places} position={position} loading={loading} failed={failed} c={c} onChoose={choose} />
-        )}
-        {(focused ? !searching : detent === 'grand') && recents.length > 0 && (
-          <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={styles.section}>
-            <Text style={[texte.corpsFort, styles.sectionTitle, { color: c.texte.principal }]}>Récents</Text>
-            {recents.map((p) => (
-              <Row key={p.id} place={p} icon={{ ios: 'clock', android: 'history' }} c={c} onPress={() => choose(p)} />
-            ))}
-          </Animated.View>
-        )}
-        {!focused && detent === 'grand' && (
-          <Pressable onPress={() => router.push('/reglages')} accessibilityRole="button" style={styles.row}>
-            <View style={[styles.rowIcon, { backgroundColor: c.fond.attenue }]}>
-              <SymbolView name={{ ios: 'gearshape', android: 'settings' }} tintColor={c.texte.secondaire} size={18} />
-            </View>
-            <Text style={[texte.corps, { color: c.texte.principal }]}>Réglages</Text>
-          </Pressable>
-        )}
-
-        {demande && !encart && !focused && (
-          <View style={[styles.prompt, { backgroundColor: c.fond.attenue }]} accessibilityRole="summary">
-            <View style={styles.promptText}>
-              <Kick c={c} label={demande} />
-              <Text style={[texte.titre, { color: c.texte.principal }]}>Te dire quand partir ?</Text>
-              <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>
-                {"Zelo lit l'heure et l'adresse des rendez-vous des agendas que tu choisis. Jamais le titre."}
-              </Text>
-            </View>
-            <Pressable
-              onPress={onDemandeOui}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.promptGo, { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 }]}
-            >
-              <Text style={[texte.corpsFort, { color: '#fff' }]}>Choisir les agendas</Text>
-            </Pressable>
-            <Pressable onPress={onDemandeNon} accessibilityRole="button" style={styles.lien}>
-              <Text style={[texte.corpsFort, { color: c.action }]}>Pas maintenant</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {partir && !encart && !demande && !focused && (
-          <View style={styles.partir}>
-            <Kick c={c} label={partir.kick} />
-            <View style={styles.sugg}>
-              <View style={[styles.suggIcon, { backgroundColor: c.fond.attenue }]}>
-                <SymbolView name={{ ios: 'mappin.and.ellipse', android: 'place' }} tintColor={c.texte.principal} size={22} />
-              </View>
-              <View style={styles.rowText}>
-                <Text numberOfLines={1} style={[texte.corpsFort, { color: c.texte.principal }]}>{partir.nom}</Text>
-                <Text style={[texte.corpsFort, styles.chiffres, { color: c.action }]}>{partir.heure}</Text>
-                <Text style={[texte.petit, { color: c.texte.secondaire }]}>{partir.porte}</Text>
-              </View>
-              <Pressable
-                onPress={onPartir}
-                accessibilityRole="button"
-                accessibilityLabel={`Partir vers ${partir.nom}, ${partir.heure}`}
-                style={({ pressed }) => [styles.suggGo, { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 }]}
-              >
-                <Text style={[texte.corpsFort, { color: '#fff' }]}>Partir</Text>
-              </Pressable>
-            </View>
-          </View>
-        )}
-
-        {/* Un seul bouton bleu : la voiture garée attend que « Partir » ou la demande d'agenda soit passé. */}
-        {carPrompt && !encart && !partir && !demande && !focused && (
-          <View style={[styles.prompt, { backgroundColor: c.fond.attenue }]}>
-            <View style={styles.promptText}>
-              <Text numberOfLines={1} style={[texte.corpsFort, { color: c.texte.principal }]}>{`Garée au ${carPrompt}`}</Text>
-              <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>
-                Ajoute le niveau et la place : tu les retrouveras sans réseau.
-              </Text>
-            </View>
-            <View style={styles.promptActions}>
-              <Pressable
-                onPress={onCarDetails}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.promptGo, { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 }]}
-              >
-                <Text style={[texte.corpsFort, { color: '#fff' }]}>Ajouter</Text>
-              </Pressable>
-              <Pressable
-                onPress={onCarLater}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.promptLater, { backgroundColor: c.fond.surface, opacity: pressed ? 0.85 : 1 }]}
-              >
-                <Text style={[texte.corpsFort, { color: c.texte.principal }]}>Plus tard</Text>
-              </Pressable>
-            </View>
-          </View>
-        )}
-
-        {encart && !focused && detent !== 'reduit' && encart}
-
-        {parking && !focused && (
+        {plein && (
           <Pressable
-            onPress={onCar}
+            onPress={() => (query ? (setQuery(''), champ.current?.focus()) : ferme())}
             accessibilityRole="button"
-            accessibilityLabel={parking.spoken}
-            style={({ pressed }) => [styles.timer, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.8 : 1 }]}
+            accessibilityLabel={query ? 'Effacer la recherche' : 'Fermer la recherche'}
+            style={({ pressed }) => [styles.fermer, { opacity: pressed ? 0.5 : 1 }]}
           >
-            <SymbolView name={{ ios: 'timer', android: 'timer' }} tintColor={parking.urgent ? c.alerte.base : c.action} size={20} />
-            <Text numberOfLines={1} style={[texte.corpsFort, styles.chipText, { color: parking.urgent ? c.alerte.base : c.texte.principal }]}>
-              {parking.label}
-            </Text>
+            <SymbolView name={{ ios: 'xmark', android: 'close' }} tintColor={c.texte.principal} size={24} />
           </Pressable>
         )}
+      </View>
 
-        <View style={styles.searchRow}>
-          <View style={[styles.field, { backgroundColor: c.fond.attenue }]}>
-            <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} tintColor={c.texte.secondaire} size={20} />
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              onFocus={() => {
-                setFocused(true);
-                setQuery('');
-              }}
-              onBlur={() => setFocused(false)}
-              placeholder="Où vas-tu ?"
-              placeholderTextColor={c.texte.secondaire}
-              returnKeyType="search"
-              onSubmitEditing={() => !loading && places[0] && choose(places[0])}
-              autoCorrect={false}
-              style={[texte.corps, styles.input, { color: c.texte.principal }]}
-              accessibilityLabel="Rechercher une destination"
-            />
-            {loading && <ActivityIndicator size="small" color={c.texte.tertiaire} />}
-            {query && !loading ? (
-              <Pressable onPress={() => setQuery('')} hitSlop={12} accessibilityRole="button" accessibilityLabel="Effacer">
-                <SymbolView name={{ ios: 'xmark.circle.fill', android: 'close' }} tintColor={c.texte.tertiaire} size={20} />
-              </Pressable>
-            ) : null}
-          </View>
-          <Pressable
-            onPress={onCar}
-            accessibilityRole="button"
-            accessibilityLabel={carParked ? 'Ma voiture' : 'Enregistrer où je me suis garé'}
-            style={({ pressed }) => [
-              styles.car,
-              { borderColor: carParked ? c.action : c.fond.separateur, backgroundColor: c.fond.attenue, opacity: pressed ? 0.8 : 1 },
-            ]}
-          >
-            <SymbolView name={{ ios: 'car.fill', android: 'directions_car' }} tintColor={carParked ? c.action : c.texte.principal} size={22} />
-          </Pressable>
-        </View>
-
-        {!focused && detent === 'normal' && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
-            {(['maison', 'travail'] as const).map((k) => (
+      {cran === 'normal' && (
+        <>
+          <View style={styles.lieux}>
+            {(['maison', 'travail'] as const).map((k, i) => (
               <Pressable
                 key={k}
                 onPress={() => onLieu(k)}
+                onLongPress={() => onModifier(k)}
                 accessibilityRole="button"
-                accessibilityLabel={lieux[k] ? `Aller à ${NOM_LIEU[k]}` : `Ajouter l’adresse : ${NOM_LIEU[k]}`}
-                style={({ pressed }) => [styles.chip, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
+                accessibilityLabel={lieux[k] ? `${NOM_LIEU[k]}${durees[k] ? `, ${formatDuration(durees[k].secondes)}` : ''}` : `Ajouter l’adresse ${NOM_LIEU[k]}`}
+                accessibilityHint={lieux[k] ? 'Appui long pour modifier l’adresse' : undefined}
+                style={({ pressed }) => [styles.lieu, { opacity: pressed ? 0.6 : 1 }]}
               >
-                <SymbolView
-                  name={k === 'maison' ? { ios: 'house.fill', android: 'home' } : { ios: 'briefcase.fill', android: 'work' }}
-                  tintColor={lieux[k] ? c.texte.principal : c.texte.secondaire}
-                  size={16}
-                />
-                <Text style={[texte.corpsFort, { color: lieux[k] ? c.texte.principal : c.texte.secondaire }]}>{NOM_LIEU[k]}</Text>
-              </Pressable>
-            ))}
-            {recents.map((p) => (
-              <Pressable
-                key={p.id}
-                onPress={() => choose(p)}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.chip, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
-              >
-                <SymbolView name={{ ios: 'clock', android: 'history' }} tintColor={c.texte.principal} size={16} />
-                <Text numberOfLines={1} style={[texte.corpsFort, styles.chipText, { color: c.texte.principal }]}>
-                  {p.name}
+                {i > 0 && <View style={[styles.trait, { backgroundColor: c.fond.separateur }]} />}
+                <IconePleine nom={k} size={21} color={lieux[k] ? c.texte.principal : c.texte.secondaire} />
+                <Text style={[styles.lieuNom, { color: c.texte.principal }]}>{NOM_LIEU[k]}</Text>
+                <Text numberOfLines={1} style={[styles.lieuDuree, { color: lieux[k] ? c.texte.secondaire : c.action }]}>
+                  {!lieux[k] ? 'Ajouter' : durees[k] ? formatDuration(durees[k].secondes) : ''}
                 </Text>
               </Pressable>
             ))}
+          </View>
+          <View style={[styles.reponses, { borderTopColor: c.fond.separateur }]}>
+            {CATEGORIES.map(({ cle, icone, nom }) => {
+              const r = reponses[cle];
+              return (
+                <Pressable
+                  key={cle}
+                  onPress={() => onCategorie(cle)}
+                  accessibilityRole="button"
+                  accessibilityLabel={r ? `${nom} : ${r.titre}, ${r.valeur}` : nom}
+                  style={({ pressed }) => [styles.reponse, { opacity: pressed ? 0.6 : 1 }]}
+                >
+                  <View style={styles.reponseTitre}>
+                    <IconePleine nom={icone} size={17} color={c.texte.secondaire} />
+                    <Text numberOfLines={1} style={[styles.reponseNom, { color: c.texte.secondaire }]}>{r?.titre ?? nom}</Text>
+                  </View>
+                  <Text numberOfLines={1} style={[styles.reponseValeur, { color: r ? c.texte.principal : c.action }]}>{r ? r.valeur : r === null ? 'Voir' : ''}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
+
+      {plein && (
+        <Animated.View entering={FadeIn.duration(180)} style={styles.fill}>
+          <ScrollView
+            style={styles.fill}
+            contentContainerStyle={{ paddingTop: espace[2], paddingBottom: bottomInset + espace[4] }}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
+          >
+            {tape ? (
+              <Resultats places={places} attente={loading || query.trim().length < 3} failed={failed} position={position} c={c} onChoose={choisir} />
+            ) : (
+              <>
+                {(['maison', 'travail'] as const).map((k) => (
+                  <Ligne
+                    key={k}
+                    c={c}
+                    icone={<IconePleine nom={k} size={20} color={c.texte.principal} />}
+                    titre={NOM_LIEU[k]}
+                    detail={lieux[k]?.nom ?? 'Ajouter une adresse'}
+                    accent={!lieux[k]}
+                    duree={durees[k]}
+                    onPress={() => {
+                      if (lieux[k]) ferme();
+                      onLieu(k);
+                    }}
+                    modifier={lieux[k] ? { label: `Modifier l’adresse ${NOM_LIEU[k]}`, onPress: () => onModifier(k) } : undefined}
+                  />
+                ))}
+                {recents.length > 0 && (
+                  <Titre c={c} label="Récents" action="Effacer" onAction={onVider} />
+                )}
+                {recents.slice(0, RECENTS_VUS).map((p) => (
+                  <Ligne
+                    key={p.id}
+                    c={c}
+                    icone={<SymbolView name={iconeLieu(p.category)} tintColor={c.texte.secondaire} size={20} />}
+                    titre={p.name}
+                    detail={p.detail}
+                    duree={durees[p.id]}
+                    onPress={() => choisir(p)}
+                  />
+                ))}
+                <Titre c={c} label="À proximité" />
+                <View style={styles.tuiles}>
+                  {CATEGORIES.map(({ cle, icone, nom }) => (
+                    <Tuile key={cle} c={c} icone={icone} nom={nom} onPress={() => categorie(cle)} />
+                  ))}
+                  {ENSEIGNES.map(({ icone, nom, mots }) => (
+                    <Tuile key={nom} c={c} icone={icone} nom={nom} onPress={() => cherche(mots)} />
+                  ))}
+                </View>
+                <View style={styles.reglages}>
+                  <Ligne c={c} icone={<IconePleine nom="voiture" size={20} color={c.texte.secondaire} />} titre="Voiture" detail={voiture} onPress={onVoiture} suite />
+                  <Ligne
+                    c={c}
+                    icone={<SymbolView name={{ ios: 'gearshape', android: 'settings' }} tintColor={c.texte.secondaire} size={20} />}
+                    titre="Réglages"
+                    detail=""
+                    onPress={() => router.push('/reglages')}
+                    suite
+                  />
+                </View>
+              </>
+            )}
           </ScrollView>
-        )}
-      </Animated.View>
+          <Animated.View style={sousClavier} />
+        </Animated.View>
+      )}
     </Animated.View>
   );
 }
 
-function Results(props: { places: Place[]; position: LatLon | null; loading: boolean; failed: boolean; c: Couleurs; onChoose: (p: Place) => void }) {
-  const { places, position, loading, failed, c, onChoose } = props;
-  if (places.length === 0) {
-    if (loading) return null;
-    return (
-      <Text style={[texte.secondaire, styles.empty, { color: failed ? c.alerte.base : c.texte.secondaire }]}>
-        {failed ? 'Recherche indisponible, vérifie ta connexion.' : 'Aucun résultat.'}
-      </Text>
-    );
-  }
-  return (
-    <View style={styles.section}>
-      {places.slice(0, 5).map((p) => (
-        <Row
-          key={p.id}
-          place={p}
-          icon={iconeLieu(p.category)}
-          distance={position ? formatDistance(distance(position, p)) : null}
-          c={c}
-          onPress={() => onChoose(p)}
-        />
-      ))}
-    </View>
-  );
-}
+const CATEGORIES: { cle: Category; icone: keyof typeof PLEINE; nom: string }[] = [
+  { cle: 'carburant', icone: 'carburant', nom: 'Carburant' },
+  { cle: 'stationnement', icone: 'parking', nom: 'Parkings' },
+  { cle: 'recharge', icone: 'recharge', nom: 'Bornes' },
+];
+/** Une tuile qui lance la recherche de ces mots autour de la carte. */
+const ENSEIGNES: { icone: keyof typeof PLEINE; nom: string; mots: string }[] = [
+  { icone: 'restaurants', nom: 'Restaurants', mots: 'restaurant' },
+  { icone: 'courses', nom: 'Courses', mots: 'supermarché' },
+  { icone: 'pharmacies', nom: 'Pharmacies', mots: 'pharmacie' },
+  { icone: 'cafes', nom: 'Cafés', mots: 'café' },
+  { icone: 'hotels', nom: 'Hôtels', mots: 'hôtel' },
+];
 
-function Row(props: {
-  place: Place;
-  icon: Icone;
-  distance?: string | null;
-  c: Couleurs;
-  onPress: () => void;
-}) {
-  const { place, icon, distance: loin, c, onPress } = props;
+function CarteTete({ t, c }: { t: Tete; c: Couleurs }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.fond.attenue }]}>
-      <View style={[styles.rowIcon, { backgroundColor: c.fond.attenue }]}>
-        <SymbolView name={icon} tintColor={c.texte.secondaire} size={18} />
-      </View>
-      <View style={styles.rowText}>
-        <Text numberOfLines={1} style={[texte.corps, { color: c.texte.principal }]}>
-          {place.name}
-        </Text>
-        {place.detail ? (
-          <Text numberOfLines={1} style={[texte.secondaire, { color: c.texte.secondaire }]}>
-            {place.detail}
-          </Text>
-        ) : null}
-      </View>
-      {loin ? <Text style={[texte.secondaire, styles.chiffres, { color: c.texte.secondaire }]}>{loin}</Text> : null}
+    <Pressable onPress={t.onPress} accessibilityRole="button" accessibilityLabel={`${t.nom}, ${t.chiffre} ${t.unite}, ${t.detail}. ${t.action}`} style={styles.tete}>
+      {({ pressed }) => (
+        <>
+          <View style={styles.fill}>
+            <Text numberOfLines={1} style={[styles.chiffre, { color: c.texte.principal }]}>
+              {t.chiffre}
+              <Text style={styles.unite}>{t.unite && ` ${t.unite}`}</Text>
+            </Text>
+            <Text numberOfLines={1} style={[styles.teteNom, { color: c.texte.principal }]}>{t.nom}</Text>
+            <Text numberOfLines={2} style={[styles.teteDetail, { color: c.texte.secondaire }]}>{t.detail}</Text>
+          </View>
+          <View style={[styles.aller, { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 }]}>
+            <Text style={[styles.allerTexte, { color: c.surAction }]}>{t.action}</Text>
+          </View>
+        </>
+      )}
     </Pressable>
   );
 }
 
-const shadow = {
-  shadowColor: '#000',
-  shadowOpacity: 0.14,
-  shadowRadius: 20,
-  shadowOffset: { width: 0, height: -2 },
-  elevation: 8,
-};
-
-const styles = StyleSheet.create({
-  avoid: { width: '100%' },
-  cardIos: { marginHorizontal: espace[2], borderRadius: 34, paddingHorizontal: espace[4], ...shadow },
-  cardAndroid: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: espace[4], ...shadow },
-  // Zone tactile de 28 pt autour de la poignée de 5 pt.
-  handleArea: { alignSelf: 'stretch', alignItems: 'center', paddingTop: espace[2], paddingBottom: espace[3] },
-  handle: { width: 36, height: 5, borderRadius: 3 },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: espace[3] },
-  field: {
-    flex: 1,
-    height: FIELD_HEIGHT,
-    borderRadius: rayon.pilule,
-    paddingHorizontal: espace[4],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: espace[3],
-  },
-  input: { flex: 1, paddingVertical: 0 },
-  car: { width: FIELD_HEIGHT, height: FIELD_HEIGHT, borderRadius: rayon.pilule, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  prompt: { borderRadius: rayon.l, padding: espace[4], marginBottom: espace[3], gap: espace[3] },
-  promptText: { gap: 2 },
-  promptActions: { flexDirection: 'row', gap: espace[2] },
-  lien: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  partir: { marginBottom: espace[3] },
-  kick: { flexDirection: 'row', alignItems: 'center', gap: espace[1] + 2 },
-  sugg: { flexDirection: 'row', alignItems: 'center', gap: espace[3], marginTop: espace[2] },
-  suggIcon: { width: 44, height: 44, borderRadius: rayon.s, alignItems: 'center', justifyContent: 'center' },
-  suggGo: { minHeight: 48, paddingHorizontal: espace[5], borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
-  chiffres: { fontVariant: ['tabular-nums'] },
-  promptGo: { flex: 1, minHeight: 48, borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
-  promptLater: { flex: 1, minHeight: 48, borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
-  timer: { height: 44, borderRadius: rayon.pilule, paddingHorizontal: espace[4], marginBottom: espace[3], flexDirection: 'row', alignItems: 'center', gap: espace[2] },
-  chips: { gap: espace[2], paddingTop: espace[3] },
-  chip: { height: 44, borderRadius: rayon.pilule, paddingHorizontal: espace[4], flexDirection: 'row', alignItems: 'center', gap: espace[2], maxWidth: 220 },
-  chipText: { flexShrink: 1 },
-  section: { paddingBottom: espace[3] },
-  sectionTitle: { paddingVertical: espace[2] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: espace[3], paddingVertical: espace[2], borderRadius: rayon.s },
-  rowIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  rowText: { flex: 1 },
-  empty: { paddingVertical: espace[4] },
-});
-
-/** Ligne d'introduction : d'où vient la suggestion (« Agenda · Travail · 8 h 15 »). */
-function Kick({ c, label }: { c: Couleurs; label: string }) {
+function CarteProposition({ p, c }: { p: Proposition; c: Couleurs }) {
   return (
-    <View style={styles.kick}>
-      <SymbolView name={{ ios: 'calendar', android: 'calendar_today' }} tintColor={c.texte.secondaire} size={14} />
-      <Text numberOfLines={1} style={[texte.petit, styles.chipText, { color: c.texte.secondaire }]}>{label}</Text>
+    <View style={styles.proposition}>
+      <Text style={[texte.titre, { color: c.texte.principal }]}>{p.titre}</Text>
+      <Text style={[styles.teteDetail, { color: c.texte.secondaire }]}>{p.detail}</Text>
+      <View style={styles.choix}>
+        <Pressable onPress={p.onOui} accessibilityRole="button" style={({ pressed }) => [styles.bouton, { backgroundColor: c.action, opacity: pressed ? 0.85 : 1 }]}>
+          <Text style={[texte.corpsFort, { color: c.surAction }]}>{p.oui}</Text>
+        </Pressable>
+        <Pressable onPress={p.onNon} accessibilityRole="button" style={({ pressed }) => [styles.bouton, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}>
+          <Text style={[texte.corpsFort, { color: c.texte.principal }]}>{p.non}</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
+
+function Resultats(props: { places: Place[]; attente: boolean; failed: boolean; position: LatLon | null; c: Couleurs; onChoose: (p: Place) => void }) {
+  const { places, attente, failed, position, c, onChoose } = props;
+  if (places.length === 0) {
+    if (attente) return null;
+    return <Text style={[styles.vide, { color: c.texte.secondaire }]}>{failed ? 'Recherche indisponible pour le moment' : 'Aucun résultat'}</Text>;
+  }
+  return places.map((p) => (
+    <Ligne
+      key={p.id}
+      c={c}
+      icone={<SymbolView name={iconeLieu(p.category)} tintColor={c.texte.secondaire} size={20} />}
+      titre={p.name}
+      detail={p.detail}
+      loin={position ? formatDistance(distance(position, p)) : undefined}
+      onPress={() => onChoose(p)}
+    />
+  ));
+}
+
+type LigneProps = {
+  c: Couleurs;
+  icone: ReactNode;
+  titre: string;
+  detail: string;
+  /** Le détail est une action à faire (« Ajouter une adresse »). */
+  accent?: boolean;
+  duree?: Duree;
+  loin?: string;
+  suite?: boolean;
+  modifier?: { label: string; onPress: () => void };
+  onPress: () => void;
+};
+
+/** Une ligne de la recherche, partout la même : icône, nom, adresse, et le temps pour y aller. */
+export function Ligne({ c, icone, titre, detail, accent, duree, loin, suite, modifier, onPress }: LigneProps) {
+  return (
+    <View style={[styles.ligne, { borderBottomColor: c.fond.separateur }]}>
+      <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.ligneAppui, { opacity: pressed ? 0.5 : 1 }]}>
+        <View style={[styles.rond, { backgroundColor: c.fond.attenue }]}>{icone}</View>
+        <View style={styles.fill}>
+          <Text numberOfLines={1} style={[styles.ligneTitre, { color: c.texte.principal }]}>{titre}</Text>
+          {detail ? <Text numberOfLines={1} style={[styles.ligneDetail, { color: accent ? c.action : c.texte.secondaire }]}>{detail}</Text> : null}
+        </View>
+        {duree ? (
+          <View style={styles.fin}>
+            <Text style={[styles.ligneDuree, { color: c.texte.principal }]}>{formatDuration(duree.secondes)}</Text>
+            <Text style={[styles.ligneDetail, { color: c.texte.secondaire }]}>{formatDistance(duree.metres)}</Text>
+          </View>
+        ) : loin ? (
+          <Text style={[styles.ligneDetail, { color: c.texte.secondaire }]}>{loin}</Text>
+        ) : null}
+        {suite ? <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} tintColor={c.texte.secondaire} size={20} /> : null}
+      </Pressable>
+      {modifier ? (
+        <Pressable onPress={modifier.onPress} accessibilityRole="button" accessibilityLabel={modifier.label} style={({ pressed }) => [styles.modifier, { opacity: pressed ? 0.5 : 1 }]}>
+          <SymbolView name={CRAYON} tintColor={c.texte.secondaire} size={20} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+const CRAYON: NomIcone = { ios: 'pencil', android: 'edit' };
+
+function Titre({ c, label, action, onAction }: { c: Couleurs; label: string; action?: string; onAction?: () => void }) {
+  return (
+    <View style={styles.titre}>
+      <Text accessibilityRole="header" style={[styles.titreTexte, { color: c.texte.secondaire }]}>{label}</Text>
+      {action ? (
+        <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={`${action} : ${label}`} style={styles.titreAction}>
+          <Text style={[styles.titreActionTexte, { color: c.texte.secondaire }]}>{action}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function Tuile({ c, icone, nom, onPress }: { c: Couleurs; icone: keyof typeof PLEINE; nom: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.tuile, { opacity: pressed ? 0.6 : 1 }]}>
+      <View style={[styles.tuileRond, { backgroundColor: c.fond.attenue }]}>
+        <IconePleine nom={icone} size={25} color={c.texte.principal} />
+      </View>
+      <Text numberOfLines={1} style={[styles.tuileNom, { color: c.texte.principal }]}>{nom}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  panneau: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: espace[5],
+    shadowColor: '#151B2A',
+    shadowOpacity: 0.12,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: -6 },
+    elevation: 12,
+  },
+  panneauIos: { marginHorizontal: espace[2], borderRadius: 34 },
+  // Zone tactile de 26 pt autour de la poignée de 4 pt.
+  zonePoignee: { alignSelf: 'stretch', alignItems: 'center', height: 26, paddingTop: 9 },
+  poignee: { width: 36, height: 4, borderRadius: 2, opacity: 0.35 },
+
+  tete: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 2, paddingBottom: 18 },
+  chiffre: { fontFamily: police, fontSize: 42, lineHeight: 46, fontWeight: '600', letterSpacing: -1.2 },
+  unite: { fontSize: 21, letterSpacing: -0.1 },
+  teteNom: { fontFamily: police, fontSize: 18, lineHeight: 24, fontWeight: '600', marginTop: 2 },
+  teteDetail: { fontFamily: police, fontSize: 15, lineHeight: 20 },
+  aller: { height: 60, borderRadius: 30, paddingHorizontal: 28, alignItems: 'center', justifyContent: 'center' },
+  allerTexte: { fontFamily: police, fontSize: 19, lineHeight: 24, fontWeight: '600' },
+  proposition: { gap: espace[1], paddingBottom: 18 },
+  choix: { flexDirection: 'row', gap: espace[2] + 2, marginTop: espace[3] },
+  bouton: { flex: 1, minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', paddingHorizontal: espace[3] },
+  minuteur: { height: 48, borderRadius: 24, paddingHorizontal: 18, marginBottom: espace[3], flexDirection: 'row', alignItems: 'center', gap: espace[2] + 2 },
+  minuteurTexte: { flexShrink: 1, fontFamily: police, fontSize: 16, lineHeight: 22, fontWeight: '600', fontVariant: ['tabular-nums'] },
+
+  rang: { flexDirection: 'row', alignItems: 'center' },
+  champ: { flex: 1, height: 54, borderRadius: rayon.pilule, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: espace[3] },
+  champSeul: { height: 66, paddingHorizontal: espace[6] - 2 },
+  saisie: { flex: 1, paddingVertical: 0, fontFamily: police, fontSize: 17 },
+  saisieSeule: { fontSize: 19, fontWeight: '600' },
+  fermer: { width: 48, height: 54, marginRight: -espace[3], alignItems: 'center', justifyContent: 'center' },
+
+  lieux: { flexDirection: 'row', marginTop: 6 },
+  lieu: { flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  trait: { width: 1, height: 24, marginRight: 9 },
+  lieuNom: { fontFamily: police, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  lieuDuree: { flexShrink: 1, fontFamily: police, fontSize: 16, lineHeight: 22 },
+  reponses: { flexDirection: 'row', borderTopWidth: 1, paddingTop: espace[3], gap: espace[3] },
+  reponse: { flex: 1, minHeight: 50 },
+  reponseTitre: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  reponseNom: { flexShrink: 1, fontFamily: police, fontSize: 14, lineHeight: 18 },
+  reponseValeur: { fontFamily: police, fontSize: 21, lineHeight: 28, fontWeight: '600', letterSpacing: -0.3, marginTop: 2 },
+
+  ligne: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
+  ligneAppui: { flex: 1, minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  rond: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  ligneTitre: { fontFamily: police, fontSize: 17, lineHeight: 22, fontWeight: '500' },
+  ligneDetail: { fontFamily: police, fontSize: 14, lineHeight: 19 },
+  ligneDuree: { fontFamily: police, fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  fin: { alignItems: 'flex-end' },
+  modifier: { width: 44, height: 56, marginRight: -espace[3], marginLeft: espace[1], alignItems: 'center', justifyContent: 'center' },
+  titre: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginTop: espace[3] },
+  titreTexte: { fontFamily: police, fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  titreAction: { height: 44, justifyContent: 'center', paddingLeft: espace[4] },
+  titreActionTexte: { fontFamily: police, fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  tuiles: { flexDirection: 'row', flexWrap: 'wrap', rowGap: espace[4], marginHorizontal: -6, marginTop: 6 },
+  tuile: { width: '25%', alignItems: 'center', gap: espace[2] },
+  tuileRond: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
+  tuileNom: { fontFamily: police, fontSize: 14, lineHeight: 18, fontWeight: '500' },
+  reglages: { marginTop: espace[5] },
+  vide: { fontFamily: police, fontSize: 16, lineHeight: 22, paddingVertical: espace[6] },
+});
