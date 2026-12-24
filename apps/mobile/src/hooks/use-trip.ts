@@ -62,7 +62,7 @@ export function afterDrive({ target, walk }: Trip, r: Route, start: number): num
 }
 
 const message = (e: unknown) =>
-  e instanceof ApiError && e.status === 422 ? e.message : 'Itinéraire indisponible, vérifie ta connexion.';
+  e instanceof ApiError && e.status === 422 ? e.message : 'Itinéraire indisponible. Connexion requise.';
 
 /**
  * Trajet en cours : calcule les itinéraires voiture (avec alternatives) jusqu'au point d'arrêt,

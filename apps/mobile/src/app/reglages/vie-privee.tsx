@@ -102,23 +102,23 @@ export default function ViePrivee() {
       <Host style={{ flex: 1 }} colorScheme={dark ? 'dark' : 'light'} seedColor={c.action}>
         <FieldGroup>
           <FieldGroup.Section title="Sur ce téléphone seulement">
-            <ListItem trailing={valeur(voiture ? (voiture.place ?? 'Notée') : 'Aucune')}>{titre('Ta voiture garée')}</ListItem>
-            <ListItem trailing={valeur(String(Object.keys(rues).length))}>{titre('Rues où tu t’es garé')}</ListItem>
+            <ListItem trailing={valeur(voiture ? (voiture.place ?? 'Enregistrée') : 'Aucune')}>{titre('Voiture garée')}</ListItem>
+            <ListItem trailing={valeur(String(Object.keys(rues).length))}>{titre('Historique de stationnement')}</ListItem>
             <ListItem trailing={valeur(String(recents.length))}>{titre('Recherches récentes')}</ListItem>
             <ListItem trailing={valeur(nbLieux ? String(nbLieux) : 'Aucun')}>{titre('Maison et Travail')}</ListItem>
-            <ListItem trailing={valeur(profil?.nom ?? (ve ? `${ve.brand} ${ve.model}` : 'Aucun'))}>{titre('Ton véhicule')}</ListItem>
+            <ListItem trailing={valeur(profil?.nom ?? (ve ? `${ve.brand} ${ve.model}` : 'Aucun'))}>{titre('Véhicule')}</ListItem>
             <FieldGroup.SectionFooter>
-              <Note c={c}>Rien de tout cela n’est envoyé à Zelo.</Note>
+              <Note c={c}>Ces données ne sont jamais envoyées à Zelo.</Note>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
 
-          <FieldGroup.Section title="Partagé sans ton nom">
-            <ListItem trailing={valeur('Sans compte')} supportingText="Un par un, quand tu les envoies">
+          <FieldGroup.Section title="Partagé sans nom">
+            <ListItem trailing={valeur('Sans compte')} supportingText="Envoyés un par un, à chaque signalement">
               {titre('Signalements')}
             </ListItem>
             <ListItem supportingText={id}>{titre('Identifiant de ce téléphone')}</ListItem>
             <FieldGroup.SectionFooter>
-              <Note c={c}>Ni vidéo, ni photo, ni trajet. L’identifiant change tous les 30 jours ; donne-le seulement pour demander l’accès à tes signalements ou leur effacement.</Note>
+              <Note c={c}>Aucune vidéo, aucune photo, aucun trajet. L’identifiant change tous les 30 jours. Il ne sert qu’à demander l’accès aux signalements envoyés, ou leur effacement.</Note>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
 
@@ -129,7 +129,7 @@ export default function ViePrivee() {
             </ListItem>
             {carBluetoothAvailable && <ListItem trailing={valeur(reliee ? '1 voiture' : 'Aucune')}>{titre('Voiture reliée')}</ListItem>}
             <FieldGroup.SectionFooter>
-              <Note c={c}>Chacune se change dans les réglages du téléphone.</Note>
+              <Note c={c}>Modifiables dans les réglages du téléphone.</Note>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
 
@@ -145,9 +145,9 @@ export default function ViePrivee() {
           <Column spacing={8} style={{ paddingHorizontal: 20, paddingTop: 20 }}>
             <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Tout effacer de ce téléphone ?</Text>
             <Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>
-              {'Ta voiture garée, les rues où tu t’es garé, tes recherches récentes, Maison et Travail, ton véhicule et tes réglages.'}
+              {'Voiture garée, historique de stationnement, recherches récentes, Maison et Travail, véhicule et réglages.'}
             </Text>
-            <Note c={c}>Les signalements déjà envoyés restent sur la carte, sans lien avec toi.</Note>
+            <Note c={c}>Les signalements déjà envoyés restent sur la carte, sans lien avec ce téléphone.</Note>
           </Column>
           <List>
             <ListItem onPress={efface ? undefined : () => void toutEffacer()}>{titre(efface ? 'Effacement…' : 'Tout effacer', c.alerte.base)}</ListItem>

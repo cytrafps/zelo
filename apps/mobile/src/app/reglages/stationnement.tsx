@@ -8,7 +8,7 @@ import { CLE_APPLI, NOM_APPLI, type Appli } from '@/utils/paiement';
 const CHOIX: [Appli, string | null][] = [
   ['easypark', null],
   ['paybyphone', null],
-  ['horodateur', 'Ticket papier, puis l’heure de fin dans Zelo'],
+  ['horodateur', 'Ticket papier, heure de fin à saisir dans Zelo'],
 ];
 
 /**
@@ -23,7 +23,7 @@ export default function Stationnement() {
       <Stack.Screen options={{ headerShown: true, title: 'Stationnement', headerBackTitle: 'Réglages' }} />
       <Host style={{ flex: 1 }} colorScheme={dark ? 'dark' : 'light'} seedColor={c.action}>
         <FieldGroup>
-          <FieldGroup.Section title="Payer dans la rue">
+          <FieldGroup.Section title="Paiement en voirie">
             {CHOIX.map(([k, sous]) => (
               <ListItem
                 key={k}
@@ -36,7 +36,7 @@ export default function Stationnement() {
             ))}
             <FieldGroup.SectionFooter>
               <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
-                Zelo ouvre l’appli choisie avec le code de la zone, dans les villes dont il connaît les codes (Reims pour l’instant).
+                L’application choisie s’ouvre avec le code de la zone, dans les villes dont les codes sont connus (Reims pour le moment).
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>

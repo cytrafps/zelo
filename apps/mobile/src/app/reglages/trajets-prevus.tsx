@@ -22,7 +22,7 @@ export default function TrajetsPrevus() {
             {prevus.map((p) => (
               <ListItem
                 key={p.id}
-                supportingText={`${p.depuis ? `Depuis ${p.depuis.name}, à` : 'À'} la porte ${jour(p.porte, now)} à ${formatClock(new Date(p.porte))}`}
+                supportingText={`${p.depuis ? `Depuis ${p.depuis.name}, arrivée` : 'Arrivée'} ${jour(p.porte, now)} à ${formatClock(new Date(p.porte))}`}
                 trailing={<Button label="Retirer" variant="text" onPress={() => setTous((l) => prevusAVenir(l, Date.now()).filter((x) => x.id !== p.id))} />}
               >
                 <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{p.place.name}</Text>
@@ -31,8 +31,8 @@ export default function TrajetsPrevus() {
             <FieldGroup.SectionFooter>
               <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
                 {prevus.length
-                  ? 'Zelo te dit quand partir, comme pour un rendez-vous de l’agenda.'
-                  : 'Aucun trajet prévu. Dans l’aperçu d’un trajet, menu Départ, « Prévoir un trajet… ».'}
+                  ? 'Un rappel indique l’heure de départ, comme pour un rendez-vous de l’agenda.'
+                  : 'Aucun trajet prévu. Pour en ajouter un : aperçu d’un trajet, menu « Départ », « Prévoir ce trajet ».'}
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>

@@ -35,7 +35,7 @@ test('vignettes refusées : « V4 » refuse Crit’Air 4, 5 et sans vignette', (
     (['EL', 'V1', 'V2', 'V3', 'V4', 'V5', 'NC'] as const).filter((v) => refused(v, rule)),
     ['V4', 'V5', 'NC'],
   );
-  assert.equal(critairLabel('V3'), "Crit'Air 3");
+  assert.equal(critairLabel('V3'), "Crit’Air 3");
   assert.equal(critairLabel('EL'), 'électrique');
 });
 

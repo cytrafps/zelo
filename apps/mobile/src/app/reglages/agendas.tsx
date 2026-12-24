@@ -52,7 +52,7 @@ export default function Agendas() {
         <FieldGroup>
           {agendas === 'refuse' && (
             <FieldGroup.Section>
-              <ListItem onPress={() => void Linking.openSettings()} supportingText="Autorise l'agenda dans les réglages du téléphone">
+              <ListItem onPress={() => void Linking.openSettings()} supportingText="Accès à l’agenda à autoriser dans les réglages du téléphone">
                 {titre("Ouvrir les réglages")}
               </ListItem>
             </FieldGroup.Section>
@@ -77,7 +77,7 @@ export default function Agendas() {
                 ))}
               {i === comptes.length - 1 && (
                 <FieldGroup.SectionFooter>
-                  {pied("Zelo lit l'heure et l'adresse, jamais le titre ni les invités. Un rendez-vous sans adresse est ignoré.")}
+                  {pied("Seules l’heure et l’adresse sont lues, jamais le titre ni les invités. Un rendez-vous sans adresse est ignoré.")}
                 </FieldGroup.SectionFooter>
               )}
             </FieldGroup.Section>

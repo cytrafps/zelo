@@ -19,7 +19,7 @@ type Props = {
 type Step = 'ask' | 'cause' | { kind: ConfirmationKind } | 'sent' | 'queued';
 
 /**
- * « Elle marche ? » (#160, maquette borne.html) : posée une fois, voiture garée à la borne visée,
+ * « Borne en service ? » (#160, maquette borne.html) : posée une fois, voiture garée à la borne visée,
  * jamais en roulant. Trois réponses, puis la cause si elle ne charge pas. La réponse part après
  * 5 s, annulable ; sans réseau, elle attend dans la file d'envoi.
  */
@@ -69,47 +69,47 @@ export function ConfirmSheet({ station, point, send, onClose }: Props) {
       <BottomSheet isPresented={station !== null && point !== null} onDismiss={close} snapPoints={['half']}>
         <Column spacing={4} style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 }}>
           <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{name}</Text>
-          {step === 'ask' && <Title c={c}>Elle marche ?</Title>}
-          {step === 'cause' && <Title c={c}>Qu’est-ce qui bloque ?</Title>}
+          {step === 'ask' && <Title c={c}>Borne en service ?</Title>}
+          {step === 'cause' && <Title c={c}>Cause du problème</Title>}
         </Column>
         {step === 'ask' && (
           <>
             <List>
-              <Choice c={c} label="Oui, je charge" onPress={() => answer('marche')} />
-              <Choice c={c} label="Elle est prise" onPress={() => answer('occupee')} />
-              <Choice c={c} label="Elle ne charge pas" danger onPress={() => setStep('cause')} />
+              <Choice c={c} label="Oui, recharge en cours" onPress={() => answer('marche')} />
+              <Choice c={c} label="Borne occupée" onPress={() => answer('occupee')} />
+              <Choice c={c} label="Recharge impossible" danger onPress={() => setStep('cause')} />
             </List>
-            <Button label="Pas maintenant" variant="text" onPress={close} />
+            <Button label="Plus tard" variant="text" onPress={close} />
           </>
         )}
         {step === 'cause' && (
           <>
             <List>
-              <Choice c={c} label="La borne : écran éteint, câble, erreur" danger onPress={() => answer('en_panne')} />
-              <Choice c={c} label="Le paiement est refusé" onPress={() => answer('paiement_refuse')} />
+              <Choice c={c} label="Borne : écran éteint, câble, erreur" danger onPress={() => answer('en_panne')} />
+              <Choice c={c} label="Paiement refusé" onPress={() => answer('paiement_refuse')} />
             </List>
-            {/* « Je ne sais pas » : la preuve la plus faible, on ne déclare pas une panne sur un doute. */}
-            <Button label="Je ne sais pas" variant="text" onPress={() => answer('paiement_refuse')} />
+            {/* « Cause inconnue » : la preuve la plus faible, on ne déclare pas une panne sur un doute. */}
+            <Button label="Cause inconnue" variant="text" onPress={() => answer('paiement_refuse')} />
           </>
         )}
         {typeof step === 'object' && (
-          <Done c={c} title="Merci, c’est noté" detail={DONE[step.kind]}>
+          <Done c={c} title="Réponse enregistrée" detail={DONE[step.kind]}>
             <Button label="Annuler" variant="text" onPress={undo} />
           </Done>
         )}
-        {step === 'sent' && <Done c={c} title="Merci, c’est noté" detail="Les prochains conducteurs le voient déjà." />}
-        {step === 'queued' && <Done c={c} title="Réponse gardée" detail="Pas de réseau ici. Elle part dès qu’il revient." />}
+        {step === 'sent' && <Done c={c} title="Réponse enregistrée" detail="Déjà visible par les autres conducteurs." />}
+        {step === 'queued' && <Done c={c} title="Réponse en attente" detail="Envoi automatique au retour du réseau." />}
       </BottomSheet>
     </Host>
   );
 }
 
 const DONE: Record<ConfirmationKind, string> = {
-  marche: 'Les prochains conducteurs la verront en service.',
-  occupee: 'Les prochains conducteurs la verront prise.',
-  libre: 'Les prochains conducteurs la verront libre.',
-  en_panne: 'Les prochains conducteurs seront prévenus.',
-  paiement_refuse: 'Les prochains conducteurs seront prévenus.',
+  marche: 'Borne indiquée en service aux autres conducteurs.',
+  occupee: 'Borne indiquée occupée aux autres conducteurs.',
+  libre: 'Borne indiquée libre aux autres conducteurs.',
+  en_panne: 'Les autres conducteurs seront prévenus.',
+  paiement_refuse: 'Les autres conducteurs seront prévenus.',
 };
 
 function Title({ c, children }: { c: Couleurs; children: string }) {

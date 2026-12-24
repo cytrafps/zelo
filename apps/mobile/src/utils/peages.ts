@@ -30,5 +30,5 @@ export function nextToll(tolls: readonly Toll[], traveled: number, toNext: numbe
 /** « 14,60 € », ou rien quand le prix à payer là n'est pas sûr. */
 export const tollPrice = (t: TollStop) => (t.price ? `${euros.format(t.price)} €` : '');
 
-/** « Péage, prends un ticket », « Péage, 14,60 € », ou « Péage » seul quand on n'en sait pas plus. */
-export const tollText = (t: TollStop) => ['Péage', t.kind === 'ticket' ? 'prends un ticket' : tollPrice(t)].filter(Boolean).join(', ');
+/** « Péage, ticket à prendre », « Péage, 14,60 € », ou « Péage » seul quand on n'en sait pas plus. */
+export const tollText = (t: TollStop) => ['Péage', t.kind === 'ticket' ? 'ticket à prendre' : tollPrice(t)].filter(Boolean).join(', ');

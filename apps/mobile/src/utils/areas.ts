@@ -17,7 +17,7 @@ const SERVICE_LABEL: Record<AreaService, string> = {
 export const areaName = (a: Area) => a.name || (a.kind === 'services' ? 'Aire de service' : 'Aire de repos');
 
 /** « Restauration · Douches · Camping-car » : les services, dans l'ordre fourni par l'API. */
-export const areaServices = (a: Area) => a.services.map((s) => SERVICE_LABEL[s]).join(' · ');
+export const areaServices = (a: Area) => a.services.map((s) => SERVICE_LABEL[s]).join(', ');
 
 /** « Gazole 1,76 € · E10 1,85 € » : les deux carburants les plus courants que l'aire vend. */
 export function areaFuel(a: Area) {
@@ -25,7 +25,7 @@ export function areaFuel(a: Area) {
   return FUEL_ORDER.filter((f) => f in a.fuel!)
     .slice(0, 2)
     .map((f) => `${f} ${a.fuel![f].toFixed(2).replace('.', ',')} €`)
-    .join(' · ');
+    .join(', ');
 }
 
 /** « 3/4 bornes libres », « 0/4 bornes libres · 1 en panne », « Bornes en panne », « 4 bornes » sans état publié. */

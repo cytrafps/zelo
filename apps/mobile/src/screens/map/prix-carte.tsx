@@ -23,7 +23,7 @@ export function CarburantSheet(props: { isPresented: boolean; fuel: Fuel; mode: 
       <BottomSheet isPresented={isPresented} onDismiss={onDismiss}>
         <Column spacing={4} style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 4 }}>
           <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Carburant</Text>
-          <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Celui de ton véhicule, sauf si tu changes ici.</Text>
+          <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Par défaut, celui du véhicule enregistré.</Text>
         </Column>
         <RNHostView matchContents={{ vertical: true }} style={{ width: '100%' }}>
           <View style={styles.choix} accessibilityRole="radiogroup">
@@ -79,9 +79,9 @@ export function PourTonPlein(props: { lignes: Ligne<FuelStation>[]; fuel: Fuel; 
     <View style={styles.section}>
       <View style={styles.entete}>
         <View style={styles.flex}>
-          <RNText style={[texte.corpsFort, { color: c.texte.principal }]}>Le moins cher autour de toi</RNText>
+          <RNText style={[texte.corpsFort, { color: c.texte.principal }]}>Les moins chers à proximité</RNText>
           <RNText style={[texte.secondaire, { color: c.texte.secondaire }]}>
-            {lignes.length ? `${fuelLabel(fuel)}, détour compris` : `Aucune station avec du ${fuelLabel(fuel)} ici`}
+            {lignes.length ? `${fuelLabel(fuel)}, détour compris` : `Aucune station ne propose du ${fuelLabel(fuel)} ici`}
           </RNText>
         </View>
         <Pressable onPress={onChanger} accessibilityRole="button" accessibilityLabel="Changer de carburant" style={styles.changer}>
@@ -102,7 +102,7 @@ export function PourTonPlein(props: { lignes: Ligne<FuelStation>[]; fuel: Fuel; 
             <RNText numberOfLines={1} style={[texte.secondaire, { color: c.texte.secondaire }]}>
               {l.ferme
                 ? fermee(l.s.opensAt, now)
-                : `à ${formatDistance(l.metres)}${nuit && l.s.automate ? ' · automate 24/24' : ''}${l.ancien ? ` · prix d’il y a ${ageJours(datePrix(l.s, fuel), now)} jours` : ''}`}
+                : `à ${formatDistance(l.metres)}${nuit && l.s.automate ? ', automate 24/24' : ''}${l.ancien ? `, prix d’il y a ${ageJours(datePrix(l.s, fuel), now)} jours` : ''}`}
             </RNText>
           </View>
           <View style={styles.droite}>

@@ -48,7 +48,7 @@ export function ReportSheet({ isPresented, onDismiss, position, send: submit }: 
       close();
     } catch (e) {
       setPending(null);
-      setNotice(e instanceof ApiError ? e.message : 'Pas de connexion. Réessaie dans un instant.');
+      setNotice(e instanceof ApiError ? e.message : 'Connexion requise. Nouvel essai possible dans un instant.');
     }
   };
 
@@ -85,7 +85,7 @@ export function ReportSheet({ isPresented, onDismiss, position, send: submit }: 
   const dismiss = () => (waiting.current ? void commit() : close());
 
   // La position n'est dite que si elle surprend : sans GPS, c'est le centre de la carte.
-  const message = notice ?? (position.source === 'gps' ? null : 'Position indisponible : le centre de la carte sera signalé');
+  const message = notice ?? (position.source === 'gps' ? null : 'Position indisponible, le centre de la carte sera signalé');
 
   return (
     <Host matchContents colorScheme={dark ? 'dark' : 'light'} seedColor={c.action}>

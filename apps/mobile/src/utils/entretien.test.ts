@@ -35,7 +35,7 @@ test('lignes de la maquette', () => {
   });
   const contre = ligneCT({ ct: { date: '2026-12-01', resultat: 'majeure' } })!;
   assert.equal(contre.valeur, 'Avant le 1er février 2027');
-  assert.equal(contre.sous, "Défaillance majeure le 1er décembre 2026. Tu peux rouler d'ici là.");
+  assert.equal(contre.sous, 'Défaillance majeure le 1er décembre 2026. Circulation autorisée d’ici là.');
   assert.ok(contre.alerte);
   assert.equal(ligneCT({ immat: '2024-03-15' })!.valeur, 'Entre le 15 septembre 2027 et le 15 mars 2028');
   assert.equal(formatJour(new Date(2027, 1, 1)), '1er février 2027');
@@ -63,7 +63,7 @@ test('rappels : un mois avant (deux semaines pour une contre-visite), à 9 h, ja
   assert.match(ct!.body, /135 €/);
   assert.equal(iso(rev!.at), '2027-2-1');
   assert.equal(rev!.title, 'Révision en mars 2027');
-  assert.equal(nb(rev!.body), "D'après ton carnet, ou à 60 000 km.");
+  assert.equal(nb(rev!.body), "Selon le carnet d’entretien, ou à 60 000 km.");
   const contre = rappels({ ct: { date: '2026-12-01', resultat: 'majeure' }, rappel: true }, lundi);
   assert.equal(iso(contre[0]!.at), '2027-1-18');
   assert.equal(contre[0]!.title, 'Contre-visite avant le 1er février');

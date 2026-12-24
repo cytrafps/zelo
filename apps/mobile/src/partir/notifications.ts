@@ -31,7 +31,7 @@ function preparerCanal() {
     await Notifications.setNotificationCategoryAsync(CATEGORY, [
       { identifier: ACTION_PARTIR, buttonTitle: 'Partir', options: { opensAppToForeground: true } },
       // shortcut: ouvre l'app aussi ; sans elle, l'écart ne serait lu qu'au prochain lancement sur Android.
-      { identifier: ACTION_PAS_AUJOURDHUI, buttonTitle: "Pas aujourd'hui", options: { opensAppToForeground: true } },
+      { identifier: ACTION_PAS_AUJOURDHUI, buttonTitle: 'Pas aujourd’hui', options: { opensAppToForeground: true } },
     ]);
   })().catch(() => {
     canal = null;
@@ -63,8 +63,8 @@ export async function programmerRappel(d: Depart, at: number) {
   await preparerCanal();
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: `Départ à ${formatClock(new Date(d.depart))} · ${d.agenda}`,
-      body: `À la porte à ${formatClock(new Date(d.door))} · ${d.nom}`,
+      title: `Départ à ${formatClock(new Date(d.depart))}, ${d.agenda}`,
+      body: `${d.nom}, arrivée à ${formatClock(new Date(d.door))}`,
       categoryIdentifier: CATEGORY,
       data: data(d),
     },
@@ -77,8 +77,8 @@ export async function prevenirPlusTot(d: Depart, minutes: number, raison: string
   await preparerCanal();
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: `Partir à ${formatClock(new Date(d.depart))}, ${minutes} min plus tôt`,
-      body: `${raison}. Par un détour, à la porte à ${formatClock(new Date(d.door))}.`,
+      title: `Départ avancé de ${minutes} min, à ${formatClock(new Date(d.depart))}`,
+      body: `${raison}. Par un détour, arrivée à ${formatClock(new Date(d.door))}.`,
       categoryIdentifier: CATEGORY,
       data: data(d),
     },

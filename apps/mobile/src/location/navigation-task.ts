@@ -51,7 +51,7 @@ async function start(): Promise<boolean> {
       showsBackgroundLocationIndicator: true,
       foregroundService: {
         notificationTitle: 'Guidage Zelo en cours',
-        notificationBody: 'Ta position sert au guidage jusqu’à l’arrivée.',
+        notificationBody: 'Position utilisée jusqu’à l’arrivée.',
         notificationColor: '#1C1B19',
         killServiceOnDestroy: true,
       },

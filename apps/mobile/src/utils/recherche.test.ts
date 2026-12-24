@@ -36,7 +36,7 @@ test('sans position, l’ordre reçu est gardé', () => {
 
 test('un lieu se décrit avec ce qu’OpenStreetMap connaît', () => {
   const villa = lieuTrouve(lieu('node/1', 'La Villa', { kind: 'Restaurant', cuisine: 'italien', address: '30 Rue de Mars', city: '51100 Reims' }));
-  assert.deepEqual([villa.id, villa.label, villa.detail], ['osm:node/1', 'La Villa, Reims', 'Restaurant, italien · 30 Rue de Mars']);
+  assert.deepEqual([villa.id, villa.label, villa.detail], ['osm:node/1', 'La Villa, Reims', 'Restaurant, italien, 30 Rue de Mars']);
   assert.equal(lieuTrouve(lieu('2', 'Fournil', { city: '51000' })).detail, 'Boulangerie');
-  assert.equal(lieuTrouve(lieu('3', 'Fournil', { city: '51100 Reims' })).detail, 'Boulangerie · Reims');
+  assert.equal(lieuTrouve(lieu('3', 'Fournil', { city: '51100 Reims' })).detail, 'Boulangerie, Reims');
 });

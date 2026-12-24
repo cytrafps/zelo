@@ -31,7 +31,7 @@ export function lieuTrouve(l: Lieu): Trouve {
     id: `osm:${l.id}`,
     label: ville ? `${l.name}, ${ville}` : l.name,
     name: l.name,
-    detail: [type, l.address || ville].filter(Boolean).join(' · '),
+    detail: [type, l.address || ville].filter(Boolean).join(', '),
     category: l.category,
     lat: l.lat,
     lon: l.lon,

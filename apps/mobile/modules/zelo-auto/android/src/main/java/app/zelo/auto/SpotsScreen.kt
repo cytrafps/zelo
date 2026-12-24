@@ -135,8 +135,8 @@ internal class SpotsScreen(carContext: CarContext) : Screen(carContext) {
     error = null
     invalidate()
     val apiUrl = Settings.apiUrl(carContext)
-    if (apiUrl == null) return fail("Ouvre Zelo une fois sur ton téléphone pour le relier à la voiture.")
-    if (!hasLocationPermission()) return fail("Autorise la localisation dans Zelo, sur ton téléphone.")
+    if (apiUrl == null) return fail("Zelo doit être ouvert une première fois sur le téléphone.")
+    if (!hasLocationPermission()) return fail("Localisation à autoriser dans Zelo, sur le téléphone.")
     currentLocation { location ->
       if (gen != generation) return@currentLocation
       if (location == null) return@currentLocation fail("Position introuvable pour le moment.")

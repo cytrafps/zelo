@@ -84,5 +84,5 @@ export function ligneHauteur(profil: Pick<ProfilVehicule, 'hauteur'> | null, lim
   const h = formatMetres(limite);
   const passe = passeSous(profil, limite);
   if (passe === null) return { valeur: h, bas: false };
-  return passe ? { valeur: `${h} · ta voiture passe`, bas: false } : { valeur: `Trop bas · ${h}`, bas: true };
+  return passe ? { valeur: `${h}, compatible`, bas: false } : { valeur: `Trop bas, ${h}`, bas: true };
 }

@@ -51,14 +51,14 @@ export function headline(t: Trust | undefined, b: Badge | null): string {
   }
 }
 
-/** « 88 % de chances d'être libre · vue il y a 6 min · 3 confirmations ». */
+/** « 88 % de chances d'être libre, vue il y a 6 min, 3 confirmations ». */
 export function proofLine(t: Trust | undefined, now = Date.now()): string {
-  if (!t || t.evidence === 0) return 'Aucune nouvelle depuis plus de 24 h, ni de l’opérateur, ni d’un conducteur.';
+  if (!t || t.evidence === 0) return 'Aucune information depuis plus de 24 h, ni de l’opérateur, ni d’un conducteur.';
   const parts = [`${Math.round(t.pFree * 100)} % de chances d’être libre`];
   if (t.lastSeenAt) parts.push(`vue ${formatAgo(t.lastSeenAt, now)}`);
   const n = t.checks ?? 0;
   if (n > 0) parts.push(`${n} confirmation${n > 1 ? 's' : ''}`);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 /**
@@ -67,8 +67,8 @@ export function proofLine(t: Trust | undefined, now = Date.now()): string {
  */
 export const RELIABILITY_MIN_CHECKS = 20;
 
-/** « Ses annonces se sont révélées justes 86 fois sur 100. » */
-export const reliabilityLine = (r: number) => `Ses annonces se sont révélées justes ${Math.round(r * 100)} fois sur 100.`;
+/** « Informations exactes 86 fois sur 100. » */
+export const reliabilityLine = (r: number) => `Informations exactes ${Math.round(r * 100)} fois sur 100.`;
 
 /**
  * Points libres affichés sur le repère : ceux de l'opérateur, sauf quand des preuves terrain

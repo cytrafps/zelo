@@ -21,7 +21,7 @@ test('la Polo change de cotes selon la génération (RDW)', () => {
   assert.equal(plusHaute(clio), clio.generations.at(-1));
 });
 
-test("Crit'Air selon carburant et année", () => {
+test("Crit’Air selon carburant et année", () => {
   assert.equal(critair('electrique', 2020), 0);
   assert.equal(critair('essence', 2016), 1);
   assert.equal(critair('hybride', 2022), 1);
@@ -47,8 +47,8 @@ test('format des hauteurs à la française', () => {
 
 test('ligneHauteur : la limite seule sans véhicule, sinon le verdict avec la marge de 5 cm', () => {
   assert.deepEqual(ligneHauteur(null, 1.9), { valeur: '1,90 m', bas: false });
-  assert.deepEqual(ligneHauteur({ hauteur: 1.46 }, 1.9), { valeur: '1,90 m · ta voiture passe', bas: false });
-  assert.deepEqual(ligneHauteur({ hauteur: 2.15 }, 1.9), { valeur: 'Trop bas · 1,90 m', bas: true });
+  assert.deepEqual(ligneHauteur({ hauteur: 1.46 }, 1.9), { valeur: '1,90 m, compatible', bas: false });
+  assert.deepEqual(ligneHauteur({ hauteur: 2.15 }, 1.9), { valeur: 'Trop bas, 1,90 m', bas: true });
   // Pile à la marge : passe. Un centimètre de plus : trop bas.
   assert.equal(ligneHauteur({ hauteur: 1.85 }, 1.9).bas, false);
   assert.equal(ligneHauteur({ hauteur: 1.86 }, 1.9).bas, true);

@@ -117,7 +117,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
 
   const share = () => {
     if (!route) return;
-    void Share.share({ message: eta ? `J'arrive à ${trip.destination.name} vers ${eta}.` : `Je pars pour ${trip.destination.name}.` });
+    void Share.share({ message: eta ? `Arrivée à ${eta}, ${trip.destination.name}.` : `En route vers ${trip.destination.name}.` });
   };
 
   const grip = useMemo(
@@ -214,7 +214,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
                     {title(t)}
                   </Text>
                   <Text numberOfLines={1} style={[texte.secondaire, { color: bas ? c.alerte.base : c.texte.secondaire }]}>
-                    {bas && t.kind !== 'dropoff' && t.kind !== 'charge' ? `Trop bas · ${formatMetres(t.item.maxHeight!)}` : detail(t, stay)}
+                    {bas && t.kind !== 'dropoff' && t.kind !== 'charge' ? `Trop bas, ${formatMetres(t.item.maxHeight!)}` : detail(t, stay)}
                   </Text>
                 </View>
                 {on && <SymbolView name={{ ios: 'checkmark', android: 'check' }} tintColor={c.texte.principal} size={18} />}
@@ -250,7 +250,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
               }}
             />
           )}
-          {options.length > 1 && <Ligne c={c} nom="Me garer" valeur={target.kind === 'dropoff' ? 'À la destination' : short(target)} onPress={() => setChoosing(true)} />}
+          {options.length > 1 && <Ligne c={c} nom="Stationnement" valeur={target.kind === 'dropoff' ? 'À la destination' : short(target)} onPress={() => setChoosing(true)} />}
           {car && target.kind === 'parking' && target.item.tariff && (
             <Reglage
               c={c}
@@ -271,8 +271,8 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
               />
               <Reglage
                 c={c}
-                nom="Je recharge"
-                valeur={chargeAt === 'borne' ? 'En borne' : chargeAt === 'creuses' ? 'En heures creuses' : 'Chez moi'}
+                nom="Recharge"
+                valeur={chargeAt === 'borne' ? 'Sur borne' : chargeAt === 'creuses' ? 'Domicile, heures creuses' : 'Domicile'}
                 actions={CHARGE_AT.map(([id, t]) => ({ id, title: t, on: id === chargeAt }))}
                 onChoose={(id) => setChargeAt(id as ChargeAt)}
               />
@@ -308,16 +308,16 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
               onChoose={(id) => setPeople(Number(id))}
             />
           )}
-          {surPlace && <Ligne c={c} nom="Partager mon heure d’arrivée" onPress={share} />}
+          {surPlace && <Ligne c={c} nom="Partager l’heure d’arrivée" onPress={share} />}
           {source && (
             <Text style={[texte.secondaire, styles.prix, { color: c.texte.secondaire }]}>
               {energy === undefined
                 ? 'Prix en cours…'
                 : energy === 'error'
-                  ? 'Prix indisponible, vérifie ta connexion'
+                  ? 'Prix indisponible. Connexion requise.'
                   : energy === null
-                    ? 'Aucun prix publié autour de toi'
-                    : `Coût compté à ${unitPrice.format(energy.price)} €/${ev ? 'kWh' : 'L'}, ${energy.where}`}
+                    ? 'Aucun prix publié à proximité'
+                    : `Calculé à ${unitPrice.format(energy.price)} €/${ev ? 'kWh' : 'L'}, ${energy.where}`}
             </Text>
           )}
           <Areas areas={route?.areas} c={c} />
@@ -325,9 +325,9 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
       ) : trip.horsZone != null ? (
         // Maquette etats.html : le dire, et passer la main à l'app de cartes du téléphone.
         <View style={styles.horsZone}>
-          <Text style={[texte.corpsFort, { color: c.texte.principal }]}>{`Zelo ne guide pas encore jusqu’à ${trip.destination.name}`}</Text>
+          <Text style={[texte.corpsFort, { color: c.texte.principal }]}>{`Guidage indisponible vers ${trip.destination.name}`}</Text>
           <Text style={[texte.corps, { color: c.texte.secondaire }]}>
-            {`${trip.horsZone ? `Pour l’instant, le guidage couvre ${trip.horsZone}. ` : ''}Ouvre ce trajet dans l’app de cartes de ton téléphone.`}
+            {`${trip.horsZone ? `Zone couverte : ${trip.horsZone}. ` : ''}Ce trajet peut s’ouvrir dans l’application de cartes du téléphone.`}
           </Text>
           <Pressable
             onPress={() => driveTo(trip.destination)}
@@ -384,7 +384,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
           <Gene route={route} reports={reports} c={c} />
           {reste !== null && reste < LOW_PERCENT && (
             <Text style={[texte.corpsFort, styles.alerte, { color: c.alerte.base }]}>
-              {reste <= 0 ? 'Batterie insuffisante pour arriver' : `≈ ${reste} % de batterie à l’arrivée`}
+              {reste <= 0 ? 'Batterie insuffisante pour arriver' : `Environ ${reste} % de batterie à l’arrivée`}
             </Text>
           )}
           <VigilanceNotice trip={trip} arrive={arrive} c={c} />
@@ -395,7 +395,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
               c={c}
               icon={<TargetIcon t={parking} c={c} size={22} />}
               titre={parking.kind === 'parking' ? parkingName(parking.item) : short(parking)}
-              texteDetail={[detail(parking, stay), passe(parking, hauteur)].filter(Boolean).join(' · ')}
+              texteDetail={[detail(parking, stay), passe(parking, hauteur)].filter(Boolean).join(', ')}
               coche={target.kind !== 'dropoff'}
               onPress={() => onChange({ target: target.kind === 'dropoff' ? parking : { kind: 'dropoff' } })}
             />
@@ -432,10 +432,10 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
   );
 }
 
-/** « passe (1,80 m) » : seulement quand les deux hauteurs sont connues. */
+/** « hauteur compatible (1,80 m) » : seulement quand les deux hauteurs sont connues. */
 const passe = (t: TripTarget, hauteur: number | null) =>
   (t.kind === 'parking' || t.kind === 'parkride') && hauteur !== null && t.item.maxHeight != null && !tooLow(t, hauteur)
-    ? `ta voiture passe (${formatMetres(t.item.maxHeight)})`
+    ? `hauteur compatible (${formatMetres(t.item.maxHeight)})`
     : null;
 
 /** Android : « retour » referme les étapes avant l'aperçu. */
@@ -529,7 +529,7 @@ function Gene({ route, reports, c }: { route: Route; reports: Report[]; c: Coule
     <View style={styles.report}>
       <Image source={ICON[hit.item.kind]} style={styles.geneIcon} />
       <Text numberOfLines={1} style={[texte.corpsFort, styles.flex, { color: c.texte.principal }]}>
-        {REPORT_META[hit.item.kind].label + (hit.street ? ` · ${hit.street}` : '')}
+        {REPORT_META[hit.item.kind].label + (hit.street ? `, ${hit.street}` : '')}
       </Text>
     </View>
   );
@@ -539,9 +539,9 @@ const BATTERY_STEPS = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10];
 
 const PEOPLE = [1, 2, 3, 4, 5];
 const CHARGE_AT: [ChargeAt, string][] = [
-  ['base', `Chez moi · ${HOME_KWH.base.toFixed(2).replace('.', ',')} €/kWh`],
-  ['creuses', `Chez moi, heures creuses · ${HOME_KWH.creuses.toFixed(2).replace('.', ',')} €/kWh`],
-  ['borne', 'En borne · prix moyen autour de moi'],
+  ['base', `Domicile, ${HOME_KWH.base.toFixed(2).replace('.', ',')} €/kWh`],
+  ['creuses', `Domicile, heures creuses, ${HOME_KWH.creuses.toFixed(2).replace('.', ',')} €/kWh`],
+  ['borne', 'Sur borne, prix moyen à proximité'],
 ];
 const litres = (l: number) => `${String(l).replace('.', ',')} L/100 km`;
 const unitPrice = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
@@ -565,7 +565,7 @@ function VigilanceNotice({ trip, arrive, c }: { trip: Trip; arrive: number; c: C
   return (
     <View style={styles.report} accessible accessibilityLabel={`Vigilance ${vigilance.color} Météo-France, ${vigilance.phenomena.join(', ')}`}>
       <View style={[styles.dot, { backgroundColor: VIGILANCE_COLOR[vigilance.color] }]} />
-      <Text style={[texte.corpsFort, styles.flex, { color: c.texte.principal }]}>{`Vigilance ${vigilance.color} · ${vigilance.phenomena.join(', ')}`}</Text>
+      <Text style={[texte.corpsFort, styles.flex, { color: c.texte.principal }]}>{`Vigilance ${vigilance.color}, ${vigilance.phenomena.join(', ')}`}</Text>
     </View>
   );
 }
@@ -604,7 +604,7 @@ function ZfeNotice(props: {
     return (
       <View style={styles.notice}>
         <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>
-          {`${stopZone ? 'Ton arrêt est dans' : 'Ton trajet traverse'} la ${zone.name}. Ta vignette Crit'Air ?`}
+          {`${stopZone ? 'L’arrêt se trouve dans' : 'Le trajet traverse'} la ${zone.name}. Vignette Crit’Air du véhicule :`}
         </Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
           {CRITAIR.map((v) => (
@@ -633,7 +633,7 @@ function ZfeNotice(props: {
     return (
       <View style={styles.notice}>
         <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>
-          {`${critairLabel(vignette)} : interdite dans la ${zone.name}${hours}, mais pas à ton heure d’arrivée.`}
+          {`${critairLabel(vignette)} : interdite dans la ${zone.name}${hours}, autorisée à l’heure d’arrivée.`}
         </Text>
       </View>
     );
@@ -653,7 +653,7 @@ function ZfeNotice(props: {
       <View style={styles.noticeRow}>
         {outside && (
           <Pressable onPress={() => onPark(outside)} accessibilityRole="button" style={[styles.chip, { borderColor: c.action }]}>
-            <Text numberOfLines={1} style={[texte.corpsFort, styles.chipText, { color: c.action }]}>{`Me garer hors zone : ${short(outside)}`}</Text>
+            <Text numberOfLines={1} style={[texte.corpsFort, styles.chipText, { color: c.action }]}>{`Stationner hors zone : ${short(outside)}`}</Text>
           </Pressable>
         )}
         {zone.url && (
@@ -676,7 +676,7 @@ function Areas({ areas, c }: { areas: Area[] | undefined; c: Couleurs }) {
     <View style={[styles.areas, { borderTopColor: c.fond.separateur }]}>
       <Text style={[texte.petit, styles.caption, { color: c.texte.secondaire }]}>Aires sur le trajet</Text>
       {areas.map((a) => {
-        const facts = [formatDistance(a.along), areaFuel(a), areaCharge(a)].filter(Boolean).join(' · ');
+        const facts = [formatDistance(a.along), areaFuel(a), areaCharge(a)].filter(Boolean).join(', ');
         return (
           <View key={a.id} style={styles.area} accessible accessibilityLabel={`${areaName(a)}, ${facts}. ${areaServices(a)}`}>
             <Text numberOfLines={1} style={[texte.corpsFort, { color: c.texte.principal }]}>
@@ -728,19 +728,19 @@ const short = (t: TripTarget) =>
   t.kind === 'dropoff'
     ? 'Dépose'
     : t.kind === 'parkride'
-      ? 'Relais + transports'
+      ? 'Parking relais et transports'
       : t.kind === 'parking'
         ? parkingName(t.item)
         : stationName(t.item.name, t.item.operator);
 
 const title = (t: TripTarget) =>
   t.kind === 'dropoff'
-    ? 'Me déposer à l’entrée'
+    ? 'Dépose à l’entrée'
     : t.kind === 'parking'
       ? parkingName(t.item)
       : t.kind === 'parkride'
-        ? `${t.item.name || 'Parking relais'} + ${t.relay.journeys[0] ? linesLabel(t.relay.journeys[0]).toLowerCase() : 'transports'}`
-        : `${stationName(t.item.name, t.item.operator)} · ${Math.round(t.item.maxPowerKw)} kW`;
+        ? `${t.item.name || 'Parking relais'} et ${t.relay.journeys[0] ? linesLabel(t.relay.journeys[0]).toLowerCase() : 'transports'}`
+        : `${stationName(t.item.name, t.item.operator)}, ${Math.round(t.item.maxPowerKw)} kW`;
 
 /** « Parking d'Erlon, puis 4 min à pied » ; « Dépose à l'entrée ». */
 const arretLabel = (t: TripTarget) =>
@@ -751,23 +751,23 @@ function detail(t: TripTarget, stay: number) {
   const walk = `${walkingMinutes(t.walk)} min à pied`;
   if (t.kind === 'parkride') {
     const j = t.relay.journeys[0];
-    return j ? `${linesLabel(j)} jusqu'à ${stopName(j.legs.at(-1)!.to.name)}, puis ${walk}` : walk;
+    return j ? `${linesLabel(j)} jusqu’à ${stopName(j.legs.at(-1)!.to.name)}, puis ${walk}` : walk;
   }
   if (t.kind === 'charge') {
     // Comme sur la carte : sans état publié depuis 1 h, on ne compte pas les points libres.
     const { available: n, observedAt } = t.item;
     const frais = n !== null && observedAt !== null && Date.now() - Date.parse(observedAt) <= 60 * 60_000;
-    return frais ? `${n} libre${n > 1 ? 's' : ''} · ${walk}` : walk;
+    return frais ? `${n} libre${n > 1 ? 's' : ''}, ${walk}` : walk;
   }
   if (t.kind === 'parking' && t.item.vehicle !== 'car') {
     const places = t.item.capacity ? `${t.item.capacity} places` : null;
-    return [places, t.item.covered ? 'Abrité' : null, walk].filter(Boolean).join(' · ');
+    return [places, t.item.covered ? 'Abrité' : null, walk].filter(Boolean).join(', ');
   }
   const price = prixSurPlace(t.item.tariff, stay);
-  if (price !== null) return `${formatStay(stay)} : ${formatCents(price)} · ${walk}`;
+  if (price !== null) return `${formatStay(stay)} : ${formatCents(price)}, ${walk}`;
   const first = t.item.tariff?.prices[0];
-  if (first) return `${formatStay(first.minutes)} : ${formatCents(first.cents)} · ${walk}`;
-  return t.item.fee === false ? `Gratuit · ${walk}` : walk;
+  if (first) return `${formatStay(first.minutes)} : ${formatCents(first.cents)}, ${walk}`;
+  return t.item.fee === false ? `Gratuit, ${walk}` : walk;
 }
 
 const shadow = { shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 0, height: -2 }, elevation: 8 };

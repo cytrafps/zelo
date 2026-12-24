@@ -82,11 +82,11 @@ export function TransitCard({ relay, destination, c, bottomInset, onAlighted, on
             <Text style={[styles.wait, { color: `#${first.line.color}` }]}>{wait === 0 ? '  à quai' : `  dans ${wait} min`}</Text>
           </Text>
           <Text style={[texte.petit, { color: first.realtime && fresh ? c.recharge.base : c.texte.secondaire }]}>
-            {!first.realtime ? 'Horaire théorique' : fresh ? '● Temps réel' : 'Temps réel non actualisé'}
+            {!first.realtime ? 'Horaire théorique' : fresh ? 'Temps réel' : 'Temps réel non actualisé'}
           </Text>
           <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>
-            {`Arrêt ${stopName(first.from.name)} · ${formatDistance(journey.boardWalk)} à pied`}
-            {next ? ` · suivant ${clock(rides(next)[0]?.depart ?? next.legs[0].depart)}` : ''}
+            {`Arrêt ${stopName(first.from.name)}, ${formatDistance(journey.boardWalk)} à pied`}
+            {next ? `. Suivant à ${clock(rides(next)[0]?.depart ?? next.legs[0].depart)}` : ''}
           </Text>
 
           <View style={styles.legs}>
@@ -96,22 +96,22 @@ export function TransitCard({ relay, destination, c, bottomInset, onAlighted, on
                   <View style={styles.leg}>
                     <Badge line={l.line} />
                     <Text numberOfLines={2} style={[texte.secondaire, styles.flex, { color: c.texte.principal }]}>
-                      {`${stopName(l.from.name)} → ${stopName(l.to.name)}`}
-                      <Text style={{ color: c.texte.secondaire }}>{` · ${l.stops} arrêts · ${clock(l.depart)}–${clock(l.arrive)}`}</Text>
+                      {`De ${stopName(l.from.name)} à ${stopName(l.to.name)}`}
+                      <Text style={{ color: c.texte.secondaire }}>{`, ${l.stops} arrêts, ${clock(l.depart)} à ${clock(l.arrive)}`}</Text>
                     </Text>
                   </View>
                 ) : (
                   <View style={styles.leg}>
                     <SymbolView name={{ ios: 'figure.walk', android: 'directions_walk' }} tintColor={c.texte.secondaire} size={18} />
                     <Text numberOfLines={1} style={[texte.secondaire, styles.flex, { color: c.texte.secondaire }]}>
-                      {`Correspondance à pied jusqu'à ${stopName(l.to.name)}`}
+                      {`Correspondance à pied jusqu’à ${stopName(l.to.name)}`}
                     </Text>
                   </View>
                 )}
               </Fragment>
             ))}
           </View>
-          <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>{`Arrivée vers ${clock(journey.arrive)}`}</Text>
+          <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>{`Arrivée à ${clock(journey.arrive)}`}</Text>
         </>
       )}
 
@@ -120,7 +120,7 @@ export function TransitCard({ relay, destination, c, bottomInset, onAlighted, on
         accessibilityRole="button"
         style={({ pressed }) => [styles.button, { backgroundColor: c.texte.principal, opacity: pressed ? 0.85 : 1 }]}
       >
-        <Text style={[texte.corpsFort, { color: c.texte.inverse }]}>Je suis descendu</Text>
+        <Text style={[texte.corpsFort, { color: c.texte.inverse }]}>Continuer à pied</Text>
       </Pressable>
     </View>
   );

@@ -45,7 +45,7 @@ export function zoneAt(zones: readonly Zone[], p: LatLon, day: string) {
 export const refused = (vignette: Critair, rule: ZoneRule) => CRITAIR.indexOf(vignette) >= CRITAIR.indexOf(rule.banned);
 
 /** Libellé d'une vignette : « Crit'Air 3 », « électrique », « sans vignette ». */
-export const critairLabel = (v: Critair) => (v === 'EL' ? 'électrique' : v === 'NC' ? 'sans vignette' : `Crit'Air ${v.slice(1)}`);
+export const critairLabel = (v: Critair) => (v === 'EL' ? 'électrique' : v === 'NC' ? 'sans vignette' : `Crit’Air ${v.slice(1)}`);
 
 /**
  * Heure de Paris d'un instant, quel que soit le fuseau du téléphone : heure d'été du dernier

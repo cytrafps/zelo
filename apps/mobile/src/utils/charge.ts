@@ -6,7 +6,7 @@ export const allOutOfOrder = (c: ChargeCount) => c.available === 0 && (c.outOfOr
 
 /** « · 1 en panne » quand une partie des points est hors service, rien sinon. */
 export const outOfOrderSuffix = (c: ChargeCount) =>
-  c.outOfOrder && !allOutOfOrder(c) ? ` · ${c.outOfOrder} en panne` : '';
+  c.outOfOrder && !allOutOfOrder(c) ? `, ${c.outOfOrder} en panne` : '';
 
 /**
  * Prise de la voiture (Open EV Data) → prise de borne qui la charge (IRVE). Type 1 : le câble

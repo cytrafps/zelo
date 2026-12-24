@@ -41,7 +41,7 @@ export default function Vue3DScreen() {
     return (
       <View style={[styles.centre, { backgroundColor: c.fond.sol, padding: espace[6] }]}>
         <Text style={[texte.corps, { color: c.texte.principal, textAlign: 'center' }]}>
-          {"La vue 3D demande Android et une version de développement de l'app."}
+          {"La vue 3D nécessite Android et une version de développement de l’application."}
         </Text>
       </View>
     );
@@ -49,8 +49,8 @@ export default function Vue3DScreen() {
 
   const statut = {
     demarrage: 'Démarrage de la caméra',
-    actif: "Caméra · rien n'est envoyé",
-    refus: 'Caméra refusée : autorise-la dans les réglages',
+    actif: "Caméra, aucune image envoyée",
+    refus: 'Caméra refusée, à autoriser dans les réglages',
     erreur: message,
   }[etat];
 

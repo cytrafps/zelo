@@ -45,9 +45,9 @@ Ce qui suit fait foi quand deux maquettes se contredisent (passe de cohérence d
 
 - **Couleur d'action** : le bleu système, comme l'app (`theme.ts`) : `#0B57D0` en clair, `#A8C7FA` en sombre, avec un texte `#062E6F` posé dessus (`--sur-action`). Un seul élément bleu plein par écran. L'identité de Zelo passe par le logo, le vert du « moins cher » et les couleurs de catégorie, pas par le bleu.
 - **Heures** : « 7 h 49 », avec des espaces insécables. Seules les horloges de la barre d'état et de l'écran verrouillé gardent « 7:49 », comme sur le téléphone.
-- **Partir** : le bouton dit « Partir ». La ligne au-dessus donne l'heure et la porte, sans verbe : « 7 h 49 · à la porte 8 h 12 ». On écrit « à la porte », jamais « arrivée ».
+- **Partir** : le bouton dit « Partir ». La ligne au-dessus donne les deux heures : « Départ à 7 h 49, arrivée à 8 h 12 ». L'arrivée est l'heure à la porte, marche comprise.
 - **Aller quelque part** : « Y aller » (+ durée) pour un lieu, « Retour à la voiture » (+ durée) pour la voiture. La seule variante est « Y aller quand même ».
-- **Tutoiement** : « Ta voiture », « Ton véhicule », « Choisir ton modèle ». La première personne est réservée aux réponses de l'utilisateur (« J'ai prolongé », « Oui, je charge »).
+- **Textes** (règle validée le 24/12/2026) : phrases courtes et neutres, sans « tu » ni « vous », sans point médian ni signe décoratif. « Voiture garée », « Prise incompatible », « Choisir un modèle ». Seules les consignes de sécurité gardent l'impératif, comme la voix du guidage (« Ralentissez »). `apps/mobile/src/utils/textes.test.ts` la vérifie dans l'app ; les maquettes plus anciennes tutoient encore.
 - **Pas de calcul à l'écran** : un mot (« Libre », « Vérifiée ») plutôt qu'un pourcentage ; le détail au toucher, jamais en ligne.
 - **En roulant** : 16 px au moins pour tout texte.
 - **Véhicule de démo** : Volkswagen Polo, 1,44 m (base RDW, génération 2022). L'app garde 1,46 m (`vehicules.ts`) par prudence, en attendant la vraie fiche.

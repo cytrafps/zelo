@@ -49,9 +49,9 @@ function Habitudes({ onFin }: { onFin: () => void }) {
     <>
       <ScrollView contentContainerStyle={s.corps} keyboardShouldPersistTaps="handled">
         <Text style={[s.titre, { color: c.texte.principal }]} accessibilityRole="header">
-          Où vas-tu souvent ?
+          Adresses habituelles
         </Text>
-        <Text style={[texte.corps, { color: c.texte.secondaire, marginBottom: espace[5] }]}>Un appui sur l’accueil suffira pour y aller.</Text>
+        <Text style={[texte.corps, { color: c.texte.secondaire, marginBottom: espace[5] }]}>Accessibles en un appui depuis l’accueil.</Text>
         <ChoixLieux />
       </ScrollView>
       <Bouton label="Terminer" actif onPress={onFin} />
