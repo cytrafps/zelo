@@ -124,7 +124,7 @@ export function MapScreen() {
   // Aperçu : la carte déplacée à la main depuis le dernier cadrage.
   const [moved, setMoved] = useState(false);
   // Carte inclinée (bouton 3D, maquette aperçu V14) ; zoom courant pour ne pas dézoomer en passant en 3D.
-  const [tilted, setTilted] = useState(false);
+  const [tilted, setTilted] = useState(true);
   const zoomRef = useRef(15);
   const style = useMemo(() => mapStyle(dark), [dark]);
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -617,6 +617,14 @@ export function MapScreen() {
         {parked.car && <CarMarker at={parked.car} c={c} onPress={() => setCarOpen(true)} />}
       </Map>
 
+      {/* La ville s'efface vers l'horizon, et l'heure du téléphone reste lisible. */}
+      {!trip && tilted && (
+        <View
+          pointerEvents="none"
+          style={[styles.brume, { height: insets.top + 96, backgroundImage: `linear-gradient(to bottom, ${c.fond.surface}E6, ${c.fond.surface}00)` }]}
+        />
+      )}
+
       {!guiding && (
         <StatusPill status={data.status === 'zoom-out' && !category ? 'idle' : data.status} live={live} notice={notice} horsZone={horsZone && !trip} c={c} top={trip || !category ? top : top + 52} onRetry={data.reload} />
       )}
@@ -897,11 +905,12 @@ function MapButton(props: { c: Couleurs; label: string; onPress: () => void; chi
 }
 
 /** L'accueil vu d'en haut et de biais, comme dans la maquette (60° : le plafond de MapLibre sur Android). */
-const VUE_ACCUEIL = { zoom: 16.8, pitch: 58, bearing: 45 };
+const VUE_ACCUEIL = { zoom: 16.3, pitch: 58, bearing: 45 };
 
 const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
 
 const styles = StyleSheet.create({
+  brume: { position: 'absolute', top: 0, left: 0, right: 0 },
   fill: { flex: 1 },
   mapButtons: { position: 'absolute', right: espace[4], gap: espace[3] },
   mapButton: { width: 48, height: 48, borderRadius: rayon.m, alignItems: 'center', justifyContent: 'center' },

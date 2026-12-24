@@ -2,8 +2,8 @@ import type { ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { TransformRequestManager, type LayerSpecification, type StyleSpecification } from '@maplibre/maplibre-react-native';
 import Constants from 'expo-constants';
 
-// Fond de carte des maquettes (01 · Accueil) : sol chaud, bâtiments en volume, parcs verts,
-// routes blanches, peu de libellés. Tuiles OpenMapTiles d'OpenFreeMap, sans clé ;
+// Fond de carte de la maquette premium.html (V5) : les mêmes gris que les panneaux, une seule matière,
+// et la lumière qui dessine les volumes. Routes blanches, peu de libellés. Tuiles OpenMapTiles d'OpenFreeMap, sans clé ;
 // à remplacer par nos PMTiles auto-hébergées sans toucher aux couches.
 
 const SOURCE = 'omt';
@@ -30,43 +30,51 @@ type Palette = {
   autoroute: string;
   autorouteBord: string;
   chemin: string;
+  /** De loin et vus d'en haut, les bâtiments se fondent dans le sol : on lit les rues. */
+  batimentLoin: string;
   batiment: string;
   batimentHaut: string;
+  /** Ombre portée des bâtiments. */
+  ombre: string;
   libelle: string;
   libelleHalo: string;
   libelleDiscret: string;
 };
 
 const CLAIR: Palette = {
-  sol: '#ECE9E3',
-  parc: '#D3E7C6',
-  eau: '#AFCDEB',
+  sol: '#D9DEE5',
+  parc: '#C4D6C6',
+  eau: '#A6C5E6',
   route: '#FFFFFF',
-  routeBord: '#E2DDD4',
-  autoroute: '#D3DBE7',
-  autorouteBord: '#B9C3D2',
-  chemin: '#E6E1D8',
-  batiment: '#E4E0D8',
-  batimentHaut: '#F1EEE9',
-  libelle: '#1C1B19',
-  libelleHalo: '#FFFFFF',
-  libelleDiscret: '#5F5B54',
+  routeBord: '#C0C7D1',
+  autoroute: '#B4C1D6',
+  autorouteBord: '#97A6BE',
+  chemin: '#EAEDF2',
+  batimentLoin: '#E1E5EB',
+  batiment: '#E3E7ED',
+  batimentHaut: '#EEF1F5',
+  ombre: '#141C30',
+  libelle: '#39404C',
+  libelleHalo: '#EAEDF2',
+  libelleDiscret: '#4C5563',
 };
 
 const SOMBRE: Palette = {
-  sol: '#121110',
-  parc: '#16261B',
-  eau: '#14273A',
-  route: '#34322F',
-  routeBord: '#1C1B19',
-  autoroute: '#454E5C',
-  autorouteBord: '#262B33',
-  chemin: '#25231F',
-  batiment: '#3A3733',
-  batimentHaut: '#504B45',
-  libelle: '#F2F0EC',
-  libelleHalo: '#121110',
-  libelleDiscret: '#BDB8AE',
+  sol: '#0B0D11',
+  parc: '#121A19',
+  eau: '#101D2E',
+  route: '#2B3039',
+  routeBord: '#14171C',
+  autoroute: '#36445A',
+  autorouteBord: '#1B2430',
+  chemin: '#1A1E25',
+  batimentLoin: '#1B1F26',
+  batiment: '#2C323C',
+  batimentHaut: '#465061',
+  ombre: '#000000',
+  libelle: '#D3D9E2',
+  libelleHalo: '#0D0F13',
+  libelleDiscret: '#AEB6C2',
 };
 
 const is = (key: string, ...values: string[]): ExpressionSpecification => ['match', ['get', key], values, true, false];
@@ -108,7 +116,8 @@ export function mapStyle(dark: boolean): StyleSpecification {
     name: dark ? 'Zelo sombre' : 'Zelo clair',
     glyphs: `${TUILES}/fonts/{fontstack}/{range}.pbf`,
     sources: { [SOURCE]: { type: 'vector', url: `${TUILES}/planet` } },
-    light: { anchor: 'viewport', color: '#FFFFFF', intensity: dark ? 0.3 : 0.55, position: [1.4, 210, 35] },
+    // Lumière du nord-ouest, la convention des cartes en relief ; elle reste en place quand la carte tourne.
+    light: { anchor: 'map', color: '#FFFFFF', intensity: dark ? 0.35 : 0.4, position: [1.5, 315, 45] },
     layers: [
       { id: 'sol', type: 'background', paint: { 'background-color': p.sol } },
       {
@@ -156,6 +165,22 @@ export function mapStyle(dark: boolean): StyleSpecification {
       ...road('axes', ['primary'], [7, 1, 15, 11, 19, 40]),
       ...road('autoroutes', ['motorway', 'trunk'], [7, 1, 15, 11, 19, 40], 0, p.autoroute, p.autorouteBord),
       {
+        // L'emprise décalée et assombrie : une ombre portée, sans calcul en plus.
+        id: 'ombres',
+        type: 'fill',
+        source: SOURCE,
+        'source-layer': 'building',
+        minzoom: 15,
+        filter: ['!', ['has', 'hide_3d']],
+        paint: {
+          'fill-color': p.ombre,
+          'fill-antialias': false,
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 15, 0, 16, dark ? 0.4 : 0.22],
+          'fill-translate': ['interpolate', ['exponential', 2], ['zoom'], 15, ['literal', [2, 2]], 19, ['literal', [32, 32]]],
+          'fill-translate-anchor': 'map',
+        },
+      },
+      {
         id: 'batiments',
         type: 'fill-extrusion',
         source: SOURCE,
@@ -163,10 +188,18 @@ export function mapStyle(dark: boolean): StyleSpecification {
         minzoom: 13,
         filter: ['!', ['has', 'hide_3d']],
         paint: {
-          'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, p.batiment, 40, p.batimentHaut],
+          'fill-extrusion-color': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            14.5,
+            p.batimentLoin,
+            16,
+            ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, p.batiment, 40, p.batimentHaut],
+          ],
           'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13, 0, 14.5, ['coalesce', ['get', 'render_height'], 6]],
           'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-          'fill-extrusion-opacity': 0.92,
+          'fill-extrusion-opacity': 1,
           'fill-extrusion-vertical-gradient': true,
         },
       },
