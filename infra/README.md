@@ -71,6 +71,20 @@ Une fois le cluster créé, mais avant d'arrêter la VM 101 :
    - La restauration se fait dans une base neuve, qui ne remplace l’actuelle qu’une fois complète : si elle échoue, la base du cluster reste comme avant.
    - Argo CD reprend la main à la fin, même en cas d'erreur.
 
+## Connexion GitHub du tableau de bord
+
+À faire une fois la page en ligne (ADR 0035) :
+
+1. Sur GitHub, **Settings → Developer settings → OAuth Apps → New OAuth app** :
+   - *Homepage URL* : `https://zelo-admin.skadetweaks.com`
+   - *Authorization callback URL* : `https://zelo.skadetweaks.com/v1/admin/callback`
+   - puis **Generate a new client secret**.
+2. Relève le numéro de chaque compte de l'équipe : champ `id` de `https://api.github.com/users/pseudo`.
+3. Ajoute au fichier de secrets d'Ansible, jamais au dépôt : `zelo_github_id`, `zelo_github_secret` et `zelo_admin_team: "Luka:123, Alex:456"`.
+4. Rejoue `ansible-playbook site.yml`, puis redémarre l'API, qui ne lit l'équipe qu'au démarrage : `kubectl -n zelo rollout restart deployment/api`.
+
+Pour ajouter ou retirer quelqu'un, reprends les étapes 3 et 4. Un compte refusé laisse son numéro dans les journaux : `kubectl -n zelo logs -l app.kubernetes.io/name=api --tail=-1 | grep "connexion refusée"`.
+
 ## Rejouer
 
 - `ansible-playbook site.yml` est sans effet de bord sur une VM déjà installée. Il ne change jamais le mot de passe de la base.

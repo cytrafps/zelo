@@ -40,20 +40,39 @@ func ParseAdmins(s string) ([]Admin, error) {
 	return out, nil
 }
 
-// admin réserve un point d'entrée à l'équipe et lui donne le nom de l'auteur. Sans jeton valable, le
-// point d'entrée n'existe pas.
+// admin réserve un point d'entrée à l'équipe et lui donne le nom de l'auteur : un jeton (ADR 0033)
+// ou une connexion GitHub (ADR 0035). Pour les autres, le point d'entrée n'existe pas.
 func (a *API) admin(next func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
-			for _, m := range a.cfg.Admins {
-				if subtle.ConstantTimeCompare([]byte(token), []byte(m.Token)) == 1 {
-					next(w, r, m.Name)
-					return
-				}
+		a.allowPage(w)
+		name := a.tokenOwner(r)
+		if name == "" {
+			var err error
+			if name, err = a.member(r); errors.Is(err, errForeignPage) {
+				httpError(w, http.StatusForbidden, err.Error())
+				return
+			} else if err != nil {
+				a.serverError(w, r, err)
+				return
 			}
 		}
-		http.NotFound(w, r)
+		if name == "" {
+			http.NotFound(w, r)
+			return
+		}
+		next(w, r, name)
 	}
+}
+
+func (a *API) tokenOwner(r *http.Request) string {
+	if token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
+		for _, m := range a.cfg.Admins {
+			if subtle.ConstantTimeCompare([]byte(token), []byte(m.Token)) == 1 {
+				return m.Name
+			}
+		}
+	}
+	return ""
 }
 
 // addOccultation : POST /v1/admin/occultations {"lat", "lon", "radiusM", "minutes", "agglo"} — une

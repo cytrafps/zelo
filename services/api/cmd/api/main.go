@@ -27,6 +27,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/activity"
 	"github.com/cytrafps/zelo/services/api/internal/closure"
 	"github.com/cytrafps/zelo/services/api/internal/fuel"
+	"github.com/cytrafps/zelo/services/api/internal/github"
 	"github.com/cytrafps/zelo/services/api/internal/httpapi"
 	"github.com/cytrafps/zelo/services/api/internal/irve"
 	"github.com/cytrafps/zelo/services/api/internal/junction"
@@ -269,6 +270,16 @@ func run(log *slog.Logger, once bool) error {
 	if err != nil {
 		return fmt.Errorf("ADMIN_TOKEN: %w", err)
 	}
+	var login *httpapi.Login // connexion GitHub de l'équipe (ADR 0035) ; sans GITHUB_CLIENT_ID, jetons seulement
+	if id := os.Getenv("GITHUB_CLIENT_ID"); id != "" {
+		secret := os.Getenv("GITHUB_CLIENT_SECRET")
+		if secret == "" {
+			return errors.New("GITHUB_CLIENT_SECRET manquant")
+		}
+		if login, err = httpapi.NewLogin(github.App{ID: id, Secret: secret, Client: client}, os.Getenv("ADMIN_TEAM"), os.Getenv("ADMIN_URL")); err != nil {
+			return fmt.Errorf("ADMIN_TEAM, ADMIN_URL: %w", err)
+		}
+	}
 	hub := live.NewHub(maxLive)
 	go db.Listen(ctx, log, hub.Broadcast)
 	prometheus.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{
@@ -386,6 +397,7 @@ func run(log *slog.Logger, once bool) error {
 	cfg := httpapi.Config{
 		VoterKey:         voterKey,
 		Admins:           admins,
+		Login:            login,
 		Sources:          sources,
 		Activity:         counter,
 		Version:          version,

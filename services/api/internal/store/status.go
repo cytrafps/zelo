@@ -119,7 +119,8 @@ func (s *Store) Activity(ctx context.Context, since time.Time) ([]activity.Slot,
 	})
 }
 
-// PurgeStatus efface le journal de l'équipe après 6 mois (ADR 0033), l'état de Zelo après 60 jours (ADR 0034).
+// PurgeStatus efface le journal de l'équipe après 6 mois (ADR 0033), l'état de Zelo après 60 jours
+// (ADR 0034) et les connexions 60 jours après leur fin (ADR 0035).
 func (s *Store) PurgeStatus(ctx context.Context) (int64, error) {
 	var n int64
 	var errs []error
@@ -127,6 +128,7 @@ func (s *Store) PurgeStatus(ctx context.Context) (int64, error) {
 		`DELETE FROM admin_action WHERE at < now() - interval '6 months'`,
 		`DELETE FROM source_run WHERE started_at < now() - interval '60 days'`,
 		`DELETE FROM activity WHERE slot < now() - interval '60 days'`,
+		`DELETE FROM admin_session WHERE ends_at < now() - interval '60 days'`,
 	} {
 		tag, err := s.db.Exec(ctx, q)
 		n += tag.RowsAffected()

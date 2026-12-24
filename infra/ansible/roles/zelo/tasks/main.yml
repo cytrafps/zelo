@@ -113,6 +113,25 @@
   no_log: true
   when: zelo_admin_token is defined
 
+# Connexion GitHub du tableau de bord (ADR 0035) : variables zelo_github_id, zelo_github_secret et
+# zelo_admin_team (« Luka:123, Alex:456 »), jamais versionnées. L'API ne les lit qu'au démarrage.
+- name: Connexion GitHub du tableau de bord
+  ansible.builtin.shell: |
+    set -o pipefail
+    k3s kubectl -n zelo create secret generic zelo-github \
+      --from-literal=id="$ID" --from-literal=secret="$SECRET" --from-literal=team="$TEAM" \
+      --dry-run=client -o yaml | k3s kubectl apply -f -
+  args:
+    executable: /bin/bash
+  environment:
+    ID: "{{ zelo_github_id }}"
+    SECRET: "{{ zelo_github_secret }}"
+    TEAM: "{{ zelo_admin_team }}"
+  register: zelo_github_secret_applied
+  changed_when: "'unchanged' not in zelo_github_secret_applied.stdout"
+  no_log: true
+  when: zelo_github_id is defined
+
 - name: Espace de noms monitoring
   ansible.builtin.shell: |
     set -o pipefail
