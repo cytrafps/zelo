@@ -374,7 +374,7 @@ function CarteProposition({ p, c }: { p: Proposition; c: Couleurs }) {
   );
 }
 
-function Resultats(props: { places: Place[]; attente: boolean; failed: boolean; position: LatLon | null; c: Couleurs; onChoose: (p: Place) => void }) {
+export function Resultats(props: { places: Place[]; attente: boolean; failed: boolean; position: LatLon | null; c: Couleurs; onChoose: (p: Place) => void }) {
   const { places, attente, failed, position, c, onChoose } = props;
   if (places.length === 0) {
     if (attente) return null;
@@ -437,7 +437,7 @@ export function Ligne({ c, icone, titre, detail, accent, duree, loin, suite, mod
 }
 const CRAYON: NomIcone = { ios: 'pencil', android: 'edit' };
 
-function Titre({ c, label, action, onAction }: { c: Couleurs; label: string; action?: string; onAction?: () => void }) {
+export function Titre({ c, label, action, onAction }: { c: Couleurs; label: string; action?: string; onAction?: () => void }) {
   return (
     <View style={styles.titre}>
       <Text accessibilityRole="header" style={[styles.titreTexte, { color: c.texte.secondaire }]}>{label}</Text>

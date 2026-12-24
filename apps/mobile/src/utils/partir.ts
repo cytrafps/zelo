@@ -178,8 +178,9 @@ export function fermetureSurTrajet(
   return s ? 'Route fermée signalée sur ton trajet' : null;
 }
 
-/** « Prévoir un trajet » : un lieu et l'heure à la porte, sans passer par l'agenda. */
-export type TrajetPrevu = { id: string; place: { id: string; label: string; name: string; detail: string; lat: number; lon: number }; porte: number };
+type LieuPrevu = { id: string; label: string; name: string; detail: string; lat: number; lon: number };
+/** « Prévoir un trajet » : un lieu et l'heure à la porte, sans passer par l'agenda. `depuis` : départ choisi, sinon la position. */
+export type TrajetPrevu = { id: string; place: LieuPrevu; depuis?: LieuPrevu; porte: number };
 export const CLE_PREVUS = 'zelo.partir.prevus';
 /** Les trajets prévus deviennent des rendez-vous : l'heure à la porte plus l'avance. */
 export const PREVU = 'prevu:';

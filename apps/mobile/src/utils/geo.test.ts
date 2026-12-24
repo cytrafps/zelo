@@ -32,6 +32,7 @@ test('formatDistance', () => {
   assert.equal(formatDistance(996), '1 km');
   assert.equal(formatDistance(1234), '1,2 km');
   assert.equal(formatDistance(12_400), '12 km');
+  assert.equal(formatDistance(1_003_800).replace(/\s/g, ' '), '1 004 km');
 });
 
 test('walkingMinutes', () => {

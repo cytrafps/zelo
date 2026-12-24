@@ -18,6 +18,8 @@ export type TripTarget = Target<Parking, ChargeStation, ParkRide>;
 export type Phase = 'preview' | 'drive' | 'transit' | 'walk';
 
 export type Trip = {
+  /** Départ choisi ; null : la position du téléphone. */
+  origine: Place | null;
   destination: Place;
   target: TripTarget;
   options: TripTarget[];
@@ -29,7 +31,7 @@ export type Trip = {
   walk: Route | null;
   /** Heure de départ choisie (ms) ; null : maintenant. */
   depart: number | null;
-  /** Guidage lancé sur un tracé calculé pour un départ plus tard : à recalculer pour maintenant. */
+  /** Guidage lancé sur un tracé calculé pour un départ plus tard ou d'un autre endroit : à recalculer. */
   stale: boolean;
   loading: boolean;
   error: string | null;
@@ -120,18 +122,18 @@ export function useTrip() {
    * Ouvre l'aperçu tout de suite, en chargement, pendant qu'on cherche la position et les arrêts.
    * Renvoie le numéro à passer à `start` (ou `cancel`).
    */
-  const open = useCallback((destination: Place) => {
+  const open = useCallback((destination: Place, origine: Place | null = null) => {
     request.current?.abort();
-    setTrip({ destination, target: { kind: 'dropoff' }, options: [], phase: 'preview', routes: [], selected: 0, walk: null, depart: null, stale: false, loading: true, error: null });
+    setTrip({ origine, destination, target: { kind: 'dropoff' }, options: [], phase: 'preview', routes: [], selected: 0, walk: null, depart: null, stale: false, loading: true, error: null });
     return ++seq.current;
   }, []);
 
-  /** Calcule l'aperçu vers `destination` ; `options` : les arrêts possibles, stopFor choisit celui par défaut. */
+  /** Calcule l'aperçu de `from` (le point d'`origine`, ou la position) à `destination` ; `options` : les arrêts possibles, stopFor choisit celui par défaut. */
   const start = useCallback(
-    (token: number, from: Fix, destination: Place, options: TripTarget[]) => {
+    (token: number, from: Fix, destination: Place, options: TripTarget[], origine: Place | null = null) => {
       if (token !== seq.current) return; // fermé, ou une autre destination choisie entre-temps
       const target = stopFor(vehicle, options, hauteur);
-      setTrip({ destination, target, options, phase: 'preview', routes: [], selected: 0, walk: null, depart: null, stale: false, loading: true, error: null });
+      setTrip({ origine, destination, target, options, phase: 'preview', routes: [], selected: 0, walk: null, depart: null, stale: false, loading: true, error: null });
       void load({ from, destination, target, depart: null, avoid, vehicle }, 2);
     },
     [load, avoid, vehicle, hauteur],
@@ -162,11 +164,11 @@ export function useTrip() {
 
   const select = useCallback((i: number) => setTrip((t) => (t ? { ...t, selected: i } : t)), []);
 
-  /** Lance le guidage sur l'itinéraire choisi : on part maintenant. */
+  /** Lance le guidage sur l'itinéraire choisi : on part maintenant, de là où l'on est. */
   const go = useCallback(
     (i: number) =>
       setTrip((t) =>
-        t && t.routes[i] ? { ...t, phase: 'drive', routes: [t.routes[i]], selected: 0, depart: null, stale: t.depart !== null } : t,
+        t && t.routes[i] ? { ...t, phase: 'drive', routes: [t.routes[i]], selected: 0, origine: null, depart: null, stale: t.depart !== null || t.origine !== null } : t,
       ),
     [],
   );

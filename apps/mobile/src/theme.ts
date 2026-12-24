@@ -13,6 +13,8 @@ const clair = {
   // Bleu système : iOS systemBlue, Android Material 3 primary.
   action: ios ? '#007AFF' : '#0B57D0',
   surAction: '#FFFFFF',
+  /** Fond de ce qui est choisi, avec un contour `action` (maquette premium.html). */
+  choisi: '#E8F0FE',
   /** Tracé (maquette epure.html V2) : un contour plus foncé que le trait, les autres routes en pâle. */
   trajet: { trait: '#1B6EF3', bord: '#083C94', autre: '#B4C7E4', autreBord: '#7C97BF' },
   /** Bandeau du guidage et compteur de vitesse (maquette premium.html), texte blanc : plus de 16:1. */
@@ -37,6 +39,7 @@ const sombre: typeof clair = {
   action: ios ? '#0A84FF' : '#A8C7FA',
   // Material 3 en sombre : bleu pâle, texte foncé.
   surAction: ios ? '#FFFFFF' : '#0B1F40',
+  choisi: '#1C2B45',
   trajet: { trait: '#5C9BFF', bord: '#0A2A66', autre: '#3C5371', autreBord: '#5B7699' },
   bandeau: '#1D2128',
   carburant: { base: '#F97316', doux: '#3A2412', texte: '#FDBA74' },
