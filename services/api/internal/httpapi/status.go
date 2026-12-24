@@ -24,6 +24,8 @@ const (
 	// (instance tuée, mémoire dépassée).
 	RunTimeout = 10 * time.Minute
 	shownRuns  = 10
+	// backupLate : la sauvegarde part chaque nuit à 3 h et ne dure que quelques minutes.
+	backupLate = 26 * time.Hour
 )
 
 // États d'une source, dits par l'écran « Données ».
@@ -94,9 +96,9 @@ func (a *API) activity(w http.ResponseWriter, r *http.Request, _ string) {
 	}
 	s := activity.Summarize(now, days, slots)
 
-	names, limits := make([]string, len(a.cfg.Sources)), make(map[string]time.Duration, len(a.cfg.Sources))
-	for i, x := range a.cfg.Sources {
-		names[i], limits[x.Name] = x.Name, x.late()
+	names, limits := []string{store.BackupSource}, map[string]time.Duration{store.BackupSource: backupLate}
+	for _, x := range a.cfg.Sources {
+		names, limits[x.Name] = append(names, x.Name), x.late()
 	}
 	late, err := a.store.LateSpans(r.Context(), s.From, limits)
 	if err != nil {
@@ -118,7 +120,11 @@ func (a *API) activity(w http.ResponseWriter, r *http.Request, _ string) {
 		if from.Before(s.From) {
 			from = s.From
 		}
-		s.Incidents = append(s.Incidents, activity.Incident{Service: activity.ServiceData, From: from, To: x.To, Source: x.Source})
+		in := activity.Incident{Service: activity.ServiceData, From: from, To: x.To, Source: x.Source}
+		if x.Source == store.BackupSource {
+			in.Service, in.Source = activity.ServiceSave, ""
+		}
+		s.Incidents = append(s.Incidents, in)
 	}
 	activity.Sort(s.Incidents)
 	writeJSON(w, http.StatusOK, s)

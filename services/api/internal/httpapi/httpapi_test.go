@@ -136,6 +136,7 @@ func (f *fakeStore) AddOccultation(_ context.Context, o store.Occultation) (int6
 func (f *fakeStore) Occultations(context.Context) ([]store.ActiveOccultation, error) {
 	return []store.ActiveOccultation{}, nil
 }
+func (f *fakeStore) AllReports(context.Context, int) ([]store.Report, error) { return f.added, nil }
 func (f *fakeStore) Actions(context.Context, int) ([]store.Action, error) {
 	return []store.Action{}, nil
 }

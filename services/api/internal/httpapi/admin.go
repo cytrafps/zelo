@@ -120,6 +120,17 @@ func (a *API) liftOccultation(w http.ResponseWriter, r *http.Request, author str
 	a.adminDelete(w, r, author, a.store.LiftOccultation, store.ErrOccultationNotFound)
 }
 
+// allReports : GET /v1/admin/reports — les signalements visibles partout, les plus récents d'abord. La
+// lecture publique s'arrête à 1° de côté : l'équipe, elle, regarde la France.
+func (a *API) allReports(w http.ResponseWriter, r *http.Request, _ string) {
+	list, err := a.store.AllReports(r.Context(), maxResults)
+	if err != nil {
+		a.serverError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": list})
+}
+
 // removeReport : DELETE /v1/admin/reports/{id} — retire un signalement de toutes les cartes.
 func (a *API) removeReport(w http.ResponseWriter, r *http.Request, author string) {
 	a.adminDelete(w, r, author, a.store.RemoveReport, store.ErrReportNotFound)

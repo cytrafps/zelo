@@ -1,0 +1,35 @@
+name: Admin
+
+# Tableau de bord de l'équipe (apps/admin) : tests et build. La mise en ligne est faite par Cloudflare Pages.
+on:
+  pull_request:
+    paths:
+      - apps/admin/**
+      - apps/mobile/assets/signaler/**
+      - apps/web/src/assets/icons/zelo-symbole.svg
+      - .github/workflows/admin.yml
+
+permissions:
+  contents: read
+
+# Une PR poussée à nouveau annule le passage précédent, devenu inutile.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  admin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/admin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: apps/admin/.node-version
+          cache: npm
+          cache-dependency-path: apps/admin/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

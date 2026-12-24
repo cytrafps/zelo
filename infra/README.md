@@ -71,9 +71,21 @@ Une fois le cluster créé, mais avant d'arrêter la VM 101 :
    - La restauration se fait dans une base neuve, qui ne remplace l’actuelle qu’une fois complète : si elle échoue, la base du cluster reste comme avant.
    - Argo CD reprend la main à la fin, même en cas d'erreur.
 
+## Page du tableau de bord
+
+Une fois, sur [Cloudflare](https://dash.cloudflare.com) (ADR 0036) :
+
+1. **Workers & Pages → Create application → Pages → Connect to Git**, puis le dépôt `zelo`. Donne accès à ce dépôt seulement.
+2. Réglages de construction :
+   - *Project name* : `zelo-admin`, *Production branch* : `main`
+   - *Build command* : `npm run build`, *Build output directory* : `dist`
+   - *Root directory* : `apps/admin`
+3. **Settings → Build → Build watch paths**, *Include* : `apps/admin/*` et `apps/mobile/assets/signaler/*`. Sans ce réglage, chaque fusion reconstruit la page.
+4. **Custom domains → Set up a domain** : `zelo-admin.skadetweaks.com`, l'adresse d'`ADMIN_URL`. Sur `zelo-admin.pages.dev`, la page s'affiche mais personne ne peut s'y connecter.
+
 ## Connexion GitHub du tableau de bord
 
-À faire une fois la page en ligne (ADR 0035) :
+Quand la page est en ligne (ADR 0035) :
 
 1. Sur GitHub, **Settings → Developer settings → OAuth Apps → New OAuth app** :
    - *Homepage URL* : `https://zelo-admin.skadetweaks.com`

@@ -70,9 +70,10 @@ func TestSourceStates(t *testing.T) {
 // Les retards des sources rejoignent les pannes des services, du plus récent au plus ancien.
 func TestActivityIncidents(t *testing.T) {
 	now := time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
-	okAt := now.Add(-time.Hour) // carburant : 30 min de retard permises, donc en retard depuis 30 min
+	okAt := now.Add(-time.Hour)                        // carburant : 30 min de retard permises, donc en retard depuis 30 min
+	savedAt := now.Add(-26*time.Hour - 10*time.Minute) // la sauvegarde de la nuit manque depuis 10 min
 	s := &fakeStore{
-		sources: map[string]store.SourceState{"carburant": {OKAt: &okAt}, "lieux": {OKAt: &okAt}},
+		sources: map[string]store.SourceState{"carburant": {OKAt: &okAt}, "lieux": {OKAt: &okAt}, store.BackupSource: {OKAt: &savedAt}},
 		late:    []store.Late{{Source: "lieux", From: now.Add(-40 * time.Hour), To: now.Add(-20 * time.Hour)}},
 	}
 	for at := now.Add(-3 * time.Hour); at.Before(now); at = at.Add(activity.SlotSize) {
@@ -84,11 +85,12 @@ func TestActivityIncidents(t *testing.T) {
 	var out activity.Summary
 	status(t, s, now, "activity", &out)
 	want := []activity.Incident{
+		{Service: activity.ServiceSave, From: now.Add(-10 * time.Minute), To: now},
 		{Service: activity.ServiceData, Source: "carburant", From: now.Add(-30 * time.Minute), To: now},
 		{Service: activity.ServiceAll, From: now.Add(-2 * time.Hour), To: now.Add(-2*time.Hour + activity.SlotSize)},
 		{Service: activity.ServiceData, Source: "lieux", From: now.Add(-24 * time.Hour), To: now.Add(-20 * time.Hour)}, // coupé au début de la période
 	}
-	if len(out.Incidents) != len(want) || out.FastPct == nil || *out.FastPct != 100 {
+	if len(out.Incidents) != len(want) || out.FastPct == nil || *out.FastPct != 100 || out.Since == nil || !out.Since.Equal(now.Add(-3*time.Hour)) {
 		t.Fatalf("%+v", out)
 	}
 	for i, w := range want {

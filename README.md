@@ -55,6 +55,7 @@ flowchart LR
 | `services/api` | API en Go : collecte des données ouvertes, API REST, signalements en temps réel (WebSocket), métriques Prometheus |
 | `services/valhalla` | Image Valhalla (itinéraires) avec le graphe routier de la France entière, reconstruite chaque semaine par la CI |
 | `apps/mobile` | App React Native + Expo : carte MapLibre, stations, bornes, parkings, signalements en temps réel |
+| `apps/admin` | Tableau de bord de l'équipe (React + MapLibre GL JS), servi par Cloudflare Pages : état, données, signalements, serveur (ADR 0036) |
 | `apps/web` | Tableau de bord ville (React + MapLibre GL JS) : stationnement, recharge, carburant, signalements |
 | `infra` | Développement (Docker Compose) et homelab décrit en code : VM Proxmox en Terraform, cluster K3s en Ansible ([guide](infra/README.md)) |
 | `deploy` | Production sur K3s en GitOps : Kustomize, Argo CD, Prometheus et Grafana ([guide](deploy/README.md)) |
@@ -251,9 +252,10 @@ Les réponses JSON de plus de 1 Ko sont compressées en gzip quand le client l'a
 | `GET /v1/admin/login`, `GET /v1/admin/callback` | Connexion au tableau de bord avec un compte GitHub (ADR 0035). Ramène à `ADMIN_URL`, avec `?connexion=refus` pour un compte hors de l'équipe ou `?connexion=echec` ; `?compte=autre` fait choisir le compte |
 | `GET`, `DELETE /v1/admin/session` | Qui est connecté et le dernier passage de chacun ; se déconnecter |
 | `GET /v1/admin/sources` | État de chaque source : `a_jour`, `en_cours`, `en_retard` ou `manquante`, éléments lus, dernière réussite et dix derniers passages avec leur erreur (ADR 0034) |
-| `GET /v1/admin/activity?days=1\|7\|30` | Trajets par heure ou par jour et la période d'avant, part calculée en moins de 1 s, incidents à 5 minutes près (`serveur`, `itineraires`, `rapidite`, `signalements`, `donnees`) |
+| `GET /v1/admin/activity?days=1\|7\|30` | Trajets par heure ou par jour et la période d'avant, part calculée en moins de 1 s, incidents à 5 minutes près (`serveur`, `itineraires`, `rapidite`, `signalements`, `donnees`, `sauvegarde`) ; `since` : début du suivi, on ne sait rien d'avant |
 | `GET /v1/admin/server` | Disque et mémoire de la machine, version en ligne, date de la carte des routes, dernière sauvegarde, appels météo du jour ; `null` pour ce qui ne se lit pas |
 | `POST /v1/admin/sources/{source}/runs` | Relance une collecte tout de suite (202). Comme tout `/v1/admin` : connexion GitHub ou jeton de l'équipe (`Authorization: Bearer`), 404 sinon, action signée dans le journal (ADR 0033) |
+| `GET /v1/admin/reports` | Les signalements visibles dans toute la France, 500 au plus, les plus récents d'abord |
 | `DELETE /v1/admin/reports/{id}` | Retire un signalement de toutes les cartes |
 | `GET`, `POST /v1/admin/occultations`, `DELETE /v1/admin/occultations/{id}` | Interdictions préfectorales (ADR 0027) : celles en cours, en saisir une, la lever avant sa fin |
 | `GET /v1/admin/actions` | Journal de l'équipe, 200 dernières actions : heure, auteur, action, cible |
