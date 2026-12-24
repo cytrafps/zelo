@@ -128,6 +128,10 @@ func TestPurgeStatus(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	account := time.Now().UnixNano()
+	if _, err := s.db.Exec(ctx, `INSERT INTO admin_session (hash, account, ends_at) VALUES (sha256($2), $1, now() - interval '61 days'), (sha256($3), $1, now() - interval '59 days')`, account, []byte(name), []byte(name+"b")); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := s.PurgeStatus(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -135,6 +139,11 @@ func TestPurgeStatus(t *testing.T) {
 	if err := s.db.QueryRow(ctx, `SELECT (SELECT count(*) FROM source_run WHERE source = $1), (SELECT count(*) FROM admin_action WHERE author = $1)`, name).Scan(&runs, &actions); err != nil || runs != 1 || actions != 1 {
 		t.Fatalf("restent %d passages et %d actions, %v", runs, actions, err)
 	}
+	var sessions int
+	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM admin_session WHERE account = $1`, account).Scan(&sessions); err != nil || sessions != 1 {
+		t.Fatalf("restent %d connexions, %v", sessions, err)
+	}
+	s.db.Exec(ctx, `DELETE FROM admin_session WHERE account = $1`, account)
 	s.db.Exec(ctx, `DELETE FROM source_run WHERE source = $1`, name)
 	s.db.Exec(ctx, `DELETE FROM admin_action WHERE author = $1`, name)
 }

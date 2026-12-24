@@ -105,6 +105,10 @@ type Store interface {
 	RemoveReport(ctx context.Context, id int64, author string) error
 	RequestRun(ctx context.Context, source, author string) error
 	Actions(ctx context.Context, limit int) ([]store.Action, error)
+	OpenSession(ctx context.Context, secret string, account int64, ttl time.Duration) error
+	Session(ctx context.Context, secret string) (account int64, err error)
+	CloseSession(ctx context.Context, secret string) error
+	LastSeen(context.Context) (map[int64]time.Time, error)
 	Sources(ctx context.Context, names []string, runs int) ([]store.SourceState, error)
 	LateSpans(ctx context.Context, since time.Time, limits map[string]time.Duration) ([]store.Late, error)
 	Activity(ctx context.Context, since time.Time) ([]activity.Slot, error)
@@ -144,9 +148,11 @@ type Config struct {
 	ZoneDepartements []string
 	// ZoneNom : la zone dite à l'utilisateur (« le Grand Est et les Hauts-de-France ») ; vide : rien.
 	ZoneNom string
-	// Admins : l'équipe, un jeton par personne (Authorization: Bearer) ; vide : les points d'entrée
-	// d'administration n'existent pas (404).
+	// Admins : l'équipe, un jeton par personne (Authorization: Bearer). Sans jeton ni Login, les
+	// points d'entrée d'administration n'existent pas (404).
 	Admins []Admin
+	// Login : la connexion avec un compte GitHub (ADR 0035) ; nil : jetons seulement.
+	Login *Login
 	// Sources : les collectes que l'équipe suit et peut relancer.
 	Sources []Source
 	// Activity compte les trajets et les pannes de cette instance (ADR 0034) ; nil : rien n'est compté.
@@ -198,6 +204,7 @@ type API struct {
 	routes  *ipLimiter // itinéraires (recalculés en roulant)
 	search  *ipLimiter // recherche de lieux : une requête à chaque pause dans la frappe
 	reads   *ipLimiter // lectures coûteuses : météo (appel Open-Meteo), tendance des prix, relais
+	logins  *ipLimiter // connexions de l'équipe : chacune appelle GitHub
 	sockets *connLimiter
 }
 
@@ -209,6 +216,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 		routes:  newIPLimiter(rate.Every(time.Second), 20),
 		search:  newIPLimiter(rate.Every(time.Second/3), 30),
 		reads:   newIPLimiter(rate.Every(time.Second), 30),
+		logins:  newIPLimiter(rate.Every(10*time.Second), 10),
 		sockets: &connLimiter{max: maxSocketsPerNet, open: map[string]int{}}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /livez", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
@@ -224,6 +232,11 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("POST /v1/reports", a.addReport)
 	mux.HandleFunc("POST /v1/reports/{id}/votes", a.vote)
 	mux.HandleFunc("GET /v1/live", a.liveFeed)
+	mux.HandleFunc("OPTIONS /v1/admin/", a.preflight)
+	mux.HandleFunc("GET /v1/admin/login", a.login)
+	mux.HandleFunc("GET /v1/admin/callback", a.loginDone)
+	mux.HandleFunc("GET /v1/admin/session", a.admin(a.session))
+	mux.HandleFunc("DELETE /v1/admin/session", a.admin(a.logout))
 	mux.HandleFunc("GET /v1/admin/occultations", a.admin(a.occultations))
 	mux.HandleFunc("POST /v1/admin/occultations", a.admin(a.addOccultation))
 	mux.HandleFunc("DELETE /v1/admin/occultations/{id}", a.admin(a.liftOccultation))

@@ -49,7 +49,27 @@ type fakeStore struct {
 	sources   map[string]store.SourceState
 	late      []store.Late
 	slots     []activity.Slot
-	search    lieu.Query // dernière recherche de lieux
+	search    lieu.Query       // dernière recherche de lieux
+	sessions  map[string]int64 // connexions ouvertes : cookie, compte
+}
+
+func (f *fakeStore) OpenSession(_ context.Context, secret string, account int64, _ time.Duration) error {
+	f.sessions[secret] = account
+	return nil
+}
+func (f *fakeStore) Session(_ context.Context, secret string) (int64, error) {
+	account, ok := f.sessions[secret]
+	if !ok {
+		return 0, store.ErrNoSession
+	}
+	return account, nil
+}
+func (f *fakeStore) CloseSession(_ context.Context, secret string) error {
+	delete(f.sessions, secret)
+	return nil
+}
+func (f *fakeStore) LastSeen(context.Context) (map[int64]time.Time, error) {
+	return map[int64]time.Time{101: time.Date(2026, 12, 24, 8, 0, 0, 0, time.UTC)}, nil
 }
 
 func (f *fakeStore) Ping(context.Context) error { return nil }

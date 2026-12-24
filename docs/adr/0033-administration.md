@@ -20,4 +20,4 @@ Le tableau de bord de l'équipe ([maquette](../maquettes/admin.html), validée l
 - La maquette montre la ville d'une interdiction ou d'un signalement dans le journal : le vrai journal ne l'aura pas. Une interdiction en cours garde sa position dans `GET /v1/admin/occultations`.
 - La carte des routes ne se relance pas par ici : c'est la CI qui la construit.
 - « Annuler » un retrait se fait dans la page, qui attend quelques secondes avant d'appeler l'API. Un signalement retiré ne se remet pas.
-- Reste à faire pour le tableau de bord : l'état des sources et du serveur ([0034](0034-etat-de-zelo.md)), la connexion avec un compte GitHub (elle remplacera les jetons, le nom viendra alors du compte), et une page hébergée hors du serveur.
+- Reste à faire pour le tableau de bord : l'état des sources et du serveur ([0034](0034-etat-de-zelo.md)), la connexion avec un compte GitHub ([0035](0035-connexion-github.md), elle remplacera les jetons), et une page hébergée hors du serveur.

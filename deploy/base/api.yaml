@@ -81,6 +81,25 @@ spec:
                   name: zelo-admin
                   key: token
                   optional: true
+            # Connexion GitHub du tableau de bord (ADR 0035), avec ADMIN_URL ; sans elle, jetons seulement.
+            - name: GITHUB_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: zelo-github
+                  key: id
+                  optional: true
+            - name: GITHUB_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: zelo-github
+                  key: secret
+                  optional: true
+            - name: ADMIN_TEAM
+              valueFrom:
+                secretKeyRef:
+                  name: zelo-github
+                  key: team
+                  optional: true
             - name: TRUST_PROXY
               value: "false"
             - name: VALHALLA_URL

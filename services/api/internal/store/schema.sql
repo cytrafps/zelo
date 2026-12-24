@@ -276,6 +276,15 @@ CREATE TABLE IF NOT EXISTS admin_action (
     detail  jsonb NOT NULL
 );
 
+-- Connexions au tableau de bord avec un compte GitHub (ADR 0035). hash : empreinte du cookie, que la
+-- base ne connaît pas. Une connexion fermée ou expirée reste 60 jours : elle dit le dernier passage.
+CREATE TABLE IF NOT EXISTS admin_session (
+    hash     bytea PRIMARY KEY,
+    account  bigint NOT NULL,
+    seen_at  timestamptz NOT NULL DEFAULT now(),
+    ends_at  timestamptz NOT NULL
+);
+
 -- État de Zelo pour le tableau de bord (ADR 0034), gardé 60 jours : 30 montrés et les 4 semaines
 -- d'avant, comparées. source_run : chaque passage d'une collecte, et la sauvegarde de la nuit
 -- (deploy/base/backup.yaml). ended_at vide : en cours ; items vide : rien de neuf à la source.

@@ -22,6 +22,8 @@ configMapGenerator:
       - OSM_EXTRAITS_URL=https://github.com/cytrafps/zelo/releases/download/osm-france
       # Réseau des pods K3s : Traefik y est, l'IP cliente est lue dans X-Forwarded-For.
       - TRUSTED_PROXIES=10.42.0.0/16
+      # Tableau de bord de l'équipe, hébergé hors du serveur : la seule page admise (ADR 0035).
+      - ADMIN_URL=https://zelo-admin.skadetweaks.com
 patches:
   # API publique derrière le tunnel : l'IP du client est lue dans CF-Connecting-IP, posé par
   # Cloudflare, pour les connexions venues des pods (TRUSTED_PROXIES : cloudflared, Traefik).
