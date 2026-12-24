@@ -7,8 +7,9 @@ import type { ReportKind } from '@/api/zelo';
 const ios = Platform.OS === 'ios';
 
 const clair = {
-  fond: { sol: '#F2EFE9', surface: '#FFFFFF', attenue: '#F6F4F0', separateur: '#EEEAE3' },
-  texte: { principal: '#1C1B19', secondaire: '#5F5B54', tertiaire: '#8A857C', inverse: '#FFFFFF' },
+  // Les mêmes gris que la carte (maquette premium.html V5).
+  fond: { sol: '#E3E6EB', surface: '#FFFFFF', attenue: '#F1F3F6', separateur: '#E8EBEF' },
+  texte: { principal: '#15181D', secondaire: '#565D68', tertiaire: '#6F7784', inverse: '#FFFFFF' },
   // Bleu système : iOS systemBlue, Android Material 3 primary.
   action: ios ? '#007AFF' : '#0B57D0',
   surAction: '#FFFFFF',
@@ -27,12 +28,12 @@ const clair = {
   zone: { base: '#A3195B', doux: '#F8E1EC' },
   // « Le moins cher » des prix sur la carte (maquette prix-carte V2) : la seule couleur forte des pastilles.
   moinsCher: { base: '#0B7A61', texte: '#FFFFFF' },
-  indisponible: '#8A857C',
+  indisponible: '#7E8693',
 };
 
 const sombre: typeof clair = {
-  fond: { sol: '#121110', surface: '#1C1C1E', attenue: '#2C2C2E', separateur: '#38383A' },
-  texte: { principal: '#F2F0EC', secondaire: '#BDB8AE', tertiaire: '#8A857D', inverse: '#1C1B19' },
+  fond: { sol: '#0B0D11', surface: '#17191E', attenue: '#24272E', separateur: '#2A2E36' },
+  texte: { principal: '#F1F3F6', secondaire: '#AEB4BE', tertiaire: '#8A919D', inverse: '#15181D' },
   action: ios ? '#0A84FF' : '#A8C7FA',
   // Material 3 en sombre : bleu pâle, texte foncé.
   surAction: ios ? '#FFFFFF' : '#0B1F40',
@@ -46,7 +47,7 @@ const sombre: typeof clair = {
   meteo: { base: '#8FA9C7', doux: '#1B2733' },
   zone: { base: '#E35A9B', doux: '#3A1527' },
   moinsCher: { base: '#5FD3B0', texte: '#0F1114' },
-  indisponible: '#8A857D',
+  indisponible: '#7E8693',
 };
 
 export type Couleurs = typeof clair;

@@ -13,6 +13,8 @@ import { useLive } from '@/hooks/use-live';
 import { useMapData, type DataStatus, type Place as DataPlace } from '@/hooks/use-map-data';
 import { useHorsZone } from '@/hooks/use-zone';
 import { useCarEvents } from '@/hooks/use-car-events';
+import { useAutour } from '@/hooks/use-autour';
+import { useDurees } from '@/hooks/use-durees';
 import { useNow } from '@/hooks/use-now';
 import { useChargePoints } from '@/hooks/use-charge-points';
 import { useCompass } from '@/hooks/use-compass';
@@ -21,7 +23,8 @@ import { useParkedCar, type ParkPlace } from '@/hooks/use-parked-car';
 import { usePartir } from '@/hooks/use-partir';
 import { useRappelDepart } from '@/hooks/use-rappel-depart';
 import { preparerRappels } from '@/partir/notifications';
-import { isCovered, nearestCovered } from '@/utils/parked';
+import { reponseBorne, reponseCarburant, reponseParking, versOu } from '@/utils/accueil';
+import { isCovered, levelLabel, nearestCovered } from '@/utils/parked';
 import { ACTION_PIED, useParkingTimer } from '@/hooks/use-parking-timer';
 import { useStored } from '@/hooks/use-stored';
 import { afterDrive, useTrip, type TripTarget } from '@/hooks/use-trip';
@@ -38,7 +41,6 @@ import {
   ecarter,
   habitude,
   jour,
-  PREVU,
   prevusAVenir,
   pushTrajet,
   REGLAGES_PARTIR,
@@ -54,10 +56,10 @@ import { CLE_PLEIN, PLEIN_DEFAUT } from '@/utils/detour';
 import { CLE_CARBURANT, CLE_MODE, moinsChere, pourTonPlein, type Mode } from '@/utils/prix-carte';
 import type { EvModel } from '@/utils/ev';
 import type { Zone } from '@/utils/zfe';
-import { distance, type Fix, type LatLon } from '@/utils/geo';
+import { distance, walkingMinutes, type Fix, type LatLon } from '@/utils/geo';
 import type { RoadKind } from '@/utils/annonces';
 import { pushRecent } from '@/utils/recents';
-import { bounds, formatClock, segmentBearing } from '@/utils/route';
+import { bounds, formatClock, formatDuration, segmentBearing } from '@/utils/route';
 import { targets } from '@/utils/targets';
 import { CLE_LIEUX, NOM_LIEU, type Lieux } from '@/utils/lieux';
 import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
@@ -69,7 +71,7 @@ import { PARKING_GRACE_MS, parkingLive } from '@/utils/live';
 import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
 import { Filters } from './filters';
 import { Guidance } from './guidance';
-import { HomePanel } from './home-panel';
+import { HomePanel, type Proposition, type Tete } from './home-panel';
 import { ChargeLayer, FuelLayer, ParkingLayer, ReportLayer } from './layers';
 import { mapStyle } from './map-style';
 import { CarMarker, DestinationMarker, StopMarker } from './markers';
@@ -117,6 +119,8 @@ export function MapScreen() {
   const [reglagesPartir] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
   const { height } = useWindowDimensions();
   const [panelHeight, setPanelHeight] = useState(0);
+  /** La recherche couvre la carte. */
+  const [recherche, setRecherche] = useState(false);
   // Aperçu : la carte déplacée à la main depuis le dernier cadrage.
   const [moved, setMoved] = useState(false);
   // Carte inclinée (bouton 3D, maquette aperçu V14) ; zoom courant pour ne pas dézoomer en passant en 3D.
@@ -383,6 +387,103 @@ export function MapScreen() {
     else flash("Agenda non autorisé : tu pourras l'ouvrir dans les réglages du téléphone");
   };
 
+  // L'accueil (maquette premium.html V5) : une seule chose en grand, Maison et Travail, trois réponses.
+  const versLesLieux = useMemo(
+    () => [
+      ...(['maison', 'travail'] as const).flatMap((k) => (lieux[k] ? [{ id: k, lat: lieux[k].lat, lon: lieux[k].lon }] : [])),
+      ...(recherche ? recents.slice(0, 4) : []),
+    ],
+    [lieux, recents, recherche],
+  );
+  const durees = useDurees(trip ? null : location.position, versLesLieux);
+  const autour = useAutour(trip ? null : depuis, now);
+  const reponses = useMemo(
+    () => ({
+      carburant: autour.fuel ? reponseCarburant(autour.fuel, { code: fuel, nom: fuelLabel(fuel) }, depuis, now) : undefined,
+      stationnement: autour.parkings ? reponseParking(autour.parkings, depuis) : undefined,
+      recharge: autour.charge ? reponseBorne(autour.charge, ev?.ports, depuis) : undefined,
+    }),
+    // `depuis` est refait à chaque rendu : ses coordonnées suffisent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [autour, fuel, depuis.lat, depuis.lon, now, ev],
+  );
+  const modifierLieu = (k: keyof Lieux) => router.push({ pathname: '/reglages/lieux', params: { lieu: k } });
+  const allerLieu = (k: keyof Lieux) => {
+    const l = lieux[k];
+    if (!l) return modifierLieu(k);
+    const place = { id: k, name: NOM_LIEU[k], label: l.nom, detail: l.nom, lat: l.lat, lon: l.lon };
+    void startTrip(place, optionsFor(place));
+  };
+  /** Une réponse touchée montre d'où elle vient : la carte s'ouvre à plat, autour de soi. */
+  const montrer = (k: Category) => {
+    setCategory(k);
+    void camera.current?.setStop({ center: [depuis.lon, depuis.lat], zoom: 13.5, pitch: 0, bearing: 0, duration: 700 });
+  };
+  const fermerCategorie = () => {
+    setCategory(null);
+    vueAccueil(depuis);
+  };
+  const voiture = parked.car;
+  const voitureGaree = voiture
+    ? [voiture.place ?? 'Emplacement enregistré', voiture.level != null ? (voiture.level === 0 ? 'rez-de-chaussée' : `niveau\u00a0${levelLabel(voiture.level)}`) : null, voiture.spot ? `place\u00a0${voiture.spot}` : null]
+        .filter(Boolean)
+        .join(', ')
+    : null;
+  const tete = ((): Tete | null => {
+    const en = (secondes: number) => {
+      const t = formatDuration(secondes);
+      return t.endsWith(' min') ? { chiffre: t.slice(0, -4), unite: 'min' } : { chiffre: t, unite: '' };
+    };
+    if (partir) {
+      const depart = partir.depart <= now ? 'Départ conseillé maintenant' : `Départ à ${formatClock(new Date(partir.depart))}`;
+      const arrivee = `arrivée à ${formatClock(new Date(partir.door + Math.max(0, now - partir.depart)))}`;
+      return { ...en((partir.door - partir.depart) / 1000), nom: partir.rdv.place.name, detail: `${depart}, ${arrivee}`, action: 'Y aller', onPress: () => goTo(partir.rdv.place) };
+    }
+    const k = versOu(lieux, location.position, new Date(now));
+    const d = k && durees[k];
+    if (k && d) return { ...en(d.secondes), nom: NOM_LIEU[k], detail: `Arrivée à ${formatClock(new Date(now + d.secondes * 1000))}`, action: 'Y aller', onPress: () => allerLieu(k) };
+    // À moins de 100 m, la voiture est sous les yeux.
+    const m = voiture && location.position ? distance(location.position, voiture) : 0;
+    if (voitureGaree && m > 100) return { chiffre: String(walkingMinutes(m)), unite: 'min à pied', nom: 'Voiture', detail: voitureGaree, action: 'Retrouver', onPress: () => setCarOpen(true) };
+    return null;
+  })();
+  const proposition: Proposition | null =
+    demande !== null && typeof demande === 'object'
+      ? {
+          titre: 'Heure de départ conseillée',
+          detail: `Trajet vers ${demande.nom} ${demande.habitude}. Zelo peut lire l’heure et l’adresse des rendez-vous de l’agenda, jamais leur titre.`,
+          oui: 'Choisir les agendas',
+          non: 'Pas maintenant',
+          onOui: lireAgenda,
+          onNon: () => setDemande('non'),
+        }
+      : voiture?.covered && !voiture.asked && !partir
+        ? {
+            titre: `Voiture garée, ${voiture.place ?? 'parking couvert'}`,
+            detail: 'Le niveau et la place, pour la retrouver même sans réseau.',
+            oui: 'Préciser',
+            non: 'Plus tard',
+            onOui: () => {
+              setCarEdit(true);
+              setCarOpen(true);
+            },
+            onNon: parked.later,
+          }
+        : null;
+
+  const vueAccueil = (p: LatLon) =>
+    void camera.current?.setStop({ center: [p.lon, p.lat], ...VUE_ACCUEIL, padding: { ...NO_PADDING, top: insets.top, bottom: panelHeight }, duration: 1200 });
+  // La carte s'ouvre sur soi, inclinée sur la ville, et y revient après un trajet ; ensuite, elle reste où on la laisse.
+  const centree = useRef(false);
+  useEffect(() => {
+    if (trip) centree.current = false;
+    else if (!centree.current && location.position && panelHeight > 0) {
+      centree.current = true;
+      vueAccueil(location.position);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.position, trip, panelHeight > 0]);
+
   // Aperçu : la carte cadre tous les itinéraires au-dessus de la feuille.
   const routesKey = trip?.phase === 'preview' ? trip.routes.length + ':' + (trip.routes[0]?.distance ?? 0) : '';
   const fit = () => {
@@ -463,7 +564,7 @@ export function MapScreen() {
       >
         <Camera
           ref={camera}
-          initialViewState={{ center, zoom: 15, pitch: 0 }}
+          initialViewState={{ center, ...VUE_ACCUEIL }}
           minZoom={5}
           maxZoom={19}
           trackUserLocation={tracking}
@@ -517,11 +618,11 @@ export function MapScreen() {
       </Map>
 
       {!guiding && (
-        <StatusPill status={data.status === 'zoom-out' && !category ? 'idle' : data.status} live={live} notice={notice} horsZone={horsZone && !trip} c={c} top={trip ? top : top + 52} onRetry={data.reload} />
+        <StatusPill status={data.status === 'zoom-out' && !category ? 'idle' : data.status} live={live} notice={notice} horsZone={horsZone && !trip} c={c} top={trip || !category ? top : top + 52} onRetry={data.reload} />
       )}
-      {!trip && <Filters value={category} onChange={setCategory} fuel={fuelLabel(fuel)} c={c} top={top} />}
+      {!trip && category && !recherche && <Filters value={category} onChange={(k) => (k ? montrer(k) : fermerCategorie())} fuel={fuelLabel(fuel)} c={c} top={top} />}
 
-      <View style={[styles.mapButtons, { bottom: (guiding ? 96 + insets.bottom : panelHeight) + espace[3] }]} pointerEvents="box-none">
+      {!(recherche && !trip) && <View style={[styles.mapButtons, { bottom: (guiding ? 96 + insets.bottom : panelHeight) + espace[3] }]} pointerEvents="box-none">
         {trip?.phase !== 'preview' && (
           <MapButton
             c={c}
@@ -563,7 +664,7 @@ export function MapScreen() {
             <SymbolView name={guiding ? LOCATE.none.icon : LOCATE[homeTracking ?? 'none'].icon} tintColor={c.action} size={22} />
           </MapButton>
         )}
-      </View>
+      </View>}
 
       {guiding && route && trip ? (
         <Guidance
@@ -616,41 +717,25 @@ export function MapScreen() {
           ) : (
             <HomePanel
               c={c}
+              haut={insets.top}
               bottomInset={insets.bottom}
               near={{ lat: center[1], lon: center[0] }}
               position={location.position}
-              recents={recents}
-              carParked={parked.car !== null}
+              tete={tete}
+              proposition={proposition}
               parking={parkingLabel}
-              carPrompt={parked.car?.covered && !parked.car.asked ? (parked.car.place ?? 'Parking') : null}
-              onCarDetails={() => {
-                setCarEdit(true);
-                setCarOpen(true);
-              }}
-              onCarLater={parked.later}
-              onSelect={goTo}
               lieux={lieux}
-              onLieu={(k) => {
-                const l = lieux[k];
-                if (!l) return router.push('/reglages/lieux');
-                const place = { id: k, name: NOM_LIEU[k], label: l.nom, detail: l.nom, lat: l.lat, lon: l.lon };
-                void startTrip(place, optionsFor(place));
-              }}
-              onCar={() => setCarOpen(true)}
-              partir={
-                partir && {
-                  kick: partir.rdv.id.startsWith(PREVU)
-                    ? 'Trajet prévu'
-                    : `Agenda · ${partir.rdv.agenda} · ${formatClock(new Date(partir.rdv.start))}`,
-                  nom: partir.rdv.place.name,
-                  heure: partir.depart <= now ? 'Partir maintenant' : `Partir à ${formatClock(new Date(partir.depart))}`,
-                  porte: `À la porte à ${formatClock(new Date(partir.door + Math.max(0, now - partir.depart)))}`,
-                }
-              }
-              onPartir={() => partir && goTo(partir.rdv.place)}
-              demande={demande !== null && typeof demande === 'object' ? `Tu vas à ${demande.nom} ${demande.habitude}` : null}
-              onDemandeOui={lireAgenda}
-              onDemandeNon={() => setDemande('non')}
+              recents={recents}
+              durees={durees}
+              reponses={reponses}
+              voiture={voitureGaree ?? 'Enregistrer son emplacement'}
+              onSelect={goTo}
+              onLieu={allerLieu}
+              onModifier={modifierLieu}
+              onVider={() => setRecents([])}
+              onCategorie={montrer}
+              onVoiture={() => setCarOpen(true)}
+              onPlein={setRecherche}
               encart={
                 category === 'carburant' && (
                   <PourTonPlein lignes={pourTonPleinLignes} fuel={fuel} now={now} c={c} onChanger={() => setChoixCarburant(true)} onOpen={(item) => setSelection({ kind: 'fuel', item })} />
@@ -810,6 +895,9 @@ function MapButton(props: { c: Couleurs; label: string; onPress: () => void; chi
     </Pressable>
   );
 }
+
+/** L'accueil vu d'en haut et de biais, comme dans la maquette (60° : le plafond de MapLibre sur Android). */
+const VUE_ACCUEIL = { zoom: 16.8, pitch: 58, bearing: 45 };
 
 const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
 
