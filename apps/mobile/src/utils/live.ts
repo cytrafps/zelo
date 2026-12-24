@@ -17,8 +17,8 @@ export function parkingLive(t: { zone: ZoneVoirie | null; cause: Alerte['cause']
       : t.cause === 'gratuit'
         ? `Payant à partir de ${end}`
         : t.cause === 'offert'
-          ? `15 min offertes, jusqu'à ${end}`
-          : `Ticket jusqu'à ${end}`;
+          ? `15 min offertes, jusqu’à ${end}`
+          : `Ticket jusqu’à ${end}`;
   const text = t.zone ? `Zone ${ZONES[t.zone].nom.toLowerCase()}` : 'Stationnement en voirie';
   return { title, text, endsAt: new Date(t.end).getTime() };
 }
@@ -28,7 +28,7 @@ export function tripLive(toNext: number, street: string | undefined, eta: string
   const chip = formatDistance(toNext);
   return {
     chip,
-    title: street ? `${chip} · ${street}` : chip,
-    text: to ? `Arrivée ${eta} · ${to}` : `Arrivée ${eta}`,
+    title: street ? `${chip}, ${street}` : chip,
+    text: to ? `Arrivée à ${eta}, ${to}` : `Arrivée à ${eta}`,
   };
 }

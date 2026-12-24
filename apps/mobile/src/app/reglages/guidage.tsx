@@ -52,18 +52,18 @@ export default function Guidage() {
               {titre('Afficher la limitation')}
             </ListItem>
             <ListItem
-              supportingText="Le compteur passe au rouge, un son bref"
+              supportingText="Compteur en rouge et son bref"
               trailing={<Switch value={vitesse.exces} onValueChange={(v) => setVitesse((x) => ({ ...x, exces: v }))} />}
             >
-              {titre('Prévenir au-dessus de la limite')}
+              {titre('Alerte de dépassement')}
             </ListItem>
           </FieldGroup.Section>
           <FieldGroup.Section title="Alertes">
             {alerte('zones', 'Zones de danger')}
             {alerte('meteo', 'Météo sur la route')}
-            {alerte('question', '« Toujours là ? »', 'Quand tu passes un signalement')}
+            {alerte('question', 'Confirmation des signalements', 'Au passage d’un signalement')}
             <FieldGroup.SectionFooter>
-              <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Accidents et secours : toujours affichés.</Text>
+              <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Les accidents et les secours restent toujours affichés.</Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
         </FieldGroup>

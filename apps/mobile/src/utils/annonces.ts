@@ -15,7 +15,7 @@ export const SEUILS: Record<RoadKind, readonly number[]> = {
 };
 
 /** Consigne de l'art. R412-11-1, dite avec la première annonce. */
-export const CONSIGNE = 'Ralentis, change de voie si tu peux, sinon écarte-toi dans ta voie';
+export const CONSIGNE = 'Ralentissez, changez de voie si possible, sinon écartez la voiture sans quitter la voie';
 
 export type Annonce = {
   /** Seuil franchi, en mètres. */

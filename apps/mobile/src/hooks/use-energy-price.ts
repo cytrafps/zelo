@@ -38,10 +38,10 @@ export function useEnergyPrice(source: EnergySource | null, from: LatLon | null)
       for (const d of [0.1, 0.3]) {
         if (source.kind === 'fuel') {
           const day = await getFuelPrice(around(p, d), source.fuel, ctl.signal);
-          if (day) return { price: day.avg, where: `moyenne de ${day.stations} station${day.stations > 1 ? 's' : ''} autour de toi` };
+          if (day) return { price: day.avg, where: `moyenne de ${day.stations} station${day.stations > 1 ? 's' : ''} à proximité` };
         } else {
           const kwh = averageKwh(await getChargeStations(around(p, d), ctl.signal));
-          if (kwh !== null) return { price: kwh, where: 'moyenne des bornes autour de toi' };
+          if (kwh !== null) return { price: kwh, where: 'moyenne des bornes à proximité' };
         }
       }
       return null;

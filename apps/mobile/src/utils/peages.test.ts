@@ -29,7 +29,7 @@ test('péage annoncé : en approche, avant la prochaine manœuvre, plus après l
 
 test('péage : le ticket, le prix, ou seulement « Péage »', () => {
   const t = { lat: 0, lon: 0 };
-  assert.equal(tollText({ ...t, kind: 'ticket' }), 'Péage, prends un ticket');
+  assert.equal(tollText({ ...t, kind: 'ticket' }), 'Péage, ticket à prendre');
   assert.equal(tollText({ ...t, kind: 'paiement', price: 14.6 }), 'Péage, 14,60 €');
   assert.equal(tollText({ ...t, kind: 'paiement' }), 'Péage');
   assert.equal(tollText(t), 'Péage');

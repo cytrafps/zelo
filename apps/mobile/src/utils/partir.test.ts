@@ -30,7 +30,7 @@ const gare = { lat: 49.2590, lon: 4.0247 }; // gare de Reims
 const bureau = { lat: 49.2243, lon: 3.9930 }; // parc d'affaires de Bezannes
 const MIN = 60_000;
 
-test('departAt : rendez-vous 8:15, 21 min de route, 2 à pied, 3 min d\'avance → 7:49, à la porte 8:12', () => {
+test('departAt : rendez-vous 8:15, 21 min de route, 2 à pied, 3 min d’avance → 7:49, à la porte 8:12', () => {
   assert.equal(atDoor(at(8, 15)), at(8, 12));
   assert.equal(departAt(at(8, 15), 21 * 60, 2 * 60), at(7, 49));
 });
@@ -40,7 +40,7 @@ test('departAt : arrondi à la minute inférieure, jamais plus tard', () => {
   assert.equal(departAt(at(8, 15), 21 * 60, 2 * 60, 0), at(7, 52));
 });
 
-test('remindAt : 10 min avant, rien si c\'est déjà passé', () => {
+test('remindAt : 10 min avant, rien si c’est déjà passé', () => {
   assert.equal(remindAt(at(7, 49), at(7, 0)), at(7, 39));
   assert.equal(remindAt(at(7, 49), at(7, 45)), null);
   assert.equal(remindAt(at(7, 49), at(7, 39)), null);
@@ -71,7 +71,7 @@ test('worthReminding : pas de rappel sous 5 min de trajet', () => {
   assert.equal(worthReminding(4 * 60, 60), true);
 });
 
-test('earlier : seulement avec une raison et au moins 5 min d\'écart', () => {
+test('earlier : seulement avec une raison et au moins 5 min d’écart', () => {
   assert.equal(earlier(at(7, 49), at(7, 40), 'Route fermée à Tinqueux'), 9);
   assert.equal(earlier(at(7, 49), at(7, 40), null), null, 'sans raison connue');
   assert.equal(earlier(at(7, 49), at(7, 46), 'Pluie forte'), null, '3 min : pas de quoi prévenir');
@@ -132,7 +132,7 @@ const rue = (name: string, lon: number, extra = {}) => ({
   ...extra,
 });
 
-test('fermetureSurTrajet : une rue fermée qui coupe le tracé à l\'heure du départ', () => {
+test('fermetureSurTrajet : une rue fermée qui coupe le tracé à l’heure du départ', () => {
   const t = at(7, 40);
   assert.equal(fermetureSurTrajet(trace, [rue('Rue de Reims', 4.118)], [], t), 'Rue de Reims : route fermée');
   assert.equal(fermetureSurTrajet(trace, [rue('Ailleurs', 4.13)], [], t), null, 'à 900 m du tracé');
@@ -143,7 +143,7 @@ test('fermetureSurTrajet : une rue fermée qui coupe le tracé à l\'heure du d�
 
 test('fermetureSurTrajet : un signalement « route fermée » pas plus infirmé que confirmé', () => {
   const s = { kind: 'route_fermee', lat: 49.297, lon: 4.1181, confirmations: 1, denials: 1 };
-  assert.equal(fermetureSurTrajet(trace, [], [s], at(7, 40)), 'Route fermée signalée sur ton trajet');
+  assert.equal(fermetureSurTrajet(trace, [], [s], at(7, 40)), 'Route fermée signalée sur le trajet');
   assert.equal(fermetureSurTrajet(trace, [], [{ ...s, denials: 2 }], at(7, 40)), null);
   assert.equal(fermetureSurTrajet(trace, [], [{ ...s, kind: 'travaux' }], at(7, 40)), null);
 });
@@ -156,21 +156,21 @@ test('alleger : un point tous les 50 m au moins, les extrémités gardées', () 
   assert.ok(a.length > 15 && a.length < 30, String(a.length));
 });
 
-test('jour : aujourd\'hui, demain, puis le jour court', () => {
+test('jour : aujourd’hui, demain, puis le jour court', () => {
   const now = new Date(2026, 11, 15, 9, 0).getTime();
-  assert.equal(jour(new Date(2026, 11, 15, 20, 15).getTime(), now), "aujourd'hui");
+  assert.equal(jour(new Date(2026, 11, 15, 20, 15).getTime(), now), "aujourd’hui");
   assert.equal(jour(new Date(2026, 11, 16, 0, 30).getTime(), now), 'demain');
   assert.equal(jour(new Date(2026, 11, 17, 20, 15).getTime(), now), 'jeu. 17');
 });
 
-test('quartSuivant : le quart d\'heure qui laisse une heure, sinon demain matin', () => {
+test('quartSuivant : le quart d’heure qui laisse une heure, sinon demain matin', () => {
   assert.deepEqual(quartSuivant(new Date(2026, 11, 15, 9, 5).getTime()), { j: 0, m: 10 * 60 + 15 });
   assert.deepEqual(quartSuivant(new Date(2026, 11, 15, 9, 0).getTime()), { j: 0, m: 10 * 60 });
   assert.deepEqual(quartSuivant(new Date(2026, 11, 15, 3, 0).getTime()), { j: 0, m: 6 * 60 }, 'la nuit : 6 h');
   assert.deepEqual(quartSuivant(new Date(2026, 11, 15, 23, 30).getTime()), { j: 1, m: 6 * 60 }, 'trop tard : demain');
 });
 
-test('prevusAVenir : les trajets passés partent, le plus proche d\'abord', () => {
+test('prevusAVenir : les trajets passés partent, le plus proche d’abord', () => {
   const p = (id: string, porte: number) => ({ id, place: { id, label: id, name: id, detail: '', lat: 0, lon: 0 }, porte });
   const now = at(12, 0);
   assert.deepEqual(prevusAVenir([p('b', at(20, 15)), p('a', at(9, 0)), p('c', at(18, 0))], now).map((x) => x.id), ['c', 'b']);

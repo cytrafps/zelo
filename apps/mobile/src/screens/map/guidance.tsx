@@ -251,7 +251,7 @@ export function Guidance(props: Props) {
     // Accident devant : annonces aux seuils de l'arrêté, prioritaires sur la manœuvre.
     if (suivi.fix === fix && suivi.annonce && suivi.kind && voiceOn) {
       // La consigne à la première annonce ; à la dernière, la voix de guidage tient lieu de son.
-      dire(`${TITRE[suivi.kind]}, à ${spokenDistance(suivi.annonce.seuil)}. ${suivi.annonce.consigne ? CONSIGNE : 'Ralentis'}.`);
+      dire(`${TITRE[suivi.kind]}, à ${spokenDistance(suivi.annonce.seuil)}. ${suivi.annonce.consigne ? CONSIGNE : 'Ralentissez'}.`);
     }
     const bearing = traveled > WRONG_WAY_AFTER_M ? segmentBearing(route.coordinates, p.segment) : null;
     const d = deviation(offSince.current, p.offRoute, fix, bearing, Date.now());
@@ -367,7 +367,7 @@ export function Guidance(props: Props) {
             <>
               <Image source={INCIDENT_ICON[incidentShown.kind]} style={styles.alertIcon} />
               <View style={styles.flex}>
-                <Text style={styles.alertTitle}>{`${TITRE[incidentShown.kind]} · ${formatDistance(incidentShown.reste)}`}</Text>
+                <Text style={styles.alertTitle}>{`${TITRE[incidentShown.kind]}, ${formatDistance(incidentShown.reste)}`}</Text>
                 <Text style={styles.alertText}>{CONSIGNE}</Text>
               </View>
             </>
@@ -391,7 +391,7 @@ export function Guidance(props: Props) {
                   <Text style={styles.alertTitle}>
                     {meteo.phase === 'avant'
                       ? `${WEATHER_NAME[meteo.hazard]} dans ${formatDistance(meteo.dans)}`
-                      : `${WEATHER_NAME[meteo.hazard]} · encore ${formatDistance(meteo.reste)}`}
+                      : `${WEATHER_NAME[meteo.hazard]}, encore ${formatDistance(meteo.reste)}`}
                   </Text>
                   {meteo.phase === 'avant' ? (
                     <Text style={styles.alertText}>{`sur ${formatDistance(meteo.sur)}`}</Text>
@@ -413,11 +413,11 @@ export function Guidance(props: Props) {
             { top: top + bannerHeight + espace[2] + (alertShown ? alertHeight + espace[2] : 0) },
           ]}
         >
-          <Text style={styles.warningText}>Garde Zelo à l’écran : en arrière-plan, le guidage s’arrête.</Text>
+          <Text style={styles.warningText}>Le guidage s’arrête en arrière-plan. Zelo doit rester à l’écran.</Text>
         </View>
       )}
       {/* Maquette en-route V3 : en bas à gauche, au-dessus de la barre, la carte du moment (question,
-          « Je suis garé » ou l'aire) puis le compteur, empilés : ils suivent la taille du texte. */}
+          « Voiture garée » ou l'aire) puis le compteur, empilés : ils suivent la taille du texte. */}
       <View style={[styles.pile, { bottom: barre + espace[3] }]}>
       {question ? (
         <View
@@ -428,9 +428,9 @@ export function Guidance(props: Props) {
           <View style={styles.askHead}>
             <Image source={ICON[question.kind as ReportKind] ?? ICON.danger} style={styles.askIcon} />
             <View style={styles.flex}>
-              <Text style={[styles.askTitle, { color: c.texte.principal }]}>{`${REPORT_META[question.kind as ReportKind]?.label ?? 'Signalement'} toujours là ?`}</Text>
+              <Text style={[styles.askTitle, { color: c.texte.principal }]}>{`${REPORT_META[question.kind as ReportKind]?.label ?? 'Signalement'} : toujours présent ?`}</Text>
               {question.street && (
-                <Text numberOfLines={1} style={[styles.askSub, { color: c.texte.secondaire }]}>{`${question.street}, que tu viens de passer`}</Text>
+                <Text numberOfLines={1} style={[styles.askSub, { color: c.texte.secondaire }]}>{`${question.street}, à l’instant`}</Text>
               )}
             </View>
           </View>
@@ -459,7 +459,7 @@ export function Guidance(props: Props) {
           ]}
         >
           <SymbolView name={{ ios: 'parkingsign', android: 'local_parking' }} tintColor="#FFFFFF" size={18} />
-          <Text style={styles.parkedText}>Je suis garé</Text>
+          <Text style={styles.parkedText}>Voiture garée</Text>
         </Pressable>
       ) : area && (
         <View
@@ -471,7 +471,7 @@ export function Guidance(props: Props) {
             {areaName(area)}
           </Text>
           <Text numberOfLines={2} style={[styles.areaFacts, { color: c.texte.secondaire }]}>
-            {[formatDistance(area.along - traveled), areaFuel(area)].filter(Boolean).join(' · ')}
+            {[formatDistance(area.along - traveled), areaFuel(area)].filter(Boolean).join(', ')}
           </Text>
         </View>
       )}

@@ -91,10 +91,10 @@ export function CarSheet({ isPresented, onDismiss, car, me, here, onPark, onForg
           ) : car ? (
             <>
               <Column spacing={4}>
-                <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Ta voiture</Text>
+                <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Voiture garée</Text>
                 <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
-                  {(car.place ? `${car.place} · garée ${formatAgo(car.parkedAt)}` : `Garée ${formatAgo(car.parkedAt)}`) +
-                    (meters !== null ? ` · ${formatDistance(meters)}, ${walkingMinutes(meters)}\u00a0min\u00a0à\u00a0pied` : '')}
+                  {(car.place ? `${car.place}, ${formatAgo(car.parkedAt)}` : `Garée ${formatAgo(car.parkedAt)}`) +
+                    (meters !== null ? `. ${formatDistance(meters)}, ${walkingMinutes(meters)}\u00a0min\u00a0à\u00a0pied` : '')}
                 </Text>
               </Column>
               {me && meters !== null && meters < COMPASS_MAX_M && heading !== null && (
@@ -122,14 +122,14 @@ export function CarSheet({ isPresented, onDismiss, car, me, here, onPark, onForg
           ) : freed ? (
             <>
               <Column spacing={4}>
-                <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Tu as libéré ta place</Text>
+                <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Place libérée</Text>
                 <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
-                  Signale-la : un conducteur qui cherche autour la trouvera tout de suite.
+                  Le signalement aide les conducteurs qui cherchent une place à proximité.
                 </Text>
               </Column>
               <Button label="Signaler la place libre" onPress={() => void onReportFreed(freed).then(onDismiss)} />
               <Button
-                label="J'ai garé ma voiture ici"
+                label="Enregistrer la voiture ici"
                 variant="outlined"
                 onPress={() => {
                   onPark(here);
@@ -140,16 +140,16 @@ export function CarSheet({ isPresented, onDismiss, car, me, here, onPark, onForg
           ) : (
             <>
               <Column spacing={4}>
-                <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Où est ta voiture ?</Text>
+                <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Emplacement de la voiture</Text>
                 <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
                   {(here.source === 'gps'
-                    ? 'Enregistre ta position actuelle'
-                    : 'Position indisponible : le centre de la carte sera enregistré') +
-                    ". Elle reste sur ce téléphone, Zelo ne l'envoie nulle part."}
+                    ? 'La position actuelle sera enregistrée'
+                    : 'Position indisponible, le centre de la carte sera enregistré') +
+                    '. Elle reste sur ce téléphone.'}
                 </Text>
               </Column>
               <Button
-                label="J'ai garé ma voiture ici"
+                label="Enregistrer la voiture ici"
                 onPress={() => {
                   onPark(here);
                   onDismiss();
@@ -175,19 +175,19 @@ export function CarSheet({ isPresented, onDismiss, car, me, here, onPark, onForg
   );
 }
 
-/** Option « Retenir où je me gare » (Android) : la voiture est un appareil Bluetooth appairé. */
+/** Option « Mémoriser l’emplacement de la voiture » (Android) : la voiture est un appareil Bluetooth appairé. */
 function ParkingMemory() {
   const { c } = useTheme();
   const m = useParkingMemory();
   if (!m.available) return null;
   return (
     <Column spacing={8}>
-      <Switch label="Retenir où je me gare" value={m.on} onValueChange={(on) => void (on ? m.enable() : m.disable())} />
+      <Switch label="Mémoriser l’emplacement de la voiture" value={m.on} onValueChange={(on) => void (on ? m.enable() : m.disable())} />
       <Text textStyle={{ ...texte.petit, color: m.error ? c.alerte.base : c.texte.tertiaire }}>
         {m.error ??
           (m.on
-            ? `Quand ton téléphone quitte le Bluetooth de « ${m.name} », Zelo note la place, même fermée. Elle reste sur ce téléphone.`
-            : "Quand ton téléphone quitte le Bluetooth de la voiture, Zelo note la place, même fermée. Il faut autoriser la position « Toujours » ; elle reste sur ce téléphone.")}
+            ? `La place est enregistrée à la déconnexion du Bluetooth de « ${m.name} », même application fermée. Elle reste sur ce téléphone.`
+            : 'La place est enregistrée à la déconnexion du Bluetooth de la voiture, même application fermée. Position à autoriser « Toujours ». Rien ne quitte ce téléphone.')}
       </Text>
       {m.on && !m.choices && <Button label="Changer de voiture" variant="text" onPress={m.change} />}
       {m.choices && (
@@ -220,9 +220,9 @@ function ElectricCar() {
       <Column spacing={4}>
         <Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>Voiture électrique</Text>
         <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
-          {ev ? `${evName(ev)} · ${ev.batteryKwh} kWh utiles` : "Indique ton modèle : Zelo estime ta batterie à l'arrivée."}
+          {ev ? `${evName(ev)}, ${ev.batteryKwh} kWh utiles` : 'Modèle à choisir pour estimer la batterie à l’arrivée.'}
         </Text>
-        <Button label={ev ? 'Changer de modèle' : 'Choisir mon modèle'} variant="text" onPress={() => setPicking(true)} />
+        <Button label={ev ? 'Changer de modèle' : 'Choisir un modèle'} variant="text" onPress={() => setPicking(true)} />
       </Column>
     );
 
@@ -234,7 +234,7 @@ function ElectricCar() {
         <Text textStyle={{ ...texte.secondaire, color: c.texte.tertiaire }}>Chargement des modèles…</Text>
       ) : models === 'error' ? (
         <Column spacing={4}>
-          <Text textStyle={{ ...texte.secondaire, color: c.alerte.base }}>Liste des modèles indisponible, vérifie ta connexion.</Text>
+          <Text textStyle={{ ...texte.secondaire, color: c.alerte.base }}>Liste des modèles indisponible. Connexion requise.</Text>
           <Button label="Réessayer" variant="text" onPress={() => setModels(null)} />
         </Column>
       ) : (
@@ -256,7 +256,7 @@ function ElectricCar() {
       <Button label="Annuler" variant="text" onPress={() => setPicking(false)} />
       {ev && (
         <Button
-          label="Retirer ma voiture électrique"
+          label="Retirer ce modèle"
           variant="text"
           onPress={() => {
             setEv(null);
@@ -303,21 +303,21 @@ function StreetParking({ car, spot, parking, now }: { car: ParkedCar; spot: stri
     return (
       <Column spacing={4}>
         <Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>
-          {`${t.zone ? `Zone ${ZONES[t.zone].nom.toLowerCase()}` : 'Stationnement'} · ${t.cause === 'gratuit' ? 'gratuit' : t.cause === 'offert' ? '15 min offertes' : t.cause === 'max' ? 'durée max' : 'ticket'} jusqu'à ${formatHeure(new Date(t.end))}`}
+          {`${t.zone ? `Zone ${ZONES[t.zone].nom.toLowerCase()}` : 'Stationnement'}, ${t.cause === 'gratuit' ? 'gratuit' : t.cause === 'offert' ? '15 min offertes' : t.cause === 'max' ? 'durée maximale' : 'ticket'} jusqu’à ${formatHeure(new Date(t.end))}`}
         </Text>
         <Text textStyle={{ ...texte.secondaire, color: t.notif || refused ? c.texte.secondaire : c.alerte.base }}>
           {t.notif
-            ? `Zelo te prévient à ${formatHeure(new Date(t.at))}, même sans réseau.`
+            ? `Rappel à ${formatHeure(new Date(t.at))}, même sans réseau.`
             : new Date(t.at).getTime() <= now
-              ? 'Moins de 10 min : il est temps de revenir.'
-              : 'Notifications refusées : Zelo ne pourra pas te prévenir. Autorise-les dans les réglages.'}
+              ? 'Moins de 10 min restantes.'
+              : 'Aucun rappel possible. Notifications à autoriser dans les réglages.'}
         </Text>
         <Button label="Arrêter le minuteur" variant="text" onPress={parking.stop} />
       </Column>
     );
 
   if (remembered === 'gratuite')
-    return <Button label="Cette rue est payante ?" variant="text" onPress={() => parking.remember(spot, null)} />;
+    return <Button label="Rue payante" variant="text" onPress={() => parking.remember(spot, null)} />;
 
   if (!sameDayPaid(nowD)) return null;
 
@@ -325,10 +325,10 @@ function StreetParking({ car, spot, parking, now }: { car: ParkedCar; spot: stri
     const from = nextPaid(nowD);
     return (
       <Column spacing={4}>
-        <Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>{`Gratuit jusqu'à ${formatHeure(from)}`}</Text>
-        <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Pas besoin de ticket avant. Si ta voiture est encore là, paie la suite.</Text>
+        <Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>{`Gratuit jusqu’à ${formatHeure(from)}`}</Text>
+        <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Aucun ticket nécessaire avant cette heure.</Text>
         <Button
-          label={`Me prévenir à ${formatHeure(new Date(from.getTime() - 10 * MIN))}`}
+          label={`Rappel à ${formatHeure(new Date(from.getTime() - 10 * MIN))}`}
           onPress={() => void schedule(freeAlert(nowD), zone)}
         />
       </Column>
@@ -341,7 +341,7 @@ function StreetParking({ car, spot, parking, now }: { car: ParkedCar; spot: stri
 
   return (
     <Column spacing={12}>
-      <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{"Couleur de la zone, sur l'horodateur"}</Text>
+      <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{'Couleur de la zone, sur l’horodateur'}</Text>
       <Row spacing={8}>
         {(Object.keys(ZONES) as ZoneVoirie[]).map((z) => (
           <Button
@@ -356,7 +356,7 @@ function StreetParking({ car, spot, parking, now }: { car: ParkedCar; spot: stri
         <>
           <Text textStyle={{ ...texte.petit, color: c.texte.tertiaire }}>{`Durée maximale ${dureeMax(zone)}, en temps payant`}</Text>
           <PayWith zone={zone} />
-          <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{"Fin de ton ticket, comme sur l'horodateur ou ton appli"}</Text>
+          <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{"Fin du ticket, indiquée par l’horodateur ou l’application"}</Text>
           <Row spacing={12} alignment="center">
             <Button label="−" variant="outlined" onPress={() => step(-1)} />
             <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>{formatHeure(end)}</Text>
@@ -364,11 +364,11 @@ function StreetParking({ car, spot, parking, now }: { car: ParkedCar; spot: stri
           </Row>
           {alert?.cause === 'max' && max && (
             <Text textStyle={{ ...texte.secondaire, color: c.alerte.base }}>
-              {`La zone ${ZONES[zone].nom.toLowerCase()} est limitée à ${dureeMax(zone)}. À ${formatHeure(max)}, déplace ta voiture : au-delà, même payé, le dépassement coûte 25 €.`}
+              {`La zone ${ZONES[zone].nom.toLowerCase()} est limitée à ${dureeMax(zone)}. Véhicule à déplacer avant ${formatHeure(max)} : au-delà, même payé, le dépassement coûte 25 €.`}
             </Text>
           )}
-          {alert && <Button label={`Me prévenir à ${formatHeure(alert.at)}`} onPress={() => void schedule(alert, zone)} />}
-          <Button label="Juste 15 min, offertes" variant="text" onPress={() => void schedule(offertAlert(nowD), zone)} />
+          {alert && <Button label={`Rappel à ${formatHeure(alert.at)}`} onPress={() => void schedule(alert, zone)} />}
+          <Button label="15 min offertes" variant="text" onPress={() => void schedule(offertAlert(nowD), zone)} />
         </>
       )}
       <Button label="Rue gratuite" variant="text" onPress={() => parking.remember(spot, 'gratuite')} />
@@ -399,8 +399,8 @@ function PayWith({ zone }: { zone: ZoneVoirie }) {
   if (appli === 'horodateur')
     return (
       <Column spacing={4}>
-        <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{"Ticket à l'horodateur, puis reporte ici l'heure de fin."}</Text>
-        <Button label="Payer avec une appli" variant="text" onPress={() => setAppli(null)} />
+        <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{"Ticket à prendre à l’horodateur, heure de fin à reporter ici."}</Text>
+        <Button label="Payer avec une application" variant="text" onPress={() => setAppli(null)} />
       </Column>
     );
 
@@ -409,13 +409,13 @@ function PayWith({ zone }: { zone: ZoneVoirie }) {
   return (
     <Column spacing={4}>
       <Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>
-        {code ? `Code ${app.nom} : ${code}` : `Code ${app.nom} : celui du secteur, affiché sur l'horodateur`}
+        {code ? `Code ${app.nom} : ${code}` : `Code ${app.nom} du secteur, affiché sur l’horodateur`}
       </Text>
       <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
-        {`Zone ${ZONES[zone].nom.toLowerCase()} · tarif de l'horodateur, plus les frais de l'appli`}
+        {`Zone ${ZONES[zone].nom.toLowerCase()}, tarif de l’horodateur, plus les frais de l’application`}
       </Text>
       {Platform.OS === 'android' && <Button label={`Payer avec ${app.nom}`} variant="outlined" onPress={() => openPaymentApp(app.paquet)} />}
-      <Button label="Changer d'appli" variant="text" onPress={() => setAppli(null)} />
+      <Button label="Changer d’application" variant="text" onPress={() => setAppli(null)} />
     </Column>
   );
 }
@@ -440,7 +440,7 @@ function CarArrow({ angle, meters }: { angle: number; meters: number }) {
       <RNHostView matchContents>
         <View
           accessible
-          accessibilityLabel={`Ta voiture est à ${formatDistance(meters)}, ${clock(angle)}`}
+          accessibilityLabel={`Voiture à ${formatDistance(meters)}, ${clock(angle)}`}
           style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.fond.attenue, alignItems: 'center', justifyContent: 'center' }}
         >
           <View style={{ transform: [{ rotate: `${Math.round(angle)}deg` }] }}>
@@ -449,8 +449,8 @@ function CarArrow({ angle, meters }: { angle: number; meters: number }) {
         </View>
       </RNHostView>
       <Column spacing={2}>
-        <Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>{`${formatDistance(meters)} à vol d'oiseau`}</Text>
-        <Text textStyle={{ ...texte.petit, color: c.texte.tertiaire }}>La flèche suit la boussole, même sans réseau.</Text>
+        <Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>{`${formatDistance(meters)} à vol d’oiseau`}</Text>
+        <Text textStyle={{ ...texte.petit, color: c.texte.tertiaire }}>Direction donnée par la boussole, même sans réseau.</Text>
       </Column>
     </Row>
   );
@@ -504,7 +504,7 @@ function DetailsForm({ car, onSave, onCancel }: { car: ParkedCar; onSave: (d: De
   return (
     <Column spacing={12}>
       <Column spacing={4}>
-        <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Ta voiture</Text>
+        <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Voiture garée</Text>
         {car.place && <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{car.place}</Text>}
       </Column>
       {car.covered && (
@@ -518,8 +518,8 @@ function DetailsForm({ car, onSave, onCancel }: { car: ParkedCar; onSave: (d: De
         </>
       )}
       {label('Note')}
-      <TextInput value={note} placeholder="Ex. près de l'ascenseur côté gare" accessibilityLabel="Note" onChangeText={setNoteText} />
-      <Text textStyle={{ ...texte.petit, color: c.texte.tertiaire }}>Tout reste sur ce téléphone.</Text>
+      <TextInput value={note} placeholder="Ex. près de l’ascenseur côté gare" accessibilityLabel="Note" onChangeText={setNoteText} />
+      <Text textStyle={{ ...texte.petit, color: c.texte.tertiaire }}>Ces informations restent sur ce téléphone.</Text>
       <Button label="Enregistrer" onPress={() => onSave({ level, spot: spotText, note: noteText })} />
       <Button label="Annuler" variant="text" onPress={onCancel} />
     </Column>

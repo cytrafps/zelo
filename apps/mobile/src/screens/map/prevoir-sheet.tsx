@@ -76,23 +76,23 @@ export function PrevoirSheet({ place, depuis, dureeS, arret, onSave, onClose }: 
           </ListItem>
           <ListItem
             trailing={
-              <Picker selectedValue={m} onValueChange={setM} accessibilityLabel="Être à la porte">
+              <Picker selectedValue={m} onValueChange={setM} accessibilityLabel="Heure d’arrivée">
                 {QUARTS.map((q) => (
                   <Picker.Item key={q} label={heure(q)} value={q} />
                 ))}
               </Picker>
             }
           >
-            <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Être à la porte</Text>
+            <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Heure d’arrivée</Text>
           </ListItem>
         </List>
         <Column spacing={4} style={{ paddingHorizontal: 20, paddingTop: 12 }}>
           {passe ? (
-            <Text textStyle={{ ...texte.corpsFort, color: c.texte.secondaire }}>Cette heure est passée</Text>
+            <Text textStyle={{ ...texte.corpsFort, color: c.texte.secondaire }}>Heure déjà passée</Text>
           ) : (
             <>
               <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>
-                {depart <= now ? 'Partir maintenant' : `Partir à ${formatClock(new Date(depart))}`}
+                {depart <= now ? 'Départ maintenant' : `Départ à ${formatClock(new Date(depart))}`}
               </Text>
               <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{arret}</Text>
               {r.rappel && depart - r.avant * 60_000 > now && (

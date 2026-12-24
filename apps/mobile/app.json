@@ -48,7 +48,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Zelo utilise ta position pour centrer la carte, placer tes signalements et te guider, y compris quand une autre app est au premier plan pendant un guidage.",
+          "locationWhenInUsePermission": "Zelo utilise la position pour centrer la carte, placer les signalements et guider, y compris quand une autre application est au premier plan pendant un guidage.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }
@@ -56,8 +56,8 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "Zelo lit l'heure et l'adresse des rendez-vous des agendas que tu choisis, pour te dire quand partir. Jamais le titre ni les invités.",
-          "remindersPermission": "Zelo n'utilise pas tes rappels."
+          "calendarPermission": "Zelo lit l’heure et l’adresse des rendez-vous des agendas choisis, pour indiquer l’heure de départ. Jamais le titre ni les invités.",
+          "remindersPermission": "Zelo n’utilise pas les rappels."
         }
       ],
       "expo-sqlite",

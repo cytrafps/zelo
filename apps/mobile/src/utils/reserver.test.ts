@@ -9,7 +9,7 @@ const nb = (s: string | null) => s?.replace(/ | /g, ' ') ?? null;
 const p1 = { free: 30, prices: [{ minutes: 60, cents: 180 }, { minutes: 180, cents: 410 }], stays: [{ minutes: 150, cents: 410 }] };
 
 test('guichet : le tarif pour la durée prévue, sinon rien', () => {
-  assert.equal(nb(guichet(p1, 150, 'Onepark')), 'Au guichet : 4,10 € pour 2 h 30, ta durée prévue. Compare avec le prix Onepark avant de payer.');
+  assert.equal(nb(guichet(p1, 150, 'Onepark')), 'Au guichet : 4,10 € pour 2 h 30, la durée prévue. À comparer avec le prix Onepark avant de payer.');
   assert.equal(guichet(p1, 240, 'Onepark'), null);
   assert.equal(guichet(null, 120, 'Onepark'), null);
 });

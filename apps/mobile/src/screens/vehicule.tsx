@@ -25,10 +25,10 @@ export function ChoixVehicule({ profil, onChoix, suite, onSuite }: { profil: Pro
     <>
       <ScrollView contentContainerStyle={s.corps} keyboardShouldPersistTaps="handled">
         <Text style={[s.titre, { color: c.texte.principal }]} accessibilityRole="header">
-          Quel est ton véhicule ?
+          Choix du véhicule
         </Text>
         <Text style={[texte.corps, { color: c.texte.secondaire, marginBottom: espace[5] }]}>
-          Pour te proposer les parkings où il passe, et te prévenir avant une zone à faibles émissions.
+          Pour proposer des parkings à sa hauteur et signaler les zones à faibles émissions.
         </Text>
         <TextInput
           value={requete}
@@ -47,12 +47,12 @@ export function ChoixVehicule({ profil, onChoix, suite, onSuite }: { profil: Pro
               <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ checked: false }} onPress={() => choisir(m)} style={[s.ligne, { borderColor: c.fond.separateur }]}>
                 <Text style={[texte.corpsFort, { color: c.texte.principal }]}>{m.nom}</Text>
                 <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>
-                  {[...new Set(m.generations.map((g) => formatMetres(g.hauteur)))].join(' ou ')} · {m.carburants.map((k) => CARBURANT[k].toLowerCase()).join(', ')}
+                  {[...new Set(m.generations.map((g) => formatMetres(g.hauteur)))].join(' ou ')}, {m.carburants.map((k) => CARBURANT[k].toLowerCase()).join(', ')}
                 </Text>
               </Pressable>
             ))}
             {liste.length === 0 && (
-              <Text style={[texte.secondaire, { color: c.texte.secondaire, marginTop: espace[3] }]}>{'Modèle introuvable pour l’instant : passe cette étape, Zelo te demandera la hauteur au moment utile.'}</Text>
+              <Text style={[texte.secondaire, { color: c.texte.secondaire, marginTop: espace[3] }]}>{'Modèle introuvable. Cette étape peut être passée, la hauteur sera demandée au moment utile.'}</Text>
             )}
           </View>
         )}
@@ -71,7 +71,7 @@ function Fiche({ modele, profil, onChoix }: { modele: Modele; profil: ProfilVehi
     ['Hauteur', formatMetres(profil.hauteur)],
     ['Longueur', formatMetres(profil.longueur)],
     ['Carburant', CARBURANT[profil.carburant]],
-    ['Vignette', vignette === null ? 'À vérifier sur la carte grise' : vignette === 0 ? "Crit'Air verte" : `Crit'Air ${vignette}`],
+    ['Vignette', vignette === null ? 'À vérifier sur la carte grise' : vignette === 0 ? 'Crit’Air verte' : `Crit’Air ${vignette}`],
   ];
   return (
     <View style={{ marginTop: espace[5], gap: espace[3] }}>
@@ -90,7 +90,7 @@ function Fiche({ modele, profil, onChoix }: { modele: Modele; profil: ProfilVehi
           </View>
         ))}
       </View>
-      <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>Coffre de toit, caravane, plaque : dans la fiche du véhicule, quand tu veux.</Text>
+      <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>Coffre de toit, caravane et plaque se renseignent dans la fiche du véhicule.</Text>
     </View>
   );
 }

@@ -24,7 +24,7 @@ export default function Reglages() {
         <FieldGroup>
           <FieldGroup.Section>
             <ListItem onPress={() => router.push('/reglages/vehicule')} trailing={valeur(profil?.nom ?? 'À choisir')}>
-              {titre('Ton véhicule')}
+              {titre('Véhicule')}
             </ListItem>
             <ListItem onPress={() => router.push('/reglages/lieux')}>{titre('Maison et Travail')}</ListItem>
           </FieldGroup.Section>
@@ -34,7 +34,7 @@ export default function Reglages() {
             <ListItem onPress={() => router.push('/reglages/stationnement')} trailing={valeur(appli ? NOM_APPLI[appli] : 'À choisir')}>
               {titre('Stationnement')}
             </ListItem>
-            <ListItem onPress={() => router.push('/reglages/vie-privee')} supportingText="Ce qui reste sur le téléphone, tout effacer">
+            <ListItem onPress={() => router.push('/reglages/vie-privee')} supportingText="Données du téléphone, effacement">
               {titre('Vie privée')}
             </ListItem>
           </FieldGroup.Section>

@@ -53,7 +53,7 @@ export default function QuandPartir() {
             </ListItem>
             <ListItem
               onPress={refuse ? () => void Linking.openSettings() : undefined}
-              supportingText={refuse ? 'Notifications refusées : ouvrir les réglages du téléphone' : 'Une notification par rendez-vous'}
+              supportingText={refuse ? 'Notifications refusées, à autoriser dans les réglages du téléphone' : 'Une notification par rendez-vous'}
               trailing={
                 <Switch
                   value={r.rappel && !refuse}
@@ -66,37 +66,37 @@ export default function QuandPartir() {
                 />
               }
             >
-              {titre('Me prévenir avant de partir')}
+              {titre('Rappel avant le départ')}
             </ListItem>
             {r.rappel && (
-              <ListItem trailing={minutes(AVANT, r.avant, (n) => setR((x) => ({ ...x, avant: n })), 'Combien de temps avant')}>
-                {titre('Combien de temps avant')}
+              <ListItem trailing={minutes(AVANT, r.avant, (n) => setR((x) => ({ ...x, avant: n })), 'Délai du rappel')}>
+                {titre('Délai du rappel')}
               </ListItem>
             )}
             <ListItem
               supportingText="Route fermée sur le trajet"
               trailing={<Switch value={r.plusTot !== false} onValueChange={(v) => setR((x) => ({ ...x, plusTot: v }))} />}
             >
-              {titre('Partir plus tôt si besoin')}
+              {titre('Départ avancé si nécessaire')}
             </ListItem>
           </FieldGroup.Section>
-          <FieldGroup.Section title="L'heure de départ">
+          <FieldGroup.Section title="L’heure de départ">
             <ListItem
-              supportingText="Arriver avant l'heure du rendez-vous"
+              supportingText="Marge avant l’heure du rendez-vous"
               trailing={minutes(AVANCE, r.avance, (n) => setR((x) => ({ ...x, avance: n })), 'Avance')}
             >
               {titre('Avance')}
             </ListItem>
             <ListItem
               onPress={() => router.push('/reglages/trajets-prevus')}
-              supportingText={prevus[0] ? `${prevus[0].place.name} ${jour(prevus[0].porte, now)} à ${formatClock(new Date(prevus[0].porte))}` : 'Depuis l’aperçu d’un trajet, menu Départ'}
+              supportingText={prevus[0] ? `${prevus[0].place.name} ${jour(prevus[0].porte, now)} à ${formatClock(new Date(prevus[0].porte))}` : 'Depuis l’aperçu d’un trajet, menu « Départ »'}
               trailing={valeur(String(prevus.length))}
             >
               {titre('Trajets prévus')}
             </ListItem>
             <FieldGroup.SectionFooter>
               <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
-                {"Durée du trajet sans trafic en direct, marche jusqu'à la porte, rues fermées, plus ton avance."}
+                {"L’heure de départ compte la durée du trajet sans trafic en direct, la marche, les rues fermées et l’avance choisie."}
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>

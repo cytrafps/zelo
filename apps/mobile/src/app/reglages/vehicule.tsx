@@ -21,7 +21,7 @@ const CARBURANT: Record<Carburant, string> = { essence: 'essence', diesel: 'dies
 
 const resume = (p: ProfilVehicule) => {
   const v = critair(p.carburant, p.annee);
-  return [formatMetres(p.hauteur), v === null ? null : v === 0 ? "Crit'Air verte" : `Crit'Air ${v}`, CARBURANT[p.carburant], String(p.annee)].filter(Boolean).join(' · ');
+  return [formatMetres(p.hauteur), v === null ? null : v === 0 ? 'Crit’Air verte' : `Crit’Air ${v}`, CARBURANT[p.carburant], String(p.annee)].filter(Boolean).join(', ');
 };
 
 const revision = (e: Entretien) =>
@@ -50,12 +50,12 @@ export default function Vehicule() {
 
   return (
     <>
-      <Stack.Screen options={{ headerShown: true, title: 'Ton véhicule', headerBackTitle: 'Réglages' }} />
+      <Stack.Screen options={{ headerShown: true, title: 'Véhicule', headerBackTitle: 'Réglages' }} />
       <Host style={{ flex: 1 }} colorScheme={dark ? 'dark' : 'light'} seedColor={c.action}>
         <FieldGroup>
-          <FieldGroup.Section title="Pour ce trajet">
-            <ListItem onPress={() => router.push('/reglages/modele')} supportingText={profil ? resume(profil) : 'Sa hauteur choisit les parkings où tu passes'}>
-              {titre(profil?.nom ?? 'Choisir ton véhicule')}
+          <FieldGroup.Section title="Modèle">
+            <ListItem onPress={() => router.push('/reglages/modele')} supportingText={profil ? resume(profil) : 'Sa hauteur détermine les parkings accessibles'}>
+              {titre(profil?.nom ?? 'Choisir un véhicule')}
             </ListItem>
             {profil?.carburant !== 'electrique' && (
               <ListItem onPress={() => setSaisie('plein')} trailing={valeur(`${plein} L`)}>
@@ -67,18 +67,18 @@ export default function Vehicule() {
           <FieldGroup.Section title="Entretien">
             <ListItem
               onPress={() => setSaisie('ct')}
-              supportingText={ct?.sous ?? 'Note la date du dernier pour connaître la prochaine'}
+              supportingText={ct?.sous ?? 'Date du dernier contrôle à renseigner'}
               trailing={ct ? valeur(ct.valeur, ct.alerte ? c.alerte.base : c.texte.secondaire) : valeur('Ajouter', c.action)}
             >
               {titre(ct?.titre ?? 'Contrôle technique', ct?.alerte ? c.alerte.base : c.texte.principal)}
             </ListItem>
-            <ListItem onPress={() => setSaisie('revision')} supportingText="Selon ton carnet" trailing={valeur(revision(entretien) ?? 'À noter')}>
+            <ListItem onPress={() => setSaisie('revision')} supportingText="Selon le carnet d’entretien" trailing={valeur(revision(entretien) ?? 'À renseigner')}>
               {titre('Révision')}
             </ListItem>
             <ListItem
               onPress={() => setSaisie('km')}
-              supportingText={entretien.km ? `Pour la révision · noté le ${formatJour(jour(entretien.km.date))}` : 'Pour la révision'}
-              trailing={valeur(entretien.km ? formatKm(entretien.km.valeur) : 'À noter')}
+              supportingText={entretien.km ? `Pour la révision, relevé le ${formatJour(jour(entretien.km.date))}` : 'Pour la révision'}
+              trailing={valeur(entretien.km ? formatKm(entretien.km.valeur) : 'À renseigner')}
             >
               {titre('Kilométrage')}
             </ListItem>
@@ -86,13 +86,13 @@ export default function Vehicule() {
               supportingText="Contrôle technique et révision, une fois chacun"
               trailing={<Switch value={entretien.rappel} onValueChange={(rappel) => setEntretien((avant) => ({ ...avant, rappel }))} />}
             >
-              {titre('Me prévenir un mois avant')}
+              {titre('Rappel un mois avant')}
             </ListItem>
             <FieldGroup.SectionFooter>
               <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
                 {entretien.ct?.resultat === 'critique'
                   ? 'Défaillance critique : le contrôle ne vaut que pour la journée, la voiture ne doit plus rouler. La contre-visite se fait dans les 2 mois.'
-                  : 'Tous les 2 ans ; le premier dans les 6 mois avant les 4 ans de la voiture. Ces dates restent sur ce téléphone.'}
+                  : 'Tous les 2 ans, le premier dans les 6 mois qui précèdent les 4 ans du véhicule. Ces dates restent sur ce téléphone.'}
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
@@ -148,7 +148,7 @@ function SaisieCT({ e, c, onSave }: { e: Entretien; c: Couleurs; onSave: (e: Par
   };
   return (
     <>
-      <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>{neuve ? 'Ta première immatriculation' : 'Ton dernier contrôle technique'}</Text>
+      <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>{neuve ? 'Première immatriculation' : 'Dernier contrôle technique'}</Text>
       <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
         {neuve ? 'La date est en case B de la carte grise.' : 'La date et le résultat sont sur le procès-verbal et sur la vignette du pare-brise.'}
       </Text>
@@ -162,17 +162,17 @@ function SaisieCT({ e, c, onSave }: { e: Entretien; c: Couleurs; onSave: (e: Par
           setErreur(false);
         }}
       />
-      {erreur && <Text textStyle={{ ...texte.secondaire, color: c.alerte.base }}>Date invalide ou dans le futur : écris-la comme 14/05/2026.</Text>}
+      {erreur && <Text textStyle={{ ...texte.secondaire, color: c.alerte.base }}>Date invalide ou future. Format attendu : 14/05/2026.</Text>}
       {!neuve &&
         RESULTATS.map(([k, nom, sous]) => (
           <Column key={k} spacing={2}>
-            <Button label={k === resultat ? `✓ ${nom}` : nom} variant={k === resultat ? undefined : 'outlined'} onPress={() => setResultat(k)} />
+            <Button label={nom} variant={k === resultat ? undefined : 'outlined'} onPress={() => setResultat(k)} />
             <Text textStyle={{ ...texte.petit, color: c.texte.tertiaire }}>{sous}</Text>
           </Column>
         ))}
       <Button label="Enregistrer" onPress={valider} />
       <Button
-        label={neuve ? 'Elle a déjà passé un contrôle' : 'Jamais passé : ma voiture a moins de 4 ans'}
+        label={neuve ? 'Contrôle déjà passé' : 'Véhicule de moins de 4 ans, jamais contrôlé'}
         variant="text"
         onPress={() => {
           setNeuve(!neuve);
@@ -204,7 +204,7 @@ function SaisieRevision({ e, c, onSave }: { e: Entretien; c: Couleurs; onSave: (
   return (
     <>
       <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Prochaine révision</Text>
-      <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Recopie ce qu’indique ton carnet ou l’étiquette du garage.</Text>
+      <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Mois ou kilométrage indiqué dans le carnet ou sur l’étiquette du garage.</Text>
       <Row spacing={10}>
         <TextInput
           value={mois}
@@ -227,7 +227,7 @@ function SaisieRevision({ e, c, onSave }: { e: Entretien; c: Couleurs; onSave: (
           }}
         />
       </Row>
-      {erreur && <Text textStyle={{ ...texte.secondaire, color: c.alerte.base }}>Écris le mois comme 03/2027, et le kilométrage en chiffres.</Text>}
+      {erreur && <Text textStyle={{ ...texte.secondaire, color: c.alerte.base }}>Format attendu : 03/2027 pour le mois, des chiffres pour le kilométrage.</Text>}
       <Button label="Enregistrer" onPress={valider} />
     </>
   );
@@ -246,7 +246,7 @@ function SaisieKm({ e, c, onSave }: { e: Entretien; c: Couleurs; onSave: (e: Par
   return (
     <>
       <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>Kilométrage</Text>
-      <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Celui du compteur aujourd’hui, pour suivre la révision en kilomètres.</Text>
+      <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Relevé du compteur, pour suivre la révision en kilomètres.</Text>
       <TextInput value={champ} placeholder="48 200" accessibilityLabel="Kilométrage" keyboardType="number-pad" onChangeText={setTexteKm} />
       <Button label="Enregistrer" onPress={valider} />
     </>

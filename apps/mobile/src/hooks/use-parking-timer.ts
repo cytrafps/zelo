@@ -41,8 +41,8 @@ function prepare() {
         importance: AndroidImportance.HIGH,
       });
     await Notifications.setNotificationCategoryAsync(CATEGORY, [
-      { identifier: ACTION_PROLONGE, buttonTitle: "J'ai prolongé", options: { opensAppToForeground: true } },
-      { identifier: ACTION_PIED, buttonTitle: "J'y vais à pied", options: { opensAppToForeground: true } },
+      { identifier: ACTION_PROLONGE, buttonTitle: 'Ticket prolongé', options: { opensAppToForeground: true } },
+      { identifier: ACTION_PIED, buttonTitle: 'Itinéraire à pied', options: { opensAppToForeground: true } },
     ]);
     const { granted } = await Notifications.requestPermissionsAsync();
     return granted;
@@ -54,18 +54,18 @@ function prepare() {
 }
 
 function message(t: Omit<ParkingTimer, 'notif'>) {
-  const title = 'Plus que 10 min de stationnement';
+  const title = 'Stationnement : 10 min restantes';
   const end = formatHeure(new Date(t.end));
   if (t.cause === 'max')
     return {
       title,
-      body: `La zone ${t.zone ? ZONES[t.zone].nom.toLowerCase() : 'payante'} est limitée : déplace ta voiture avant ${end}. Après, ${FPS_EUROS} € de forfait post-stationnement.`,
+      body: `La zone ${t.zone ? ZONES[t.zone].nom.toLowerCase() : 'payante'} a une durée limitée. Véhicule à déplacer avant ${end}, sinon forfait post-stationnement de ${FPS_EUROS} €.`,
     };
   if (t.cause === 'gratuit')
-    return { title: 'Bientôt payant', body: `Le stationnement redevient payant à ${end}. Prends un ticket ou déplace ta voiture : sans ticket, ${FPS_EUROS} € de forfait.` };
+    return { title: 'Bientôt payant', body: `Le stationnement redevient payant à ${end}. Sans ticket, forfait post-stationnement de ${FPS_EUROS} €.` };
   if (t.cause === 'offert')
-    return { title, body: `Tes 15 minutes offertes finissent à ${end}. Après, ${FPS_EUROS} € sans ticket.` };
-  return { title, body: `Ton ticket finit à ${end}. Après, ${FPS_EUROS} € de forfait post-stationnement.` };
+    return { title, body: `Les 15 minutes offertes se terminent à ${end}. Sans ticket ensuite, forfait post-stationnement de ${FPS_EUROS} €.` };
+  return { title, body: `Le ticket se termine à ${end}. Ensuite, forfait post-stationnement de ${FPS_EUROS} €.` };
 }
 
 /**

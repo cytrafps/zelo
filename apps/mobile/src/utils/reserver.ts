@@ -9,7 +9,7 @@ type Tarif = Parameters<typeof prixSurPlace>[0];
 export function guichet(tarif: Tarif, minutes: number, plateforme: string): string | null {
   const cents = prixSurPlace(tarif, minutes);
   if (cents === null) return null;
-  return `Au guichet : ${formatCents(cents)} pour ${formatStay(minutes)}, ta durée prévue. Compare avec le prix ${plateforme} avant de payer.`;
+  return `Au guichet : ${formatCents(cents)} pour ${formatStay(minutes)}, la durée prévue. À comparer avec le prix ${plateforme} avant de payer.`;
 }
 
 /**
@@ -20,7 +20,7 @@ export function acces(plateforme: string): string[] {
   if (plateforme === 'Onepark')
     return [
       'À l’entrée : les 6 chiffres du code Onepark, puis #, au clavier de la barrière.',
-      'Barrière fermée ? Réessaie, puis appelle le numéro de l’e-mail de confirmation : c’est lui qui fait foi, pas le SMS.',
+      'Barrière fermée : nouvel essai, puis appel au numéro de l’e-mail de confirmation. L’e-mail fait foi, pas le SMS.',
     ];
   return [];
 }

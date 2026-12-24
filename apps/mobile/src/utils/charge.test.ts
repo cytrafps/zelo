@@ -11,7 +11,7 @@ test('allOutOfOrder : en panne seulement si tous les points le sont', () => {
 });
 
 test('outOfOrderSuffix', () => {
-  assert.equal(outOfOrderSuffix({ total: 4, available: 0, outOfOrder: 1 }), ' · 1 en panne');
+  assert.equal(outOfOrderSuffix({ total: 4, available: 0, outOfOrder: 1 }), ', 1 en panne');
   assert.equal(outOfOrderSuffix({ total: 4, available: 3, outOfOrder: 0 }), '');
   assert.equal(outOfOrderSuffix({ total: 2, available: 0, outOfOrder: 2 }), '');
 });

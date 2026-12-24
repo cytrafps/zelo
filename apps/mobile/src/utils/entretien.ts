@@ -106,7 +106,7 @@ export function ligneCT(e: Pick<Entretien, 'ct' | 'immat'>): { titre: string; so
   if (ech.type === 'periodique') return { titre: 'Contrôle technique', sous: `Dernier le ${fait}, favorable`, valeur: `Avant le ${formatJour(ech.fin)}`, alerte: false };
   return {
     titre: 'Contre-visite',
-    sous: ech.rouler ? `Défaillance majeure le ${fait}. Tu peux rouler d'ici là.` : `Défaillance critique le ${fait} : ne roule plus avant la contre-visite.`,
+    sous: ech.rouler ? `Défaillance majeure le ${fait}. Circulation autorisée d’ici là.` : `Défaillance critique le ${fait}. Circulation interdite avant la contre-visite.`,
     valeur: `Avant le ${formatJour(ech.fin)}`,
     alerte: true,
   };
@@ -124,8 +124,8 @@ export function rappels(e: Entretien, maintenant = new Date()): Rappel[] {
     const quand = formatJour(ech.fin).replace(/ \d{4}$/, '');
     out.push(
       ech.type === 'contre'
-        ? { id: 'ct', at, title: `Contre-visite avant le ${quand}`, body: 'Repasse au centre de ton choix. Sans contrôle valide : 135 € d’amende.' }
-        : { id: 'ct', at, title: `Contrôle technique avant le ${quand}`, body: 'Prends rendez-vous dans un centre agréé. Sans contrôle valide : 135 € d’amende.' },
+        ? { id: 'ct', at, title: `Contre-visite avant le ${quand}`, body: 'Dans un centre agréé au choix. Sans contrôle valide, 135 € d’amende.' }
+        : { id: 'ct', at, title: `Contrôle technique avant le ${quand}`, body: 'Rendez-vous à prendre dans un centre agréé. Sans contrôle valide, 135 € d’amende.' },
     );
   }
   if (e.revision?.mois) {
@@ -134,7 +134,7 @@ export function rappels(e: Entretien, maintenant = new Date()): Rappel[] {
       id: 'revision',
       at: ajouterMois(debut, -1),
       title: `Révision en ${formatMois(e.revision.mois).toLowerCase()}`,
-      body: e.revision.km ? `D'après ton carnet, ou à ${formatKm(e.revision.km)}.` : "D'après ton carnet.",
+      body: e.revision.km ? `Selon le carnet d’entretien, ou à ${formatKm(e.revision.km)}.` : 'Selon le carnet d’entretien.',
     });
   }
   return out.map((r) => ({ ...r, at: new Date(r.at.getFullYear(), r.at.getMonth(), r.at.getDate(), 9) })).filter((r) => r.at > maintenant);

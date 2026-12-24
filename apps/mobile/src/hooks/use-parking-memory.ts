@@ -24,17 +24,17 @@ export function useParkingMemory() {
   const enable = async () => {
     setError(null);
     if ((await Location.requestForegroundPermissionsAsync()).status !== 'granted')
-      return setError('Zelo a besoin de ta position pour noter la place.');
+      return setError('Localisation requise pour enregistrer la place.');
     if ((await Location.requestBackgroundPermissionsAsync()).status !== 'granted')
-      return setError('Choisis « Toujours autoriser » pour la position : la place est notée app fermée.');
+      return setError('Position à régler sur « Toujours autoriser », pour enregistrer la place même application fermée.');
     // Android 12 et plus : lire les appareils appairés demande une permission à part.
     const bt = Number(Platform.Version) >= 31 ? await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT) : 'granted';
     if (bt !== PermissionsAndroid.RESULTS.GRANTED)
-      return setError('Zelo a besoin du Bluetooth pour savoir quand tu quittes la voiture.');
+      return setError('Bluetooth requis pour détecter la fin du trajet.');
     const all = pairedDevices();
     const cars = all.filter((d) => d.car);
     if (cars.length === 1) return choose(cars[0]);
-    if (all.length === 0) return setError("Aucun appareil Bluetooth appairé : connecte d'abord ton téléphone à la voiture.");
+    if (all.length === 0) return setError("Aucun appareil Bluetooth associé. Le téléphone doit d’abord être connecté à la voiture.");
     setChoices(all);
   };
 

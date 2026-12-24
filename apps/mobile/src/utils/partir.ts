@@ -175,7 +175,7 @@ export function fermetureSurTrajet(
   };
   for (const f of fermetures) if (enVigueur(f, at) && f.lines.some(croise)) return `${f.name} : route fermée`;
   const s = signalements.find((r) => r.kind === 'route_fermee' && r.confirmations >= r.denials && coupe(r));
-  return s ? 'Route fermée signalée sur ton trajet' : null;
+  return s ? 'Route fermée signalée sur le trajet' : null;
 }
 
 type LieuPrevu = { id: string; label: string; name: string; detail: string; lat: number; lon: number };
@@ -195,7 +195,7 @@ const minuit = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 /** « aujourd'hui », « demain », puis « mer. 17 » : le jour de `t` vu depuis `now`, en heure locale. */
 export function jour(t: number, now: number) {
   const n = Math.round((minuit(t) - minuit(now)) / 86_400_000);
-  if (n === 0) return "aujourd'hui";
+  if (n === 0) return 'aujourd’hui';
   if (n === 1) return 'demain';
   const d = new Date(t);
   return `${JOUR_COURT[d.getDay()]} ${d.getDate()}`;

@@ -124,7 +124,7 @@ function FuelDetails({
     combustion && from ? verdictDetour(s, nearby, { fuel: combustion.fuel, litresPer100: combustion.litresPer100, plein, depuis: from, now }) : null;
   const subtitle = [s.city || null, from ? formatDistance(distance(from, s)) : null, ageCommun !== null ? `prix d’il y a ${ageCommun} jours` : null]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   return (
     <>
       <Column spacing={12} style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 }}>
@@ -136,14 +136,14 @@ function FuelDetails({
         </Column>
         {verdict && (
           <Text textStyle={{ ...texte.corpsFort, color: verdict.vaut ? c.recharge.texte : c.texte.secondaire }}>
-            {verdict.vaut ? `Vaut le détour · ${euros.format(Math.round(verdict.gain * 10) / 10)} € de moins sur le plein` : 'Ne vaut pas le détour'}
+            {verdict.vaut ? `Vaut le détour, ${euros.format(Math.round(verdict.gain * 10) / 10)} € de moins sur le plein` : 'Ne vaut pas le détour'}
           </Text>
         )}
         <Button label="Y aller" onPress={onGo} />
         {verdict && !verdict.vaut && (
           <Button
             variant="outlined"
-            label={`Plutôt ${verdict.plutot.address || 'la plus proche'}, à ${formatDistance(verdict.metres)}`}
+            label={`Préférer ${verdict.plutot.address || 'la plus proche'}, à ${formatDistance(verdict.metres)}`}
             onPress={() => onPick(verdict.plutot)}
           />
         )}
@@ -177,7 +177,7 @@ function FuelDetails({
         )}
       </List>
       <Column style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
-        <Button variant="text" label="Signaler un prix faux" onPress={() => void Linking.openURL(SIGNAL_CONSO)} />
+        <Button variant="text" label="Signaler un prix erroné" onPress={() => void Linking.openURL(SIGNAL_CONSO)} />
       </Column>
     </>
   );
@@ -225,10 +225,10 @@ function ChargeDetails({
           s.operator || 'Opérateur inconnu',
           `${Math.round(s.maxPowerKw)} kW`,
           s.reserved ? 'Accès réservé' : null,
-          fitsCar(s.sockets, ev?.ports) ? null : 'Pas de prise pour ta voiture',
+          fitsCar(s.sockets, ev?.ports) ? null : 'Prise incompatible',
         ]
           .filter(Boolean)
-          .join(' · ')}
+          .join(', ')}
         c={c}
         onGo={onGo}
       />
@@ -245,7 +245,7 @@ function ChargeDetails({
           // Contour : « Y aller » reste le seul bouton plein de la fiche.
           <Button
             variant="outlined"
-            label={`Plutôt ${stationName(backup.o.name, backup.o.operator)} : libre, vérifiée · à ${formatDistance(backup.d)}`}
+            label={`Préférer ${stationName(backup.o.name, backup.o.operator)}, libre et vérifiée, à ${formatDistance(backup.d)}`}
             onPress={() => onPick(backup.o)}
           />
         )}
@@ -258,7 +258,7 @@ function ChargeDetails({
               <Text textStyle={{ ...texte.corpsFort, color: pointColor(p, c) }}>{POINT_STATE[p.trust.state]}</Text>
             }
           >
-            <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{`Point ${i + 1} · ${Math.round(p.powerKw)} kW`}</Text>
+            <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{`Point ${i + 1}, ${Math.round(p.powerKw)} kW`}</Text>
           </ListItem>
         ))}
         {s.price && (
@@ -348,7 +348,7 @@ function BookingBlock({ b, tariff, c }: { b: Booking; tariff: Parking['tariff'];
       <Column spacing={10} style={{ padding: 16, borderRadius: 16, backgroundColor: c.fond.attenue }}>
         <Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>Place garantie à l’avance</Text>
         <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>
-          {`Réservation, paiement et annulation sur ${b.platform}. Zelo ne touche rien sur cette réservation.`}
+          {`Réservation, paiement et annulation sur ${b.platform}. Zelo ne perçoit rien sur cette réservation.`}
         </Text>
         {compare && <Text textStyle={{ ...texte.secondaire, color: c.texte.principal }}>{compare}</Text>}
         {lignes.map((l) => (
@@ -387,7 +387,7 @@ function ParkingDetails({ p, c, onGo }: { p: Parking; c: Couleurs; onGo: () => v
 
   const subtitle = [p.operator || null, p.parkRide ? 'Parc relais' : null, p.name ? PARKING_KIND[p.kind] : null]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   return (
     <>
       <Header title={p.name || PARKING_KIND[p.kind]} subtitle={subtitle || 'Parking public'} c={c} onGo={onGo} />
@@ -402,7 +402,7 @@ function ParkingDetails({ p, c, onGo }: { p: Parking; c: Couleurs; onGo: () => v
       <Column style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
         <Text textStyle={{ ...texte.petit, color: c.texte.tertiaire }}>
           {p.tariff
-            ? `Tarifs relevés le ${checkedDate(p.tariff.checked)} sur le site de l'exploitant ; seuls ceux affichés sur place font foi. Données © contributeurs OpenStreetMap`
+            ? `Tarifs relevés le ${checkedDate(p.tariff.checked)} sur le site de l’exploitant ; seuls ceux affichés sur place font foi. Données © contributeurs OpenStreetMap`
             : 'Données © contributeurs OpenStreetMap'}
         </Text>
       </Column>

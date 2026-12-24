@@ -240,7 +240,7 @@ export function ParkingLayer({ parkings, hauteur, c, onPress }: { parkings: Park
           const bas = hauteur !== null && p.maxHeight !== null && passeSous({ hauteur }, p.maxHeight) === false;
           return point(p.lon, p.lat, {
             id: p.id,
-            label: bas ? `Trop bas · ${formatMetres(p.maxHeight!)}` : p.capacity === null ? '' : `${p.capacity} pl.`,
+            label: bas ? `Trop bas, ${formatMetres(p.maxHeight!)}` : p.capacity === null ? '' : `${p.capacity} pl.`,
             bas,
             pin: 'pin-parking',
             pinLabel: '',

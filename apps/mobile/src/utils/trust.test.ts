@@ -31,10 +31,10 @@ test('headline', () => {
 });
 
 test('proofLine et reliabilityLine', () => {
-  assert.equal(proofLine(t({ pFree: 0.88, lastSeenAt: ago(6), checks: 3 }), now), '88 % de chances d’être libre · vue il y a 6 min · 3 confirmations');
-  assert.equal(proofLine(t({ pFree: 0.64, checks: 1 }), now), '64 % de chances d’être libre · vue il y a 2 min · 1 confirmation');
-  assert.match(proofLine(t({ evidence: 0 }), now), /Aucune nouvelle/);
-  assert.equal(reliabilityLine(0.86), 'Ses annonces se sont révélées justes 86 fois sur 100.');
+  assert.equal(proofLine(t({ pFree: 0.88, lastSeenAt: ago(6), checks: 3 }), now), '88 % de chances d’être libre, vue il y a 6 min, 3 confirmations');
+  assert.equal(proofLine(t({ pFree: 0.64, checks: 1 }), now), '64 % de chances d’être libre, vue il y a 2 min, 1 confirmation');
+  assert.match(proofLine(t({ evidence: 0 }), now), /Aucune information/);
+  assert.equal(reliabilityLine(0.86), 'Informations exactes 86 fois sur 100.');
 });
 
 test('freeShown : le repère dit la même chose que la fiche', () => {

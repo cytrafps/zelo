@@ -31,12 +31,12 @@ export function ReportDetailSheet({ report, onDismiss, onVoted }: Props) {
     } catch (e) {
       setMessage(
         e instanceof ApiError && e.status === 409
-          ? 'C’est ton signalement : les autres conducteurs le confirmeront.'
+          ? 'Signalement envoyé depuis ce téléphone. Les autres conducteurs le confirmeront.'
           : e instanceof ApiError && e.status === 404
             ? 'Ce signalement n’est plus actif.'
             : e instanceof ApiError
               ? e.message
-              : 'Pas de connexion. Réessaie dans un instant.',
+              : 'Connexion requise. Nouvel essai possible dans un instant.',
       );
     } finally {
       setSending(false);
@@ -57,7 +57,7 @@ export function ReportDetailSheet({ report, onDismiss, onVoted }: Props) {
         `disparaît ${formatAgo(shown.expiresAt)}`,
       ]
         .filter(Boolean)
-        .join(' · ')
+        .join(', ')
     : '';
 
   return (
@@ -73,10 +73,10 @@ export function ReportDetailSheet({ report, onDismiss, onVoted }: Props) {
               {message ?? detail}
             </Text>
           </Column>
-          <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Est-ce toujours là ?</Text>
+          <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Toujours présent ?</Text>
           <Row spacing={12}>
-            <Button label="Toujours là" variant="filled" disabled={sending} onPress={() => vote(true)} />
-            <Button label="Plus là" variant="outlined" disabled={sending} onPress={() => vote(false)} />
+            <Button label="Toujours présent" variant="filled" disabled={sending} onPress={() => vote(true)} />
+            <Button label="Disparu" variant="outlined" disabled={sending} onPress={() => vote(false)} />
           </Row>
         </Column>
       </BottomSheet>

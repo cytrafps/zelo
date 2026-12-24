@@ -160,9 +160,9 @@ export function MapScreen() {
     const end = formatHeure(new Date(t.end));
     // Deux heures après la fin, le rappel n'a plus d'intérêt sur l'accueil.
     if (left < -120) return null;
-    if (left <= 0) return { label: `Fini à ${end}`, spoken: `Stationnement fini à ${end}`, urgent: true };
+    if (left <= 0) return { label: `Terminé à ${end}`, spoken: `Stationnement terminé à ${end}`, urgent: true };
     const time = left < 60 ? `${left} min` : `${Math.floor(left / 60)} h ${String(left % 60).padStart(2, '0')}`;
-    return { label: `${time} · fin ${end}`, spoken: `Stationnement : reste ${time}, fin à ${end}`, urgent: left <= 10 };
+    return { label: `${time}, fin à ${end}`, spoken: `Stationnement : reste ${time}, fin à ${end}`, urgent: left <= 10 };
   }, [parking.timer, now]);
   // Live Update du stationnement (#222) : l'échéance décompte d'elle-même dans la notification.
   useEffect(() => {
@@ -294,9 +294,9 @@ export function MapScreen() {
     const from = a.via === 'bluetooth' ? 'Voiture déconnectée' : 'Android Auto déconnecté';
     if (a.kind === 'park') {
       park(a.at);
-      flash(`${from} : ta voiture est enregistrée ici.`);
+      flash(`${from}. Emplacement de la voiture enregistré.`);
     } else {
-      flash(`${from} : où es-tu garé ?`);
+      flash(`${from}. Emplacement de la voiture à indiquer.`);
       setCarOpen(true);
     }
   });
@@ -315,7 +315,7 @@ export function MapScreen() {
       data.upsertReport(r);
       setMine((m) => new Set(m).add(r.id));
     }
-    else flash('Pas de réseau : ton signalement part dès qu’il revient, sinon il est abandonné dans 15 min.');
+    else flash('Pas de réseau. Signalement envoyé à son retour, abandonné après 15 min.');
     return r;
   };
 
@@ -323,9 +323,9 @@ export function MapScreen() {
     sendReport('place_liberee', at.lat, at.lon).then(
       (r) => {
         setFreed(null);
-        if (r) flash('Merci, ta place est signalée libre.');
+        if (r) flash('Place signalée libre');
       },
-      () => flash('Signalement refusé, réessaie dans un instant.'),
+      () => flash('Signalement refusé. Nouvel essai possible dans un instant.'),
     );
 
   /** Parkings et bornes autour de la destination, et parkings relais : les arrêts possibles. */
@@ -414,7 +414,7 @@ export function MapScreen() {
     setDemande(granted ? 'oui' : 'non');
     if (granted && reglagesPartir.rappel) void preparerRappels();
     if (granted) router.push('/reglages/agendas');
-    else flash("Agenda non autorisé : tu pourras l'ouvrir dans les réglages du téléphone");
+    else flash('Agenda non autorisé, modifiable dans les réglages du téléphone');
   };
 
   // L'accueil (maquette premium.html V5) : une seule chose en grand, Maison et Travail, trois réponses.
@@ -489,7 +489,7 @@ export function MapScreen() {
     demande !== null && typeof demande === 'object'
       ? {
           titre: 'Heure de départ conseillée',
-          detail: `Trajet vers ${demande.nom} ${demande.habitude}. Zelo peut lire l’heure et l’adresse des rendez-vous de l’agenda, jamais leur titre.`,
+          detail: `Trajet vers ${demande.nom} ${demande.habitude}. Heure calculée à partir de l’horaire et de l’adresse des rendez-vous, jamais de leur titre.`,
           oui: 'Choisir les agendas',
           non: 'Pas maintenant',
           onOui: lireAgenda,
@@ -498,7 +498,7 @@ export function MapScreen() {
       : voiture?.covered && !voiture.asked && !partir
         ? {
             titre: `Voiture garée, ${voiture.place ?? 'parking couvert'}`,
-            detail: 'Le niveau et la place, pour la retrouver même sans réseau.',
+            detail: 'Niveau et place à préciser, pour la retrouver même sans réseau.',
             oui: 'Préciser',
             non: 'Plus tard',
             onOui: () => {
@@ -569,11 +569,11 @@ export function MapScreen() {
       const t = trip.target;
       if (car) park(at, t.kind === 'parking' ? { name: t.item.name || 'Parking', covered: isCovered(t.item.kind) } : undefined);
       trips.parked();
-      if (!trip.walk && trip.target.kind !== 'parkride') flash(car ? 'Tu es arrivé. Ta voiture est enregistrée.' : 'Tu es arrivé');
+      if (!trip.walk && trip.target.kind !== 'parkride') flash(car ? 'Arrivée. Emplacement de la voiture enregistré.' : 'Arrivée');
       return;
     }
     trips.end();
-    flash('Tu es arrivé');
+    flash('Arrivée');
   };
 
   const askPoints = useChargePoints(trip?.target.kind === 'charge' ? trip.target.item.id : (ask?.id ?? null));
@@ -853,8 +853,8 @@ export function MapScreen() {
         onReport={(kind, lieu) => {
           setSelection(null);
           sendReport(kind, lieu.lat, lieu.lon).then(
-            (r) => r && flash('Merci, c’est signalé'),
-            () => flash('Signalement refusé, réessaie dans un instant.'),
+            (r) => r && flash('Signalement envoyé'),
+            () => flash('Signalement refusé. Nouvel essai possible dans un instant.'),
           );
         }}
       />
@@ -935,16 +935,16 @@ function pick<K extends Selection['kind']>(kind: K, list: { id: string }[], id: 
 
 const MESSAGES: Partial<Record<DataStatus, string>> = {
   loading: 'Chargement…',
-  error: 'Connexion impossible · Réessayer',
+  error: 'Connexion impossible. Réessayer',
   // Rien à toucher : l'app réessaie seule toutes les 15 s, et signaler part au retour du réseau.
-  offline: 'Pas de réseau · signalements en pause',
-  'zoom-out': 'Zoome pour voir les stations',
+  offline: 'Pas de réseau, signalements en pause',
+  'zoom-out': 'Zoom insuffisant pour afficher les stations',
 };
 
 function StatusPill(props: { status: DataStatus; live: boolean; notice: string | null; horsZone: boolean; c: Couleurs; top: number; onRetry: () => void }) {
   const { status, live, notice, horsZone, c, top, onRetry } = props;
   // Hors zone passe après le chargement et les erreurs, avant le direct : sans zone, pas de direct à attendre.
-  const message = notice ?? MESSAGES[status] ?? (horsZone ? 'Ici, Zelo n’a que les prix des carburants' : live ? null : 'Signalements en direct indisponibles');
+  const message = notice ?? MESSAGES[status] ?? (horsZone ? 'Seuls les prix des carburants sont disponibles ici' : live ? null : 'Signalements en direct indisponibles');
   if (!message) return null;
   return (
     <Pressable
