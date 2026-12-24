@@ -15,11 +15,7 @@ L'écran de la voiture tourne sans JavaScript : l'app lui transmet seulement l'a
 
 Le module est natif : il faut un nouveau development build (`npm run dev` le refait seul).
 
-**Dans une vraie voiture** :
-1. Ouvre Zelo une fois sur le téléphone.
-2. Dans les réglages d'Android Auto, touche 10 fois « Version » pour passer en mode développeur.
-3. Dans le menu ⋮, choisis « Paramètres pour les développeurs », puis active « Sources inconnues ».
-4. Branche le téléphone. Zelo apparaît dans le lanceur d'Android Auto.
+**Dans une vraie voiture** : Zelo doit être installé depuis Google Play, au moins par le test interne ou le partage interne, qui se passent de relecture. Un APK installé à la main n'apparaît pas : « Sources inconnues » ne vaut que pour les apps audio, de messagerie et utilisables à l'arrêt ([documentation](https://developer.android.com/training/cars/testing)). Tant que Zelo n'est pas sur Google Play (#359), il reste l'unité de test ci-dessous.
 
 **Sans voiture**, avec l'unité de test sur le PC (Desktop Head Unit, dans le SDK Android, *SDK Tools → Android Auto Desktop Head Unit Emulator*) :
 1. Sur le téléphone, ouvre le menu ⋮ d'Android Auto et choisis « Démarrer le serveur de l'unité principale ».
@@ -27,5 +23,5 @@ Le module est natif : il faut un nouveau development build (`npm run dev` le ref
 
 ## Limites
 
-- **Pas de guidage dans Zelo à l'écran de la voiture.** Une app de navigation doit dessiner sa propre carte et passer une revue Google plus stricte : le guidage reste celui de l'app de navigation de la voiture (ADR 0011).
+- **Pas de guidage dans Zelo à l'écran de la voiture.** Une app de navigation doit dessiner sa propre carte et passer une revue Google plus stricte : le guidage reste celui de l'app de navigation de la voiture (ADR 0011). L'[ADR 0037](../../../../docs/adr/0037-android-auto-guidage.md) propose d'y venir (#392).
 - **Publication sur le Play Store** : Google relit les apps Android Auto avant publication, selon les règles de qualité des catégories parking et recharge.

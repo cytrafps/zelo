@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zelo sur Android Auto</title>
+<style>
+@font-face{font-family:Z;src:url(data:font/woff2;base64,%FONT%) format('woff2');font-weight:100 900}
+:root{--fond:#E9ECF1;--t1:#15181D;--t2:#565D68;--sep:#D3D8E0;--surface:#fff;--carte:#16191F;--c2:#2A2E37;--c3:#363B46;--blanc:#F4F6F9;--gris:#B6BDC8;--act:#A8C7FA;--sur:#062E6F;--courbe:cubic-bezier(.2,.8,.2,1)}
+:root[data-nuit]{--fond:#0B0D11;--t1:#F1F3F6;--t2:#AEB4BE;--sep:#2A2E36;--surface:#17191E}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--fond);color:var(--t1);font:400 16px/23px Z,system-ui,sans-serif;min-height:100vh;transition:background .3s}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:left;cursor:pointer;transition:transform .16s var(--courbe),opacity .2s}button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+svg{display:block;fill:currentColor}
+main{display:grid;grid-template-columns:auto 340px;gap:56px;justify-content:center;align-items:center;min-height:100vh;padding:32px}
+/* l'autoradio */
+.poste{padding:22px 26px;background:#101216;border-radius:26px;box-shadow:0 0 0 1px #2B2F37,0 34px 80px rgba(20,28,48,.28);width:852px;height:524px}
+.ecran{position:relative;width:800px;height:480px;overflow:hidden;background:#000;color:var(--blanc);border-radius:6px;transform-origin:0 0}
+.surface{position:absolute;inset:0 0 80px;overflow:hidden;background:#D9DEE5}:root[data-nuit] .surface{background:#0B0D11}
+.surface img.f{position:absolute;inset:0;width:800px;height:400px;opacity:0;transition:opacity .4s}.surface img.f.vu{opacity:1}
+.moi{position:absolute;width:74px;height:74px;transform:translate(-50%,-54%);filter:drop-shadow(0 6px 8px rgba(8,20,50,.35))}
+.pin{position:absolute;width:52px;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}
+.bout{position:absolute;width:20px;height:20px;border-radius:50%;transform:translate(-50%,-50%);background:#fff;border:6px solid #0B57D0;box-shadow:0 2px 6px rgba(0,0,0,.3)}.bout.b{background:#0B57D0;border-color:#fff;width:24px;height:24px}
+.etat{position:absolute;inset:0 0 auto;height:30px;padding:0 18px;display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:600;color:#15181D;background:linear-gradient(#ffffffb8,#fff0)}
+:root[data-nuit] .etat,.etat.c{color:#F1F3F6;background:none}:root[data-nuit] .etat{background:linear-gradient(#000000a0,#0000)}.etat span{display:flex;gap:6px}
+/* les cartes d'Android Auto */
+.k{position:absolute;left:16px;width:320px;background:var(--carte);border-radius:18px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.24)}
+.man{top:34px}.man .h1{display:flex;align-items:center;gap:14px;padding:13px 16px 0}.man .fl{width:60px;height:60px;flex:none}
+.man .d{font-size:44px;line-height:52px;font-weight:600;letter-spacing:-1.4px;font-variant-numeric:tabular-nums}.man .d small{font-size:27px;font-weight:500;letter-spacing:-.4px;margin-left:5px}
+.man .r{padding:4px 18px 14px;font-size:25px;line-height:31px;font-weight:500}.man .r em{font-style:normal;color:var(--gris)}
+.sort{display:inline-block;border:2px solid var(--blanc);border-radius:7px;padding:0 8px;font-size:21px;line-height:27px;font-weight:600;margin-right:6px;vertical-align:2px}
+.voies{display:flex;gap:4px;background:var(--c2);padding:7px 14px}.voies svg{width:44px;height:44px;opacity:.38}.voies svg.on{opacity:1}
+.puis{display:flex;align-items:center;gap:10px;background:var(--c2);padding:9px 18px;font-size:20px;line-height:26px}sup{font-size:.62em;line-height:0}.puis svg{width:28px;height:28px}
+.eta{bottom:94px;padding:11px 18px 12px}.eta b{display:block;font-size:28px;line-height:33px;font-weight:600;letter-spacing:-.6px}.eta span{font-size:20px;line-height:25px;color:var(--gris);font-variant-numeric:tabular-nums}
+.alerte{bottom:94px}.alerte .a{display:flex;gap:14px;align-items:center;padding:13px 16px 12px}.alerte img{width:52px;height:52px}.alerte b{display:block;font-size:25px;line-height:30px;font-weight:600}.alerte small{font-size:20px;line-height:25px;color:var(--gris)}
+.temps{height:4px;background:var(--c3)}.temps i{display:block;height:4px;background:var(--act);width:60%}
+.deux{display:flex;gap:10px;padding:12px 16px 14px}.deux button{flex:1;height:54px;border-radius:27px;background:var(--c3);text-align:center;font-size:21px;font-weight:600}.deux .p{background:var(--act);color:var(--sur)}
+/* boutons */
+.act{position:absolute;right:16px;top:36px;display:flex;gap:10px}.act button,.car button{height:58px;min-width:58px;border-radius:29px;background:var(--carte);display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 3px 10px rgba(0,0,0,.22);font-size:21px;font-weight:600}.act button.t{padding:0 21px 0 17px}
+.act svg,.car svg{width:29px;height:29px}.car{position:absolute;right:16px;bottom:94px;display:flex;flex-direction:column;gap:9px}
+/* dessiné par Zelo sur la carte */
+.vit{position:absolute;left:350px;bottom:94px;width:74px;border-radius:24px;padding:7px 0 9px;background:var(--carte);display:grid;justify-items:center;box-shadow:0 4px 14px rgba(0,0,0,.24)}
+.vit i{width:56px;height:56px;border-radius:50%;background:#fff;border:6px solid #D62B20;color:#15181D;display:grid;place-items:center;font:700 23px/1 Z;letter-spacing:-.6px}.vit i.c{font-size:19px}
+.vit b{font-size:33px;line-height:35px;font-weight:600;letter-spacing:-1px;margin-top:5px;font-variant-numeric:tabular-nums}.vit small{font-size:13px;line-height:14px;color:var(--gris)}.vit.x{background:#D62B20}.vit.x small{color:#fff}.vit.x i{box-shadow:0 0 0 3px #fff}
+/* liste et grille */
+.liste{top:34px;display:flex;flex-direction:column}.tete{display:flex;align-items:center;gap:12px;height:60px;padding:0 16px;font-size:24px;font-weight:600;flex:none}.tete button{margin-left:-6px;width:44px;height:44px;display:grid;place-items:center}.tete svg{width:28px;height:28px}
+.li{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:0 16px;border-top:1px solid #262A32}.li>svg{width:29px;height:29px;color:var(--gris);flex:none}.li .x{flex:1;min-width:0}.li b{display:block;font-size:22px;line-height:27px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li small{display:block;font-size:18px;line-height:23px;color:var(--gris)}
+.tr{padding:9px 16px 12px;border-top:1px solid #262A32}.tr .x{display:block;width:100%}.tr b{font-size:32px;line-height:36px;font-weight:600;letter-spacing:-.8px}.tr small{display:block;font-size:19px;line-height:25px;color:var(--gris)}.tr .go{display:block;width:100%;height:52px;border-radius:26px;margin-top:8px;text-align:center;font-size:22px;font-weight:600;background:var(--c3)}.tr.on .go{background:var(--act);color:var(--sur)}
+.plein{position:absolute;inset:0 0 80px;background:#0D0F13;padding:30px 20px 0}.plein .tete{padding:0 4px}
+.grille{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.grille button{height:144px;border-radius:18px;background:var(--carte);display:grid;justify-items:center;align-content:center;gap:9px;font-size:19px;line-height:23px;font-weight:600;text-align:center}.grille img{width:78px;height:78px}
+/* autre appli, barre du bas */
+.titre{display:grid;grid-template-columns:200px 1fr;gap:28px;align-items:center;padding:84px 34px 0}.pochette{width:200px;height:200px;border-radius:18px;background:linear-gradient(150deg,#3B4252,#20242E);display:grid;place-items:center;color:#8C95A5}.pochette svg{width:84px;height:84px}
+.titre b{font-size:32px;line-height:40px;font-weight:600}.titre p{font-size:22px;line-height:30px;color:var(--gris)}.prog{height:5px;border-radius:3px;background:var(--c3);margin-top:26px}.prog i{display:block;width:38%;height:5px;border-radius:3px;background:var(--blanc)}
+.bulle{position:absolute;left:16px;right:16px;top:12px;height:82px;border-radius:20px;background:#0B57D0;display:flex;align-items:center;gap:18px;padding:0 22px;box-shadow:0 10px 30px rgba(0,0,0,.5);width:768px}.bulle svg{width:52px;height:52px}.bulle b{display:block;font-size:28px;line-height:33px;font-weight:600}.bulle span{font-size:21px;line-height:26px}
+.barre{position:absolute;inset:auto 0 0;height:80px;background:#000;display:flex;align-items:center;gap:20px;padding:0 24px}.barre>svg,.barre>button svg{width:30px;height:30px}.barre .rail{display:flex;align-items:center;gap:22px;height:58px;border-radius:29px;background:#1E2127;padding:0 24px 0 8px;font-size:20px;font-weight:600}.rail svg{width:28px;height:28px}.rail .app{width:44px;height:44px;border-radius:50%;background:#2F3541;display:grid;place-items:center}.rail .app svg{width:24px;height:24px}.rail .app.z{background:#0B57D0}.barre .fin{margin-left:auto;display:flex;gap:26px}.barre .rail.z{gap:14px}
+.vient{animation:vient .32s var(--courbe)}@keyframes vient{from{opacity:0;transform:translateY(10px)}}
+/* la part de Google s'efface */
+.g{transition:opacity .3s}[data-part] .g{opacity:.1}
+/* à côté */
+aside h1{font-size:34px;line-height:39px;letter-spacing:-1px;font-weight:600}aside>p{color:var(--t2);margin:12px 0 20px}
+ol{list-style:none;padding:0;border-top:1px solid var(--sep)}ol li{border-bottom:1px solid var(--sep)}ol button{width:100%;padding:10px 0;font-weight:500;color:var(--t2)}ol [aria-current] button{color:var(--t1);font-weight:600}
+ol p{font-size:15px;line-height:21px;color:var(--t2);padding:0 0 13px;display:none}ol [aria-current] p{display:block}
+.modes{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.modes button{height:44px;border-radius:22px;padding:0 18px;background:var(--surface);font-weight:500;color:var(--t1)}.modes [aria-pressed=true]{background:var(--t1);color:var(--fond)}
+.src{font-size:13px;line-height:18px;margin:16px 0 0}
+@media(max-width:1300px){main{grid-template-columns:minmax(0,852px);gap:28px}}
+@media(max-width:900px){main{padding:0 0 40px;align-content:start}.poste{width:100vw;height:calc(480px*var(--e));padding:0;border-radius:0;box-shadow:none}.ecran{transform:scale(var(--e));border-radius:0}aside{padding:0 20px}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="poste"><div class="ecran" id="e"></div></div>
+<aside>
+<h1>Zelo dans la voiture</h1>
+<p>L’écran de la Polo, 800 sur 480. Le trajet est réel : gare de Reims, gare de Bazancourt.</p>
+<ol id="pas"></ol>
+<div class="modes"><button id="nuit" aria-pressed="false">Nuit</button><button id="part" aria-pressed="false">Ce que Zelo dessine</button></div>
+<p class="src">Carte : © les contributeurs d’OpenStreetMap, tuiles OpenFreeMap.</p>
+</aside>
+</main>
+<script>
+const SVG=%SVG%,IMG=%IMG%,ICO=%ICO%,POS=%POS%,FLECHE='%FLECHE%';
+const $=(s,r=document)=>r.querySelector(s),NB='\u00a0',R=document.documentElement;
+const i=n=>`<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${SVG[n]}"/></svg>`;
+%GLYPHE%
+const RP={b:[100,165,225,282],s:282,n:4},RP1={b:[70,180,280],s:70,n:1};
+/* Distances, durées, limitations, voies et sorties : réponse de l'API Zelo du 24/12/2026, départ à 7 h 49. */
+const etat=(h,c='')=>`<div class="etat g ${c}">${h}<span>${i('signal_cellular_alt')}${i('battery_full')}</span></div>`.replace(/<svg/g,'<svg width="20" height="20"');
+const barre=(z='')=>`<div class="barre g">${i('apps')}<div class="rail ${z?'z':''}">${z||`<span class="app">${i('music_note')}</span>${i('skip_previous')}${i('pause')}${i('skip_next')}`}</div><div class="fin">${i('notifications')}${i('mic')}</div></div>`.replace(/<svg v/g,'<svg width="30" height="30" v');
+const carte=(n,pin='')=>`<div class="surface" data-c="${n}"><img class="f vu" alt="" src="${IMG[n+(R.hasAttribute('data-nuit')?'-nuit':'')]}">${POS[n].ici?`<img class="moi" alt="" src="${FLECHE}" style="left:${POS[n].ici[0]}px;top:${POS[n].ici[1]}px">`:''}${pin&&POS[n].pin?`<img class="pin" alt="" src="${ICO[pin]}" style="left:${POS[n].pin[0]}px;top:${POS[n].pin[1]}px">`:''}${POS[n].bouts?`<i class="bout" style="left:${POS[n].bouts[0][0]}px;top:${POS[n].bouts[0][1]}px"></i><i class="bout b" style="left:${POS[n].bouts[1][0]}px;top:${POS[n].bouts[1][1]}px"></i>`:''}</div>`;
+const man=(f,d,r,bas='')=>`<div class="k man g"><div class="h1"><span class="fl">${f}</span><span class="d">${d.replace(/ (k?m)$/,'<small>$1</small>')}</span></div><div class="r">${r}</div>${bas}</div>`;
+const eta=(d,h,k)=>`<div class="k eta g"><b>${d}</b><span>${h}${NB}${NB}${NB}${k}</span></div>`;
+const vit=(v,l)=>`<div class="vit ${v>l?'x':''}"><i class="${l>99?'c':''}">${l}</i><b>${v}</b><small>km/h</small></div>`;
+const boutons=`<div class="act g"><button aria-label="Signaler" data-va="signaler">${i('warning')}</button><button aria-label="Couper la voix" data-son>${i('volume_up')}</button><button aria-label="Arrêter le guidage" data-va="accueil">${i('close')}</button></div>`;
+const zoom=`<div class="car g"><button aria-label="Zoomer">${i('add')}</button><button aria-label="Dézoomer">${i('remove')}</button></div>`;
+const alerte=(ic,t,s,b='',l=60)=>`<div class="k alerte g vient"><div class="a"><img alt="" src="${ICO[ic]}"><div><b>${t}</b><small>${s}</small></div></div><div class="temps"><i style="width:${l}%"></i></div>${b?`<div class="deux">${b}</div>`:''}</div>`;
+const puis=(g,t)=>`<div class="puis">${g}<span>Puis ${t}</span></div>`;
+const SORTIE='<span class="sort">Sortie 23</span>Les Sohettes';
+let choix=1,signale=null;
+const V={
+ accueil:()=>carte('accueil')+etat('7:49')+`<div class="k liste g"><div class="tete">Où aller</div>
+  <button class="li" data-va="apercu">${i('history')}<span class="x"><b>Gare de Bazancourt</b><small>21 min</small></span></button>
+  <button class="li">${i('home')}<span class="x"><b>Maison</b><small>9 min</small></span></button>
+  <button class="li">${i('work')}<span class="x"><b>Travail</b><small>23 min</small></span></button>
+  <button class="li">${i('near_me')}<span class="x"><b>À proximité</b><small>Carburant, recharge, parking</small></span></button></div>
+  <div class="act g"><button class="t">${i('search')}Rechercher</button></div>`+zoom+barre(),
+ apercu:()=>carte('apercu'+choix)+etat('7:49')+`<div class="k liste g"><div class="tete"><button aria-label="Retour" data-va="accueil">${i('arrow_back')}</button>Gare de Bazancourt</div>
+  ${[['21 min','17 km par Bétheny'],['23 min','28 km par l’A34']].map(([d,p],n)=>`<div class="tr ${n===choix?'on':''}"><button class="x" data-r="${n}"><b>${d}</b><small>${p}</small></button><button class="go" data-va="ville" data-r2="${n}">Partir</button></div>`).join('')}</div>`+barre(),
+ ville:()=>carte('ville')+etat('7:50')+man(glyphe(24),'250 m','Rester à gauche',puis(glyphe(26,RP1,{num:false}),'1<sup>re</sup> sortie'))+eta('22 min','08:12','28 km')+vit(46,50)+boutons+zoom+barre(),
+ voies:()=>carte('voies')+etat('8:05')+man(glyphe(20),'430 m',SORTIE,`<div class="voies">${[['straight',0],['straight',0],['slight right',1]].map(([d,t])=>voieG({directions:[d],take:t},1).replace('class="g"',`class="${t?'on':''}"`)).join('')}</div>`)+eta('7 min','08:12','6,5 km')+vit(108,110)+boutons+zoom+barre(),
+ rond:()=>carte('rond')+etat('8:06')+man(glyphe(26,RP),'90 m','4<sup>e</sup> sortie<br><em>Les Sohettes</em>',puis(glyphe(26,{b:[90,180,270],s:180,n:2},{num:false}),'2<sup>e</sup> sortie'))+eta('6 min','08:12','5,9 km')+vit(38,70)+boutons+zoom+barre(),
+ alerte:()=>carte('travaux','travaux')+etat('8:00')+man(glyphe(20),'9 km',SORTIE)+alerte('travaux','Travaux','Dans 400 m')+vit(117,110)+boutons+zoom+barre(),
+ question:()=>carte('travaux')+etat('8:01')+man(glyphe(20),'8,4 km',SORTIE)+alerte('travaux','Travaux','Toujours présents ?','<button class="p" data-va="voies">Oui</button><button data-va="voies">Non</button>',80)+vit(108,110)+boutons+zoom+barre(),
+ signaler:()=>`<div class="plein g"><div class="tete"><button aria-label="Retour" data-va="ville">${i('arrow_back')}</button>Signaler</div><div class="grille">${[['accident','Accident'],['bouchon','Bouchon'],['danger','Danger'],['vehicule','Véhicule arrêté'],['travaux','Travaux'],['route_fermee','Route fermée'],['meteo','Météo'],['zone_danger','Zone de danger']].map(([k,t])=>`<button data-s="${k}|${t}">${`<img alt="" src="${ICO[k]}">`}${t}</button>`).join('')}</div></div>`+etat('7:50','c')+barre(),
+ envoi:()=>carte('ville')+etat('7:50')+man(glyphe(24),'180 m','Rester à gauche')+alerte(signale[0],signale[1],'Envoi dans 5 s','<button data-va="ville">Annuler</button>',90)+vit(44,50)+boutons+zoom+barre(),
+ ailleurs:()=>`<div class="plein g"><div class="titre"><div class="pochette">${i('music_note')}</div><div><b>Une autre application</b><p>Musique, téléphone, messages</p><div class="prog"><i></i></div></div></div></div>`+etat('8:05','c')+`<div class="bulle vient">${glyphe(20)}<div><b>430 m</b><span>Sortie 23, Les Sohettes</span></div></div>`+barre(`<span class="app z">${glyphe(20)}</span>430 m`),
+ arrivee:()=>carte('arrivee')+etat('8:12')+`<div class="k man g"><div class="h1"><span class="fl" style="color:var(--act)">${i('flag')}</span><span class="d" style="font-size:36px">Arrivée</span></div><div class="r">Gare de Bazancourt<br><em>28 km en 23 min</em></div></div><div class="act g"><button class="t">${i('local_parking')}Parking</button><button aria-label="Terminer" data-va="accueil">${i('close')}</button></div>`+zoom+barre()};
+const PAS=[['accueil','L’accueil','Quatre lignes, une par destination. Un appui suffit. La recherche passe par la voix : le clavier ne s’ouvre qu’à l’arrêt.'],
+['apercu','Le trajet','Les deux routes, avec ce qui les distingue. Partir est sur chaque ligne.'],
+['ville','En ville','La manœuvre et la suite à gauche, la route à droite. Le compteur est dessiné par Zelo, sur la carte.'],
+['voies','La bonne voie','Sur l’autoroute, la sortie, le nom du panneau et la voie à prendre.'],
+['rond','Le rond-point','Dessiné avec ses vraies branches et le numéro de la sortie.'],
+['alerte','Une alerte','Elle prend la place de l’heure d’arrivée pendant 10 secondes, jamais celle de la manœuvre. Compteur rouge au-dessus de la limitation.'],
+['question','La confirmation','Posée une fois le signalement passé, avec deux grands boutons.'],
+['signaler','Signaler','Huit signalements, un appui, 5 secondes pour annuler. Les mêmes icônes que sur le téléphone.'],
+['ailleurs','Dans une autre application','La manœuvre s’affiche en haut, puis reste dans la barre du bas.'],
+['arrivee','L’arrivée','Le guidage s’arrête seul. Quand le téléphone se déconnecte, la place de la voiture est retenue.']];
+let ici='accueil';
+function va(n){ici=n;$('#e').innerHTML=V[n]();const p=n==='envoi'?'signaler':n;$('#pas').innerHTML=PAS.map(([k,t,d])=>`<li ${k===p?'aria-current="step"':''}><button data-va="${k}">${t}</button><p>${d}</p></li>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='nuit'){R.toggleAttribute('data-nuit');b.setAttribute('aria-pressed',R.hasAttribute('data-nuit'));return va(ici)}
+ if(b.id==='part'){R.toggleAttribute('data-part');return b.setAttribute('aria-pressed',R.hasAttribute('data-part'))}
+ if(b.dataset.r){choix=+b.dataset.r;return va('apercu')}
+ if('son' in b.dataset){const c=b.dataset.son!=='0';b.dataset.son=c?'0':'1';b.innerHTML=i(c?'volume_off':'volume_up');return b.setAttribute('aria-label',c?'Remettre la voix':'Couper la voix')}
+ if(b.dataset.s){signale=b.dataset.s.split('|');va('envoi');return setTimeout(()=>ici==='envoi'&&va('ville'),5000)}
+ if(b.dataset.va)va(b.dataset.va)});
+const taille=()=>R.style.setProperty('--e',Math.min(1,innerWidth/800));addEventListener('resize',taille);taille();
+va('accueil');
+</script>
+</body>
+</html>
