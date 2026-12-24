@@ -212,6 +212,10 @@ func TestOccultation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	all, err := s.AllReports(ctx, 500) // ce que voit l'équipe : la même chose, sans cadre
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, c := range []struct {
 		name string
 		id   int64
@@ -219,6 +223,9 @@ func TestOccultation(t *testing.T) {
 	}{{"zone de danger", before.ID, false}, {"travaux", during.ID, false}, {"accident", crash.ID, true}, {"verglas", ice.ID, true}, {"dehors", outside.ID, true}} {
 		if has(got, c.id) != c.want {
 			t.Errorf("carte, %s : %v, want %v", c.name, !c.want, c.want)
+		}
+		if has(all, c.id) != c.want {
+			t.Errorf("liste de l'équipe, %s : %v, want %v", c.name, !c.want, c.want)
 		}
 	}
 }

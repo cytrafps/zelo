@@ -38,6 +38,7 @@ func TestAdmin(t *testing.T) {
 		{http.MethodPost, "sources/lieux/runs", "jeton-b", http.StatusAccepted},
 		{http.MethodGet, "occultations", "jeton-a", http.StatusOK},
 		{http.MethodGet, "actions", "jeton-a", http.StatusOK},
+		{http.MethodGet, "reports", "jeton-a", http.StatusOK},
 		// Déjà parti, identifiant illisible, source inconnue : 404, rien n'est signé.
 		{http.MethodDelete, "reports/8", "jeton-a", http.StatusNotFound},
 		{http.MethodDelete, "occultations/x", "jeton-a", http.StatusNotFound},
@@ -47,6 +48,7 @@ func TestAdmin(t *testing.T) {
 		{http.MethodPost, "sources/lieux/runs", "jeton", http.StatusNotFound},
 		{http.MethodGet, "occultations", "", http.StatusNotFound},
 		{http.MethodGet, "actions", "", http.StatusNotFound},
+		{http.MethodGet, "reports", "", http.StatusNotFound},
 		{http.MethodGet, "sources", "", http.StatusNotFound},
 		{http.MethodGet, "activity", "", http.StatusNotFound},
 		{http.MethodGet, "server", "", http.StatusNotFound},

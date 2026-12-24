@@ -40,5 +40,6 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0033](0033-administration.md) | Administrer par l'API : un jeton par personne, chaque action signée dans un journal sans position | Proposée |
 | [0034](0034-etat-de-zelo.md) | L'état de Zelo gardé 60 jours dans PostgreSQL : passages des collectes, activité par 5 minutes ; Prometheus reste pour les alertes | Proposée |
 | [0035](0035-connexion-github.md) | Se connecter au tableau de bord avec un compte GitHub : l'équipe est une liste de numéros, le cookie est illisible par la page | Proposée |
+| [0036](0036-page-admin.md) | Servir le tableau de bord hors du serveur, sur Cloudflare Pages : il doit pouvoir dire que Zelo ne répond plus | Proposée |
 
 Nouvelle décision : copier [le modèle](modele.md), prendre le numéro suivant, l'ajouter à ce tableau dans la même PR.

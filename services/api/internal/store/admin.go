@@ -59,6 +59,15 @@ func (s *Store) Actions(ctx context.Context, limit int) ([]Action, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Action])
 }
 
+// AllReports donne les signalements visibles partout en France, le plus récent d'abord.
+func (s *Store) AllReports(ctx context.Context, limit int) ([]Report, error) {
+	rows, err := s.db.Query(ctx, `SELECT `+reportColumns+` FROM report r WHERE expires_at > now() AND `+visible+` ORDER BY created_at DESC LIMIT $1`, limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Report])
+}
+
 // RemoveReport retire un signalement de toutes les cartes, sans attendre les votes.
 func (s *Store) RemoveReport(ctx context.Context, id int64, author string) error {
 	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {

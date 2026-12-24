@@ -102,6 +102,7 @@ type Store interface {
 	AddOccultation(ctx context.Context, o store.Occultation) (int64, error)
 	Occultations(context.Context) ([]store.ActiveOccultation, error)
 	LiftOccultation(ctx context.Context, id int64, author string) error
+	AllReports(ctx context.Context, limit int) ([]store.Report, error)
 	RemoveReport(ctx context.Context, id int64, author string) error
 	RequestRun(ctx context.Context, source, author string) error
 	Actions(ctx context.Context, limit int) ([]store.Action, error)
@@ -240,6 +241,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/admin/occultations", a.admin(a.occultations))
 	mux.HandleFunc("POST /v1/admin/occultations", a.admin(a.addOccultation))
 	mux.HandleFunc("DELETE /v1/admin/occultations/{id}", a.admin(a.liftOccultation))
+	mux.HandleFunc("GET /v1/admin/reports", a.admin(a.allReports))
 	mux.HandleFunc("DELETE /v1/admin/reports/{id}", a.admin(a.removeReport))
 	mux.HandleFunc("POST /v1/admin/sources/{source}/runs", a.admin(a.requestRun))
 	mux.HandleFunc("GET /v1/admin/actions", a.admin(a.actions))

@@ -29,6 +29,7 @@ const (
 	ServiceSpeed = "rapidite"
 	ServiceLive  = "signalements"
 	ServiceData  = "donnees"
+	ServiceSave  = "sauvegarde"
 )
 
 // Paris : le jour et l'heure de l'équipe.
@@ -106,7 +107,8 @@ type Incident struct {
 type Summary struct {
 	From      time.Time  `json:"from"` // début de la période des incidents
 	To        time.Time  `json:"to"`
-	Step      string     `json:"step"` // hour ou day
+	Since     *time.Time `json:"since"` // première tranche connue, période comparée comprise : avant, on ne sait rien ; null : aucune
+	Step      string     `json:"step"`  // hour ou day
 	Trips     []Point    `json:"trips"`
 	FastPct   *int       `json:"fastPct"` // null : aucun trajet
 	Incidents []Incident `json:"incidents"`
@@ -146,6 +148,9 @@ func Summarize(now time.Time, days int, slots []Slot) Summary {
 		next = func(t time.Time) time.Time { return t.Add(time.Hour) }
 	}
 
+	if len(slots) > 0 {
+		s.Since = &slots[0].At
+	}
 	trips := make(map[int64]int)
 	var total Counts
 	for _, x := range slots {

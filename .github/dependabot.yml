@@ -24,6 +24,12 @@ updates:
     groups:
       web: { patterns: ["*"] }
     commit-message: { prefix: "chore(web)" }
+  - package-ecosystem: npm
+    directory: /apps/admin
+    schedule: { interval: monthly }
+    groups:
+      admin: { patterns: ["*"] }
+    commit-message: { prefix: "chore(admin)" }
   - package-ecosystem: docker
     directory: /apps/web
     schedule: { interval: monthly }
