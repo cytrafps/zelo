@@ -1,7 +1,7 @@
 import { MenuView } from '@expo/ui/community/menu';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, Linking, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react';
+import { ActivityIndicator, BackHandler, Image, Linking, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 
 import { getWeather, type Avoid, type Parking, type Report, type Vehicle, type Vigilance } from '@/api/zelo';
@@ -10,7 +10,7 @@ import { useEnergyPrice, type EnergySource } from '@/hooks/use-energy-price';
 import { useStored } from '@/hooks/use-stored';
 import { afterDrive, type Trip, type TripTarget } from '@/hooks/use-trip';
 import { espace, police, rayon, REPORT_META, texte, type Couleurs } from '@/theme';
-import { autreRoute, difference } from '@/utils/apercu';
+import { autreRoute, difference, type Choix } from '@/utils/apercu';
 import { stationName } from '@/utils/charge';
 import { areaCharge, areaFuel, areaName, areaServices } from '@/utils/areas';
 import { linesLabel, stopName } from '@/utils/transit';
@@ -25,6 +25,7 @@ import { arrivalPercent, LOW_PERCENT, type EvModel } from '@/utils/ev';
 import { CRITAIR, critairLabel, paris, refused, ruleActive, zoneAt, zoneCrossed, type Critair, type Zone } from '@/utils/zfe';
 
 import { driveTo } from './car-sheet';
+import { EtapesFeuille } from './etapes-feuille';
 import { ICON } from './report-icons';
 
 const ios = Platform.OS === 'ios';
@@ -44,9 +45,14 @@ type Props = {
   /** Zones à faibles émissions autour de la destination. */
   zones: readonly Zone[];
   onChange: (change: { target?: TripTarget; depart?: number | null; avoid?: Avoid[]; vehicle?: Vehicle }) => void;
-  onClose: () => void;
   /** « Prévoir un trajet » : conduite et marche du trajet affiché (s), et où l'on s'arrête. */
   onPrevoir: (dureeS: number, arret: string) => void;
+  /** Au départ choisi, ou tout près : on peut partir. Sinon le trajet se prépare. */
+  surPlace: boolean;
+  /** Hauteur prise en haut par la barre d'état. */
+  haut: number;
+  /** Les étapes couvrent la carte : ce qui est posé dessus n'a plus de place. */
+  onPlein: (plein: boolean) => void;
 };
 
 /** Glissé au-delà (pt), la poignée ouvre ou ferme les options. */
@@ -56,12 +62,18 @@ const DRAG = 40;
 const DEPARTS = [0, 15, 30, 60, 120];
 
 /**
- * Aperçu du trajet (maquette epure.html V2) : une durée, une arrivée, une seule proposition (se garer
- * tout près, sinon l'autre route qui vaut la peine) et « Partir ». Tout ce qui se règle est dans les
- * options ; une alerte ne s'affiche que si elle change la décision.
+ * Aperçu du trajet (maquettes premium.html V5 et depart.html) : deux routes au plus, l'heure de départ,
+ * le coût, une place où se garer, et « Partir ». D'un autre endroit que le sien, on prépare le trajet et
+ * on lit ses étapes. Tout ce qui se règle est dans les options ; une alerte ne s'affiche que si elle
+ * change la décision.
  */
-export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid, vehicle, zones, onChange, onClose, onPrevoir }: Props) {
+export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid, vehicle, zones, onChange, onPrevoir, surPlace, haut, onPlein }: Props) {
   const [ouvert, setOuvert] = useState(false);
+  const [etapes, setEtapes] = useState(false);
+  useEffect(() => {
+    onPlein(etapes);
+    return () => onPlein(false);
+  }, [etapes, onPlein]);
   const [choosing, setChoosing] = useState(false);
   const { height } = useWindowDimensions();
   // Les arrêts qui valent pour ce véhicule (arceaux à vélo, places motos d'abord à moto).
@@ -95,7 +107,8 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
   const total = (route?.duration ?? 0) + (after ?? 0);
   const eta = route && after !== null ? formatClock(new Date(start + total * 1000)) : null;
   const choix = trip.routes.map((r, i) => ({ duree: r.duration + (afterDrive(trip, r, start) ?? 0), metres: r.distance, cout: costs[i]?.total ?? null }));
-  const autre = autreRoute(choix, trip.selected);
+  // La plus rapide, et celle qui est choisie ou qui vaut le plus la peine ; les autres restent sur la carte.
+  const tuiles = [0, trip.selected || (autreRoute(choix, 0) ?? 1)].filter((i) => trip.routes[i]);
   // Se garer tout près : proposé en un appui, jamais imposé. Un arrêt déjà choisi reste affiché, coché.
   const parking = options.length < 2 ? undefined : target.kind !== 'dropoff' ? target : options.find((t) => t.kind === 'parking' && !tooLow(t, hauteur));
   const arrive = start + (route?.duration ?? 0) * 1000;
@@ -120,6 +133,32 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
   );
 
   const pret = route && trip.horsZone == null && !trip.error;
+  // Le relais (tram, bus) dépend des horaires : pas d'heure de départ à prévoir sans eux.
+  const prevoir = target.kind === 'parkride' ? null : () => route && onPrevoir(route.duration + (trip.walk?.duration ?? 0), arretLabel(target));
+  const departs = {
+    actions: [
+      ...DEPARTS.map((m) => ({ id: String(m), title: m === 0 ? 'Maintenant' : `Dans ${m < 60 ? `${m} min` : `${m / 60} h`}` })),
+      ...(prevoir ? [{ id: 'prevoir', title: 'Prévoir ce trajet' }] : []),
+    ],
+    choisir: (id: string) => (id === 'prevoir' ? prevoir?.() : onChange({ depart: id === '0' ? null : Date.now() + Number(id) * 60_000 })),
+  };
+  const depart = trip.depart === null ? 'Départ maintenant' : `Départ à ${formatClock(new Date(trip.depart))}`;
+  const cout = costs[trip.selected];
+
+  if (etapes && route)
+    return (
+      <Animated.View entering={FadeIn.duration(160)} style={[ios ? styles.cardIos : styles.cardAndroid, styles.etapes, { backgroundColor: c.fond.surface, paddingBottom: bottomInset }]}>
+        <Retour onRetour={() => setEtapes(false)} />
+        <EtapesFeuille
+          c={c}
+          route={route}
+          depart={trip.origine?.name ?? 'Ma position'}
+          arrivee={trip.destination.name}
+          hauteur={height - haut - espace[3] - espace[4] - bottomInset}
+          onFermer={() => setEtapes(false)}
+        />
+      </Animated.View>
+    );
 
   return (
     <Animated.View
@@ -132,6 +171,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
     >
       <View
         {...grip.panHandlers}
+        hitSlop={{ top: 8, bottom: 8 }}
         style={styles.grip}
         accessible
         accessibilityRole="button"
@@ -140,25 +180,16 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
       >
         <View style={[styles.handle, { backgroundColor: c.texte.tertiaire }]} />
       </View>
-      <View style={styles.header}>
-        <Text numberOfLines={1} style={[texte.titre, styles.title, { color: c.texte.principal }]} accessibilityRole="header">
-          {choosing ? 'Me garer' : ouvert ? 'Options du trajet' : trip.destination.name}
-        </Text>
-        {ouvert ? (
+      {ouvert && (
+        <View style={styles.header}>
+          <Text numberOfLines={1} style={[texte.titre, styles.title, { color: c.texte.principal }]} accessibilityRole="header">
+            {choosing ? 'Stationnement' : 'Options du trajet'}
+          </Text>
           <Pressable onPress={() => (choosing ? setChoosing(false) : setOuvert(false))} accessibilityRole="button" style={styles.ok}>
             <Text style={[texte.corpsFort, { color: c.action }]}>{choosing ? 'Retour' : 'OK'}</Text>
           </Pressable>
-        ) : (
-          <Pressable
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="Fermer"
-            style={({ pressed }) => [styles.round, { opacity: pressed ? 0.6 : 1 }]}
-          >
-            <SymbolView name={{ ios: 'xmark', android: 'close' }} tintColor={c.texte.principal} size={20} />
-          </Pressable>
-        )}
-      </View>
+        </View>
+      )}
 
       {choosing && ouvert ? (
         <Animated.ScrollView entering={FadeIn.duration(160)} style={styles.body} bounces={false}>
@@ -197,15 +228,8 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
             c={c}
             nom="Départ"
             valeur={trip.depart === null ? 'Maintenant' : formatClock(new Date(trip.depart))}
-            actions={[
-              ...DEPARTS.map((m) => ({ id: String(m), title: m === 0 ? 'Maintenant' : `Dans ${m < 60 ? `${m} min` : `${m / 60} h`}` })),
-              // Le relais (tram, bus) dépend des horaires : pas d'heure de départ à prévoir sans eux.
-              ...(target.kind === 'parkride' ? [] : [{ id: 'prevoir', title: 'Prévoir un trajet…' }]),
-            ]}
-            onChoose={(id) => {
-              if (id === 'prevoir') return route && onPrevoir(route.duration + (trip.walk?.duration ?? 0), arretLabel(target));
-              onChange({ depart: id === '0' ? null : Date.now() + Number(id) * 60_000 });
-            }}
+            actions={departs.actions}
+            onChoose={departs.choisir}
           />
           <Reglage
             c={c}
@@ -284,7 +308,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
               onChoose={(id) => setPeople(Number(id))}
             />
           )}
-          <Ligne c={c} nom="Partager mon heure d’arrivée" onPress={share} />
+          {surPlace && <Ligne c={c} nom="Partager mon heure d’arrivée" onPress={share} />}
           {source && (
             <Text style={[texte.secondaire, styles.prix, { color: c.texte.secondaire }]}>
               {energy === undefined
@@ -319,20 +343,44 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
         <ActivityIndicator style={styles.message} color={c.texte.tertiaire} />
       ) : (
         <Animated.View entering={FadeIn.duration(160)} style={trip.loading && { opacity: 0.5 }}>
-          <Text style={[styles.duration, { color: c.texte.principal }]}>{formatDuration(total)}</Text>
-          <Text style={[texte.corps, styles.chiffres, { color: eta ? c.texte.secondaire : c.alerte.base }]}>
-            {/* Temps de Valhalla sans trafic : l'écran le dit, une heure approchée n'est pas une promesse. */}
-            {eta ? `Arrivée vers ${eta}${vehicle === 'bike' ? '' : ', sans compter les bouchons'}` : 'Plus de tram ni de bus à l’arrivée au relais'}
-          </Text>
-          <Text style={[texte.corps, styles.chiffres, { color: c.texte.secondaire }]}>
-            {[
-              `${kilometres(route.distance)} km`,
-              after ? `${formatDuration(route.duration)} de route, puis ${formatDuration(after)} ${target.kind === 'parkride' ? 'en transport et à pied' : 'à pied'}` : null,
-              costs[trip.selected]?.text,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
+          {tuiles.length > 1 ? (
+            <View style={styles.tuiles}>
+              {tuiles.map((i) => (
+                <Tuile key={i} c={c} choix={choix[i]!} choisie={i === trip.selected} ecart={difference(choix[trip.selected]!, choix[i]!)} onPress={() => onSelect(i)} />
+              ))}
+            </View>
+          ) : (
+            <View style={styles.seule}>
+              <Text style={[styles.duration, { color: c.texte.principal }]}>{formatDuration(total)}</Text>
+              <Text style={[texte.corps, { color: c.texte.secondaire }]}>{formatDistance(route.distance)}</Text>
+            </View>
+          )}
+          <MenuView title="Départ" actions={departs.actions} onPressAction={(e) => departs.choisir(e.nativeEvent.event)}>
+            <View accessible accessibilityRole="button" style={styles.rang}>
+              <View style={styles.flex}>
+                <Text style={[styles.nom, { color: c.texte.principal }]}>{depart}</Text>
+                <Text style={[texte.secondaire, { color: eta ? c.texte.secondaire : c.alerte.base }]}>
+                  {/* Temps de Valhalla sans trafic : l'écran le dit, une heure approchée n'est pas une promesse. */}
+                  {eta ? `Arrivée à ${eta}${vehicle === 'bike' ? '' : ', sans compter les bouchons'}` : 'Plus de tram ni de bus à l’arrivée au relais'}
+                </Text>
+                {after ? (
+                  <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>
+                    {`${formatDuration(route.duration)} de route, puis ${formatDuration(after)} ${target.kind === 'parkride' ? 'en transport et à pied' : 'à pied'}`}
+                  </Text>
+                ) : null}
+              </View>
+              <SymbolView name={{ ios: 'chevron.down', android: 'expand_more' }} tintColor={c.texte.secondaire} size={24} />
+            </View>
+          </MenuView>
+          {cout && (
+            <View style={[styles.rang, { borderTopWidth: 1, borderTopColor: c.fond.separateur }]} accessible>
+              <View style={styles.flex}>
+                <Text style={[styles.nom, { color: c.texte.principal }]}>{cout.nom}</Text>
+                {cout.detail ? <Text style={[texte.secondaire, { color: c.texte.secondaire }]}>{cout.detail}</Text> : null}
+              </View>
+              <Text style={[styles.nom, styles.fort, { color: c.texte.principal }]}>{cout.valeur}</Text>
+            </View>
+          )}
           <Gene route={route} reports={reports} c={c} />
           {reste !== null && reste < LOW_PERCENT && (
             <Text style={[texte.corpsFort, styles.alerte, { color: c.alerte.base }]}>
@@ -342,7 +390,7 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
           <VigilanceNotice trip={trip} arrive={arrive} c={c} />
           <ZfeNotice zones={zones} trip={trip} vehicle={vehicle} options={options} arrive={arrive} c={c} onPark={(t) => onChange({ target: t })} />
 
-          {parking ? (
+          {parking && (
             <Proposition
               c={c}
               icon={<TargetIcon t={parking} c={c} size={22} />}
@@ -351,46 +399,38 @@ export function TripPanel({ trip, reports, c, bottomInset, onSelect, onGo, avoid
               coche={target.kind !== 'dropoff'}
               onPress={() => onChange({ target: target.kind === 'dropoff' ? parking : { kind: 'dropoff' } })}
             />
-          ) : (
-            autre !== null && (
-              <Proposition
-                c={c}
-                titre={formatDuration(choix[autre]!.duree)}
-                texteDetail={difference(choix[trip.selected]!, choix[autre]!)}
-                onPress={() => onSelect(autre)}
-              />
-            )
           )}
         </Animated.View>
       )}
 
       {!ouvert && (pret || trip.error) && (
         <View style={styles.actions}>
-          {pret && (
+          {pret && (surPlace || prevoir) && (
             <Pressable
-              onPress={() => onGo(trip.selected)}
+              onPress={() => (surPlace ? onGo(trip.selected) : prevoir?.())}
               disabled={trip.loading}
               accessibilityRole="button"
-              accessibilityLabel={`Partir, ${formatDuration(total)}`}
+              accessibilityLabel={surPlace ? `Partir, ${formatDuration(total)}` : undefined}
               style={({ pressed }) => [styles.partir, { backgroundColor: c.action, opacity: pressed || trip.loading ? 0.7 : 1 }]}
             >
-              <Text style={[texte.corpsFort, styles.gros, { color: c.surAction }]}>Partir</Text>
+              <Text style={[styles.gros, { color: c.surAction }]}>{surPlace ? 'Partir' : 'Prévoir ce trajet'}</Text>
             </Pressable>
           )}
           <Pressable
-            onPress={() => setOuvert(true)}
+            onPress={() => (surPlace || !pret ? setOuvert(true) : setEtapes(true))}
             accessibilityRole="button"
             style={({ pressed }) => [styles.secondaire, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
           >
-            <Text style={[texte.corpsFort, { color: c.texte.principal }]}>Options</Text>
+            <Text style={[styles.gros, { color: c.texte.principal }]}>{surPlace || !pret ? 'Options' : 'Étapes'}</Text>
           </Pressable>
         </View>
+      )}
+      {!ouvert && pret && !surPlace && (
+        <Text style={[texte.secondaire, styles.note, { color: c.texte.secondaire }]}>Guidage disponible une fois au point de départ</Text>
       )}
     </Animated.View>
   );
 }
-
-const kilometres = (m: number) => (m < 10_000 ? (m / 1000).toFixed(1).replace('.', ',') : String(Math.round(m / 1000)));
 
 /** « passe (1,80 m) » : seulement quand les deux hauteurs sont connues. */
 const passe = (t: TripTarget, hauteur: number | null) =>
@@ -398,14 +438,43 @@ const passe = (t: TripTarget, hauteur: number | null) =>
     ? `ta voiture passe (${formatMetres(t.item.maxHeight)})`
     : null;
 
-/** La seule proposition de l'aperçu : un parking à ajouter (coché une fois pris) ou une autre route. */
-function Proposition(props: { c: Couleurs; icon?: ReactNode; titre: string; texteDetail: string; coche?: boolean; onPress: () => void }) {
+/** Android : « retour » referme les étapes avant l'aperçu. */
+function Retour({ onRetour }: { onRetour: () => void }) {
+  const retour = useEffectEvent(onRetour);
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      retour();
+      return true;
+    });
+    return () => sub.remove();
+  }, []);
+  return null;
+}
+
+/** Une route : sa durée et sa longueur. Choisie, elle prend le contour bleu. */
+function Tuile({ c, choix, choisie, ecart, onPress }: { c: Couleurs; choix: Choix; choisie: boolean; /** Lu à voix haute : « 1 min de plus, 5 km de moins ». */ ecart: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: choisie }}
+      accessibilityLabel={[formatDuration(choix.duree), formatDistance(choix.metres), ecart].filter(Boolean).join(', ')}
+      style={({ pressed }) => [styles.tuile, { backgroundColor: choisie ? c.choisi : c.fond.attenue, borderColor: choisie ? c.action : 'transparent', opacity: pressed ? 0.7 : 1 }]}
+    >
+      <Text numberOfLines={1} style={[styles.tuileDuree, { color: c.texte.principal }]}>{formatDuration(choix.duree)}</Text>
+      <Text numberOfLines={1} style={[texte.secondaire, { color: c.texte.secondaire }]}>{formatDistance(choix.metres)}</Text>
+    </Pressable>
+  );
+}
+
+/** Un parking où s'arrêter, coché une fois pris. */
+function Proposition(props: { c: Couleurs; icon: ReactNode; titre: string; texteDetail: string; coche: boolean; onPress: () => void }) {
   const { c, icon, titre, texteDetail, coche, onPress } = props;
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole={coche === undefined ? 'button' : 'checkbox'}
-      accessibilityState={coche === undefined ? undefined : { checked: coche }}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: coche }}
       style={({ pressed }) => [styles.proposition, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
     >
       {icon}
@@ -414,13 +483,7 @@ function Proposition(props: { c: Couleurs; icon?: ReactNode; titre: string; text
         <Text numberOfLines={2} style={[texte.secondaire, styles.chiffres, { color: c.texte.secondaire }]}>{texteDetail}</Text>
       </View>
       <SymbolView
-        name={
-          coche === undefined
-            ? { ios: 'chevron.right', android: 'chevron_right' }
-            : coche
-              ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
-              : { ios: 'plus.circle', android: 'add_circle' }
-        }
+        name={coche ? { ios: 'checkmark.circle.fill', android: 'check_circle' } : { ios: 'plus.circle', android: 'add_circle' }}
         tintColor={coche ? c.action : c.texte.secondaire}
         size={22}
       />
@@ -712,15 +775,22 @@ const shadow = { shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 20, sha
 const styles = StyleSheet.create({
   notice: { marginHorizontal: espace[4], marginBottom: espace[2], padding: espace[3], borderRadius: rayon.s, gap: espace[2] },
   noticeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: espace[3] },
-  cardIos: { marginHorizontal: espace[2], borderRadius: 34, paddingHorizontal: espace[4], ...shadow },
-  cardAndroid: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: espace[4], ...shadow },
-  // Poignée : 44 pt de haut pour le doigt, la barre visible au centre.
-  grip: { height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: espace[1] },
-  handle: { width: 36, height: 5, borderRadius: 3, opacity: 0.5 },
+  cardIos: { marginHorizontal: espace[2], borderRadius: 34, paddingHorizontal: espace[5], ...shadow },
+  cardAndroid: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: espace[5], ...shadow },
+  grip: { height: 28, alignItems: 'center', paddingTop: 9 },
+  handle: { width: 36, height: 4, borderRadius: 2, opacity: 0.45 },
+  etapes: { paddingTop: espace[4] },
+  tuiles: { flexDirection: 'row', gap: espace[2] + 2, marginBottom: espace[1] + 2 },
+  tuile: { flex: 1, borderRadius: 18, borderWidth: 2, paddingHorizontal: espace[3], paddingVertical: espace[2] + 2 },
+  tuileDuree: { fontFamily: police, fontSize: 27, lineHeight: 32, fontWeight: '600', letterSpacing: -0.6 },
+  seule: { flexDirection: 'row', alignItems: 'baseline', gap: espace[2] + 2 },
+  rang: { minHeight: 58, paddingVertical: espace[2], flexDirection: 'row', alignItems: 'center', gap: espace[3] },
+  nom: { fontFamily: police, fontSize: 17, lineHeight: 22, fontWeight: '500' },
+  fort: { fontWeight: '600' },
+  note: { textAlign: 'center', marginTop: espace[3] },
   body: { flexShrink: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: espace[2] },
   title: { flex: 1 },
-  round: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   chipsRow: { gap: espace[2], paddingHorizontal: espace[4] },
   chip: {
     flexDirection: 'row',
@@ -738,7 +808,7 @@ const styles = StyleSheet.create({
   areas: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: espace[3], marginTop: espace[1] },
   area: { paddingVertical: espace[2], gap: 2 },
   flex: { flex: 1 },
-  duration: { fontFamily: police, fontSize: 36, lineHeight: 44, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  duration: { fontFamily: police, fontSize: 42, lineHeight: 46, fontWeight: '600', letterSpacing: -1.2 },
   report: { flexDirection: 'row', alignItems: 'center', gap: espace[2], marginTop: 2 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   geneIcon: { width: 28, height: 28 },
@@ -750,9 +820,9 @@ const styles = StyleSheet.create({
   valeur: { flexShrink: 1, textAlign: 'right' },
   prix: { paddingVertical: espace[3], fontVariant: ['tabular-nums'] },
   actions: { flexDirection: 'row', gap: espace[2], marginTop: espace[4] },
-  partir: { flex: 1, height: 56, borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
-  gros: { fontSize: 18 },
-  secondaire: { height: 56, paddingHorizontal: espace[6], borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
+  partir: { flex: 1, height: 58, borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
+  gros: { fontFamily: police, fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  secondaire: { height: 58, paddingHorizontal: espace[6], borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
   horsZone: { gap: espace[2], paddingVertical: espace[4] },
   cartes: { minHeight: 52, marginTop: espace[2], borderRadius: rayon.pilule, alignItems: 'center', justifyContent: 'center' },
 });

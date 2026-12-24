@@ -41,7 +41,7 @@ const km = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 export function formatDistance(meters: number) {
   if (meters < 995) return `${Math.max(10, Math.round(meters / 10) * 10)} m`;
   const k = meters / 1000;
-  return `${k < 10 ? km.format(Math.round(k * 10) / 10) : Math.round(k)} km`;
+  return `${k < 10 ? km.format(Math.round(k * 10) / 10) : km.format(Math.round(k)).replace('\u202f', '\u00a0')} km`;
 }
 
 /** Temps de marche arrondi (4,5 km/h, détours compris dans le facteur 1,3). */

@@ -22,7 +22,7 @@ export default function TrajetsPrevus() {
             {prevus.map((p) => (
               <ListItem
                 key={p.id}
-                supportingText={`À la porte ${jour(p.porte, now)} à ${formatClock(new Date(p.porte))}`}
+                supportingText={`${p.depuis ? `Depuis ${p.depuis.name}, à` : 'À'} la porte ${jour(p.porte, now)} à ${formatClock(new Date(p.porte))}`}
                 trailing={<Button label="Retirer" variant="text" onPress={() => setTous((l) => prevusAVenir(l, Date.now()).filter((x) => x.id !== p.id))} />}
               >
                 <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{p.place.name}</Text>

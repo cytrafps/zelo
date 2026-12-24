@@ -14,6 +14,8 @@ const JOURS = 7;
 type Props = {
   /** La destination de l'aperçu ; null : feuille fermée. */
   place: Place | null;
+  /** Départ choisi ; null : la position. */
+  depuis: Place | null;
   /** Conduite et marche jusqu'à la porte, en secondes, pour le trajet affiché dans l'aperçu. */
   dureeS: number;
   /** « Parking d'Erlon, puis 4 min à pied ». */
@@ -29,7 +31,7 @@ const heure = (m: number) => `${Math.floor(m / 60)} h ${String(m % 60).padStart(
  * l'heure de départ et du rappel qui en découlent, puis « Enregistrer ». Le trajet rejoint ceux de
  * l'agenda : suggestion sur l'accueil, rappel, « Partir plus tôt ».
  */
-export function PrevoirSheet({ place, dureeS, arret, onSave, onClose }: Props) {
+export function PrevoirSheet({ place, depuis, dureeS, arret, onSave, onClose }: Props) {
   const { c, dark } = useTheme();
   const now = useNow(60_000);
   const [r] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
@@ -54,7 +56,9 @@ export function PrevoirSheet({ place, dureeS, arret, onSave, onClose }: Props) {
       <BottomSheet isPresented={place !== null} onDismiss={fermer} snapPoints={['half']}>
         <Column spacing={4} style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 }}>
           <Text textStyle={{ ...texte.titre, color: c.texte.principal }}>{place?.name ?? ''}</Text>
-          {!!place?.detail && <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{place.detail}</Text>}
+          {(depuis || !!place?.detail) && (
+            <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{depuis ? `Depuis ${depuis.name}` : place!.detail}</Text>
+          )}
         </Column>
         <List>
           <ListItem

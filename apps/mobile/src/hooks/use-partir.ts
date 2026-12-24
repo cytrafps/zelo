@@ -7,6 +7,7 @@ import { useNow } from '@/hooks/use-now';
 import { useStored } from '@/hooks/use-stored';
 import { surveiller } from '@/partir/recalcul';
 import { stopFor, type TripTarget } from '@/hooks/use-trip';
+import { surPlace } from '@/utils/extremites';
 import type { LatLon } from '@/utils/geo';
 import {
   adresseUtile,
@@ -32,7 +33,7 @@ import {
 import { needsWalk, targetPoint } from '@/utils/targets';
 import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
 
-export type RdvAgenda = { id: string; start: number; place: Place; agenda: string };
+export type RdvAgenda = { id: string; start: number; place: Place; agenda: string; /** Départ choisi d'un trajet prévu ; sinon la position. */ depuis?: Place };
 /** Heure de départ et heure à la porte (ms) pour le prochain rendez-vous. */
 export type Suggestion = { rdv: RdvAgenda; depart: number; door: number; prevu: Prevu };
 
@@ -121,13 +122,14 @@ export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise
   const tous =
     rdvs &&
     rdvs.concat(
-      prevusAVenir(prevus, now).map((p) => ({ id: PREVU + p.id, start: p.porte + avance * 60_000, place: p.place, agenda: 'Trajet prévu' })),
+      prevusAVenir(prevus, now).map((p) => ({ id: PREVU + p.id, start: p.porte + avance * 60_000, place: p.place, depuis: p.depuis, agenda: 'Trajet prévu' })),
     );
   const rdv = nextRdv((tous ?? []).filter((r) => !ecartes.includes(rdvKey(r))), here, now);
 
   /** null : pas de suggestion (trajet trop court) ; undefined : position inconnue, rien de changé. */
   const calculer = useEffectEvent(async (r: RdvAgenda, signal: AbortSignal): Promise<Suggestion | null | undefined> => {
-    if (!here) return undefined;
+    const de = surPlace(r.depuis, here) ? here : r.depuis;
+    if (!de) return undefined;
     // shortcut: le parking relais (tram ou bus) n'est jamais l'arrêt supposé ici, sa durée dépend des horaires.
     const options = (await optionsFor(r.place)).filter((o) => o.kind !== 'parkride');
     const target = stopFor(vehicle, options, vehicle === 'car' ? (profil?.hauteur ?? null) : null);
@@ -135,7 +137,7 @@ export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise
     // Valhalla tient compte des fermetures prévues à l'heure demandée : celle d'un départ probable.
     const depart = Math.max(Date.now(), atDoor(r.start, avance) - 30 * 60_000);
     const [routes, walk] = await Promise.all([
-      getRoutes(here, stop, vehicle, { depart, avoid: vehicle === 'bike' ? [] : avoid }, signal),
+      getRoutes(de, stop, vehicle, { depart, avoid: vehicle === 'bike' ? [] : avoid }, signal),
       needsWalk(target) ? getRoutes(stop, r.place, 'walk', {}, signal).then((w) => w[0]?.duration ?? 0) : 0,
     ]);
     const route = routes[0];
@@ -147,7 +149,7 @@ export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise
       agenda: r.agenda,
       nom: r.place.name,
       place: { lat: r.place.lat, lon: r.place.lon },
-      from: { lat: here.lat, lon: here.lon },
+      from: { lat: de.lat, lon: de.lon },
       stop: { lat: stop.lat, lon: stop.lon },
       vehicle,
       avoid: vehicle === 'bike' ? [] : avoid,
@@ -158,7 +160,7 @@ export function usePartir(here: LatLon | null, optionsFor: (p: Place) => Promise
     return { ...s, prevu };
   });
 
-  const cle = rdv ? `${rdv.id}:${rdv.start}:${avance}:${here !== null}:${Math.floor(now / RECALCUL_MS)}` : null;
+  const cle = rdv ? `${rdv.id}:${rdv.start}:${avance}:${here !== null}:${surPlace(rdv.depuis, here)}:${Math.floor(now / RECALCUL_MS)}` : null;
   useEffect(() => {
     if (!rdv) return;
     const ctl = new AbortController();

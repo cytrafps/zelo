@@ -23,6 +23,7 @@ import { useParkedCar, type ParkPlace } from '@/hooks/use-parked-car';
 import { usePartir } from '@/hooks/use-partir';
 import { useRappelDepart } from '@/hooks/use-rappel-depart';
 import { preparerRappels } from '@/partir/notifications';
+import { ID_POSITION, inverse, maPosition, surPlace } from '@/utils/extremites';
 import { reponseBorne, reponseCarburant, reponseParking, versOu } from '@/utils/accueil';
 import { isCovered, levelLabel, nearestCovered } from '@/utils/parked';
 import { ACTION_PIED, useParkingTimer } from '@/hooks/use-parking-timer';
@@ -61,7 +62,7 @@ import type { RoadKind } from '@/utils/annonces';
 import { pushRecent } from '@/utils/recents';
 import { bounds, formatClock, formatDuration, segmentBearing } from '@/utils/route';
 import { targets } from '@/utils/targets';
-import { CLE_LIEUX, NOM_LIEU, type Lieux } from '@/utils/lieux';
+import { CLE_LIEUX, NOM_LIEU, type Lieu, type Lieux } from '@/utils/lieux';
 import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
 
 import { CarSheet, walkTo } from './car-sheet';
@@ -71,10 +72,12 @@ import { PARKING_GRACE_MS, parkingLive } from '@/utils/live';
 import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
 import { Filters } from './filters';
 import { Guidance } from './guidance';
+import { ExtremiteRecherche } from './extremite-recherche';
+import { ExtremitesCarte, HAUTEUR_EXTREMITES, type Extremite } from './extremites-carte';
 import { HomePanel, type Proposition, type Tete } from './home-panel';
 import { ChargeLayer, FuelLayer, ParkingLayer, ReportLayer } from './layers';
 import { mapStyle } from './map-style';
-import { CarMarker, DestinationMarker, StopMarker } from './markers';
+import { CarMarker, DepartMarker, DestinationMarker, StopMarker } from './markers';
 import { PinImages, type Category } from './pins';
 import { CarburantSheet, PourTonPlein } from './prix-carte';
 import { ConfirmSheet } from './confirm-sheet';
@@ -115,6 +118,10 @@ export function MapScreen() {
   const [demande, setDemande] = useStored<Demande>(CLE_DEMANDE, null);
   const [, setEcartes] = useStored<string[]>(CLE_ECARTES, []);
   const [, setPrevus] = useStored<TrajetPrevu[]>(CLE_PREVUS, []);
+  /** Aperçu : le bout du trajet que l'on change, et le nombre d'inversions. */
+  const [cherche, setCherche] = useState<Extremite | null>(null);
+  const [tours, setTours] = useState(0);
+  const [etapesOuvertes, setEtapesOuvertes] = useState(false);
   const [prevoir, setPrevoir] = useState<{ dureeS: number; arret: string } | null>(null);
   const [reglagesPartir] = useStored<ReglagesPartir>(CLE_REGLAGES, REGLAGES_PARTIR);
   const { height } = useWindowDimensions();
@@ -322,7 +329,7 @@ export function MapScreen() {
     );
 
   /** Parkings et bornes autour de la destination, et parkings relais : les arrêts possibles. */
-  const optionsFor = (place: Place) => {
+  const optionsFor = (place: Place, de: LatLon | null = location.position) => {
     const box = around(place, 0.012);
     // Tous véhicules : changer de véhicule dans l'aperçu ne relance pas la recherche des arrêts.
     return Promise.all([
@@ -330,7 +337,7 @@ export function MapScreen() {
       getParkings(box, undefined, 'moto').catch(() => []),
       getParkings(box, undefined, 'bike').catch(() => []),
       getChargeStations(box).catch(() => []),
-      getParkRides(place, location.position).catch(() => []),
+      getParkRides(place, de).catch(() => []),
     ]).then(([cars, motos, bikes, charge, relays]) =>
       // Une borne réservée aux clients, ou sans prise pour la voiture, n'est pas un arrêt à proposer.
       targets(place, [...cars, ...motos, ...bikes], charge.filter((b) => !b.reserved && fitsCar(b.sockets, ev?.ports)), relays, profil?.hauteur ?? null),
@@ -338,11 +345,10 @@ export function MapScreen() {
   };
 
   /** Destination choisie : aperçu du trajet, avec les parkings et bornes autour d'elle. */
-  const goTo = (place: Place) => {
+  const goTo = (place: Place, origine: Place | null = null) => {
     setRecents((list) => pushRecent(list, place));
-    return startTrip(place, optionsFor(place));
+    return startTrip(place, optionsFor(place, origine ?? undefined), origine);
   };
-
 
   /** « Y aller » depuis la fiche d'un lieu : on s'y arrête, sans proposer d'autre parking. */
   const goToSelection = (s: Selection) => {
@@ -357,17 +363,41 @@ export function MapScreen() {
     return startTrip({ ...place, name, label: name }, [stop]);
   };
 
+  /** Le point de départ : celui qui est choisi, sinon la position et son cap. null : position introuvable. */
+  const partirDe = async (origine: Place | null): Promise<Fix | null> => {
+    if (origine) return { lat: origine.lat, lon: origine.lon };
+    const from = await location.locate().catch(() => null);
+    return from && { ...from, heading: location.heading() };
+  };
+
   /** L'aperçu s'ouvre aussitôt ; position et arrêts possibles sont cherchés en même temps. */
-  const startTrip = async (place: Place, options: TripTarget[] | Promise<TripTarget[]>) => {
+  const startTrip = async (place: Place, options: TripTarget[] | Promise<TripTarget[]>, origine: Place | null = null) => {
     setHomeTracking(null);
     setMoved(false);
-    const token = trips.open(place);
-    const [from, stops] = await Promise.all([location.locate().catch(() => null), options]);
+    setCherche(null);
+    const token = trips.open(place, origine);
+    const [from, stops] = await Promise.all([partirDe(origine), options]);
     if (!from) {
       trips.cancel(token);
-      return flash('Position introuvable : vérifie que la localisation est activée');
+      return flash('Position introuvable. La localisation doit être activée.');
     }
-    trips.start(token, { ...from, heading: location.heading() }, place, stops);
+    trips.start(token, from, place, stops, origine);
+  };
+
+  /** Un bout du trajet change : l'autre reste, et l'arrêt déjà choisi pour cette arrivée aussi. */
+  const relier = (origine: Place | null, place: Place) =>
+    startTrip(place, place.id === ID_POSITION ? [{ kind: 'dropoff' }] : trip?.destination.id === place.id && trip.options.length === 1 ? trip.options : optionsFor(place, origine ?? undefined), origine);
+  const changer = (quoi: Extremite, p: Place | null) => {
+    if (!trip) return;
+    if (quoi === 'depart') return void relier(p, trip.destination);
+    if (p) return void relier(trip.origine, p);
+    if (location.position) void relier(trip.origine, maPosition(location.position));
+  };
+  const inverser = () => {
+    const r = trip && inverse(trip.origine, trip.destination, location.position);
+    if (!r) return;
+    setTours((n) => n + 1);
+    void relier(r.origine, r.destination);
   };
 
   // « Quand partir » (#344) : l'heure de départ du prochain rendez-vous, sur l'accueil.
@@ -411,7 +441,7 @@ export function MapScreen() {
   const allerLieu = (k: keyof Lieux) => {
     const l = lieux[k];
     if (!l) return modifierLieu(k);
-    const place = { id: k, name: NOM_LIEU[k], label: l.nom, detail: l.nom, lat: l.lat, lon: l.lon };
+    const place = lieuEnregistre(k, l);
     void startTrip(place, optionsFor(place));
   };
   /** Une réponse touchée montre d'où elle vient : la carte s'ouvre à plat, autour de soi. */
@@ -437,7 +467,15 @@ export function MapScreen() {
     if (partir) {
       const depart = partir.depart <= now ? 'Départ conseillé maintenant' : `Départ à ${formatClock(new Date(partir.depart))}`;
       const arrivee = `arrivée à ${formatClock(new Date(partir.door + Math.max(0, now - partir.depart)))}`;
-      return { ...en((partir.door - partir.depart) / 1000), nom: partir.rdv.place.name, detail: `${depart}, ${arrivee}`, action: 'Y aller', onPress: () => goTo(partir.rdv.place) };
+      const { place, depuis: origine } = partir.rdv;
+      const loin = origine && !surPlace(origine, location.position) ? origine : null;
+      return {
+        ...en((partir.door - partir.depart) / 1000),
+        nom: place.name,
+        detail: `${loin ? `Depuis ${loin.name}. ` : ''}${depart}, ${arrivee}`,
+        action: loin ? 'Voir' : 'Y aller',
+        onPress: () => goTo(place, loin),
+      };
     }
     const k = versOu(lieux, location.position, new Date(now));
     const d = k && durees[k];
@@ -490,7 +528,7 @@ export function MapScreen() {
     if (!trip || trip.phase !== 'preview' || trip.routes.length === 0) return;
     const lines = [...trip.routes.map((r) => r.coordinates), ...(trip.walk ? [trip.walk.coordinates] : [])];
     camera.current?.fitBounds(bounds(...lines), {
-      padding: { top: insets.top + 80, bottom: panelHeight + 40, left: 48, right: 48 },
+      padding: { top: insets.top + HAUTEUR_EXTREMITES + 64, bottom: panelHeight + 40, left: 48, right: 48 },
       pitch: 0,
       bearing: 0,
       duration: 700,
@@ -543,6 +581,9 @@ export function MapScreen() {
 
   const top = insets.top + espace[2];
   const route = trip?.routes[trip.selected];
+  const apercu = trip?.phase === 'preview';
+  /** Sous ce qui est posé en haut : les catégories sur l'accueil, le départ et l'arrivée en aperçu. */
+  const sousLeHaut = apercu ? top + HAUTEUR_EXTREMITES + espace[2] : trip || !category ? top : top + 52;
 
   return (
     <View style={styles.fill}>
@@ -551,7 +592,7 @@ export function MapScreen() {
         mapStyle={style}
         logo={false}
         compass
-        compassPosition={{ top: top + 100, right: espace[4] }}
+        compassPosition={{ top: top + (apercu ? HAUTEUR_EXTREMITES + espace[3] : 100), right: espace[4] }}
         onRegionDidChange={(e) => {
           // Aucun état React à chaque mouvement : la carte qui suit la voiture ne redessine pas l'écran.
           const { bounds, center: next, userInteraction, pitch, zoom } = e.nativeEvent;
@@ -565,7 +606,7 @@ export function MapScreen() {
         <Camera
           ref={camera}
           initialViewState={{ center, ...VUE_ACCUEIL }}
-          minZoom={5}
+          minZoom={3.5}
           maxZoom={19}
           trackUserLocation={tracking}
           onTrackUserLocationChange={(e) => {
@@ -613,7 +654,8 @@ export function MapScreen() {
         {trip && trip.target.kind !== 'dropoff' && (trip.phase === 'preview' || trip.phase === 'drive') && (
           <StopMarker target={trip.target} c={c} />
         )}
-        {trip && <DestinationMarker at={trip.destination} c={c} />}
+        {trip?.origine && <DepartMarker at={trip.origine} c={c} />}
+        {trip && <DestinationMarker at={trip.destination} />}
         {parked.car && <CarMarker at={parked.car} c={c} onPress={() => setCarOpen(true)} />}
       </Map>
 
@@ -626,11 +668,24 @@ export function MapScreen() {
       )}
 
       {!guiding && (
-        <StatusPill status={data.status === 'zoom-out' && !category ? 'idle' : data.status} live={live} notice={notice} horsZone={horsZone && !trip} c={c} top={trip || !category ? top : top + 52} onRetry={data.reload} />
+        <StatusPill status={data.status === 'zoom-out' && !category ? 'idle' : data.status} live={live} notice={notice} horsZone={horsZone && !trip} c={c} top={sousLeHaut} onRetry={data.reload} />
       )}
       {!trip && category && !recherche && <Filters value={category} onChange={(k) => (k ? montrer(k) : fermerCategorie())} fuel={fuelLabel(fuel)} c={c} top={top} />}
 
-      {!(recherche && !trip) && <View style={[styles.mapButtons, { bottom: (guiding ? 96 + insets.bottom : panelHeight) + espace[3] }]} pointerEvents="box-none">
+      {trip && apercu && !cherche && !etapesOuvertes && (
+        <ExtremitesCarte
+          c={c}
+          top={top}
+          depart={trip.origine?.name ?? 'Ma position'}
+          arrivee={trip.destination.name}
+          tours={tours}
+          onRetour={trips.end}
+          onChanger={setCherche}
+          onInverser={inverser}
+        />
+      )}
+
+      {!(trip ? cherche || etapesOuvertes : recherche) && <View style={[styles.mapButtons, { bottom: (guiding ? 96 + insets.bottom : panelHeight) + espace[3] }]} pointerEvents="box-none">
         {trip?.phase !== 'preview' && (
           <MapButton
             c={c}
@@ -696,6 +751,26 @@ export function MapScreen() {
         <View onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)} style={styles.panelMeasure} pointerEvents="box-none">
           {trip?.phase === 'transit' && trip.target.kind === 'parkride' ? (
             <TransitCard relay={trip.target.relay} destination={trip.destination} c={c} bottomInset={insets.bottom} onAlighted={trips.alighted} onClose={trips.end} />
+          ) : trip && apercu && cherche ? (
+            <ExtremiteRecherche
+              key={cherche}
+              c={c}
+              haut={insets.top}
+              bottomInset={insets.bottom}
+              quoi={cherche}
+              near={{ lat: center[1], lon: center[0] }}
+              position={location.position}
+              avecPosition={cherche === 'depart' ? trip.destination.id !== ID_POSITION : trip.origine !== null && location.position !== null}
+              lieux={lieux}
+              recents={recents}
+              onPosition={() => changer(cherche, null)}
+              onLieu={(k) => lieux[k] && changer(cherche, lieuEnregistre(k, lieux[k]))}
+              onChoisir={(p) => {
+                setRecents((list) => pushRecent(list, p));
+                changer(cherche, p);
+              }}
+              onFermer={() => setCherche(null)}
+            />
           ) : trip ? (
             <TripPanel
               trip={trip}
@@ -716,11 +791,13 @@ export function MapScreen() {
                 trips.go(i);
               }}
               onChange={async (change) => {
-                const from = await location.locate().catch(() => null);
-                if (from) trips.update({ ...from, heading: location.heading() }, change);
+                const from = await partirDe(trip.origine);
+                if (from) trips.update(from, change);
               }}
               onPrevoir={(dureeS, arret) => setPrevoir({ dureeS, arret })}
-              onClose={trips.end}
+              surPlace={surPlace(trip.origine, location.position)}
+              haut={insets.top}
+              onPlein={setEtapesOuvertes}
             />
           ) : (
             <HomePanel
@@ -814,12 +891,13 @@ export function MapScreen() {
       />
       <PrevoirSheet
         place={prevoir && trip ? trip.destination : null}
+        depuis={trip?.origine ?? null}
         dureeS={prevoir?.dureeS ?? 0}
         arret={prevoir?.arret ?? ''}
         onSave={(porte) => {
           if (!trip) return;
-          const place = trip.destination;
-          setPrevus((l) => [...prevusAVenir(l, Date.now()), { id: String(Date.now()), place, porte }]);
+          const { destination: place, origine } = trip;
+          setPrevus((l) => [...prevusAVenir(l, Date.now()), { id: String(Date.now()), place: place.id === ID_POSITION ? { ...place, name: 'Position enregistrée' } : place, depuis: origine ?? undefined, porte }]);
           if (reglagesPartir.rappel) void preparerRappels();
           flash(`Trajet prévu ${jour(porte, Date.now())} à ${formatClock(new Date(porte))}`);
         }}
@@ -844,6 +922,8 @@ export function MapScreen() {
 const PLACE: Record<Category, DataPlace> = { carburant: 'fuel', recharge: 'charge', stationnement: 'parkings' };
 
 const at = ([lon, lat]: [number, number]): LatLon => ({ lat, lon });
+
+const lieuEnregistre = (k: keyof Lieux, l: Lieu): Place => ({ id: k, name: NOM_LIEU[k], label: l.nom, detail: l.nom, lat: l.lat, lon: l.lon });
 
 /** Zone carrée de ±`d` degrés autour d'un point. */
 const around = (p: LatLon, d: number): BBox => [p.lon - d, p.lat - d * 0.66, p.lon + d, p.lat + d * 0.66];

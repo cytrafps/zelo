@@ -42,50 +42,60 @@ export const euros = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, 
 /** Un montant estimé, à l'euro : « 65 ». */
 const wholeEuros = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 
-/** « ≈ 4,20 € », ou « ≈ 4,20 € · 2,10 €/pers. » à plusieurs. Sous 10 centimes : « < 0,10 € ». */
-export function formatCost(total: number, people = 1, format = euros) {
-  if (total < 0.1) return '< 0,10 €';
-  const all = `≈ ${format.format(total)} €`;
-  return people > 1 ? `${all} · ${format.format(total / people)} €/pers.` : all;
-}
+/** « environ 4,20 € » : une énergie se déduit d'une consommation, jamais au centime près. */
+const environ = (total: number, format = euros) => (total < 0.1 ? 'moins de 0,10 €' : `environ ${format.format(total)} €`);
 
 /**
  * Grille de péage périmée : les tarifs changent chaque 1er février. Un an après son entrée en
- * vigueur, sans nouvelle grille, le coût dit de quelle année date le péage : « (tarif 2026) ».
+ * vigueur, sans nouvelle grille, le coût dit de quelle année date le péage : « tarif 2026 ».
  */
 export function tollYear(asOf: string | undefined, now: number) {
   if (!asOf) return '';
   const nextYear = `${Number(asOf.slice(0, 4)) + 1}${asOf.slice(4)}`;
-  return new Date(now).toISOString().slice(0, 10) >= nextYear ? ` (tarif ${asOf.slice(0, 4)})` : '';
+  return new Date(now).toISOString().slice(0, 10) >= nextYear ? `tarif ${asOf.slice(0, 4)}` : '';
 }
 
+/** La ligne de coût de l'aperçu : « Péage, 12,60 € », ou « Coût du trajet, environ 33 €, dont 12,60 € de péage ». */
+export type Cout = {
+  /** Renseigné seulement si tout est chiffré : c'est lui qui compare les itinéraires, jamais une estimation. */
+  total: number | null;
+  nom: string;
+  valeur: string;
+  detail: string;
+};
+
 /**
- * Coût affiché sous un itinéraire : énergie et péage, partagés entre les passagers. Avec un péage
- * estimé, tout s'affiche à l'euro. `total` n'est renseigné que si tout est chiffré (énergie connue,
- * péage complet) : c'est lui qui compare les itinéraires, jamais une estimation. null quand on ne
- * connaît ni l'un ni l'autre.
+ * Coût d'un itinéraire : énergie et péage, avec la part de chacun à plusieurs. Avec un péage estimé,
+ * tout s'affiche à l'euro. null quand on ne connaît ni l'un ni l'autre.
  */
 export function routeCost(
   energy: number | null,
   toll: { price: number; complete: boolean; estimate?: number; asOf?: string } | undefined,
   people = 1,
   now = Date.now(),
-) {
+): Cout | null {
   if (energy === null && !toll) return null;
   const estimate = toll?.complete ? undefined : toll?.estimate;
-  const unpriced = toll && !toll.complete && !estimate && toll.price === 0;
-  const tollText = !toll
+  const unpriced = toll !== undefined && !toll.complete && !estimate && toll.price === 0;
+  const format = estimate ? wholeEuros : euros;
+  const peage = !toll
     ? ''
     : unpriced
-      ? 'péage non chiffré'
-      : estimate
-        ? `environ ${wholeEuros.format(estimate)} € de péage${tollYear(toll.asOf, now)}`
-        : `${toll.complete ? '' : 'au moins '}${euros.format(toll.price)} € de péage${tollYear(toll.asOf, now)}`;
-  const total = energy !== null && (!toll || toll.complete) ? energy + (toll?.price ?? 0) : null;
-  if (energy === null) return { total, text: tollText };
-  if (unpriced) return { total, text: `${formatCost(energy, people)} + ${tollText}` };
-  const base = formatCost(energy + (estimate ?? toll?.price ?? 0), people, estimate ? wholeEuros : euros);
-  return { total, text: toll ? `${base} dont ${tollText}` : base };
+      ? 'prix inconnu'
+      : `${estimate ? 'environ ' : toll.complete ? '' : 'au moins '}${format.format(estimate ?? toll.price)} €`;
+  const annee = toll && !unpriced ? tollYear(toll.asOf, now) : '';
+  if (energy === null) return { total: null, nom: 'Péage', valeur: peage, detail: annee };
+  const somme = energy + (estimate ?? toll?.price ?? 0);
+  const detail = [
+    unpriced ? 'hors péage, de prix inconnu' : toll ? `dont ${peage} de péage${annee && `, ${annee}`}` : '',
+    people > 1 ? `${format.format(somme / people)} € par personne` : '',
+  ];
+  return {
+    total: !toll || toll.complete ? somme : null,
+    nom: 'Coût du trajet',
+    valeur: environ(somme, format),
+    detail: detail.filter(Boolean).join(', '),
+  };
 }
 
 /** Index de l'itinéraire le moins cher, s'il l'est d'au moins 50 centimes et que tous sont chiffrés ; sinon -1. */

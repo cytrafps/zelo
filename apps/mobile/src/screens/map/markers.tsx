@@ -6,17 +6,31 @@ import type { TripTarget } from '@/hooks/use-trip';
 import { police, type Couleurs } from '@/theme';
 import type { LatLon } from '@/utils/geo';
 
+import { iconeLieu } from './icone-lieu';
+
+const ENCRE = '#15181D';
+
 // Deux marqueurs au plus : des vues React suffisent (les centaines de points restent en couches GeoJSON).
 
-export function DestinationMarker({ at, c }: { at: LatLon; c: Couleurs }) {
+/** Arrivée des maquettes : pastille encre, l'icône du lieu en blanc. Encre aussi de nuit, son bord blanc la détache. */
+export function DestinationMarker({ at }: { at: LatLon & { category?: string } }) {
   return (
     <ViewAnnotation id="destination" lngLat={[at.lon, at.lat]} anchor="bottom">
       <View style={styles.pinWrap}>
-        <View style={[styles.pin, { backgroundColor: c.action }]}>
-          <SymbolView name={{ ios: 'flag.fill', android: 'flag' }} tintColor="#FFFFFF" size={16} />
+        <View style={styles.pin}>
+          <SymbolView name={at.category ? iconeLieu(at.category) : { ios: 'circle.fill', android: 'circle' }} tintColor="#FFFFFF" size={at.category ? 18 : 12} />
         </View>
-        <View style={[styles.tip, { borderTopColor: c.action }]} />
+        <View style={[styles.tip, { borderTopColor: ENCRE }]} />
       </View>
+    </ViewAnnotation>
+  );
+}
+
+/** Départ choisi ailleurs que sa position : le même rond que dans la carte du haut. */
+export function DepartMarker({ at, c }: { at: LatLon; c: Couleurs }) {
+  return (
+    <ViewAnnotation id="depart" lngLat={[at.lon, at.lat]}>
+      <View style={[styles.depart, { borderColor: c.trajet.trait }]} />
     </ViewAnnotation>
   );
 }
@@ -72,7 +86,9 @@ const styles = StyleSheet.create({
   },
   stopLetter: { color: '#FFFFFF', fontFamily: police, fontSize: 18, fontWeight: '700' },
   pinWrap: { alignItems: 'center' },
+  depart: { width: 22, height: 22, borderRadius: 11, borderWidth: 6, backgroundColor: '#FFFFFF', ...shadow },
   pin: {
+    backgroundColor: ENCRE,
     width: 36,
     height: 36,
     borderRadius: 18,
