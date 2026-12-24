@@ -682,7 +682,7 @@ function Areas({ areas, c }: { areas: Area[] | undefined; c: Couleurs }) {
             <Text numberOfLines={1} style={[texte.corpsFort, { color: c.texte.principal }]}>
               {areaName(a)}
             </Text>
-            <Text numberOfLines={1} style={[texte.secondaire, { color: c.texte.secondaire, fontVariant: ['tabular-nums'] }]}>
+            <Text numberOfLines={2} style={[texte.secondaire, { color: c.texte.secondaire, fontVariant: ['tabular-nums'] }]}>
               {facts}
             </Text>
             {a.services.length > 0 && (
