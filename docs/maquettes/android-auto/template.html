@@ -62,6 +62,7 @@ aside h1{font-size:34px;line-height:39px;letter-spacing:-1px;font-weight:600}asi
 ol{list-style:none;padding:0;border-top:1px solid var(--sep)}ol li{border-bottom:1px solid var(--sep)}ol button{width:100%;padding:10px 0;font-weight:500;color:var(--t2)}ol [aria-current] button{color:var(--t1);font-weight:600}
 ol p{font-size:15px;line-height:21px;color:var(--t2);padding:0 0 13px;display:none}ol [aria-current] p{display:block}
 .modes{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.modes button{height:44px;border-radius:22px;padding:0 18px;background:var(--surface);font-weight:500;color:var(--t1)}.modes [aria-pressed=true]{background:var(--t1);color:var(--fond)}
+.src{font-size:13px;line-height:18px;margin:16px 0 0}
 @media(max-width:1300px){main{grid-template-columns:minmax(0,852px);gap:28px}}
 @media(max-width:900px){main{padding:0 0 40px;align-content:start}.poste{width:100vw;height:calc(480px*var(--e));padding:0;border-radius:0;box-shadow:none}.ecran{transform:scale(var(--e));border-radius:0}aside{padding:0 20px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
@@ -75,6 +76,7 @@ ol p{font-size:15px;line-height:21px;color:var(--t2);padding:0 0 13px;display:no
 <p>L’écran de la Polo, 800 sur 480. Le trajet est réel : gare de Reims, gare de Bazancourt.</p>
 <ol id="pas"></ol>
 <div class="modes"><button id="nuit" aria-pressed="false">Nuit</button><button id="part" aria-pressed="false">Ce que Zelo dessine</button></div>
+<p class="src">Carte : © les contributeurs d’OpenStreetMap, tuiles OpenFreeMap.</p>
 </aside>
 </main>
 <script>
