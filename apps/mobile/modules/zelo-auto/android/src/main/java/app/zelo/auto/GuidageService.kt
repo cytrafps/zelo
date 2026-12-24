@@ -47,19 +47,18 @@ internal class GuidageService : Service(), LocationListener {
     simule = intent?.getBooleanExtra(SIMULE, false) == true
     try {
       ServiceCompat.startForeground(this, ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
-      if (simule) {
-        lancer(DEPART_LAT, DEPART_LON)
-        main.post(pas)
-      } else if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-        getSystemService(LocationManager::class.java).requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
-      } else {
-        Guidage.poserMessage("Localisation à autoriser dans Zelo, sur le téléphone")
-      }
+      Mesures.premierPlan = true
     } catch (e: RuntimeException) {
-      // Passage au premier plan ou position refusés, app fermée : c'est justement ce que le prototype cherche à savoir.
-      Mesures.echec("service", e)
-      Guidage.poserMessage("Guidage refusé par Android")
-      stopSelf()
+      // Refusé, app fermée : une réponse du prototype. L'essai continue, pour savoir combien de temps il tient ainsi.
+      Mesures.echec("passage au premier plan", e)
+    }
+    if (simule) {
+      lancer(DEPART_LAT, DEPART_LON)
+      main.post(pas)
+    } else if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+      getSystemService(LocationManager::class.java).requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
+    } else {
+      Guidage.poserMessage("Localisation à autoriser dans Zelo, sur le téléphone")
     }
     return START_NOT_STICKY
   }

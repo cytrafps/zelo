@@ -19,6 +19,9 @@ internal object Mesures {
   private val main = Handler(Looper.getMainLooper())
   private var context: Context? = null
 
+  /** Le service a pu passer au premier plan : sans cela, Android peut couper le guidage. */
+  var premierPlan = false
+
   private var debut = 0L
   private var demande = 0L
   private var froid = false
@@ -53,6 +56,7 @@ internal object Mesures {
   fun debut(c: Context) {
     context = c.applicationContext
     debut = SystemClock.elapsedRealtime()
+    premierPlan = false
     pretMs = -1
     premiereVueMs = -1
     positions = 0
@@ -119,7 +123,7 @@ internal object Mesures {
   private fun resume(): String {
     val s = (SystemClock.elapsedRealtime() - debut) / 1000
     val carte = if (mesuresImages > 0) "carte ${(images / mesuresImages).toInt()} images/s, min ${imagesMin.toInt()} ($rendu)" else "carte immobile ($rendu)"
-    return "$s s, moteur ${if (froid) "à froid" else "à chaud"} $pretMs ms, première vue $premiereVueMs ms, " +
+    return "$s s, service ${if (premierPlan) "au premier plan" else "refusé au premier plan"}, moteur ${if (froid) "à froid" else "à chaud"} $pretMs ms, première vue $premiereVueMs ms, " +
       "$positions positions (trou $trouPosition ms), $vues vues (trou $trouVue ms), " +
       "réponse ${if (vues > 0) reponses / vues else 0} ms, max $reponseMax, $carte, téléphone ${verrou()}"
   }
