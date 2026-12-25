@@ -4,6 +4,19 @@ Maquette : `docs/maquettes/prix-justes.html` (étude « Autres concurrents de Ze
 
 Le n° 5 de l'étude (zones privées pour la caméra) n'a pas d'écran : la caméra ne partage encore rien. Il est fixé par l'ADR 0029.
 
+## V5 : fiche d'une station fermée (#367), 18,5 / 20
+
+Deux états ajoutés à la fiche station, avec les données des horaires déjà servies par l'API (#374) et la même règle que la carte et la liste « Pour ton plein » (#383).
+
+- **Fermée** : « Fermée, ouvre à 7 h » en rouge, prix en gris, pas de verdict. Le bouton principal mène à la station ouverte la plus proche qui vend ton carburant (« Préférer 45 avenue de Laon, à 600 m ») ; « Y aller » passe en second, pour qui part à l'ouverture.
+- **La nuit, carte bancaire 24 h/24** : affiché seulement quand d'autres stations autour sont fermées.
+
+V1 (17 / 20), défauts :
+1. « Y aller » en bouton plein vers une station fermée : l'écran pousse vers la mauvaise action (9 %).
+2. « Automate 24/24 » : un mot de pompiste, compris comme « station automatique sans personnel » ou pas compris (6 %).
+
+V2 corrige les deux. Par profil : petits budgets 19 · 70 ans et plus 18,5 · grands rouleurs 18,5 · designers 18,5 · accessibilité 18 · hors Grand Est 18,5. Reste un souhait (3 %) : l'heure de fermeture d'une station ouverte qui ferme bientôt (« ferme à 20 h »).
+
 ## V4 : 18,5 / 20
 
 Corrige les trois défauts de la V3 :

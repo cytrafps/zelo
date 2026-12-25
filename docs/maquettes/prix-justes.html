@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zelo prix justes V4</title>
+<title>Zelo prix justes V5</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
 /* Étude « Autres concurrents de Zelo », n° 1 à 4. V4 : une information par ligne, aucune explication
@@ -30,12 +30,12 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 @media(max-width:460px){.stage{transform:scale(.82);transform-origin:top center;margin-bottom:-165px}}
 
 /* ——— téléphone ——— */
-.tel{--k:1;--carte:#fff;--surface:#f2f2f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#0B57D0;--ok:#0b7a61;--carbu:#a35200;
+.tel{--k:1;--carte:#fff;--surface:#f2f2f4;--t1:#171a20;--t2:#5c5e62;--line:#e6e6e6;--action:#0B57D0;--ok:#0b7a61;--carbu:#a35200;--alerte:#c8361f;
   --f:"Google Sans Flex","Roboto Flex",Roboto,sans-serif;
   position:relative;width:412px;height:917px;border-radius:46px;overflow:hidden;background:#dfe3e2;box-shadow:0 0 0 10px #121316,0 0 0 11px #2d3036,0 40px 80px -30px #0007;font-family:var(--f);color:var(--t1);display:flex;flex-direction:column}
 .tel.grand{--k:1.35}
 .tel.ios{--f:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;width:402px;height:874px;border-radius:56px}
-.tel.sombre{--carte:#1c1d21;--surface:#0f1114;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#A8C7FA;--sur-action:#062E6F;--ok:#5fd3b0;--carbu:#ffb86b;background:#1b2124}
+.tel.sombre{--carte:#1c1d21;--surface:#0f1114;--t1:#f4f4f4;--t2:#a2a4a8;--line:#2c2f36;--action:#A8C7FA;--sur-action:#062E6F;--ok:#5fd3b0;--carbu:#ffb86b;--alerte:#ff6b57;background:#1b2124}
 .sb{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 15px var(--f);position:relative;z-index:2}
 .sb .cam{position:absolute;left:50%;top:14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#000}
 .ios .sb{height:54px;padding:16px 36px 0}.ios .sb .cam{width:124px;height:36px;border-radius:20px;margin-left:-62px;top:11px}
@@ -49,6 +49,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 .tete p{margin:2px 0 0;color:var(--t2);font-size:calc(15px*var(--k));line-height:1.4}
 .verdict{margin:12px 20px 0;font:600 calc(16px*var(--k))/1.35 var(--f);color:var(--ok)}
 .verdict.non{color:var(--t2);font-weight:500}
+.etat{margin:6px 20px 0;font:600 calc(15px*var(--k))/1.35 var(--f);color:var(--alerte)}
+.etat.neutre{color:var(--t2);font-weight:500}
 .actions{display:grid;gap:8px;padding:16px 20px 8px}
 .go,.alt{width:100%;min-height:48px;border-radius:24px;font:600 calc(16px*var(--k)) var(--f)}
 .go{border:0;background:var(--action);color:var(--sur-action,#fff)}
@@ -99,6 +101,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
         <button data-v="rentable" aria-pressed="true">Station : vaut le détour</button>
         <button data-v="pas">Station : ne vaut pas le détour</button>
         <button data-v="ancien">Station : prix anciens</button>
+        <button data-v="fermee">Station : fermée</button>
+        <button data-v="automate">Station : la nuit, carte 24 h/24</button>
         <button data-v="peage27">Aperçu : après le 1er février 2027</button>
         <button data-v="borne">Borne</button>
         <button data-v="plein">Ton véhicule : plein</button>
@@ -114,6 +118,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
       <p><b>Un prix ancien se voit sans se lire.</b> Jusqu'à 7 jours : rien. Au-delà : prix en gris et son âge, une seule fois (dans le sous-titre si tous ont le même), jamais utilisé pour comparer. Le flux officiel date chaque carburant à part.</p>
       <p><b>Le péage ne parle que s'il est faux.</b> Tant que la grille est celle de l'année, rien. À partir du 1er février 2027, sans nouvelle grille : « (tarif 2026) » dans la ligne du coût.</p>
       <p><b>La borne : le prix sans abonnement</b>, et si la carte bancaire est acceptée. Ligne absente quand l'opérateur ne le dit pas.</p>
+      <p><b>Fermée : la bonne station d'abord.</b> « Fermée, ouvre à 7 h » en rouge, les prix en gris, et le bouton principal mène à la station ouverte la plus proche qui vend ton carburant. « Y aller » reste, en second, pour qui part à l'ouverture.</p>
+      <p><b>La nuit, « Carte bancaire 24 h/24 »</b> plutôt que « automate 24/24 », un mot de pompiste. Affiché seulement quand d'autres stations autour sont fermées, comme dans la liste « Pour ton plein ».</p>
       <p><b>« Signaler un prix faux »</b> ouvre SignalConso, le service de la DGCCRF qui contrôle les écarts entre la pompe et le site officiel.</p>
     </div>
   </div>
@@ -139,6 +145,14 @@ function feuille() {
   if (e === 'ancien') return tete('Station du Pont', 'Rue de Vesle · 1,3 km · prix d’il y a 12 jours')
     + '<div class="actions"><button class="go">Y aller</button></div>'
     + `<ul class="grp">${ligne('SP95-E10', '1,789 €', { gris: true })}${ligne('Gazole', '1,699 €', { gris: true })}</ul>${signaler}`;
+  if (e === 'fermee') return tete('Station du Pont', 'Reims, 1,3 km')
+    + '<p class="etat">Fermée, ouvre à 7 h</p>'
+    + '<div class="actions"><button class="go">Préférer 45 avenue de Laon, à 600 m</button><button class="alt">Y aller</button></div>'
+    + `<ul class="grp">${ligne('SP95-E10', '1,789 €', { gris: true })}${ligne('Gazole', '1,699 €', { gris: true })}</ul>${signaler}`;
+  if (e === 'automate') return tete('Intermarché', 'Reims, 2,1 km')
+    + '<p class="etat neutre">Carte bancaire 24 h/24</p>'
+    + '<div class="actions"><button class="go">Y aller</button></div>'
+    + `<ul class="grp">${ligne('SP95-E10', '1,839 €')}${ligne('Gazole', '1,749 €')}</ul>${signaler}`;
   if (e === 'peage27') return '<div class="tete"><h2>Lille</h2><p>Voiture · 1 personne</p></div>'
     + '<div class="route sel"><div class="txt"><span class="dur">2 h 05</span><small>Arrivée vers 11 h 46 · 205 km</small><small>≈ 32,90 € dont 14,60 € de péage (tarif 2026)</small></div><button class="y">Y aller</button></div>'
     + '<div class="route"><div class="txt"><span class="dur">2 h 31</span><small>Arrivée vers 12 h 12 · 196 km</small><small class="moins">Le moins cher · ≈ 17,50 €</small></div><button class="y">Y aller</button></div>';
