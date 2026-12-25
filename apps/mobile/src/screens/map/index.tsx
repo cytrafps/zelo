@@ -370,18 +370,18 @@ export function MapScreen() {
     return from && { ...from, heading: location.heading() };
   };
 
-  /** L'aperçu s'ouvre aussitôt ; position et arrêts possibles sont cherchés en même temps. */
+  /** L'aperçu s'ouvre aussitôt ; le calcul part dès la position connue, pendant que les arrêts possibles se cherchent. */
   const startTrip = async (place: Place, options: TripTarget[] | Promise<TripTarget[]>, origine: Place | null = null) => {
     setHomeTracking(null);
     setMoved(false);
     setCherche(null);
     const token = trips.open(place, origine);
-    const [from, stops] = await Promise.all([partirDe(origine), options]);
+    const from = await partirDe(origine);
     if (!from) {
       trips.cancel(token);
       return flash('Position introuvable. La localisation doit être activée.');
     }
-    trips.start(token, from, place, stops, origine);
+    void trips.start(token, from, place, options, origine);
   };
 
   /** Un bout du trajet change : l'autre reste, et l'arrêt déjà choisi pour cette arrivée aussi. */

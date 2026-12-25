@@ -5,7 +5,7 @@ import { ApiError, getRoutes, type Avoid, type ChargeStation, type Parking, type
 import { useStored } from '@/hooks/use-stored';
 import type { Fix } from '@/utils/geo';
 import type { Route } from '@/utils/route';
-import { defaultStop, needsWalk, targetPoint, type Target } from '@/utils/targets';
+import { defaultStop, needsWalk, stopNeedsOptions, targetPoint, type Target } from '@/utils/targets';
 import { relayDuration } from '@/utils/transit';
 import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
 
@@ -128,13 +128,21 @@ export function useTrip() {
     return ++seq.current;
   }, []);
 
-  /** Calcule l'aperçu de `from` (le point d'`origine`, ou la position) à `destination` ; `options` : les arrêts possibles, stopFor choisit celui par défaut. */
+  /**
+   * Calcule l'aperçu de `from` (le point d'`origine`, ou la position) à `destination`. `options` : les
+   * arrêts possibles, stopFor choisit celui par défaut. S'ils se cherchent encore, le calcul part sans
+   * les attendre quand ils n'y changent rien ; ils s'ajoutent à leur arrivée.
+   */
   const start = useCallback(
-    (token: number, from: Fix, destination: Place, options: TripTarget[], origine: Place | null = null) => {
+    async (token: number, from: Fix, destination: Place, options: TripTarget[] | Promise<TripTarget[]>, origine: Place | null = null) => {
+      const connus = Array.isArray(options) ? options : stopNeedsOptions(vehicle) ? await options : null;
       if (token !== seq.current) return; // fermé, ou une autre destination choisie entre-temps
-      const target = stopFor(vehicle, options, hauteur);
-      setTrip({ origine, destination, target, options, phase: 'preview', routes: [], selected: 0, walk: null, depart: null, stale: false, loading: true, error: null });
+      const target = stopFor(vehicle, connus ?? [], hauteur);
+      setTrip({ origine, destination, target, options: connus ?? [], phase: 'preview', routes: [], selected: 0, walk: null, depart: null, stale: false, loading: true, error: null });
       void load({ from, destination, target, depart: null, avoid, vehicle }, 2);
+      if (connus) return;
+      const trouves = await options;
+      if (token === seq.current) setTrip((t) => t && { ...t, options: trouves });
     },
     [load, avoid, vehicle, hauteur],
   );
