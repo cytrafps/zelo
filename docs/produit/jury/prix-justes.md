@@ -15,10 +15,12 @@ Un avis honnête sur la maquette entière (V5) l'a ramenée à 14 / 20 : le 18,5
 
 V6 corrige les cinq :
 - une seule ligne d'état, toujours au même endroit (vaut le détour, ne vaut pas, prix anciens, fermée, carte 24 h/24, places libres) ; seul « Vaut le détour » est vert, seul « Fermée » est rouge ;
-- l'alternative s'écrit partout « Plutôt [enseigne], à [distance] », avec « ouverte » quand la station regardée est fermée ;
+- l'alternative s'écrit partout « Aller chez [enseigne] · [distance] », avec « ouverte » quand la station regardée est fermée ;
 - le gris ne veut plus dire que « prix anciens » ;
 - la fiche s'ajuste à son contenu, et la carte montre ta position, la station (prix en épingle) et l'alternative ;
 - sous-titre « rue · distance » partout, prix en couleur de texte, aperçu remis à plat avec bouton bleu.
+
+Textes revus ensuite pour un ton plus net : « 2,70 € d’économie sur le plein », « Prix relevés il y a 12 jours », « Fermée · ouvre à 7 h », « Signaler une erreur de prix », « Tarif sans abonnement », « Péage estimé au tarif 2026 ».
 
 Jury simulé V6 : 16,5 / 20. Par profil : client idéal 17,5 · débutant 16 · grand rouleur 15,5 · fidèle Waze 15 · sceptique 15 · pressé 17 · malvoyant 16 · designer 16. Restes : le fidèle Waze ne voit toujours pas de raison de changer d'app pour cette seule fiche, et le sceptique veut la date des prix frais aussi (refusé : elle n'aide pas à décider tant qu'elle a moins de 7 jours).
 

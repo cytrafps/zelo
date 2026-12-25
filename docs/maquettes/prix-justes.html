@@ -102,8 +102,8 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
 <main>
   <div class="stage"><div class="tel" id="tel"></div></div>
   <div>
-    <h1>Des prix justes, sans explication</h1>
-    <p class="lead">Faut-il faire le détour, ce prix est-il encore vrai, combien coûte la borne sans abonnement. Une réponse par ligne, rien de plus.</p>
+    <h1>Prix et détour</h1>
+    <p class="lead">Fiche station, fiche borne et aperçu de trajet. Chaque écran donne ce qu’il faut pour décider où s’arrêter.</p>
     <div class="ctl">
       <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="e">
         <button data-v="rentable" aria-pressed="true">Station : vaut le détour</button>
@@ -121,15 +121,16 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
     </div>
     <div class="why">
       <h2>Règles</h2>
-      <p><b>Une seule ligne d'état, toujours au même endroit</b>, sous « rue · distance » : vaut le détour, ne vaut pas, prix anciens, fermée, carte 24 h/24 ou places libres. Seul « Vaut le détour » est vert, seul « Fermée » est rouge. Les prix restent en couleur de texte. La fiche s'ajuste à son contenu pour laisser voir la station sur la carte.</p>
-      <p><b>Le verdict ne s'affiche que s'il change quelque chose.</b> Comparé à la station la plus proche qui vend ton carburant, détour aller-retour compris. Au moins 1 € de gagné : « Vaut le détour ». Au moins 1 € de perdu : « Ne vaut pas le détour » et la station la plus proche en second bouton. Entre les deux : rien.</p>
-      <p><b>Le calcul reste dans l'app.</b> Écart au litre × plein, moins le carburant de l'aller-retour en plus (vol d'oiseau + 30 %, consommation de l'aperçu). Le plein habituel (40 L par défaut) se règle dans Ton véhicule. La station comparée n'est nommée que quand elle sert : « Plutôt Total, à 400 m ».</p>
-      <p><b>Un prix ancien se voit sans se lire.</b> Jusqu'à 7 jours : rien. Au-delà : prix en gris et « Prix d’il y a 12 jours » dans la ligne d'état, jamais utilisés pour comparer. Le gris ne veut dire que ça. Le flux officiel date chaque carburant à part.</p>
-      <p><b>Le péage ne parle que s'il est faux.</b> Tant que la grille est celle de l'année, rien. À partir du 1er février 2027, sans nouvelle grille : « (tarif 2026) » dans la ligne du coût.</p>
-      <p><b>La borne : le prix sans abonnement</b>, et si la carte bancaire est acceptée. Ligne absente quand l'opérateur ne le dit pas.</p>
-      <p><b>Fermée : la bonne station d'abord.</b> « Fermée, ouvre à 7 h » en rouge, les prix restent noirs (ils sont vrais), et le bouton principal mène à la station ouverte la plus proche qui vend ton carburant : « Plutôt Total, ouverte, à 600 m », le même libellé que l'alternative du détour, avec l'état seulement quand il compte. Sur la carte, la station fermée passe en blanc et Total en bleu. « Y aller » reste, en second, pour qui part à l'ouverture.</p>
-      <p><b>La nuit, « Carte bancaire 24 h/24 »</b> plutôt que « automate 24/24 », un mot de pompiste. Affiché seulement quand d'autres stations autour sont fermées, comme dans la liste « Pour ton plein ».</p>
-      <p><b>« Signaler un prix faux »</b> ouvre SignalConso, le service de la DGCCRF qui contrôle les écarts entre la pompe et le site officiel.</p>
+      <p><b>Ligne d’état.</b> Une seule, sous « rue · distance », au même endroit sur chaque fiche. Vert pour « Vaut le détour », rouge pour « Fermée », gris pour le reste. Les prix sont en couleur de texte. La fiche prend la hauteur de son contenu, la carte reste visible.</p>
+      <p><b>Verdict.</b> Comparaison avec la station la plus proche qui vend le carburant choisi, aller-retour compris. Gain d’au moins 1 € : « Vaut le détour ». Perte d’au moins 1 € : « Ne vaut pas le détour », avec la station la plus proche en second bouton. Entre les deux, aucun verdict.</p>
+      <p><b>Calcul.</b> Écart au litre multiplié par le plein, moins le carburant du détour (distance à vol d’oiseau + 30 %, consommation du véhicule). Plein habituel réglable dans Ton véhicule, 40 L par défaut. Le calcul n’est jamais affiché.</p>
+      <p><b>Station alternative.</b> Toujours « Aller chez [enseigne] · [distance] ». « Ouverte » s’ajoute quand la station consultée est fermée.</p>
+      <p><b>Prix anciens.</b> Au-delà de 7 jours, prix en gris et « Prix relevés il y a 12 jours » dans la ligne d’état. Ils sont exclus des comparaisons. Le gris n’a pas d’autre sens.</p>
+      <p><b>Station fermée.</b> « Fermée · ouvre à 7 h » en rouge, prix inchangés. Le bouton principal mène à la station ouverte la plus proche ; « Y aller » passe en second. Sur la carte, la station fermée est en blanc, l’alternative en bleu.</p>
+      <p><b>Nuit.</b> « Carte bancaire 24 h/24 », affiché seulement quand d’autres stations autour sont fermées, comme dans la liste « Pour ton plein ».</p>
+      <p><b>Péage.</b> Rien tant que la grille de l’année est connue. À partir du 1er février 2027, sans nouvelle grille : « Péage estimé au tarif 2026 ».</p>
+      <p><b>Borne.</b> Tarif sans abonnement et paiement par carte bancaire, quand l’opérateur les publie. Sinon, la ligne n’apparaît pas.</p>
+      <p><b>Erreur de prix.</b> « Signaler une erreur de prix » ouvre SignalConso, le service de la DGCCRF qui contrôle les écarts entre la pompe et le site officiel.</p>
     </div>
   </div>
 </main>
@@ -140,37 +141,37 @@ const retour = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stro
 const ligne = (nom, prix, { sous = '', gris = false, info = false } = {}) => `<li><div class="li"><span class="txt"><b>${nom}</b>${sous ? `<small>${sous}</small>` : ''}</span><span class="val${gris ? ' n' : ''}${info ? ' i' : ''}">${prix}</span></div></li>`;
 const etat = (texte, sorte = 'neutre') => `<p class="etat ${sorte}">${texte}</p>`;
 const tete = (titre, sous) => `<div class="tete"><h2>${titre}</h2><p>${sous}</p></div>`;
-const signaler = '<button class="lien">Signaler un prix faux</button>';
+const signaler = '<button class="lien">Signaler une erreur de prix</button>';
 
 function feuille() {
   const e = S.e;
   if (e === 'rentable') return tete('Intermarché', 'Avenue de Laon · 2,1 km')
-    + etat('Vaut le détour · 2,70 € de moins sur le plein', 'ok')
+    + etat('Vaut le détour · 2,70 € d’économie sur le plein', 'ok')
     + '<div class="actions"><button class="go">Y aller</button></div>'
     + `<ul class="grp">${ligne('SP95-E10', '1,839 €')}${ligne('Gazole', '1,749 €')}${ligne('SP98', '1,929 €')}${ligne('E85', 'En rupture', { gris: true })}</ul>${signaler}`;
   if (e === 'pas') return tete('Leclerc', 'Route de Laon · 4,8 km')
     + etat('Ne vaut pas le détour')
-    + '<div class="actions"><button class="go">Y aller</button><button class="alt">Plutôt Total, à 400 m</button></div>'
+    + '<div class="actions"><button class="go">Y aller</button><button class="alt">Aller chez Total · 400 m</button></div>'
     + `<ul class="grp">${ligne('SP95-E10', '1,899 €')}${ligne('Gazole', '1,769 €')}</ul>${signaler}`;
   if (e === 'ancien') return tete('Station du Pont', 'Rue de Vesle · 1,3 km')
-    + etat('Prix d’il y a 12 jours')
+    + etat('Prix relevés il y a 12 jours')
     + '<div class="actions"><button class="go">Y aller</button></div>'
     + `<ul class="grp">${ligne('SP95-E10', '1,789 €', { gris: true })}${ligne('Gazole', '1,699 €', { gris: true })}</ul>${signaler}`;
   if (e === 'fermee') return tete('Station du Pont', 'Rue de Vesle · 1,3 km')
-    + etat('Fermée, ouvre à 7 h', 'alerte')
-    + '<div class="actions"><button class="go">Plutôt Total, ouverte, à 600 m</button><button class="alt">Y aller</button></div>'
+    + etat('Fermée · ouvre à 7 h', 'alerte')
+    + '<div class="actions"><button class="go">Aller chez Total, ouverte · 600 m</button><button class="alt">Y aller</button></div>'
     + `<ul class="grp">${ligne('SP95-E10', '1,789 €')}${ligne('Gazole', '1,699 €')}</ul>${signaler}`;
   if (e === 'automate') return tete('Intermarché', 'Avenue de Laon · 2,1 km')
     + etat('Carte bancaire 24 h/24')
     + '<div class="actions"><button class="go">Y aller</button></div>'
     + `<ul class="grp">${ligne('SP95-E10', '1,839 €')}${ligne('Gazole', '1,749 €')}</ul>${signaler}`;
   if (e === 'peage27') return '<div class="tete"><h2>Lille</h2><p>Voiture · 1 personne</p></div>'
-    + '<div class="route sel"><div class="txt"><span class="dur">2 h 05</span><small>Arrivée vers 11 h 46 · 205 km</small><small>≈ 32,90 € · péage 14,60 €</small><small>Péage au tarif 2026</small></div><button class="y">Y aller</button></div>'
+    + '<div class="route sel"><div class="txt"><span class="dur">2 h 05</span><small>Arrivée vers 11 h 46 · 205 km</small><small>≈ 32,90 € · péage 14,60 €</small><small>Péage estimé au tarif 2026</small></div><button class="y">Y aller</button></div>'
     + '<div class="route"><div class="txt"><span class="dur">2 h 31</span><small>Arrivée vers 12 h 12 · 196 km</small><small class="moins">Le moins cher · ≈ 17,50 €</small></div><button class="y">Y aller</button></div>';
   return tete('Electra Thillois', 'Rue de la Croix Maurencienne · 6,2 km')
-    + etat('3 libres sur 4 · 150 kW')
+    + etat('3 points de charge libres sur 4 · 150 kW')
     + '<div class="actions"><button class="go">Y aller</button></div>'
-    + `<ul class="grp">${ligne('Prix', '0,59 €/kWh', { sous: 'Sans abonnement' })}${ligne('Carte bancaire', 'Acceptée', { info: true })}${ligne('Prises', 'CCS', { info: true })}</ul>`;
+    + `<ul class="grp">${ligne('Tarif sans abonnement', '0,59 €/kWh')}${ligne('Carte bancaire', 'Acceptée', { info: true })}${ligne('Connecteur', 'CCS', { info: true })}</ul>`;
 }
 function carte() {
   const e = S.e, pin = (x, y, t, alt) => `<div class="pin${alt ? ' blanc' : ''}" style="left:${x}px;top:${y}px"><span>${t}</span><i></i></div>`;
@@ -181,7 +182,7 @@ function carte() {
 }
 function vehicule() {
   return `<div class="page"><div class="barre"><button aria-label="Retour" style="width:48px;height:48px;border:0;background:none;color:var(--t1)">${retour}</button><h2>Ton véhicule</h2></div>
-    <div class="sect"><h3>Pour ce trajet</h3><ul class="grp">
+    <div class="sect"><h3>Véhicule</h3><ul class="grp">
       <li><div class="li"><span class="txt"><b>Volkswagen Polo</b><small>1,44 m · Crit’Air 1 · essence · 2016</small></span>${chev}</div></li>
       <li><div class="li"><span class="txt"><b>Plein habituel</b></span><span class="val n">40 L</span>${chev}</div></li></ul></div>
     <div class="menu" role="menu">${[20, 30, 40, 50, 60, 70].map((l) => `<div role="menuitemradio" aria-checked="${l === 40}">${l} L</div>`).join('')}</div></div>`;
