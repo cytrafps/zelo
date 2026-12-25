@@ -4,7 +4,8 @@ import { Linking } from 'react-native';
 
 import { type Booking, type ChargePoint, type ChargeStation, type FuelStation, type Parking, type ReportKind } from '@/api/zelo';
 import { fuelLabel, type Combustion, type Fuel } from '@/utils/cost';
-import { ageJours, ancien, CLE_PLEIN, datePrix, PLEIN_DEFAUT, verdictDetour } from '@/utils/detour';
+import { ageJours, ancien, CLE_PLEIN, datePrix, ouverteProche, PLEIN_DEFAUT, verdictDetour } from '@/utils/detour';
+import { fermee } from '@/utils/prix-carte';
 import { REPORT_META, texte, useTheme, type Couleurs } from '@/theme';
 import { fitsCar, stationName } from '@/utils/charge';
 import type { EvModel } from '@/utils/ev';
@@ -118,13 +119,36 @@ function FuelDetails({
   const fuels = [...Object.keys(s.prices), ...Object.keys(out)].sort((a, b) => rank(a) - rank(b));
   const age = (fuel: string) => (fuel in s.prices && ancien(datePrix(s, fuel), now) ? ageJours(datePrix(s, fuel), now) : null);
   const ages = Object.keys(s.prices).map(age);
-  // Tous anciens et du même âge : une fois, dans le sous-titre.
+  // Tous anciens et du même âge : une fois, dans la ligne d'état.
   const ageCommun = ages.length > 0 && ages.every((a) => a !== null && a === ages[0]) ? ages[0] : null;
   const verdict =
     combustion && from ? verdictDetour(s, nearby, { fuel: combustion.fuel, litresPer100: combustion.litresPer100, plein, depuis: from, now }) : null;
-  const subtitle = [s.city || null, from ? formatDistance(distance(from, s)) : null, ageCommun !== null ? `prix d’il y a ${ageCommun} jours` : null]
-    .filter(Boolean)
-    .join(', ');
+  const ferme = s.open === false;
+  // Fermée : la station ouverte la plus proche, qui vend ton carburant, passe en bouton principal.
+  const ouverte = ferme ? ouverteProche(s, nearby, combustion?.fuel ?? null, from ?? s) : null;
+  // La nuit, d'autres stations autour sont fermées : une station à carte 24 h/24 le dit.
+  const nuit = !ferme && s.automate === true && nearby.some((o) => o.id !== s.id && o.open === false);
+  // Une seule ligne d'état (maquette prix-justes.html V6), par ordre d'importance.
+  const etat: { texte: string; couleur: string; fort?: boolean } | null = ferme
+    ? { texte: fermee(s.opensAt, now), couleur: c.alerte.base, fort: true }
+    : verdict?.vaut
+      ? { texte: `Vaut le détour\u00a0: ${euros.format(Math.round(verdict.gain * 10) / 10)}\u00a0€ d’économie sur le plein`, couleur: c.recharge.texte, fort: true }
+      : verdict
+        ? { texte: 'Ne vaut pas le détour', couleur: c.texte.secondaire }
+        : ageCommun !== null
+          ? { texte: `Prix relevés il y a ${ageCommun} jours`, couleur: c.texte.secondaire }
+          : nuit
+            ? { texte: 'Carte bancaire 24\u00a0h/24', couleur: c.texte.secondaire }
+            : null;
+  const subtitle = [s.city || null, from ? `à ${formatDistance(distance(from, s))}` : null].filter(Boolean).join(', ');
+  const autre = ouverte ?? (verdict && !verdict.vaut ? { s: verdict.plutot, metres: verdict.metres } : null);
+  const allerChez = autre && (
+    <Button
+      {...(ferme ? {} : { variant: 'outlined' as const })}
+      label={`Aller à ${autre.s.address || 'la station la plus proche'}, à ${formatDistance(autre.metres)}`}
+      onPress={() => onPick(autre.s)}
+    />
+  );
   return (
     <>
       <Column spacing={12} style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 }}>
@@ -134,19 +158,10 @@ function FuelDetails({
           </Text>
           {!!subtitle && <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{subtitle}</Text>}
         </Column>
-        {verdict && (
-          <Text textStyle={{ ...texte.corpsFort, color: verdict.vaut ? c.recharge.texte : c.texte.secondaire }}>
-            {verdict.vaut ? `Vaut le détour, ${euros.format(Math.round(verdict.gain * 10) / 10)} € de moins sur le plein` : 'Ne vaut pas le détour'}
-          </Text>
-        )}
-        <Button label="Y aller" onPress={onGo} />
-        {verdict && !verdict.vaut && (
-          <Button
-            variant="outlined"
-            label={`Préférer ${verdict.plutot.address || 'la plus proche'}, à ${formatDistance(verdict.metres)}`}
-            onPress={() => onPick(verdict.plutot)}
-          />
-        )}
+        {etat && <Text textStyle={{ ...(etat.fort ? texte.corpsFort : texte.corps), color: etat.couleur }}>{etat.texte}</Text>}
+        {ferme && allerChez}
+        <Button {...(ferme && allerChez ? { variant: 'outlined' as const } : {})} label="Y aller" onPress={onGo} />
+        {!ferme && allerChez}
       </Column>
       <List>
         {fuels.length === 0 ? (
@@ -159,12 +174,13 @@ function FuelDetails({
             return (
               <ListItem
                 key={fuel}
-                supportingText={jours !== null && ageCommun === null ? `Il y a ${jours} jours` : undefined}
+                supportingText={jours !== null && ageCommun === null ? `Relevé il y a ${jours} jours` : undefined}
                 trailing={
                   fuel in out ? (
                     <Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>En rupture</Text>
                   ) : (
-                    <Text textStyle={{ ...(jours === null ? texte.corpsFort : texte.corps), color: jours === null ? c.carburant.texte : c.texte.secondaire }}>
+                    // Le gris ne veut dire qu'une chose : un prix ancien.
+                    <Text textStyle={{ ...(jours === null ? texte.corpsFort : texte.corps), color: jours === null ? c.texte.principal : c.texte.secondaire }}>
                       {formatPrice(s.prices[fuel])}
                     </Text>
                   )
@@ -177,7 +193,7 @@ function FuelDetails({
         )}
       </List>
       <Column style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
-        <Button variant="text" label="Signaler un prix erroné" onPress={() => void Linking.openURL(SIGNAL_CONSO)} />
+        <Button variant="text" label="Signaler une erreur de prix" onPress={() => void Linking.openURL(SIGNAL_CONSO)} />
       </Column>
     </>
   );
@@ -245,7 +261,7 @@ function ChargeDetails({
           // Contour : « Y aller » reste le seul bouton plein de la fiche.
           <Button
             variant="outlined"
-            label={`Préférer ${stationName(backup.o.name, backup.o.operator)}, libre et vérifiée, à ${formatDistance(backup.d)}`}
+            label={`Aller à ${stationName(backup.o.name, backup.o.operator)}, libre et vérifiée, à ${formatDistance(backup.d)}`}
             onPress={() => onPick(backup.o)}
           />
         )}
@@ -263,10 +279,9 @@ function ChargeDetails({
         ))}
         {s.price && (
           <ListItem
-            supportingText={s.price.free ? undefined : 'Sans abonnement'}
-            trailing={<Text textStyle={{ ...texte.corps, color: c.texte.secondaire }}>{formatChargePrice(s.price)}</Text>}
+            trailing={<Text textStyle={{ ...texte.corpsFort, color: c.texte.principal }}>{formatChargePrice(s.price)}</Text>}
           >
-            <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Prix</Text>
+            <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{s.price.free ? 'Tarif' : 'Tarif sans abonnement'}</Text>
           </ListItem>
         )}
         {s.card && (
@@ -281,7 +296,7 @@ function ChargeDetails({
             </Text>
           }
         >
-          <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>Prises</Text>
+          <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{s.sockets.length > 1 ? 'Connecteurs' : 'Connecteur'}</Text>
         </ListItem>
         {chargeFacts(s, profil).map(([label, value, bas]) => (
           <ListItem key={label} trailing={<Text textStyle={{ ...texte.corps, color: bas ? c.alerte.base : c.texte.secondaire }}>{value}</Text>}>

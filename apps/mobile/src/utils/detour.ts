@@ -1,4 +1,4 @@
-// Fiche station (maquette prix-justes.html, V4) : faut-il faire le détour, ce prix est-il encore
+// Fiche station (maquette prix-justes.html, V6) : faut-il faire le détour, ce prix est-il encore
 // vrai. Sans dépendance, testé avec `npm test`.
 import { distance, type LatLon } from './geo.ts';
 
@@ -33,6 +33,22 @@ export const ancien = (iso: string, now: number) => ageJours(iso, now) > JOURS_A
 function prixFrais(s: Station, fuel: string, now: number) {
   const p = s.prices[fuel];
   return p === undefined || s.open === false || ancien(datePrix(s, fuel), now) ? undefined : p;
+}
+
+/**
+ * Fiche d'une station fermée (#367) : la station ouverte la plus proche de `depuis` qui vend `fuel`
+ * (n'importe quel carburant si `fuel` est null). Une station aux horaires inconnus (open null) compte
+ * comme ouverte, comme dans le verdict.
+ */
+export function ouverteProche<S extends Station>(ici: S, autour: readonly S[], fuel: string | null, depuis: LatLon): { s: S; metres: number } | null {
+  let best: { s: S; metres: number } | null = null;
+  for (const s of autour) {
+    if (s.id === ici.id || s.open === false) continue;
+    if (fuel ? s.prices[fuel] === undefined : Object.keys(s.prices).length === 0) continue;
+    const metres = distance(depuis, s);
+    if (!best || metres < best.metres) best = { s, metres };
+  }
+  return best;
 }
 
 export type Verdict<S extends Station = Station> = { vaut: true; gain: number } | { vaut: false; plutot: S; metres: number };
