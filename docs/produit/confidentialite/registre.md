@@ -1,6 +1,6 @@
 # Registre des traitements de Zelo (brouillon)
 
-Premier point de #246 : pour chaque donnée, à quoi elle sert, sur quelle base, combien de temps elle est gardée, où elle est rangée et qui la voit. Le registre est tiré du code au 10 décembre 2026, mis à jour le 14 décembre, et chaque ligne renvoie au fichier qui le prouve. **À relire par l'équipe avant publication.** Il faudra le tenir à jour à chaque nouvelle donnée, en particulier pour les événements de la caméra (#164) et les vitesses anonymes (#172).
+Premier point de #246 : pour chaque donnée, à quoi elle sert, sur quelle base, combien de temps elle est gardée, où elle est rangée et qui la voit. Le registre est tiré du code au 10 décembre 2026, mis à jour le 15 décembre (« Quand partir », #344), et chaque ligne renvoie au fichier qui le prouve. **À relire par l'équipe avant publication.** Il faudra le tenir à jour à chaque nouvelle donnée, en particulier pour les événements de la caméra (#164) et les vitesses anonymes (#172).
 
 ## Ce qui ne quitte jamais le téléphone
 
@@ -14,6 +14,7 @@ Stocké en SQLite local (`expo-sqlite/kv-store`). Tout est effacé en désinstal
 | Profil d'accessibilité | Places adaptées | `docs/produit/accessibilite-vie-privee.md` |
 | Mémoire de la route, images de la caméra | Guidage par mauvaise visibilité | ADR 0013, ADR 0018 |
 | Carnet d'entretien, plein habituel, alertes du guidage, appli de paiement, durée sur place | Rappels du contrôle technique, verdict « vaut le détour », réglages | `utils/entretien.ts` (rappels en notifications **locales**), `utils/detour.ts`, `utils/dangers.ts`, `utils/paiement.ts` |
+| « Quand partir » : agendas choisis, trajets lancés (14 jours), trajets prévus, trajet prévu pour la tâche de fond, rappel programmé, rendez-vous écartés | Heure de départ, rappel, « Partir plus tôt » | `utils/partir.ts` (clés `zelo.partir.*`, `zelo.trajets`), `hooks/use-partir.ts`. L'agenda est lu sur le téléphone : heure et lieu seulement, jamais le titre ni les invités ; écriture bloquée (`WRITE_CALENDAR` dans `blockedPermissions`) |
 | Identifiant d'appareil (32 caractères tirés au hasard) | Limiter les abus sans compte | `utils/device.ts`. Il est envoyé avec les signalements et les réponses, voir plus bas |
 
 ## Ce qui passe par le serveur de Zelo
@@ -22,6 +23,7 @@ Stocké en SQLite local (`expo-sqlite/kv-store`). Tout est effacé en désinstal
 |---|---|---|---|---|---|
 | Zone de la carte affichée (cadre lat/lon) | Afficher stations, bornes, parkings | Intérêt légitime : faire fonctionner l'app | **Rien n'est gardé** : l'API n'écrit aucun journal par requête, seulement des compteurs par route (`internal/metrics`) | API | — |
 | Départ et arrivée d'un itinéraire | Calculer l'itinéraire (Valhalla, sur notre serveur) | Exécution du service demandé | Rien n'est gardé | API, Valhalla | — |
+| « Quand partir » : départ, arrêt et heure du prochain rendez-vous ; zone du trajet prévu | Heure de départ ; « Partir plus tôt » cherche les rues fermées (`/v1/closures`, `/v1/reports`) qui coupent le trajet | Exécution du service demandé | Rien n'est gardé | API, Valhalla | — |
 | Texte tapé dans la recherche, position arrondie à environ 1 km | Trouver un restaurant, un commerce ou un service proche | Exécution du service demandé | Rien n'est gardé ni journalisé, même en cas d'erreur (seul le chemin de la requête est écrit) | API | — |
 | Position pour la météo | Pluie et froid à l'arrivée | Exécution du service demandé | Arrondie à environ 4 km avant d'appeler Open-Meteo, cache de 15 min | API | Open-Meteo reçoit la maille, sans l'IP du conducteur |
 | Signalement : type, position, empreintes HMAC de l'appareil et du réseau | Prévenir les autres conducteurs, empêcher les abus | Intérêt légitime | Durée de vie du type (10 min à 24 h), plus 1 jour, puis effacé avec ses votes | PostgreSQL | Tous les conducteurs voient type et position, sans les empreintes |
@@ -37,7 +39,7 @@ L'empreinte HMAC utilise une clé rangée hors de la base (ADR 0023). Pour qui a
 | Tiers | Ce qu'il reçoit | Pourquoi | À noter |
 |---|---|---|---|
 | OpenFreeMap (`tiles.openfreemap.org`) | IP, tuiles demandées (donc la zone regardée) | Fond de carte | Les tuiles sont en cache sur le téléphone |
-| Géoplateforme IGN (`data.geopf.fr`) | IP, texte tapé, position arrondie à environ 1 km (après #281) | Recherche d'adresse | Service public, sans clé |
+| Géoplateforme IGN (`data.geopf.fr`) | IP, texte tapé, position arrondie à environ 1 km (après #281). Pour « Quand partir », le lieu d'un rendez-vous tel qu'il est écrit, sans titre ni heure | Recherche d'adresse, lieu des rendez-vous | Service public, sans clé. Une fois par adresse et par lancement (`geocodeAddress`) |
 | Google Maps ou Plans | Position de la voiture | « Y aller à pied », seulement sur action du conducteur | Ouvre l'app de cartes du système |
 | Onepark, EasyPark, PayByPhone, SignalConso | Rien de plus que l'ouverture de leur page ou de leur appli | « Réserver », « Payer avec », « Signaler un prix faux », seulement sur action du conducteur | Zelo ne leur transmet ni position ni identifiant |
 

@@ -222,6 +222,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /livez", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /healthz", a.health)
+	mux.HandleFunc("GET /confidentialite", politique)
 	mux.HandleFunc("GET /v1/fuel-stations", a.fuelStations)
 	mux.HandleFunc("GET /v1/fuel-trend", a.fuelTrend)
 	mux.HandleFunc("GET /v1/charge-stations", a.chargeStations)

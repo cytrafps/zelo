@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zelo réglages · vie privée et accessibilité V2</title>
+<title>Zelo réglages · vie privée et accessibilité V3</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
 /* Passe « accessibilité et vie privée » : les autorisations demandées au bon moment, et deux écrans de réglages.
@@ -213,10 +213,12 @@ const I = {
   prise: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>',
   lune: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
   sortie: '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  agenda: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>',
+  doc: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>',
   ecoute: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></svg>'
 };
 // couleurs des pastilles iOS (Réglages d'Apple : une couleur par ligne, icône blanche)
-const C = { voiture: '#1d5fd1', route: '#5856d6', loupe: '#8e8e93', alerte: '#ff9500', trafic: '#34c759', camera: '#636366', pin: '#007aff', bt: '#007aff', niveau: '#5ac8fa', pieton: '#007aff', carteMi: '#1d5fd1', voix: '#ff2d55', vibre: '#ff9500', poubelle: '#ff3b30', reglages: '#8e8e93', parking: '#1d5fd1', cloche: '#ff3b30', cadenas: '#34c759', prise: '#34c759', lune: '#5856d6' };
+const C = { voiture: '#1d5fd1', route: '#5856d6', loupe: '#8e8e93', alerte: '#ff9500', trafic: '#34c759', camera: '#636366', pin: '#007aff', bt: '#007aff', niveau: '#5ac8fa', pieton: '#007aff', carteMi: '#1d5fd1', voix: '#ff2d55', vibre: '#ff9500', poubelle: '#ff3b30', reglages: '#8e8e93', parking: '#1d5fd1', cloche: '#ff3b30', cadenas: '#34c759', prise: '#34c759', lune: '#5856d6', agenda: '#ff3b30', doc: '#8e8e93' };
 
 const S = { etat: 'position', os: 'android', theme: 'clair', texte: 'normal', trafic: false, camera: false, cmi: false, pied: 'standard', voix: true, visuel: false, annonce: '', appli: 'easypark', inscrite: false, eclaire: true, veh: 'polo', nFin: true, nMatin: true, nZfe: true };
 const APPLI = { easypark: 'EasyPark', paybyphone: 'PayByPhone', horodateur: 'Horodateur' };
@@ -273,8 +275,9 @@ const ECRANS = {
       ligne('voiture', 'Ta voiture garée', '', val('Parking Erlon'))
       + ligne('route', 'Mémoire de la route', '', val('31 trajets'))
       + ligne('loupe', 'Recherches récentes', '', val('12'))
-      + ligne('pieton', 'Profil d\'accessibilité', '', val(PIED[S.pied])),
-      'Rien de tout cela n\'est envoyé à Zelo.')}
+      + ligne('pieton', 'Profil d\'accessibilité', '', val(PIED[S.pied]))
+      + lien('agenda', 'Quand partir', 'Agendas lus, trajets prévus', 'confid', val('2 agendas')),
+      'Rien de tout cela n\'est envoyé à Zelo. De l\'agenda, seuls l\'heure et le lieu sont lus.')}
     ${sect('Partagé sans ton nom',
       ligne('alerte', 'Signalements', '', val('Sans compte'))
       + inter('trafic', 'Aider à calculer le trafic', 'Ta vitesse, sans ton trajet', 'trafic')
@@ -284,7 +287,9 @@ const ECRANS = {
       ligne('pin', 'Position', '', val(S.os === 'ios' ? 'Lorsque l\'app est active' : 'Pendant l\'utilisation'))
       + ligne('bt', 'Voiture reliée', '', val('1 voiture'))
       + ligne('niveau', S.os === 'ios' ? 'Mouvements et forme' : 'Capteur de pression', 'Niveau du parking', val(S.os === 'ios' ? 'Autorisé' : 'Sans autorisation'))
+      + ligne('agenda', 'Agenda', 'Lecture seule', val('Autorisé'))
       + ligne('camera', 'Caméra', '', val('Jamais demandée')))}
+    ${sect('', `<li><a class="li" href="#" onclick="return false">${ic('doc')}<span class="txt"><b>Politique de confidentialité</b><small>Ce qui part, à qui, combien de temps</small></span>${I.sortie}</a></li>`)}
     ${sect('', ligne('poubelle', 'Tout effacer de ce téléphone', ''), '', 'sansic')}
   </div>`,
   acces: () => tete('Accessibilité', 'Réglages') + `<div class="defile">
@@ -324,7 +329,8 @@ const WHY = {
   confid: [['Trois groupes, dans l\'ordre de ce qui inquiète', 'Ce qui reste sur le téléphone, ce qui part sans ton nom, puis les autorisations. Une sous-ligne seulement quand le titre ne suffit pas, une note courte par groupe.'],
     ['Désactivé par défaut', 'L\'aide au trafic et les repérages de la caméra sont coupés tant que tu ne les actives pas (RGPD, protection des données par défaut). Les signalements partent un par un, quand tu les envoies, sans compte.'],
     ['Le niveau du parking sans permission inutile', 'Sur Android, le capteur de pression n\'en demande aucune. Sur iOS, l\'altitude relative passe par l\'autorisation « Mouvements et forme ».'],
-    ['Effacer, en un endroit', 'Une seule ligne efface tout ce que Zelo garde sur le téléphone. Il n\'y a pas de compte à supprimer.']],
+    ['Effacer, en un endroit', 'Une seule ligne efface tout ce que Zelo garde sur le téléphone. Il n\'y a pas de compte à supprimer.'],
+    ['V3 : « Quand partir » et la politique', 'L\'agenda rejoint ce qui reste sur le téléphone (heure et lieu seulement) et les autorisations (lecture seule). La politique de confidentialité s\'ouvre dans le navigateur (icône de sortie), servie par l\'API sur /confidentialite : la même page que celle du Play Store.']],
   acces: [['Un profil, pas une liste de cases', 'Trois façons de marcher à l\'arrivée changent le parking proposé, le chemin à pied (sans marche en fauteuil) et l\'ordre des places. Le reste de l\'app s\'adapte sans autre réglage.'],
     ['Donnée de santé : elle reste ici', 'Le profil et la carte mobilité inclusion décrivent un handicap (RGPD, art. 9). Ils ne quittent jamais le téléphone et ne sont jamais demandés à l\'installation.'],
     ['Malvoyant, malentendant', 'Consignes vocales détaillées pour qui voit mal l\'écran. Pour qui n\'entend pas la voix, un signal visuel : le bandeau s\'allume avant la manœuvre et la distance grossit. Une vibration ne se sent pas sur un téléphone posé sur son support. Le texte, le contraste et les animations suivent ceux du téléphone.'],
