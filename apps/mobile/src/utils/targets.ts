@@ -91,6 +91,9 @@ export function forVehicle<T extends Target>(options: readonly T[], vehicle: Two
   return vehicle === 'moto' ? [...ok.filter((t) => kind(t) === 'moto'), ...ok.filter((t) => kind(t) !== 'moto')] : ok;
 }
 
+/** L'arrêt d'office dépend-il des choix trouvés autour de la destination ? À vélo seulement : l'arceau. */
+export const stopNeedsOptions = (vehicle: TwoOrFour) => vehicle === 'bike';
+
 /**
  * L'arrêt choisi d'office. En voiture et à moto : la destination elle-même, on va d'un point A à un
  * point B ; parking, relais et borne se choisissent en un appui. À vélo : l'arceau le plus proche.
@@ -99,7 +102,7 @@ export function forVehicle<T extends Target>(options: readonly T[], vehicle: Two
  */
 export function defaultStop<T extends Target>(options: readonly T[], vehicle: TwoOrFour, hauteur: number | null): T | undefined {
   const ok = forVehicle(options, vehicle);
-  const direct = vehicle === 'bike' ? undefined : ok.find((t) => t.kind === 'dropoff');
+  const direct = stopNeedsOptions(vehicle) ? undefined : ok.find((t) => t.kind === 'dropoff');
   return direct ?? ok.find((t) => !tooLow(t, hauteur));
 }
 
