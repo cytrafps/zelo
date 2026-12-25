@@ -1,7 +1,8 @@
-// Point d'entrée. Les tâches sans écran s'enregistrent ici, et pas dans une route : expo-router ne charge
-// `app/_layout` qu'au premier rendu, qui n'a pas lieu quand Android lance l'app en arrière-plan.
+// Point d'entrée de l'app. Les tâches de fond se définissent ici, pas dans une route : quand le système lance
+// Zelo app fermée, rien ne s'affiche, et expo-router ne charge `app/_layout` qu'au premier rendu.
 import '@/location/navigation-task';
 import '@/partir/recalcul';
 import '@/auto/tache';
 
+// En dernier : enregistre l'app.
 import 'expo-router/entry';
