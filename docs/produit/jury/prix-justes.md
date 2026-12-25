@@ -4,6 +4,24 @@ Maquette : `docs/maquettes/prix-justes.html` (étude « Autres concurrents de Ze
 
 Le n° 5 de l'étude (zones privées pour la caméra) n'a pas d'écran : la caméra ne partage encore rien. Il est fixé par l'ADR 0029.
 
+## V6 : avis honnête et corrections, 16,5 / 20
+
+Un avis honnête sur la maquette entière (V5) l'a ramenée à 14 / 20 : le 18,5 du jury précédent était trop gentil. Défauts relevés :
+1. L'alternative avait deux libellés (« Plutôt Total, à 400 m » / « Préférer 45 avenue de Laon, à 600 m »). Une adresse ne dit pas quelle station, ni si elle est ouverte.
+2. Le gris voulait dire « prix anciens » et « station fermée », alors que les prix d'une station fermée sont vrais.
+3. La fiche prenait 75 % de l'écran, moitié basse vide, et on ne voyait plus la station sur la carte.
+4. L'aperçu : coût sur 3 lignes avec « (tarif 2026) » orphelin, bouton noir au lieu du bleu, « Le moins cher » en bleu lien.
+5. Sous-titres sans règle (« Avenue de Laon · 2,1 km » / « Reims, 1,3 km ») et tous les prix en orange sans raison.
+
+V6 corrige les cinq :
+- une seule ligne d'état, toujours au même endroit (vaut le détour, ne vaut pas, prix anciens, fermée, carte 24 h/24, places libres) ; seul « Vaut le détour » est vert, seul « Fermée » est rouge ;
+- l'alternative s'écrit partout « Plutôt [enseigne], à [distance] », avec « ouverte » quand la station regardée est fermée ;
+- le gris ne veut plus dire que « prix anciens » ;
+- la fiche s'ajuste à son contenu, et la carte montre ta position, la station (prix en épingle) et l'alternative ;
+- sous-titre « rue · distance » partout, prix en couleur de texte, aperçu remis à plat avec bouton bleu.
+
+Jury simulé V6 : 16,5 / 20. Par profil : client idéal 17,5 · débutant 16 · grand rouleur 15,5 · fidèle Waze 15 · sceptique 15 · pressé 17 · malvoyant 16 · designer 16. Restes : le fidèle Waze ne voit toujours pas de raison de changer d'app pour cette seule fiche, et le sceptique veut la date des prix frais aussi (refusé : elle n'aide pas à décider tant qu'elle a moins de 7 jours).
+
 ## V5 : fiche d'une station fermée (#367), 18,5 / 20
 
 Deux états ajoutés à la fiche station, avec les données des horaires déjà servies par l'API (#374) et la même règle que la carte et la liste « Pour ton plein » (#383).
