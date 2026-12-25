@@ -249,6 +249,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/admin/activity", a.admin(a.activity))
 	mux.HandleFunc("GET /v1/admin/server", a.admin(a.server))
 	mux.HandleFunc("GET /v1/route", a.route)
+	mux.HandleFunc("GET /v1/durations", a.durations)
 	mux.HandleFunc("POST /v1/road", a.road)
 	mux.HandleFunc("GET /v1/park-ride", a.parkRide)
 	mux.HandleFunc("GET /v1/zfe", a.zfe)
@@ -1036,17 +1037,7 @@ func (a *API) route(w http.ResponseWriter, r *http.Request) {
 	if at.IsZero() {
 		at = start
 	}
-	opts.Exclude = a.exclusions(ctx, from, to, mode, at)
-	res, err := a.cfg.Router.Routes(ctx, from, to, mode, opts)
-	if err != nil && len(opts.Exclude) > 0 && !errors.Is(err, route.ErrOutOfArea) {
-		// Départ ou arrivée dans la rue fermée (rue piétonne aux heures où l'on y habite…), ou
-		// zones refusées par Valhalla : mieux vaut un itinéraire qui l'emprunte que pas d'itinéraire.
-		if !errors.Is(err, route.ErrNoRoute) {
-			a.log.Warn("itinéraire avec rues fermées", "err", err, "zones", len(opts.Exclude))
-		}
-		opts.Exclude = nil
-		res, err = a.cfg.Router.Routes(ctx, from, to, mode, opts)
-	}
+	res, err := a.compute(ctx, from, to, mode, opts, at)
 	metrics.RouteDuration.WithLabelValues(q.Get("mode")).Observe(time.Since(start).Seconds())
 	switch {
 	case errors.Is(err, route.ErrOutOfArea):
@@ -1078,6 +1069,97 @@ func (a *API) route(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, http.StatusOK, map[string]any{"routes": res})
 	}
+}
+
+// compute : itinéraires qui contournent les rues fermées à l'heure at.
+func (a *API) compute(ctx context.Context, from, to route.Point, mode route.Mode, opts route.Options, at time.Time) ([]route.Route, error) {
+	opts.Exclude = a.exclusions(ctx, from, to, mode, at)
+	res, err := a.cfg.Router.Routes(ctx, from, to, mode, opts)
+	if err != nil && len(opts.Exclude) > 0 && !errors.Is(err, route.ErrOutOfArea) {
+		// Départ ou arrivée dans la rue fermée (rue piétonne aux heures où l'on y habite…), ou
+		// zones refusées par Valhalla : mieux vaut un itinéraire qui l'emprunte que pas d'itinéraire.
+		if !errors.Is(err, route.ErrNoRoute) {
+			a.log.Warn("itinéraire avec rues fermées", "err", err, "zones", len(opts.Exclude))
+		}
+		opts.Exclude = nil
+		res, err = a.cfg.Router.Routes(ctx, from, to, mode, opts)
+	}
+	return res, err
+}
+
+const (
+	// maxDurations : Maison, Travail et les quatre dernières destinations, avec un peu de marge.
+	maxDurations = 8
+	// durationsAtOnce : ce que Valhalla calcule à la fois (deploy/base/valhalla.yaml). En envoyer
+	// plus ferait attendre les autres conducteurs sans rien accélérer.
+	durationsAtOnce = 2
+)
+
+type durationOut struct {
+	Duration float64 `json:"duration"` // s
+	Distance float64 `json:"distance"` // m
+}
+
+// durations : GET /v1/durations?from=lat,lon&to=lat,lon[&to=lat,lon…]&mode=car|moto|bike|walk
+// Durée et distance vers chaque arrivée, dans l'ordre demandé ; null sans itinéraire. Le calcul est
+// celui de /v1/route sans option, rues fermées comprises.
+func (a *API) durations(w http.ResponseWriter, r *http.Request) {
+	if a.cfg.Router == nil {
+		httpError(w, http.StatusServiceUnavailable, "itinéraires indisponibles")
+		return
+	}
+	q := r.URL.Query()
+	from, err := parsePoint(q.Get("from"))
+	mode, ok := routeModes[q.Get("mode")]
+	var to []route.Point
+	if asked := q["to"]; len(asked) <= maxDurations {
+		for _, s := range asked {
+			p, e := parsePoint(s)
+			to, err = append(to, p), errors.Join(err, e)
+		}
+	}
+	if err != nil || !ok || len(to) == 0 {
+		httpError(w, http.StatusBadRequest, fmt.Sprintf("attendu : from=lat,lon&to=lat,lon&mode=car|moto|bike|walk, %d arrivées au plus", maxDurations))
+		return
+	}
+	// Chaque arrivée est un calcul : elle compte comme un itinéraire.
+	if !a.routes.allowN(limitKey(a.clientIP(r)), len(to)) {
+		httpError(w, http.StatusTooManyRequests, "trop de calculs d'itinéraire, réessaie dans un instant")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	now := time.Now()
+	out, errs := make([]*durationOut, len(to)), make([]error, len(to))
+	slots := make(chan struct{}, durationsAtOnce)
+	var wg sync.WaitGroup
+	for i, p := range to {
+		wg.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			res, err := a.compute(ctx, from, p, mode, route.Options{}, now)
+			switch {
+			case errors.Is(err, route.ErrOutOfArea) || errors.Is(err, route.ErrNoRoute):
+			case err != nil:
+				errs[i] = err
+			case len(res) > 0:
+				out[i] = &durationOut{res[0].Duration, res[0].Distance}
+			}
+		})
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		if r.Context().Err() != nil {
+			return // l'app n'attend plus la réponse
+		}
+		a.log.Error("durées", "err", err)
+		if !slices.ContainsFunc(out, func(d *durationOut) bool { return d != nil }) {
+			httpError(w, http.StatusBadGateway, "calcul d'itinéraire indisponible")
+			return
+		}
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"durations": out})
 }
 
 // edges ajoute les limitations de vitesse du tracé (maquette en-route) quand le calculateur sait les
@@ -1362,7 +1444,10 @@ func newIPLimiter(every rate.Limit, burst int) *ipLimiter {
 	return &ipLimiter{every: every, burst: burst, clients: make(map[string]*limiterEntry)}
 }
 
-func (l *ipLimiter) allow(ip string) bool {
+func (l *ipLimiter) allow(ip string) bool { return l.allowN(ip, 1) }
+
+// allowN : n requêtes d'un coup, toutes ou aucune.
+func (l *ipLimiter) allowN(ip string, n int) bool {
 	now := time.Now()
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -1385,5 +1470,5 @@ func (l *ipLimiter) allow(ip string) bool {
 		l.clients[ip] = e
 	}
 	e.seen = now
-	return e.l.AllowN(now, 1)
+	return e.l.AllowN(now, n)
 }
