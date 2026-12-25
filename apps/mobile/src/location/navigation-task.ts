@@ -6,7 +6,7 @@ import * as TaskManager from 'expo-task-manager';
  * service au premier plan avec notification sur Android, mode « location » sur iOS. La permission
  * « pendant l'utilisation » suffit dans les deux cas, le guidage étant lancé par l'utilisateur.
  *
- * La tâche doit être définie au chargement du module, avant tout rendu : `app/_layout` l'importe.
+ * La tâche doit être définie au chargement du module, avant tout rendu : `index.ts` l'importe.
  */
 const TASK = 'zelo-guidage';
 

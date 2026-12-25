@@ -1,7 +1,7 @@
 {
   "name": "zelo-mobile",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "dependencies": {
     "@expo/ui": "~58.2.1",
     "@maplibre/maplibre-react-native": "^11.5.0",

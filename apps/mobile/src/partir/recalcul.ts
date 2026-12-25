@@ -30,7 +30,7 @@ import {
  * s'il faut partir au moins 5 min plus tôt ET qu'une rue fermée coupe le trajet prévu, elle prévient
  * et avance le rappel. Sans raison connue, rien : pas de trafic en direct autour de Reims.
  *
- * Définie au chargement du module, avant tout rendu : `app/_layout` l'importe.
+ * Définie au chargement du module, avant tout rendu : `index.ts` l'importe.
  */
 const TASK = 'zelo-partir';
 const FENETRE_MS = 3 * 3_600_000;
