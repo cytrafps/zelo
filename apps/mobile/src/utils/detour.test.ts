@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ageJours, ancien, datePrix, verdictDetour } from './detour.ts';
+import { ageJours, ancien, datePrix, ouverteProche, verdictDetour } from './detour.ts';
 
 const now = Date.parse('2026-12-14T09:00:00Z');
 const ilYa = (jours: number) => new Date(now - jours * 86_400_000).toISOString();
@@ -65,4 +65,17 @@ test('âge des prix', () => {
   assert.equal(ancien(ilYa(8), now), true);
   // Sans date par carburant (ancienne API) : la dernière mise à jour de la station.
   assert.equal(datePrix({ ...st('f', 0, 1.8), pricedAt: undefined }, 'E10'), ilYa(0));
+});
+
+test('station fermée : la plus proche ouverte qui vend ce carburant', () => {
+  const pont = st('pont', 1300, 1.789, 0, false);
+  const fermee = st('fermee', 300, 1.699, 0, false);
+  const gazole = { ...st('gazole', 400, 1.7), prices: { B7: 1.699 } };
+  const total = st('total', 600, 1.829);
+  const inconnue = st('inconnue', 900, 1.8, 0, null);
+  const r = ouverteProche(pont, [pont, fermee, gazole, total, inconnue], 'E10', depuis);
+  assert.equal(r?.s.id, 'total');
+  assert.ok(r && Math.abs(r.metres - 600) < 1);
+  assert.equal(ouverteProche(pont, [pont, fermee], 'E10', depuis), null);
+  assert.equal(ouverteProche(pont, [pont, fermee, gazole], null, depuis)?.s.id, 'gazole', 'sans carburant choisi : la plus proche ouverte');
 });

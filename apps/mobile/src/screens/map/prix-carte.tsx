@@ -73,7 +73,7 @@ export function CarburantSheet(props: { isPresented: boolean; fuel: Fuel; mode: 
  */
 export function PourTonPlein(props: { lignes: Ligne<FuelStation>[]; fuel: Fuel; now: number; c: Couleurs; onChanger: () => void; onOpen: (s: FuelStation) => void }) {
   const { lignes, fuel, now, c, onChanger, onOpen } = props;
-  // La nuit : un automate 24/24 le dit, puisque d'autres sont fermées.
+  // La nuit : une station à carte 24 h/24 le dit, puisque d'autres sont fermées.
   const nuit = lignes.some((l) => l.ferme);
   return (
     <View style={styles.section}>
@@ -102,7 +102,7 @@ export function PourTonPlein(props: { lignes: Ligne<FuelStation>[]; fuel: Fuel; 
             <RNText numberOfLines={1} style={[texte.secondaire, { color: c.texte.secondaire }]}>
               {l.ferme
                 ? fermee(l.s.opensAt, now)
-                : `à ${formatDistance(l.metres)}${nuit && l.s.automate ? ', automate 24/24' : ''}${l.ancien ? `, prix d’il y a ${ageJours(datePrix(l.s, fuel), now)} jours` : ''}`}
+                : `à ${formatDistance(l.metres)}${nuit && l.s.automate ? ', carte bancaire 24\u00a0h/24' : ''}${l.ancien ? `, prix relevés il y a ${ageJours(datePrix(l.s, fuel), now)} jours` : ''}`}
             </RNText>
           </View>
           <View style={styles.droite}>

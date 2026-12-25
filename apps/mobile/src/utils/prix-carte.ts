@@ -74,12 +74,12 @@ export function pourTonPlein<S extends Station>(
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const NBSP = '\u00a0';
 
-/** « Fermée, ouvre à 7 h », « Fermée, ouvre lundi à 7 h 30 » au-delà de 24 h, « Fermée » sans horaire. */
+/** « Fermée jusqu’à 7 h », « Fermée jusqu’à lundi 7 h 30 » au-delà de 24 h, « Fermée » sans horaire. */
 export function fermee(opensAt: string | null | undefined, now: number) {
   const t = opensAt ? Date.parse(opensAt) : NaN;
   if (Number.isNaN(t) || t <= now) return 'Fermée';
   const d = new Date(t);
   const m = d.getMinutes();
   const h = `${d.getHours()}${NBSP}h${m ? `${NBSP}${String(m).padStart(2, '0')}` : ''}`;
-  return `Fermée, ouvre ${t - now > 86_400_000 ? `${JOURS[d.getDay()]} ` : ''}à ${h}`;
+  return `Fermée jusqu’à ${t - now > 86_400_000 ? `${JOURS[d.getDay()]} ` : ''}${h}`;
 }

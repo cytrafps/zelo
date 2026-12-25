@@ -72,8 +72,8 @@ test('pour ton plein : une station fermée passe en fin de liste, sans gain, et 
 test('fermée : l’heure d’ouverture, le jour au-delà de 24 h', () => {
   const t = (h: number, min = 0, j = 0) => new Date(2026, 11, 21 + j, h, min).getTime();
   const nuit = t(23, 10);
-  assert.equal(fermee(new Date(t(7, 0, 1)).toISOString(), nuit), 'Fermée, ouvre à 7\u00a0h');
-  assert.equal(fermee(new Date(t(7, 30, 2)).toISOString(), nuit), `Fermée, ouvre ${['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][new Date(t(7, 30, 2)).getDay()]} à 7\u00a0h\u00a030`);
+  assert.equal(fermee(new Date(t(7, 0, 1)).toISOString(), nuit), 'Fermée jusqu’à 7\u00a0h');
+  assert.equal(fermee(new Date(t(7, 30, 2)).toISOString(), nuit), `Fermée jusqu’à ${['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][new Date(t(7, 30, 2)).getDay()]} 7\u00a0h\u00a030`);
   assert.equal(fermee(null, nuit), 'Fermée');
   assert.equal(fermee(new Date(t(22, 0)).toISOString(), nuit), 'Fermée', 'heure passée');
 });
