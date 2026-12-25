@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -605,6 +606,77 @@ func TestRoute(t *testing.T) {
 	// Hors zone : un code et le nom de la zone, pour proposer l'app de cartes du téléphone.
 	if rec := call(Config{Router: &fakeRouter{err: route.ErrOutOfArea}, ZoneNom: "la Marne"}, ok); !strings.Contains(rec.Body.String(), `"code":"hors_zone"`) || !strings.Contains(rec.Body.String(), `"zone":"la Marne"`) {
 		t.Errorf("hors zone : %s", rec.Body)
+	}
+}
+
+// byDestination répond selon la latitude d'arrivée, et note combien de calculs se croisent.
+type byDestination struct {
+	errs      map[float64]error
+	now, most atomic.Int32
+}
+
+func (b *byDestination) Routes(_ context.Context, _, to route.Point, _ route.Mode, _ route.Options) ([]route.Route, error) {
+	n := b.now.Add(1)
+	defer b.now.Add(-1)
+	for m := b.most.Load(); n > m && !b.most.CompareAndSwap(m, n); m = b.most.Load() {
+	}
+	time.Sleep(time.Millisecond)
+	if err := b.errs[to.Lat]; err != nil {
+		return nil, err
+	}
+	return []route.Route{{Duration: to.Lat * 10, Distance: to.Lat * 100}}, nil
+}
+
+func TestDurations(t *testing.T) {
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	get := func(h http.Handler, query string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/durations?"+query, nil))
+		return rec
+	}
+	api := func(r Router) http.Handler {
+		return New(&fakeStore{}, live.NewHub(0), quiet, Config{Router: r})
+	}
+	const from = "from=49.2,4&mode=car"
+	down := errors.New("valhalla: timeout")
+
+	if rec := get(api(nil), from+"&to=49,4"); rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("sans Valhalla : %d", rec.Code)
+	}
+
+	// Dans l'ordre demandé ; null sans itinéraire, et une panne sur une arrivée n'efface pas les autres.
+	r := &byDestination{errs: map[float64]error{46: route.ErrNoRoute, 45: route.ErrOutOfArea, 44: down}}
+	rec := get(api(r), from+"&to=48,4&to=46,4&to=45,4&to=44,4&to=47,4&to=43,4")
+	want := `{"durations":[{"duration":480,"distance":4800},null,null,null,{"duration":470,"distance":4700},{"duration":430,"distance":4300}]}`
+	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != want {
+		t.Errorf("%d %s", rec.Code, rec.Body)
+	}
+	if rec.Header().Get("Cache-Control") != "no-store" {
+		t.Error("une durée ne doit pas être mise en cache")
+	}
+	if n := r.most.Load(); n != durationsAtOnce {
+		t.Errorf("%d calculs à la fois, attendu %d", n, durationsAtOnce)
+	}
+
+	// Rien d'autre que des pannes : une erreur, pas « aucun itinéraire ».
+	if rec := get(api(r), from+"&to=44,4&to=46,4"); rec.Code != http.StatusBadGateway {
+		t.Errorf("panne : %d", rec.Code)
+	}
+
+	nine := strings.Repeat("&to=49,4", maxDurations+1)
+	for _, q := range []string{"", from, from + nine, from + "&to=49,4&to=95,4", from + "&to=49", "from=49.2,4&to=49,4&mode=velo", "to=49,4&mode=car"} {
+		if rec := get(api(r), q); rec.Code != http.StatusBadRequest {
+			t.Errorf("%q : %d", q, rec.Code)
+		}
+	}
+
+	// Le quota compte chaque arrivée, comme autant d'itinéraires : 20 d'un coup, pas 20 fois 8.
+	h := api(r)
+	eight := strings.Repeat("&to=49,4", maxDurations)
+	for i, code := range []int{200, 200, 429} {
+		if rec := get(h, from+eight); rec.Code != code {
+			t.Errorf("demande %d : %d, attendu %d", i+1, rec.Code, code)
+		}
 	}
 }
 

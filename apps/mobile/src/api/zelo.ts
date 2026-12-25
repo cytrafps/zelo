@@ -343,3 +343,9 @@ export function getRoutes(
   if (opts.avoid?.length) q.push(`avoid=${opts.avoid.join(',')}`);
   return request<{ routes: Route[] }>(`/v1/route?${q.join('&')}`, { signal }).then((r) => r.routes);
 }
+
+/** Durée (s) et distance (m) en voiture vers chaque arrivée, dans l'ordre ; null sans itinéraire. Huit arrivées au plus. */
+export function getDurations(from: LatLon, to: readonly LatLon[], signal?: AbortSignal) {
+  const q = [`from=${from.lat},${from.lon}`, ...to.map((p) => `to=${p.lat},${p.lon}`), 'mode=car'];
+  return request<{ durations: ({ duration: number; distance: number } | null)[] }>(`/v1/durations?${q.join('&')}`, { signal }).then((r) => r.durations);
+}
