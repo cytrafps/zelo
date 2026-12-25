@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 
-import { getRoutes } from '@/api/zelo';
+import { getDurations } from '@/api/zelo';
 import { cleDuree, Durees, type Duree } from '@/utils/durees';
 import type { LatLon } from '@/utils/geo';
 
 const memoire = new Durees();
 
 /**
- * Durée en voiture vers chaque lieu, par identifiant. Une requête à la fois : l'API en accorde une
- * par seconde. Sans réponse, le lieu s'affiche sans durée.
+ * Durée en voiture vers chaque lieu, par identifiant, en une seule requête. Sans réponse, le lieu
+ * s'affiche sans durée.
  */
 export function useDurees(depuis: LatLon | null, lieux: readonly (LatLon & { id: string })[]) {
   const [durees, setDurees] = useState<Record<string, Duree>>({});
@@ -19,21 +19,24 @@ export function useDurees(depuis: LatLon | null, lieux: readonly (LatLon & { id:
     const ctl = new AbortController();
     void (async () => {
       const now = Date.now();
-      const connues = lieux.flatMap((l) => {
+      const connues: Record<string, Duree> = {};
+      const manquants = lieux.filter((l) => {
         const d = memoire.lire(cleDuree(depuis, l), now);
-        return d ? [[l.id, d] as const] : [];
+        if (d) connues[l.id] = d;
+        return !d;
       });
-      if (connues.length) setDurees((v) => ({ ...v, ...Object.fromEntries(connues) }));
-      for (const l of lieux) {
-        const cle = cleDuree(depuis, l);
-        if (memoire.lire(cle, now)) continue;
-        const r = await getRoutes(depuis, l, 'car', {}, ctl.signal).catch(() => []);
-        if (ctl.signal.aborted) return;
-        if (!r[0]) continue;
-        const d = { secondes: r[0].duration, metres: r[0].distance };
-        memoire.garder(cle, d, Date.now());
-        setDurees((v) => ({ ...v, [l.id]: d }));
-      }
+      setDurees((v) => ({ ...v, ...connues }));
+      if (manquants.length === 0) return;
+      const recues = await getDurations(depuis, manquants, ctl.signal).catch(() => []);
+      if (ctl.signal.aborted) return;
+      const nouvelles: Record<string, Duree> = {};
+      manquants.forEach((l, i) => {
+        const r = recues[i];
+        if (!r) return;
+        nouvelles[l.id] = { secondes: r.duration, metres: r.distance };
+        memoire.garder(cleDuree(depuis, l), nouvelles[l.id], Date.now());
+      });
+      setDurees((v) => ({ ...v, ...nouvelles }));
     })();
     return () => ctl.abort();
     // `cles` dit tout ce qui change une durée : le départ à 1 km près et chaque lieu.
