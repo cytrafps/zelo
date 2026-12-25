@@ -64,6 +64,6 @@ images:
   - name: ghcr.io/cytrafps/zelo-api
     newTag: sha-539086c
   - name: ghcr.io/cytrafps/zelo-web
-    newTag: sha-deb86f8
+    newTag: sha-95a1c99
   - name: ghcr.io/cytrafps/zelo-valhalla
     newTag: osm-20261223-afa9629
