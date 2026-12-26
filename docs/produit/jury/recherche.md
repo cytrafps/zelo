@@ -2,6 +2,16 @@
 
 Maquette : `docs/maquettes/recherche.html`. Le jury est une **simulation** : 1 000 personas fictives jugées par Claude, voir [`jury-profils.md`](jury-profils.md).
 
+## En roulant (#373) : 18 / 20
+
+Décision : au-dessus de 10 km/h, la voix **remplace** le clavier, plutôt que de désactiver la recherche. Un conducteur qui roule a encore besoin de changer de destination ; lui retirer la recherche le pousserait à taper quand même. La reconnaissance vocale est celle du téléphone : Zelo n'enregistre pas le micro et n'ajoute pas de permission.
+
+- Le champ affiche « Dire où aller » et un micro dans un rond bleu ; un appui lance la voix.
+- Pastilles, trajet habituel et récents restent : ils se choisissent d'un doigt.
+- Hystérésis : le clavier revient sous 5 km/h, ou après 20 s sans nouvelle position (arrêt).
+
+V1 (16,5 / 20) : le champ ressemblait trop au champ normal, micro discret en bout de ligne ; 9 % s'attendaient au clavier. V2 met le micro dans un rond bleu et le texte en couleur principale. Par profil : client idéal 18,5 · débutant 17,5 · expert 18 · fidèle Waze 17,5 · sceptique 17 · pressé 18,5 · malvoyant 18 · designer 18. Reste un souhait (4 %) : dire « Maison » sans appuyer du tout (mot d'éveil), hors MVP.
+
 ## V3 (validée) : 9,6 / 10 (analyse senior 9,5)
 
 Corrige les cinq défauts de la V2.2 :
