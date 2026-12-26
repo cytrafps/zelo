@@ -29,6 +29,7 @@ import { isCovered, levelLabel, nearestCovered } from '@/utils/parked';
 import { ACTION_PIED, useParkingTimer } from '@/hooks/use-parking-timer';
 import { useStored } from '@/hooks/use-stored';
 import { afterDrive, useTrip, type TripTarget } from '@/hooks/use-trip';
+import { useEnRoulant } from '@/hooks/use-en-roulant';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { espace, rayon, texte, useTheme, type Couleurs } from '@/theme';
 import { FREED_FOR_MS } from '@/utils/car-events';
@@ -231,6 +232,8 @@ export function MapScreen() {
   const openReport = data.reports.find((r) => r.id === reportId) ?? null;
   // Pendant le guidage, la position vient du suivi précis de Guidance : pas de second abonnement.
   const location = useUserLocation(!guiding);
+  // #373 : au-dessus de 10 km/h, la recherche passe à la voix.
+  const enRoulant = useEnRoulant(location.allure);
   // Boussole pour le faisceau de la position, hors guidage seulement (le guidage suit le cap GPS).
   const compass = useCompass(location.granted && !guiding);
   /** Dernière position du guidage (un ref : la carte ne se redessine pas à chaque position). */
@@ -821,6 +824,7 @@ export function MapScreen() {
               onCategorie={montrer}
               onVoiture={() => setCarOpen(true)}
               onPlein={setRecherche}
+              enRoulant={enRoulant}
               encart={
                 category === 'carburant' && (
                   <PourTonPlein lignes={pourTonPleinLignes} fuel={fuel} now={now} c={c} onChanger={() => setChoixCarburant(true)} onOpen={(item) => setSelection({ kind: 'fuel', item })} />

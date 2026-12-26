@@ -1,12 +1,19 @@
 package app.zelo.auto
 
+import android.app.Activity
 import android.content.Intent
+import android.speech.RecognizerIntent
+import expo.modules.kotlin.Promise
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import org.json.JSONObject
 
 /** Pont avec l'app : adresse de l'API pour l'écran de la voiture, et connexions à Android Auto. */
 class ZeloAutoModule : Module() {
+  /** Écoute en cours, réglée au retour de l'écran de reconnaissance vocale. */
+  private var ecoute: Promise? = null
+
   override fun definition() = ModuleDefinition {
     Name("ZeloAuto")
     Events("onCarEvent")
@@ -64,7 +71,33 @@ class ZeloAutoModule : Module() {
     Function("rendreSon") {
       appContext.reactContext?.let { Voix.rendre(it) }
     }
+
+    // Recherche en roulant (#373) : l'écran de reconnaissance vocale du système. Zelo ne touche pas
+    // au micro et ne demande aucune permission ; le texte compris revient, ou null.
+    AsyncFunction("ecouter") { promise: Promise ->
+      val activity = appContext.currentActivity
+      val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
+        .putExtra(RecognizerIntent.EXTRA_PROMPT, "Dis où tu vas")
+      if (activity == null || intent.resolveActivity(activity.packageManager) == null) {
+        promise.resolve(null)
+        return@AsyncFunction
+      }
+      ecoute?.resolve(null)
+      ecoute = promise
+      activity.startActivityForResult(intent, ECOUTE)
+    }.runOnQueue(Queues.MAIN)
+
+    OnActivityResult { _, payload ->
+      if (payload.requestCode != ECOUTE) return@OnActivityResult
+      val texte = if (payload.resultCode == Activity.RESULT_OK) payload.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() else null
+      ecoute?.resolve(texte)
+      ecoute = null
+    }
   }
 }
+
+private const val ECOUTE = 7301
 
 private fun JSONObject.toMap(): Map<String, Any?> = keys().asSequence().associateWith { get(it) }
