@@ -255,7 +255,7 @@ const ETATS = {
           ['Un seul bouton', 'Le grand bouton arrête l\'écoute ; la recherche part toute seule à la fin de la phrase.']]
   },
   roule: {
-    champ: `<span class="txt ph">Dis où tu vas</span><span class="mic">${I.micro}</span>`,
+    champ: `<span class="txt ph">Dire où aller</span><span class="mic">${I.micro}</span>`,
     parle: true,
     clavier: false,
     liste: () => `<div class="chips">${chips()}</div>
@@ -267,7 +267,7 @@ const ETATS = {
     why: [['Pas de clavier au-dessus de 10 km/h', 'Taper en roulant tombe sous l\'article R412-6-1 du Code de la route. Le champ ne s\'ouvre plus au clavier : un appui lance la voix, avec la reconnaissance vocale du téléphone, sans que Zelo enregistre le micro.'],
           ['Un seul appui pour le reste', 'Les pastilles, le trajet habituel et les récents restent : ils se choisissent d\'un doigt, sans rien écrire.'],
           ['Pas de clignotement', 'Le clavier revient sous 5 km/h, ou après 20 secondes sans nouvelle position (arrêt). Entre 5 et 10 km/h, l\'écran garde l\'état précédent.'],
-          ['Rien à expliquer', 'Le champ dit seulement « Dis où tu vas », avec le micro dans un rond bleu : on voit qu\'il faut parler, pas taper. Pas de message d\'interdiction.']]
+          ['Rien à expliquer', 'Le champ dit seulement « Dire où aller », avec le micro dans un rond bleu : on voit qu\'il faut parler, pas taper. Pas de message d\'interdiction.']]
   },
   faute: {
     champ: `<span class="txt">Gambeta<span class="curseur"></span></span>${I.micro}`,

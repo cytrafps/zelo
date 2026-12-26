@@ -6,7 +6,7 @@ Maquette : `docs/maquettes/recherche.html`. Le jury est une **simulation** : 1 0
 
 Décision : au-dessus de 10 km/h, la voix **remplace** le clavier, plutôt que de désactiver la recherche. Un conducteur qui roule a encore besoin de changer de destination ; lui retirer la recherche le pousserait à taper quand même. La reconnaissance vocale est celle du téléphone : Zelo n'enregistre pas le micro et n'ajoute pas de permission.
 
-- Le champ affiche « Dis où tu vas » et un micro dans un rond bleu ; un appui lance la voix.
+- Le champ affiche « Dire où aller » et un micro dans un rond bleu ; un appui lance la voix.
 - Pastilles, trajet habituel et récents restent : ils se choisissent d'un doigt.
 - Hystérésis : le clavier revient sous 5 km/h, ou après 20 s sans nouvelle position (arrêt).
 
