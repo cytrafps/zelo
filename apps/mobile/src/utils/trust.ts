@@ -51,14 +51,15 @@ export function headline(t: Trust | undefined, b: Badge | null): string {
   }
 }
 
-/** « 88 % de chances d'être libre, vue il y a 6 min, 3 confirmations ». */
+/** « Vue il y a 6 min, 3 confirmations » : l'état est déjà dans le titre, pas de pourcentage (#364). */
 export function proofLine(t: Trust | undefined, now = Date.now()): string {
   if (!t || t.evidence === 0) return 'Aucune information depuis plus de 24 h, ni de l’opérateur, ni d’un conducteur.';
-  const parts = [`${Math.round(t.pFree * 100)} % de chances d’être libre`];
-  if (t.lastSeenAt) parts.push(`vue ${formatAgo(t.lastSeenAt, now)}`);
+  const parts: string[] = [];
+  if (t.lastSeenAt) parts.push(`Vue ${formatAgo(t.lastSeenAt, now)}`);
   const n = t.checks ?? 0;
   if (n > 0) parts.push(`${n} confirmation${n > 1 ? 's' : ''}`);
-  return parts.join(', ');
+  const ligne = parts.join(', ') || 'Selon l’opérateur';
+  return ligne.charAt(0).toUpperCase() + ligne.slice(1);
 }
 
 /**
@@ -67,8 +68,8 @@ export function proofLine(t: Trust | undefined, now = Date.now()): string {
  */
 export const RELIABILITY_MIN_CHECKS = 20;
 
-/** « Informations exactes 86 fois sur 100. » */
-export const reliabilityLine = (r: number) => `Informations exactes ${Math.round(r * 100)} fois sur 100.`;
+/** Un mot plutôt qu'un taux (#364) : « Informations fiables », « souvent justes », « souvent fausses ». */
+export const reliabilityLine = (r: number) => (r >= 0.9 ? 'Informations fiables' : r >= 0.7 ? 'Informations souvent justes' : 'Informations souvent fausses');
 
 /**
  * Points libres affichés sur le repère : ceux de l'opérateur, sauf quand des preuves terrain

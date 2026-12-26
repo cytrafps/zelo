@@ -1,5 +1,6 @@
 // Zones à faibles émissions (voir l'API /v1/zfe) : sans dépendance, testé avec `npm test`.
 import type { LatLon } from './geo.ts';
+import { lireHoraires, ouvert } from './horaires.ts';
 
 /** Vignettes, de la plus propre à la plus polluante (NC : sans vignette). */
 export const CRITAIR = ['EL', 'V1', 'V2', 'V3', 'V4', 'V5', 'NC'] as const;
@@ -66,8 +67,6 @@ export function paris(ms: number) {
   };
 }
 
-const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-
 /**
  * La règle s'applique-t-elle à cet instant ? `hours` suit opening_hours d'OSM : « 24/7 »,
  * « Mo-Fr 07:00-20:00 », « Mo-Fr 07:00-20:00; Sa 08:00-12:00 ». null si le format n'est pas
@@ -75,33 +74,10 @@ const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
  */
 export function ruleActive(hours: string | undefined, ms: number): boolean | null {
   if (!hours || hours.trim() === '24/7') return true;
+  const regles = lireHoraires(hours);
+  if (!regles) return null;
   const { weekday, minutes } = paris(ms);
-  let active = false;
-  for (const part of hours.split(';').map((x) => x.trim()).filter(Boolean)) {
-    const m = /^(?:([A-Za-z,\- ]+?)\s+)?((?:\d{2}:\d{2}-\d{2}:\d{2})(?:\s*,\s*\d{2}:\d{2}-\d{2}:\d{2})*)$/.exec(part);
-    if (!m) return null;
-    let days = new Set(DAYS.map((_, i) => i));
-    if (m[1]) {
-      days = new Set();
-      for (const spec of m[1].split(',').map((x) => x.trim())) {
-        const [a, b] = spec.split('-').map((x) => DAYS.indexOf(x.trim()));
-        if (a < 0 || (b !== undefined && b < 0)) return null;
-        for (let i = a; ; i = (i + 1) % 7) {
-          days.add(i);
-          if (b === undefined || i === b) break;
-        }
-      }
-    }
-    const today = days.has(weekday);
-    const yesterday = days.has((weekday + 6) % 7);
-    for (const range of m[2].split(',')) {
-      const [from, to] = range.trim().split('-').map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)));
-      // Une plage qui passe minuit (« 22:00-06:00 ») a commencé ce jour-là ou la veille.
-      const inside = to > from ? today && minutes >= from && minutes < to : (today && minutes >= from) || (yesterday && minutes < to);
-      if (inside) active = true;
-    }
-  }
-  return active;
+  return ouvert(regles, weekday, minutes);
 }
 
 /**
