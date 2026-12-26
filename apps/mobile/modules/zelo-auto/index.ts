@@ -16,6 +16,7 @@ type Native = {
   openApp(pkg: string): boolean;
   baisserSon(): void;
   rendreSon(): void;
+  ecouter(): Promise<string | null>;
   takeCarEvents(): CarEvent[];
   addListener(event: 'onCarEvent', listener: (e: CarEvent) => void): EventSubscription;
 };
@@ -49,3 +50,9 @@ export const openApp = (pkg: string): boolean => native?.openApp(pkg) ?? false;
 /** Baisse la musique des autres applis le temps d'une consigne (Android) ; `rendreSon` la remet. */
 export const baisserSon = () => native?.baisserSon();
 export const rendreSon = () => native?.rendreSon();
+
+/** Recherche en roulant (#373) : la reconnaissance vocale du téléphone ; null si annulée ou absente. */
+export const ecouter = (): Promise<string | null> => native?.ecouter() ?? Promise.resolve(null);
+
+/** La voix n'existe que là où le module natif est présent (Android). */
+export const voixDisponible = native !== null;

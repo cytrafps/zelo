@@ -13,6 +13,7 @@ import type { Duree } from '@/utils/durees';
 import { distance, formatDistance, type LatLon } from '@/utils/geo';
 import { NOM_LIEU, type Lieux } from '@/utils/lieux';
 import { formatDuration } from '@/utils/route';
+import { ecouter, voixDisponible } from '../../../modules/zelo-auto';
 
 import { iconeLieu } from './icone-lieu';
 import type { Category } from './pins';
@@ -64,6 +65,8 @@ type Props = {
   onPlein: (plein: boolean) => void;
   /** Les stations les moins chères, seulement quand « Carburant » est allumé sur la carte. */
   encart?: ReactNode;
+  /** Au-dessus de 10 km/h (#373) : pas de clavier, la voix le remplace. */
+  enRoulant: boolean;
 };
 
 /**
@@ -71,7 +74,7 @@ type Props = {
  * Maison et Travail, et trois réponses. Tiré vers le haut ou touché, il devient la recherche.
  */
 export function HomePanel(props: Props) {
-  const { c, haut, bottomInset, near, position, tete, proposition, parking, lieux, recents, durees, reponses, voiture, encart } = props;
+  const { c, haut, bottomInset, near, position, tete, proposition, parking, lieux, recents, durees, reponses, voiture, encart, enRoulant } = props;
   const { onSelect, onLieu, onModifier, onVider, onCategorie, onVoiture, onPlein } = props;
   const { height } = useWindowDimensions();
   const [query, setQuery] = useState('');
@@ -81,6 +84,19 @@ export function HomePanel(props: Props) {
   const { places, loading, failed } = useGeocode(plein ? query : '', near);
 
   useEffect(() => onPlein(plein), [plein, onPlein]);
+
+  // La voiture se met à rouler : le clavier se range, le champ passe à la voix.
+  useEffect(() => {
+    if (!enRoulant) return;
+    champ.current?.blur();
+    Keyboard.dismiss();
+  }, [enRoulant]);
+
+  const parler = async () => {
+    setCran('plein');
+    const dit = await ecouter();
+    if (dit) setQuery(dit);
+  };
 
   const ferme = () => {
     Keyboard.dismiss();
@@ -176,24 +192,44 @@ export function HomePanel(props: Props) {
       <View style={styles.rang}>
         <View style={[styles.champ, seul && styles.champSeul, { backgroundColor: c.fond.attenue }]}>
           <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} tintColor={c.texte.secondaire} size={24} />
-          <TextInput
-            ref={champ}
-            value={query}
-            onChangeText={setQuery}
-            onFocus={() => setCran('plein')}
-            placeholder="Rechercher une destination"
-            placeholderTextColor={seul ? c.texte.principal : c.texte.secondaire}
-            returnKeyType="search"
-            onSubmitEditing={() => !loading && places[0] && choisir(places[0])}
-            autoCorrect={false}
-            style={[styles.saisie, seul && styles.saisieSeule, { color: c.texte.principal }]}
-            accessibilityLabel="Rechercher une destination"
-          />
+          {enRoulant ? (
+            // Maquette recherche.html, « En roulant » : un appui lance la voix, jamais le clavier.
+            <Pressable
+              onPress={voixDisponible ? () => void parler() : undefined}
+              disabled={!voixDisponible}
+              accessibilityRole="button"
+              accessibilityLabel="Dire où aller"
+              style={styles.parler}
+            >
+              <Text numberOfLines={1} style={[styles.saisie, seul && styles.saisieSeule, { color: c.texte.principal }]}>
+                {query || 'Dire où aller'}
+              </Text>
+              {voixDisponible && (
+                <View style={[styles.micro, { backgroundColor: c.action }]}>
+                  <SymbolView name={{ ios: 'mic.fill', android: 'mic' }} tintColor={c.surAction} size={22} />
+                </View>
+              )}
+            </Pressable>
+          ) : (
+            <TextInput
+              ref={champ}
+              value={query}
+              onChangeText={setQuery}
+              onFocus={() => setCran('plein')}
+              placeholder="Rechercher une destination"
+              placeholderTextColor={seul ? c.texte.principal : c.texte.secondaire}
+              returnKeyType="search"
+              onSubmitEditing={() => !loading && places[0] && choisir(places[0])}
+              autoCorrect={false}
+              style={[styles.saisie, seul && styles.saisieSeule, { color: c.texte.principal }]}
+              accessibilityLabel="Rechercher une destination"
+            />
+          )}
           {loading ? <ActivityIndicator size="small" color={c.texte.secondaire} /> : null}
         </View>
         {plein && (
           <Pressable
-            onPress={() => (query ? (setQuery(''), champ.current?.focus()) : ferme())}
+            onPress={() => (query ? (setQuery(''), !enRoulant && champ.current?.focus()) : ferme())}
             accessibilityRole="button"
             accessibilityLabel={query ? 'Effacer la recherche' : 'Fermer la recherche'}
             style={({ pressed }) => [styles.fermer, { opacity: pressed ? 0.5 : 1 }]}
@@ -496,6 +532,8 @@ const styles = StyleSheet.create({
   champSeul: { height: 66, paddingHorizontal: espace[6] - 2 },
   saisie: { flex: 1, paddingVertical: 0, fontFamily: police, fontSize: 17 },
   saisieSeule: { fontSize: 19, fontWeight: '600' },
+  parler: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: espace[3], marginRight: -12 },
+  micro: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   fermer: { width: 48, height: 54, marginRight: -espace[3], alignItems: 'center', justifyContent: 'center' },
 
   lieux: { flexDirection: 'row', marginTop: 6 },

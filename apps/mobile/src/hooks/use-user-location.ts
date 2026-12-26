@@ -1,6 +1,8 @@
 import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
 
+import type { Allure } from '@/hooks/use-en-roulant';
+import { kmhDe } from '@/utils/en-roulant';
 import { course } from '@/utils/geo';
 import { within } from '@/utils/net';
 
@@ -21,6 +23,8 @@ const FIX_TIMEOUT_MS = 5_000;
 export function useUserLocation(watch = true) {
   const [permission, requestPermission] = Location.useForegroundPermissions();
   const [position, setPosition] = useState<Position | null>(null);
+  // Vitesse du dernier point : la recherche passe à la voix en roulant (#373).
+  const [allure, setAllure] = useState<Allure | null>(null);
   const lastCourse = useRef<{ heading: number | null; at: number }>({ heading: null, at: 0 });
   const granted = permission?.granted ?? false;
   // Jamais demandée au lancement (choix de design, accessibilite-vie-privee.md) : seulement sur un
@@ -33,6 +37,7 @@ export function useUserLocation(watch = true) {
     Location.watchPositionAsync({ accuracy: Location.Accuracy.Balanced, distanceInterval: 20 }, (l) => {
       lastCourse.current = { heading: course(l.coords), at: l.timestamp };
       setPosition({ lat: l.coords.latitude, lon: l.coords.longitude });
+      setAllure({ kmh: kmhDe(l.coords.speed), at: Date.now() });
     })
       .then((s) => (cancelled ? s.remove() : (sub = s)))
       .catch(() => {
@@ -61,5 +66,5 @@ export function useUserLocation(watch = true) {
   /** Cap de déplacement si l'on roule en ce moment, sinon null (voir `course`). */
   const heading = () => (Date.now() - lastCourse.current.at < HEADING_TTL_MS ? lastCourse.current.heading : null);
 
-  return { granted, position, locate, heading };
+  return { granted, position, allure, locate, heading };
 }
