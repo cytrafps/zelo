@@ -23,6 +23,7 @@ import { CLE_PROFIL, formatMetres, type ProfilVehicule } from '@/utils/vehicules
 import { FUELS, fuelLabel, HOME_KWH, LITRE_STEPS, routeCost, tripCost, type ChargeAt, type Combustion } from '@/utils/cost';
 import { arrivalPercent, LOW_PERCENT, type EvModel } from '@/utils/ev';
 import { CRITAIR, critairLabel, paris, refused, ruleActive, zoneAt, zoneCrossed, type Critair, type Zone } from '@/utils/zfe';
+import { formatHoraires } from '@/utils/horaires';
 
 import { driveTo } from './car-sheet';
 import { EtapesFeuille } from './etapes-feuille';
@@ -626,7 +627,9 @@ function ZfeNotice(props: {
     );
 
   if (!refused(vignette, rule)) return null;
-  const hours = rule.hours && rule.hours !== '24/7' ? ` (${rule.hours})` : '';
+  // Horaires écrits en français ; format inconnu : rien plutôt que le texte brut d'OSM (#364).
+  const ecrit = rule.hours && rule.hours !== '24/7' ? formatHoraires(rule.hours) : null;
+  const hours = ecrit ? ` (${ecrit.charAt(0).toLowerCase()}${ecrit.slice(1)})` : '';
   // Horaires compris et hors plage à l'arrivée : on le dit sans alerter. Format inconnu (null) :
   // la règle est tenue pour permanente, horaires affichés.
   if (ruleActive(rule.hours, arrive) === false)

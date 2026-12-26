@@ -662,7 +662,7 @@ const styles = StyleSheet.create({
   askHead: { flexDirection: 'row', alignItems: 'center', gap: espace[3] },
   askIcon: { width: 44, height: 44 },
   askTitle: { fontFamily: police, fontSize: 20, lineHeight: 26, fontWeight: '700' },
-  askSub: { fontFamily: police, fontSize: 15, lineHeight: 20 },
+  askSub: { fontFamily: police, fontSize: 16, lineHeight: 22 },
   askButtons: { flexDirection: 'row', gap: espace[2] },
   askButton: { flex: 1, height: 56, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   askLabel: { fontFamily: police, fontSize: 19, fontWeight: '700' },
@@ -678,7 +678,7 @@ const styles = StyleSheet.create({
   areaName: { fontFamily: police, fontSize: 16, fontWeight: '600' },
   areaFacts: { fontFamily: police, fontSize: 16, fontVariant: ['tabular-nums'] },
   warning: { position: 'absolute', left: espace[2], maxWidth: '90%', backgroundColor: 'rgba(160,82,0,0.95)', borderRadius: rayon.s, paddingHorizontal: espace[3], paddingVertical: espace[2] },
-  warningText: { color: '#FFFFFF', fontFamily: police, fontSize: 14, fontWeight: '600' },
+  warningText: { color: '#FFFFFF', fontFamily: police, fontSize: 16, fontWeight: '600' },
   alert: {
     position: 'absolute',
     left: espace[2],

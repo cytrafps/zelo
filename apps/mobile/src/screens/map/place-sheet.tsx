@@ -6,6 +6,7 @@ import { type Booking, type ChargePoint, type ChargeStation, type FuelStation, t
 import { fuelLabel, type Combustion, type Fuel } from '@/utils/cost';
 import { ageJours, ancien, CLE_PLEIN, datePrix, ouverteProche, PLEIN_DEFAUT, verdictDetour } from '@/utils/detour';
 import { fermee } from '@/utils/prix-carte';
+import { formatHoraires } from '@/utils/horaires';
 import { REPORT_META, texte, useTheme, type Couleurs } from '@/theme';
 import { fitsCar, stationName } from '@/utils/charge';
 import type { EvModel } from '@/utils/ev';
@@ -397,7 +398,9 @@ function ParkingDetails({ p, c, onGo }: { p: Parking; c: Couleurs; onGo: () => v
   if (p.maxHeight !== null) rows.push(heightFact(profil, p.maxHeight));
   if (p.disabled !== null) rows.push(['Places PMR', String(p.disabled)]);
   if (p.charging !== null) rows.push(['Places avec recharge', String(p.charging)]);
-  if (p.openingHours) rows.push(['Horaires', p.openingHours === '24/7' ? '24 h/24, 7 j/7' : p.openingHours]);
+  // Horaires d'OSM écrits en français ; format inconnu : la ligne n'apparaît pas (#364).
+  const horaires = p.openingHours ? formatHoraires(p.openingHours) : null;
+  if (horaires) rows.push(['Horaires', horaires]);
   else if (p.booking?.hours) rows.push(['Horaires', p.booking.hours]);
 
   const subtitle = [p.operator || null, p.parkRide ? 'Parc relais' : null, p.name ? PARKING_KIND[p.kind] : null]

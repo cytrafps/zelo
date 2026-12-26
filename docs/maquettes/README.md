@@ -61,6 +61,12 @@ Ce qui suit fait foi quand deux maquettes se contredisent (passe de cohérence d
 - le trafic « fluide » / « ralenti » et le trajet plus rapide (guidage) : aucune source de vitesses en direct n'est encore choisie (données ouvertes, API payante ou vitesses partagées par les conducteurs Zelo) ;
 - la vue 3D de Zelo sur l'écran de la voiture (conduite, parcours Android) : l'[ADR 0011](../adr/0011-android-auto-parking-recharge.md) retient les catégories parking et recharge d'Android Auto, qui ne permettent pas de dessiner sa propre carte ; il faudrait la catégorie navigation et sa revue par Google ([ADR 0037](../adr/0037-android-auto-guidage.md), proposée).
 
+## Écarts acceptés entre l'app et les maquettes (#364)
+
+- **Bleu d'action** : l'app garde le bleu du système (`#0B57D0` sur Android, `#007AFF` sur iPhone, `theme.ts`), comme le demande `AGENTS.md`. Le `#3E6AE1` de certaines maquettes n'est qu'un repère de maquette.
+- **« km/h » sous le compteur** : 13 px, seule exception à la règle des 16 px en roulant. C'est l'unité d'un chiffre de 40 px, pas un texte à lire.
+- **Aperçu** : un seul « Partir », comme le dit la règle de l'aperçu ci-dessous ; ce qui manque encore, c'est l'écart et la raison de chaque variante.
+
 ## Reims en 3D : d'où viennent les données
 
 - **Bâtiments** : 2 659 bâtiments de la BD TOPO, avec leur forme et leur hauteur réelles.
