@@ -202,7 +202,7 @@ export function HomePanel(props: Props) {
               style={styles.parler}
             >
               <Text numberOfLines={1} style={[styles.saisie, seul && styles.saisieSeule, { color: c.texte.principal }]}>
-                {query || 'Dis où tu vas'}
+                {query || 'Dire où aller'}
               </Text>
               {voixDisponible && (
                 <View style={[styles.micro, { backgroundColor: c.action }]}>

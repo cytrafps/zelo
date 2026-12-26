@@ -79,7 +79,7 @@ class ZeloAutoModule : Module() {
       val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
-        .putExtra(RecognizerIntent.EXTRA_PROMPT, "Dis où tu vas")
+        .putExtra(RecognizerIntent.EXTRA_PROMPT, "Où aller ?")
       if (activity == null || intent.resolveActivity(activity.packageManager) == null) {
         promise.resolve(null)
         return@AsyncFunction
