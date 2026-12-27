@@ -1,56 +1,83 @@
 // Véhicule du conducteur : hauteur (parkings), Crit'Air (ZFE), carburant (prix).
-// Maquette : docs/maquettes/premier.html. Cotes tirées du registre RDW (docs/produit/recherches/rdw-dimensions.py).
+// Fiche lue sur la carte grise (cases K et D.2), complétée par l'API d'après le registre RDW (ADR 0038).
+// Maquette : docs/maquettes/vehicule-revelation.html.
 
 export type Carburant = 'essence' | 'diesel' | 'hybride' | 'electrique';
 
-/** Une génération d'un modèle : les cotes changent d'une génération à l'autre. */
-export type Generation = { de: number; a: number | null; hauteur: number; longueur: number };
+/** Réponse de GET /v1/vehicules. Une valeur absente est inconnue. */
+export type Fiche = {
+  marque: string;
+  modele: string;
+  hauteur?: number;
+  longueur?: number;
+  largeur?: number;
+  empattement?: number;
+  masseVide?: number;
+  ptac?: number;
+  places?: number;
+  cylindree?: number;
+  puissanceKw?: number;
+  energie?: 'essence' | 'diesel' | 'hybride' | 'electrique' | 'gpl' | 'gnv';
+  co2?: number;
+  consommation?: number;
+  euro?: string;
+  /** La variante et la version de D.2 ont été retrouvées ; sinon, fiche de tout le numéro de réception. */
+  exact: boolean;
+};
 
-export type Modele = { id: string; nom: string; carburants: Carburant[]; generations: Generation[] };
-
-/** Ce que Zelo garde sur le téléphone, une fois le modèle choisi. */
-export type ProfilVehicule = { modele: string; nom: string; annee: number; hauteur: number; longueur: number; carburant: Carburant };
+/**
+ * Ce que Zelo garde sur le téléphone. `modele` vaut « carte-grise » quand la fiche vient de la carte
+ * grise, « saisie » pour une hauteur tapée à la main ; les profils des versions précédentes gardent
+ * l'identifiant de l'ancien catalogue.
+ */
+export type ProfilVehicule = {
+  modele: string;
+  nom: string;
+  /** Année de première immatriculation (case B), si connue. */
+  annee: number | null;
+  hauteur: number;
+  longueur: number;
+  carburant: Carburant;
+  /** Norme Euro (case V.9 ou registre) : donne le Crit'Air exact. */
+  euro?: number;
+  fiche?: Fiche;
+};
 
 export const CLE_PROFIL = 'zelo.vehicule.profil';
 export const CLE_PREMIER = 'zelo.premier-lancement';
 
-// shortcut: catalogue embarqué des modèles les plus courants, en attendant un endpoint de l'API sur le
-// registre RDW complet (AGENTS.md : l'API est la seule source de données). À remplacer dès que l'endpoint existe.
-export const MODELES: Modele[] = [
-  { id: 'renault-clio', nom: 'Renault Clio', carburants: ['essence', 'diesel', 'hybride'], generations: [{ de: 2019, a: null, hauteur: 1.44, longueur: 4.05 }] },
-  { id: 'peugeot-208', nom: 'Peugeot 208', carburants: ['essence', 'diesel', 'electrique'], generations: [{ de: 2019, a: null, hauteur: 1.44, longueur: 4.06 }] },
-  {
-    id: 'volkswagen-polo',
-    nom: 'Volkswagen Polo',
-    carburants: ['essence', 'diesel'],
-    generations: [
-      // 6R et 6C, même réception CE (e1*2001/116*0510) : 1,44 ou 1,46 m selon la version, on garde 1,46.
-      { de: 2009, a: 2017, hauteur: 1.46, longueur: 3.97 },
-      { de: 2017, a: 2021, hauteur: 1.43, longueur: 4.05 },
-      { de: 2022, a: null, hauteur: 1.44, longueur: 4.07 },
-    ],
-  },
-  { id: 'renault-trafic-l1h1', nom: 'Renault Trafic L1H1', carburants: ['diesel'], generations: [{ de: 2014, a: null, hauteur: 1.94, longueur: 5.08 }] },
-  { id: 'renault-trafic-l2h2', nom: 'Renault Trafic L2H2', carburants: ['diesel'], generations: [{ de: 2014, a: null, hauteur: 2.48, longueur: 5.48 }] },
-];
+const RE_K = /^E[0-9]{1,2}\*[0-9]{2,4}\/[0-9]{2,4}(\*[0-9]{2,4}\/[0-9]{2,4})?\*[0-9]{3,5}(\*[0-9]{1,3})?$/;
 
-const sansAccents = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-
-/** Modèles dont le nom contient chaque mot tapé, accents et casse ignorés. */
-export function chercher(requete: string, modeles = MODELES): Modele[] {
-  const mots = sansAccents(requete).split(/\s+/).filter(Boolean);
-  return modeles.filter((m) => mots.every((w) => sansAccents(m.nom).includes(w)));
+/** Case K recopiée : espaces retirés, « e » minuscule ; null si elle n'a pas la forme d'une réception CE. */
+export function lireK(k: string): string | null {
+  const s = k.replace(/\s+/g, '').toUpperCase();
+  return RE_K.test(s) ? 'e' + s.slice(1) : null;
 }
 
-/** Libellé d'une génération : « 2017 à 2021 », « 2022 et après ». */
-/**
- * Génération proposée avant que le conducteur choisisse son année : la plus haute (la plus récente
- * à hauteur égale). Zelo ne présélectionne jamais une hauteur plus basse que la vraie.
- */
-export const plusHaute = (m: Modele): Generation =>
-  m.generations.reduce((h, g) => (g.hauteur >= h.hauteur ? g : h));
+/** Année d'une date JJ/MM/AAAA (case B), ou null. */
+export function lireAnnee(b: string): number | null {
+  const m = /(?:^|\D)((?:19|20)\d{2})\s*$/.exec(b.trim());
+  const a = m ? Number(m[1]) : NaN;
+  return a >= 1950 && a <= new Date().getFullYear() ? a : null;
+}
 
-export const periode = (g: Generation) => (g.a === null ? `${g.de} et après` : `${g.de} à ${g.a}`);
+const CARB: Record<NonNullable<Fiche['energie']>, Carburant> = { essence: 'essence', diesel: 'diesel', hybride: 'hybride', electrique: 'electrique', gpl: 'essence', gnv: 'essence' };
+
+/** Le profil d'une fiche ; null sans hauteur (le seul chiffre dont dépend un parking). */
+export function profilDe(f: Fiche, annee: number | null): ProfilVehicule | null {
+  if (!f.hauteur) return null;
+  const euro = Number.parseInt(f.euro ?? '', 10);
+  return {
+    modele: 'carte-grise',
+    nom: [f.marque, f.modele].filter(Boolean).join(' '),
+    annee,
+    hauteur: f.hauteur,
+    longueur: f.longueur ?? 0,
+    carburant: CARB[f.energie ?? 'essence'],
+    euro: euro >= 1 && euro <= 7 ? euro : undefined,
+    fiche: f,
+  };
+}
 
 /**
  * Vignette Crit'Air d'une voiture particulière d'après le carburant et l'année de première immatriculation
@@ -61,6 +88,23 @@ export function critair(carburant: Carburant, annee: number): 0 | 1 | 2 | 3 | 4 
   if (carburant === 'diesel') return annee >= 2011 ? 2 : annee >= 2006 ? 3 : annee >= 2001 ? 4 : annee >= 1997 ? 5 : null;
   return annee >= 2011 ? 1 : annee >= 2006 ? 2 : annee >= 1997 ? 3 : null;
 }
+
+/**
+ * Crit'Air d'une voiture particulière : d'après la norme Euro quand elle est connue (arrêté du 21 juin
+ * 2016, annexe 1), sinon d'après l'année. Le GPL, le GNV et l'hybride rechargeable ont la vignette 1.
+ */
+export function critairDe(p: Pick<ProfilVehicule, 'carburant' | 'annee' | 'euro' | 'fiche'>): 0 | 1 | 2 | 3 | 4 | 5 | null {
+  if (p.carburant === 'electrique') return 0;
+  if (p.carburant === 'hybride' || p.fiche?.energie === 'gpl' || p.fiche?.energie === 'gnv') return 1;
+  const e = p.euro;
+  if (e) {
+    if (p.carburant === 'diesel') return e >= 5 ? 2 : e === 4 ? 3 : e === 3 ? 4 : e === 2 ? 5 : null;
+    return e >= 5 ? 1 : e === 4 ? 2 : e >= 2 ? 3 : null;
+  }
+  return p.annee ? critair(p.carburant, p.annee) : null;
+}
+
+export const libelleCritair = (v: ReturnType<typeof critairDe>) => (v === null ? null : v === 0 ? 'Crit’Air verte' : `Crit’Air ${v}`);
 
 /** Marge sous une barre de hauteur, comme dans les maquettes. */
 export const MARGE = 0.05;
@@ -75,6 +119,9 @@ export function passeSous(profil: Pick<ProfilVehicule, 'hauteur'> | null, limite
 }
 
 export const formatMetres = (m: number) => `${m.toFixed(2).replace('.', ',')} m`;
+
+/** « 4,1 L/100 km » */
+export const formatConso = (l: number) => `${l.toFixed(1).replace('.', ',')} L/100 km`;
 
 /**
  * Ligne « Hauteur max. » d'un parking ou d'une borne : la limite seule tant que le véhicule est

@@ -7,7 +7,7 @@ import { useStored } from '@/hooks/use-stored';
 import { texte, useTheme, type Couleurs } from '@/theme';
 import { CLE_PLEIN, PLEIN_DEFAUT, PLEINS } from '@/utils/detour';
 import { formatJour, formatKm, formatMois, jour, ligneCT, lireJour, lireMois, type Entretien, type Resultat } from '@/utils/entretien';
-import { CLE_PROFIL, critair, formatMetres, type Carburant, type ProfilVehicule } from '@/utils/vehicules';
+import { CLE_PROFIL, critairDe, formatMetres, libelleCritair, type Carburant, type ProfilVehicule } from '@/utils/vehicules';
 
 type Saisie = 'ct' | 'revision' | 'km' | 'plein';
 
@@ -19,10 +19,8 @@ const RESULTATS: [Resultat, string, string][] = [
 
 const CARBURANT: Record<Carburant, string> = { essence: 'essence', diesel: 'diesel', hybride: 'hybride', electrique: 'électrique' };
 
-const resume = (p: ProfilVehicule) => {
-  const v = critair(p.carburant, p.annee);
-  return [formatMetres(p.hauteur), v === null ? null : v === 0 ? 'Crit’Air verte' : `Crit’Air ${v}`, CARBURANT[p.carburant], String(p.annee)].filter(Boolean).join(', ');
-};
+const resume = (p: ProfilVehicule) =>
+  [formatMetres(p.hauteur), libelleCritair(critairDe(p)), CARBURANT[p.carburant], p.annee ? String(p.annee) : null].filter(Boolean).join(', ');
 
 const revision = (e: Entretien) =>
   [e.revision?.mois ? formatMois(e.revision.mois) : null, e.revision?.km ? formatKm(e.revision.km) : null].filter(Boolean).join(', ou ') || null;

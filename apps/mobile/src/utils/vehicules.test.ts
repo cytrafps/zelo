@@ -2,23 +2,49 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { chercher, critair, formatMetres, ligneHauteur, MODELES, passeSous, periode, plusHaute } from './vehicules.ts';
+import { critair, critairDe, formatConso, formatMetres, libelleCritair, ligneHauteur, lireAnnee, lireK, passeSous, profilDe, type Fiche } from './vehicules.ts';
 
-test('chercher ignore accents, casse et ordre des mots', () => {
-  assert.deepEqual(chercher('polo').map((m) => m.id), ['volkswagen-polo']);
-  assert.deepEqual(chercher('TRAFIC h2').map((m) => m.id), ['renault-trafic-l2h2']);
-  assert.equal(chercher('peugeot 208')[0]?.id, 'peugeot-208');
-  assert.equal(chercher('zoe').length, 0);
+test('case K : forme de réception CE seulement, jamais une plaque ni un numéro de série', () => {
+  assert.equal(lireK(' E1*2001/116*0510*25 '), 'e1*2001/116*0510*25');
+  assert.equal(lireK('e4*2007/46*1293'), 'e4*2007/46*1293');
+  assert.equal(lireK('AB-123-CD'), null);
+  assert.equal(lireK('WVWZZZ6RZGY123456'), null);
 });
 
-test('la Polo change de cotes selon la génération (RDW)', () => {
-  const polo = MODELES.find((m) => m.id === 'volkswagen-polo')!;
-  assert.deepEqual(polo.generations.map(periode), ['2009 à 2017', '2017 à 2021', '2022 et après']);
-  assert.deepEqual(polo.generations.map((g) => g.hauteur), [1.46, 1.43, 1.44]);
-  // Avant le choix de l'année : la plus haute, jamais une hauteur trop basse.
-  assert.equal(plusHaute(polo).de, 2009);
-  const clio = MODELES.find((m) => m.id === 'renault-clio')!;
-  assert.equal(plusHaute(clio), clio.generations.at(-1));
+test('case B : année de première immatriculation', () => {
+  assert.equal(lireAnnee('14/03/2016'), 2016);
+  assert.equal(lireAnnee('2016'), 2016);
+  assert.equal(lireAnnee('14/03'), null);
+  assert.equal(lireAnnee('01/01/2999'), null);
+});
+
+const POLO: Fiche = { marque: 'Volkswagen', modele: 'Polo', hauteur: 1.46, longueur: 3.97, energie: 'essence', euro: '6', consommation: 4.1, exact: true };
+
+test('profil tiré de la fiche du registre', () => {
+  const p = profilDe(POLO, 2016)!;
+  assert.deepEqual([p.modele, p.nom, p.annee, p.hauteur, p.longueur, p.carburant, p.euro], ['carte-grise', 'Volkswagen Polo', 2016, 1.46, 3.97, 'essence', 6]);
+  assert.equal(profilDe({ ...POLO, hauteur: undefined }, null), null);
+  assert.equal(profilDe({ ...POLO, energie: 'gpl' }, null)!.carburant, 'essence');
+});
+
+test('Crit’Air exact d’après la norme Euro, sinon d’après l’année', () => {
+  const p = (carburant: 'essence' | 'diesel' | 'hybride' | 'electrique', euro?: number, annee: number | null = null) => critairDe({ carburant, euro, annee });
+  assert.equal(p('essence', 6), 1);
+  assert.equal(p('essence', 4), 2);
+  assert.equal(p('essence', 2), 3);
+  assert.equal(p('diesel', 6), 2);
+  assert.equal(p('diesel', 4), 3);
+  assert.equal(p('diesel', 3), 4);
+  assert.equal(p('diesel', 2), 5);
+  assert.equal(p('electrique'), 0);
+  assert.equal(p('hybride'), 1);
+  // Diesel de 2010 en Euro 5 : l'année seule aurait donné 3.
+  assert.equal(p('diesel', 5, 2010), 2);
+  assert.equal(p('diesel', undefined, 2010), 3);
+  assert.equal(p('essence'), null);
+  assert.equal(critairDe({ carburant: 'essence', annee: null, fiche: { ...POLO, energie: 'gnv' } }), 1);
+  assert.equal(libelleCritair(0), 'Crit’Air verte');
+  assert.equal(libelleCritair(null), null);
 });
 
 test("Crit’Air selon carburant et année", () => {
@@ -43,6 +69,7 @@ test('hauteur : marge de 5 cm, et jamais de supposition sans véhicule', () => {
 test('format des hauteurs à la française', () => {
   assert.equal(formatMetres(1.4), '1,40 m');
   assert.equal(formatMetres(2.48), '2,48 m');
+  assert.equal(formatConso(4.1), '4,1 L/100 km');
 });
 
 test('ligneHauteur : la limite seule sans véhicule, sinon le verdict avec la marge de 5 cm', () => {
