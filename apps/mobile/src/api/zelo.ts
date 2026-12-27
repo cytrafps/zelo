@@ -8,6 +8,7 @@ import type { Route } from '@/utils/route';
 import type { EvModel } from '@/utils/ev';
 import type { Fermeture } from '@/utils/partir';
 import type { Trust } from '@/utils/trust';
+import type { Fiche } from '@/utils/vehicules';
 import type { Zone } from '@/utils/zfe';
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080').replace(/\/$/, '');
@@ -248,6 +249,13 @@ export const getFuelPrice = (b: BBox, fuel: string, signal?: AbortSignal) =>
 
 /** Voitures électriques (Open EV Data) : batterie et consommation, pour estimer l'autonomie. */
 export const getEvModels = () => request<{ updated: string; models: EvModel[] }>('/v1/ev-models').then((r) => r.models);
+
+/**
+ * Fiche du modèle désigné par les cases K et D.2 de la carte grise (ADR 0038). Rien d'autre ne part :
+ * ni plaque, ni numéro de série, ni titulaire.
+ */
+export const getVehicule = (k: string, d2: string, signal?: AbortSignal) =>
+  request<Fiche>(`/v1/vehicules?k=${encodeURIComponent(k)}&d2=${encodeURIComponent(d2)}`, { signal }, false, 25_000);
 
 /** Zones à faibles émissions qui touchent la zone, en vigueur ou à venir. */
 export const getZones = (b: BBox, s?: AbortSignal) => list<Zone>('/v1/zfe', b, s);

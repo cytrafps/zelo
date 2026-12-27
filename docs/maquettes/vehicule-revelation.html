@@ -9,7 +9,7 @@
 /* Véhicule V12 (#462) : le scan de la carte grise devient une révélation. Trois temps : un scanner
    vivant (cinq cadres qui s'allument), la voiture en 3D dans sa couleur avec quatre chiffres, puis
    la fiche complète par sections. Modèle 3D : la citadine maison de reims-3d/modeles (vehicles.py),
-   une silhouette par type de carrosserie, pas une Polo. Valeurs de démonstration d'une Polo 1.0 TSI 95 de 2016. */
+   une silhouette par type de carrosserie, pas une Polo. Valeurs d'une Polo 1.0 TSI 95 de 2016, telles que GET /v1/vehicules les renvoie (registre RDW). */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -169,9 +169,9 @@ h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;letter-spacing:-.02em;margi
         <dt>La vignette Crit’Air</dt>
         <dd>Dessinée comme la vraie, dans sa couleur officielle : violet pour la 1. C’est l’élément que tout conducteur reconnaît.</dd>
         <dt>Comparaison</dt>
-        <dd>« Moins gourmande que 71 % des voitures essence de 2016 » : calculée sur le suivi CO2 de l’Agence européenne pour l’environnement. Une seule comparaison, celle qui donne du sens au chiffre.</dd>
+        <dd>« Moins gourmande que 71 % des voitures essence de 2016 » : calculée sur les voitures du registre RDW de la même année et de la même énergie. Une seule comparaison, celle qui donne du sens au chiffre.</dd>
         <dt>Caractéristiques</dt>
-        <dd>Quatre sections, chacune avec sa source : Dimensions (RDW), Moteur et Environnement (carte grise et Agence européenne pour l’environnement), Carte grise. Vingt valeurs, sans un mot d’explication.</dd>
+        <dd>Quatre sections, chacune avec sa source : Dimensions (RDW), Moteur et Environnement (RDW et carte grise), Carte grise. Vingt valeurs, sans un mot d’explication.</dd>
         <dt>Ce qui part à l’API</dt>
         <dd>Seuls K et D.2, qui désignent un modèle partagé par des milliers de voitures. Tout le reste est lu et gardé sur le téléphone.</dd>
         <dt>Modèle 3D</dt>
@@ -4025,8 +4025,8 @@ const barre = (t) => `<div class="barre"><button aria-label="Retour">${retour}</
 
 // Carte grise : cases réelles du certificat français. lit : lue par le scan (ordre d'allumage)
 function carteGrise({ plat = false, lit = true } = {}) {
-  const C = [['A', null], ['B', '14/03/2016'], ['C.1', null], ['D.1', 'VOLKSWAGEN'], ['D.2', '6R AJYBA1 FM6FM6BG001N2KUNH'], ['D.3', 'POLO'], ['E', null], ['F.2', '1580'],
-    ['J.1', 'VP'], ['K', 'e1*2001/116*0242*31'], ['P.1', '999'], ['P.2', '70'], ['P.3', 'ES'], ['P.6', '5'], ['S.1', '5'], ['V.7', '106'], ['V.9', '715/2007*136/2014W']];
+  const C = [['A', null], ['B', '14/03/2016'], ['C.1', null], ['D.1', 'VOLKSWAGEN'], ['D.2', '6R ABCHZB FM5FM5DF002E2VR67MM64'], ['D.3', 'POLO'], ['E', null], ['F.2', '1560'],
+    ['J.1', 'VP'], ['K', 'e1*2001/116*0510*25'], ['P.1', '999'], ['P.2', '70'], ['P.3', 'ES'], ['P.6', '5'], ['S.1', '5'], ['V.7', '94'], ['V.9', '715/2007*136/2014W']];
   const ordre = ['K', 'D.2', 'B', 'P.3', 'V.9'];
   return `<div class="cg${plat ? ' plat' : ''}"><div class="ent"><span>CERTIFICAT D’IMMATRICULATION</span><span>RF</span></div><div class="grille">${C.map(([k, v]) => {
     const i = ordre.indexOf(k), cls = v === null ? ' cache' : plat && (k === 'K' || k === 'D.2') ? ' k' : !plat && lit && i >= 0 ? ' lit' : '';
@@ -4042,27 +4042,27 @@ function ecran() {
     <div class="titre"><div class="marque">Volkswagen</div><h3>Polo 1.0 TSI</h3><p>Essence, 2016, 5 places</p></div>
     <div class="teintes" role="group" aria-label="Couleur de la voiture">${TEINTES.map(([n, c], i) => `<button aria-label="${n}" aria-pressed="${S.teinte === i}" data-teinte="${i}" style="--c:${c}"></button>`).join('')}</div>
     <div class="tuiles">
-      <div class="tuile" style="--d:.15s"><div class="n" data-to="1.45" data-dec="2">0<small>m</small></div><div class="l">de haut</div></div>
+      <div class="tuile" style="--d:.15s"><div class="n" data-to="1.46" data-dec="2">0<small>m</small></div><div class="l">de haut</div></div>
       <div class="tuile ca" style="--d:.27s"><div class="vignette" aria-label="Crit’Air 1"><span>1</span></div><div class="l">Toutes les ZFE</div></div>
-      <div class="tuile" style="--d:.39s"><div class="n" data-to="4.6" data-dec="1">0<small>L/100${NB}km</small></div><div class="l">environ</div></div>
+      <div class="tuile" style="--d:.39s"><div class="n" data-to="4.1" data-dec="1">0<small>L/100${NB}km</small></div><div class="l">en moyenne</div></div>
       <div class="tuile" style="--d:.51s"><div class="n" data-to="95" data-dec="0">0<small>ch</small></div><div class="l">70${NB}kW</div></div>
     </div>
     <p class="compar">Moins gourmande que <b>71${NB}%</b> des voitures essence de 2016</p>
     <div class="bas"><button class="btn">C’est elle</button></div></div>`;
   if (S.e === 'fiche') { const sect = (t, src, rows) => `<div class="sect"><h3>${t}<span>${src}</span></h3><ul class="grp">${rows.map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join('')}</ul></div>`;
     return barre('Caractéristiques') + `<div class="defile">
-      ${sect('Dimensions', 'RDW', [['Hauteur', `1,45${NB}m`], ['Longueur', `3,97${NB}m`], ['Largeur', `1,68${NB}m`], ['Empattement', `2,47${NB}m`]])}
-      ${sect('Moteur', 'carte grise, AEE', [['Énergie', 'Essence'], ['Cylindrée', `999${NB}cm³`], ['Puissance', `70${NB}kW, 95${NB}ch`], ['Puissance fiscale', `5${NB}CV`]])}
-      ${sect('Environnement', 'carte grise, AEE', [['Crit’Air', `<span class="vig">1</span>Crit’Air 1`], ['Norme', 'Euro 6'], ['CO2', `106${NB}g/km`], ['Consommation', `environ 4,6${NB}L/100${NB}km`]])}
-      ${sect('Carte grise', 'lue sur ce téléphone', [['Première immatriculation', 'mars 2016'], ['Poids total autorisé', `1${NB}580${NB}kg`], ['Places', '5'], ['Genre', 'Voiture particulière']])}
+      ${sect('Dimensions', 'RDW', [['Hauteur', `1,46${NB}m`], ['Longueur', `3,97${NB}m`], ['Largeur', `1,68${NB}m`], ['Empattement', `2,46${NB}m`]])}
+      ${sect('Moteur', 'RDW', [['Énergie', 'Essence'], ['Cylindrée', `999${NB}cm³`], ['Puissance', `70${NB}kW, 95${NB}ch`], ['Puissance fiscale', `5${NB}CV`]])}
+      ${sect('Environnement', 'RDW, carte grise', [['Crit’Air', `<span class="vig">1</span>Crit’Air 1`], ['Norme', 'Euro 6'], ['CO2', `94${NB}g/km`], ['Consommation', `4,1${NB}L/100${NB}km`]])}
+      ${sect('Carte grise', 'lue sur ce téléphone', [['Première immatriculation', 'mars 2016'], ['Poids total autorisé', `1${NB}560${NB}kg`], ['Places', '5'], ['Genre', 'Voiture particulière']])}
       <p class="pied">Seuls K et D.2 servent à la recherche : ils désignent un modèle, pas une voiture.</p></div>`; }
   if (S.e === 'saisie') return barre('Carte grise') + `<div class="defile"><div style="margin-top:8px">${carteGrise({ plat: true })}</div>
-    <label class="champ"><span>K, numéro de réception</span><input value="e1*2001/116*0242*31" spellcheck="false"></label>
-    <label class="champ"><span>D.2, type, variante, version</span><input value="6R AJYBA1 FM6FM6BG001N2KUNH" spellcheck="false"></label>
+    <label class="champ"><span>K, numéro de réception</span><input value="e1*2001/116*0510*25" spellcheck="false"></label>
+    <label class="champ"><span>D.2, type, variante, version</span><input value="6R ABCHZB FM5FM5DF002E2VR67MM64" spellcheck="false"></label>
     <p class="pied">Seuls K et D.2 servent à la recherche : ils désignent un modèle, pas une voiture.</p></div>
     <div class="bas"><button class="btn">Voir la voiture</button></div>`;
   return barre('Véhicule') + `<div class="defile" style="padding:0"><div class="carte-veh"><div class="scene" id="scene"></div><div class="bloc"><h3>Polo 1.0 TSI</h3><p>Volkswagen, 2016</p>
-      <div class="puces"><span class="puce">1,45${NB}m</span><span class="puce"><span class="vig">1</span>Crit’Air</span><span class="puce">4,6${NB}L/100${NB}km</span></div></div></div>
+      <div class="puces"><span class="puce">1,46${NB}m</span><span class="puce"><span class="vig">1</span>Crit’Air</span><span class="puce">4,1${NB}L/100${NB}km</span></div></div></div>
     <div class="liste"><ul class="grp"><li><span style="color:var(--t1)">Caractéristiques</span>${chev}</li><li><span style="color:var(--t1)">Plein habituel</span><b>40${NB}L</b></li><li><span style="color:var(--t1)">Véhicules en plus</span>${chev}</li></ul></div></div>`;
 }
 
