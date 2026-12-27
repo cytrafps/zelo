@@ -1,0 +1,26 @@
+[
+{
+"merk": "TESLA",
+"handelsbenaming": "MODEL 3",
+"hoogte_voertuig": "144",
+"lengte": "469",
+"breedte": "185",
+"wielbasis": "288",
+"massa_ledig_voertuig": "1735",
+"toegestane_maximum_massa_voertuig": "2149",
+"aantal_zitplaatsen": "5",
+"n": "8"
+},
+{
+"merk": "TESLA",
+"handelsbenaming": "Model 3",
+"hoogte_voertuig": "144",
+"lengte": "469",
+"breedte": "185",
+"wielbasis": "288",
+"massa_ledig_voertuig": "1735",
+"toegestane_maximum_massa_voertuig": "2149",
+"aantal_zitplaatsen": "5",
+"n": "4"
+}
+]

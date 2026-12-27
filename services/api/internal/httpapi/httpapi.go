@@ -41,6 +41,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/toll"
 	"github.com/cytrafps/zelo/services/api/internal/transit"
 	"github.com/cytrafps/zelo/services/api/internal/trust"
+	"github.com/cytrafps/zelo/services/api/internal/vehicule"
 	"github.com/cytrafps/zelo/services/api/internal/vigilance"
 	"github.com/cytrafps/zelo/services/api/internal/vma"
 	"github.com/cytrafps/zelo/services/api/internal/weather"
@@ -173,6 +174,8 @@ type Config struct {
 	// Vigilance : dernière carte de Météo-France, lue pour le département du point ; nil : pas de
 	// clé, pas de vigilance.
 	Vigilance func() *vigilance.Map
+	// Vehicules : fiche d'un modèle d'après les cases K et D.2 de la carte grise ; nil : indisponible.
+	Vehicules Vehicules
 	// Now : l'heure courante ; nil : time.Now. Les tests la figent sur la semaine de leurs horaires.
 	Now func() time.Time
 }
@@ -182,6 +185,11 @@ func (a *API) now() time.Time {
 		return a.cfg.Now()
 	}
 	return time.Now()
+}
+
+// Vehicules retrouve un modèle de voiture (vehicule.Client, ADR 0038).
+type Vehicules interface {
+	Chercher(ctx context.Context, k, d2 string) (*vehicule.Fiche, error)
 }
 
 type Router interface {
@@ -259,6 +267,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/conditions", a.conditions)
 	mux.HandleFunc("POST /v1/route/conditions", a.routeConditions)
 	mux.HandleFunc("GET /v1/ev-models", evModels)
+	mux.HandleFunc("GET /v1/vehicules", a.vehicules)
 	mux.HandleFunc("GET /v1/zone", a.zone)
 	return compress(instrument(mux, cfg.Activity))
 }
@@ -598,6 +607,38 @@ func (a *API) zone(w http.ResponseWriter, r *http.Request) {
 
 // evModels : GET /v1/ev-models — voitures électriques (Open EV Data), une liste figée à chaque
 // version de l'API : l'app la garde en cache et la revalide par ETag.
+// vehicules : fiche du modèle désigné par les cases K et D.2 de la carte grise. Ni plaque, ni numéro
+// de série, ni titulaire : Normaliser refuse tout ce qui n'a pas la forme d'un numéro de réception.
+func (a *API) vehicules(w http.ResponseWriter, r *http.Request) {
+	if !a.reads.allow(limitKey(a.clientIP(r))) {
+		httpError(w, http.StatusTooManyRequests, "trop de requêtes, réessaie dans un instant")
+		return
+	}
+	k, d2, err := vehicule.Normaliser(r.URL.Query().Get("k"), r.URL.Query().Get("d2"))
+	if err != nil {
+		httpError(w, http.StatusBadRequest, "attendu : k (case K de la carte grise, e1*2001/116*0510*25) et d2 (case D.2)")
+		return
+	}
+	if a.cfg.Vehicules == nil {
+		httpError(w, http.StatusServiceUnavailable, "fiches véhicule indisponibles")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	f, err := a.cfg.Vehicules.Chercher(ctx, k, d2)
+	switch {
+	case errors.Is(err, vehicule.ErrInconnu):
+		httpError(w, http.StatusNotFound, "modèle absent du registre")
+		return
+	case err != nil:
+		a.log.Warn("fiche véhicule", "err", err)
+		httpError(w, http.StatusBadGateway, "registre des véhicules injoignable")
+		return
+	}
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	writeJSON(w, http.StatusOK, f)
+}
+
 func evModels(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("ETag", evdata.ETag)
 	w.Header().Set("Cache-Control", "public, max-age=86400")
