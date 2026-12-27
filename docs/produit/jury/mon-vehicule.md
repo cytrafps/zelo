@@ -67,3 +67,22 @@ Reprise de la V10 validée, avant de coder la fiche véhicule complète.
 
 Jury simulé : 16,5 sans la correction de la phrase sur la vie privée. Le sceptique la relève dès qu'il comprend que la recherche passe par l'API. 17,5 avec. Par profil : client idéal 18 · débutant 17,5 · expert 18 · fidèle d'Immatriculation Scanner 16,5 · sceptique 18 · pressé 17,5 · malvoyant 17 · designer 17,5. Le fidèle d'Immatriculation Scanner regrette la recherche par plaque ; refusée (ADR 0024 : licence et redevance du ministère, et donnée personnelle).
 
+
+## V12 (27 déc. 2026, #462) : 16 / 20, maquette `vehicule-revelation.html`
+
+Avis honnête sur la V11 : 12 / 20 et non 17,5. Correcte et exacte, mais une suite de listes grises sans moment fort ; le jury de la V11 était trop gentil. La V12 garde ses règles (cases lues, phrase sur la vie privée, sources) et change la forme.
+- **Scanner vivant** : la caméra voit une vraie carte grise ; K, D.2, B, P.3 et V.9 s'entourent de vert l'une après l'autre, « 1 case sur 5 » jusqu'à « Cases K, D.2, B, P.3 et V.9 lues ». A, C et E restent hachurées.
+- **Révélation** : la citadine maison en 3D (reims-3d/modeles), qui tourne lentement, dans une des huit couleurs ; le nom en grand ; quatre tuiles dont les chiffres défilent (1,45 m, Crit'Air 1 dessinée comme la vraie vignette, 4,6 L/100 km, 95 ch) ; une seule comparaison : « Moins gourmande que 71 % des voitures essence de 2016 ».
+- **Caractéristiques** en quatre sections avec leur source : Dimensions (RDW), Moteur, Environnement, Carte grise. Seize valeurs.
+- **Carte Véhicule** : la voiture en 3D, le nom, trois puces (hauteur, Crit'Air, consommation).
+- Silhouette générique par type de carrosserie, jamais une fausse Polo : la Car Concept (supercar) a été essayée puis écartée.
+
+Jury simulé : client idéal 18 · débutant 16 · expert 15 · fidèle d'Immatriculation Scanner 15 · sceptique 17 · pressé 16 · malvoyant 15 · designer 16. Moyenne pondérée 16,3.
+- Gardé : la révélation et la vignette Crit'Air (client idéal, designer), les cases hachurées (sceptique).
+- Reproché : la citadine reste un volume simple vue de près (designer, expert) ; huit couleurs à choisir, un pas de plus (pressé).
+- Manque : dimensions des pneus et poids remorquable (expert) ; valeur de revente, refusée car elle demande la plaque (fidèle d'Immatriculation Scanner).
+
+## Restes à faire (V12)
+1. Une silhouette plus fine par carrosserie (capot, vitrages, rétroviseurs) avant d'en faire le moment fort de l'app.
+2. Couleur : proposer celle de la dernière voiture de la liste et ne montrer les autres que sur demande.
+3. Pneus (case non présente sur la carte grise) : à chercher côté RDW avant de les promettre.

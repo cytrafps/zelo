@@ -40,6 +40,7 @@ Chaque maquette est un fichier HTML autonome, à ouvrir directement dans Chrome.
 | [`voiture.html`](voiture.html) | Ta voiture garée dans un parking : niveau, place, note, retrouver sans réseau (#162). Fait foi pour le parking ; `arrivee.html` pour le trajet jusqu'à la place |
 | [`stationnement.html`](stationnement.html) | Garé dans la rue : zone et couleur, heure de fin, rappel 10 min avant, dimanche gratuit. Fait foi pour la rue |
 | [`vehicule.html`](vehicule.html) | Véhicule (V11, #462) : profil, modèle, carte grise lue sur le téléphone (K, D.2, B, P.3, V.9), dimensions RDW et données de l'Agence européenne pour l'environnement, énergie, Crit'Air exact, véhicules en plus (utilitaire loué) |
+| [`vehicule-revelation.html`](vehicule-revelation.html) | Véhicule V12 (#462) : scan vivant de la carte grise (cinq cases qui s'allument), révélation de la voiture en 3D dans sa couleur avec hauteur, Crit'Air, consommation et puissance, fiche en quatre sections, saisie à la main, carte Véhicule |
 
 ## Règles communes à toutes les maquettes
 
