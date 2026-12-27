@@ -56,3 +56,14 @@ Boulingrin : 2,00 m (Parkito, ParkMe), pas « plein air » ; OSM sans `maxheight
 - Monde : l'entrée d'un parking souterrain, la barre « Hauteur 1,90 m ».
 - Moment : ta voiture de profil (rendu des modèles 3D) sous les barres de hauteur.
 - Signature : la barre de hauteur à damier rouge et blanc.
+
+## V11 (27 déc. 2026, #462) : 17,5 / 20
+
+Reprise de la V10 validée, avant de coder la fiche véhicule complète.
+- **Textes neutres** comme l'app depuis #442 : « Véhicule », « Modèle », « Carte grise », « 1,50 m avec la marge », « À proximité ». Plus de point médian.
+- **Une phrase fausse corrigée** : « Rien ne quitte ce téléphone » sous la saisie de la carte grise. Les cases K et D.2 partent bien à l'API pour retrouver la version. L'écran dit maintenant : « Photo ni gardée ni envoyée. Seuls K et D.2 servent à la recherche : ils désignent un modèle, pas une voiture. » Sur l'écran Véhicule : « Gardé sur ce téléphone ».
+- **Carte grise lue en entier** : « Cases K, D.2, B, P.3 et V.9 lues ». B, P.3 et V.9 donnent un Crit'Air exact au lieu de l'estimation par l'année. Jamais A, C ni E.
+- **Seconde source** : RDW pour les dimensions, et le suivi CO2 des voitures neuves de l'Agence européenne pour l'environnement (depuis 2010) pour l'énergie, le CO2, la puissance et la consommation, d'où « Consommation estimée ».
+
+Jury simulé : 16,5 sans la correction de la phrase sur la vie privée. Le sceptique la relève dès qu'il comprend que la recherche passe par l'API. 17,5 avec. Par profil : client idéal 18 · débutant 17,5 · expert 18 · fidèle d'Immatriculation Scanner 16,5 · sceptique 18 · pressé 17,5 · malvoyant 17 · designer 17,5. Le fidèle d'Immatriculation Scanner regrette la recherche par plaque ; refusée (ADR 0024 : licence et redevance du ministère, et donnée personnelle).
+

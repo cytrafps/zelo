@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zelo · Ton véhicule V10</title>
+<title>Zelo, Véhicule V11</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet">
 <style>
-/* « Ton véhicule » V2 : ta voiture de profil (rendu des modèles 3D du guidage) sous les barres de hauteur des parkings.
+/* « Véhicule » V2 (V11 : textes neutres, carte grise lue en entier, données AEE) : la voiture de profil (rendu des modèles 3D du guidage) sous les barres de hauteur des parkings.
    Signature : la barre à damier rouge et blanc de l'entrée des parkings. Le reste est calme : un seul bleu, gris carbone, filets. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#eceef1);--mute:light-dark(#60656f,#9aa0aa);--line:light-dark(#e7e8eb,#25272c);--chip:light-dark(#f3f4f6,#1b1d21)}
 *{box-sizing:border-box;min-width:0}
@@ -197,8 +197,8 @@ small.err{color:var(--rouge)}
 <body>
 <main>
 <section class="intro">
-  <h1>Ton véhicule</h1>
-  <p class="lead">Ce que Zelo doit savoir de ta voiture pour choisir le bon parking, la bonne pompe et la bonne borne. Ta voiture de profil, sous les barres de hauteur des parkings du centre.</p>
+  <h1>Véhicule</h1>
+  <p class="lead">Ce que Zelo doit savoir de la voiture pour choisir le parking, la pompe et la borne. La voiture de profil, sous les barres de hauteur des parkings du centre.</p>
 </section>
 
 <div class="stage"><div class="tel" id="tel" role="region" aria-label="Aperçu du téléphone"></div></div>
@@ -209,8 +209,8 @@ small.err{color:var(--rouge)}
       <button data-v="voiture">Voiture</button><button data-v="suv">SUV haut</button><button data-v="utilitaire">Utilitaire</button><button data-v="campingcar">Camping-car</button><button data-v="camion">Camion</button><button data-v="moto">Moto</button><button data-v="vsp">Sans permis</button></div></div>
     <div><span class="t" id="l-c">Coffre de toit</span><div class="seg" role="group" aria-labelledby="l-c" data-k="coffre"><button data-v="non">Sans</button><button data-v="oui">Avec</button></div></div>
     <div><span class="t" id="l-n">Énergie</span><div class="seg" role="group" aria-labelledby="l-n" data-k="famille"><button data-v="essence">Essence</button><button data-v="diesel">Diesel</button><button data-v="elec">Électrique</button><button data-v="h2">Hydrogène</button></div></div>
-    <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="ecran"><button data-v="modele">Ton modèle</button><button data-v="fiche">Fiche remplie</button><button data-v="carte">Carte grise</button><button data-v="scan">Scanner</button><button data-v="scanko">Scan raté</button><button data-v="principal">Ton véhicule</button><button data-v="energie">Choisir l'énergie</button><button data-v="sp95">SP95 choisi</button><button data-v="depart">Au départ</button><button data-v="ajout">Ajouter</button></div></div>
-    <div><span class="t" id="l-l">Où tu es</span><div class="seg" role="group" aria-labelledby="l-l" data-k="lieu"><button data-v="reims">Reims</button><button data-v="paris">Paris</button><button data-v="campagne">Campagne</button><button data-v="montagne">Montagne</button><button data-v="reunion">La Réunion</button><button data-v="frontalier">Frontalier</button></div></div>
+    <div><span class="t" id="l-e">Écran</span><div class="seg" role="group" aria-labelledby="l-e" data-k="ecran"><button data-v="modele">Modèle</button><button data-v="fiche">Fiche remplie</button><button data-v="carte">Carte grise</button><button data-v="scan">Scanner</button><button data-v="scanko">Scan raté</button><button data-v="principal">Véhicule</button><button data-v="energie">Choisir l'énergie</button><button data-v="sp95">SP95 choisi</button><button data-v="depart">Au départ</button><button data-v="ajout">Ajouter</button></div></div>
+    <div><span class="t" id="l-l">Lieu</span><div class="seg" role="group" aria-labelledby="l-l" data-k="lieu"><button data-v="reims">Reims</button><button data-v="paris">Paris</button><button data-v="campagne">Campagne</button><button data-v="montagne">Montagne</button><button data-v="reunion">La Réunion</button><button data-v="frontalier">Frontalier</button></div></div>
     <div><span class="t" id="l-o">Système</span><div class="seg" role="group" aria-labelledby="l-o" data-k="os"><button data-v="android">Android</button><button data-v="ios">iOS</button></div></div>
     <div><span class="t" id="l-t">Thème</span><div class="seg" role="group" aria-labelledby="l-t" data-k="theme"><button data-v="clair">Clair</button><button data-v="sombre">Sombre</button></div></div>
     <div><span class="t" id="l-x">Texte</span><div class="seg" role="group" aria-labelledby="l-x" data-k="texte"><button data-v="normal">Normal</button><button data-v="grand">Très grand</button></div></div>
@@ -236,7 +236,7 @@ const VEH = {
 };
 // const MOTO = '<path d="M7 17a3.5 3.5 0 1 0 0 .01M25 17a3.5 3.5 0 1 0 0 .01M7 17l5-7h6l3 3h4l-6 4h-7M14 10l-2-4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
 const COFFRE = .45, MARGE = .05;
-// Seuils génériques, valables partout : les barres de la silhouette. Les vrais parkings ne s'affichent qu'autour de toi.
+// Seuils génériques, valables partout : les barres de la silhouette. Les vrais parkings ne s'affichent qu'à proximité.
 // Barres autour du seuil exact du véhicule : la hauteur courante juste en dessous (trop basse) et juste au-dessus (ça passe).
 const PALIERS = [1.80, 1.90, 2.00, 2.10, 2.20, 2.50, 3.00, 3.50, 4.00, 4.50];
 const besoin = () => Math.round((hauteur() + MARGE) * 100) / 100;
@@ -246,8 +246,8 @@ const PRES = { reims: [['Erlon', 1.90], ['Boulingrin', 2.00], ['Joffre', 2.10]] 
 const LIEU = {
   reims: { n: 'Reims', zfe: c => c >= 4 ? ['rouge', 'Interdite dans la ZFE de Reims : Zelo en fait le tour'] : c === 3 ? ['', 'Autorisée dans la ZFE de Reims jusqu\'en 2029 au moins'] : ['', 'Autorisée dans la ZFE de Reims'] },
   paris: { n: 'Paris', zfe: c => c >= 3 ? ['rouge', `Interdite dans la ZFE du Grand Paris${c === 3 ? ' (période pédagogique jusqu\'au 31 décembre 2026)' : ''} : Zelo en fait le tour`] : ['', 'Autorisée dans la ZFE du Grand Paris'] },
-  campagne: { n: 'Campagne', zfe: () => ['', 'Aucune ZFE sur tes trajets habituels'] },
-  montagne: { n: 'Montagne', zfe: () => ['', 'Aucune ZFE sur tes trajets habituels'], hiver: true },
+  campagne: { n: 'Campagne', zfe: () => ['', 'Aucune ZFE sur les trajets habituels'] },
+  montagne: { n: 'Montagne', zfe: () => ['', 'Aucune ZFE sur les trajets habituels'], hiver: true },
   reunion: { n: 'La Réunion', outremer: true },
   frontalier: { n: 'Strasbourg, plaque allemande', etranger: true, zfe: () => ['', 'Les ZFE françaises s\'appliquent aussi aux plaques étrangères'] }
 };
@@ -264,7 +264,7 @@ function sb() {
   return `<div class="sb${S.ecran === 'scan' ? ' noir' : ''}"><span>9:41</span><span class="cam"></span><span><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg></span></div>`;
 }
 const RET = { a: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" fill="currentColor"/></svg>', i: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
-const PREC = { principal: 'Réglages', modele: 'Ton véhicule', fiche: 'Ton modèle', carte: 'Ton modèle', scan: 'Carte grise' };
+const PREC = { principal: 'Réglages', modele: 'Véhicule', fiche: 'Modèle', carte: 'Modèle', scan: 'Carte grise' };
 const tete = t => `<div class="tete"><button class="retour" aria-label="Retour${S.os === 'ios' ? '' : ', ' + (PREC[S.ecran] || 'Réglages')}">${S.os === 'ios' ? RET.i + (PREC[S.ecran] || 'Réglages') : RET.a}</button><h2>${t}</h2></div>`;
 const chev = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
@@ -293,11 +293,11 @@ function synthese() {
   const phr = moto() ? 'Zelo cherche des places deux-roues.'
     : S.type === 'campingcar' && S.h === null ? 'Sans hauteur, pas de parking couvert.'
     : S.caravane ? `${fl((S.L ?? VEH[S.type].L) + S.lcar)} m avec la caravane : places en voirie.`
-    : b <= 1.80 ? `Il te faut ${fm(b)}. Tu passes sous une barre de 1,80 m.`
-    : `Il te faut ${fm(b)}. Zelo évite les barres de ${fm(dessous)} et moins.`;
+    : b <= 1.80 ? `${fm(b)} avec la marge. Passe sous une barre de 1,80 m.`
+    : `${fm(b)} avec la marge. Zelo évite les barres de ${fm(dessous)} et moins.`;
   const pres = S.caravane || (S.type === 'campingcar' && S.h === null) ? null : PRES[S.lieu];
-  const li = pres && !moto() ? `<ul class="parcs" aria-label="Près de toi">${'<li class="t">Près de toi</li>' + pres.map(([n, p]) => { const ok = !p || besoin() <= p + 1e-9, j = p && ok && H + .15 > p;
-    return `<li><i style="--c:${!ok ? 'var(--rouge)' : j ? 'var(--warn)' : 'var(--ok)'}"></i>${n} · ${!ok ? 'trop bas' : j ? `juste, ${Math.round((p - H) * 100)} cm` : 'oui'}</li>`; }).join('')}</ul>` : '';
+  const li = pres && !moto() ? `<ul class="parcs" aria-label="À proximité">${'<li class="t">À proximité</li>' + pres.map(([n, p]) => { const ok = !p || besoin() <= p + 1e-9, j = p && ok && H + .15 > p;
+    return `<li><i style="--c:${!ok ? 'var(--rouge)' : j ? 'var(--warn)' : 'var(--ok)'}"></i>${n}${!ok ? ', trop bas' : j ? `, juste, ${Math.round((p - H) * 100)} cm` : ''}</li>`; }).join('')}</ul>` : '';
   return `<p class="synthese">${phr}</p>${li}`;
 }
 /* Catalogue : hauteur et longueur relevées dans le registre néerlandais RDW (opendata.rdw.nl, jeu m9d7-ebf2, domaine public),
@@ -326,12 +326,12 @@ const RECEP = { 'e1*2007/46*1783*40|ABDUSB': { id: 'polo', ph: 1, ver: 0, h: 1.4
 const FAM = { essence: 'Essence', diesel: 'Diesel', elec: 'Électrique', hybride: 'Hybride rechargeable', gpl: 'GPL', e85: 'Superéthanol E85', h2: 'Hydrogène' };
 const CARB = { e10: 'SP95-E10', sp95: 'SP95', sp98: 'SP98' };
 const PRISE = { t2: 'Type 2', ccs: 'Combo CCS', chademo: 'CHAdeMO' };
-const sousEnergie = () => (S.famille === 'essence' || S.famille === 'hybride') && LIEU[S.lieu].outremer ? 'Sans plomb' : S.famille === 'essence' || S.famille === 'hybride' ? CARB[S.carbu] : S.famille === 'diesel' ? 'Gazole (B7)' : S.famille === 'elec' ? S.prises.map(p => PRISE[p]).join(' · ') : S.famille === 'gpl' ? 'GPLc' : S.famille === 'h2' ? 'H2 · 700 bar' : 'E85';
+const sousEnergie = () => (S.famille === 'essence' || S.famille === 'hybride') && LIEU[S.lieu].outremer ? 'Sans plomb' : S.famille === 'essence' || S.famille === 'hybride' ? CARB[S.carbu] : S.famille === 'diesel' ? 'Gazole (B7)' : S.famille === 'elec' ? S.prises.map(p => PRISE[p]).join(', ') : S.famille === 'gpl' ? 'GPLc' : S.famille === 'h2' ? 'H2, 700 bar' : 'E85';
 const unite = () => S.famille === 'elec' ? 'kWh/100 km' : S.famille === 'h2' ? 'kg/100 km' : 'L/100 km';
 
 function principal() {
   const v = VEH[S.type], H = hauteur();
-  const fl0 = [['perso', 'Ta voiture', 'utilisée par défaut'], ['loc', 'Utilitaire loué', "jusqu'à dimanche"]].map(([k, a, b]) => `<button role="radio" aria-checked="${S.vehicule === k}" data-veh="${k}">${a}<small>${b}</small></button>`).join('');
+  const fl0 = [['perso', 'Voiture', 'utilisée par défaut'], ['loc', 'Utilitaire loué', "jusqu'à dimanche"]].map(([k, a, b]) => `<button role="radio" aria-checked="${S.vehicule === k}" data-veh="${k}">${a}<small>${b}</small></button>`).join('');
   const types = Object.entries(VEH).map(([k, x]) => `<button role="radio" aria-checked="${S.type === k}" data-type="${k}"><img src="${IMG[k]}" alt="">${x.n}</button>`).join('');
   const elec = S.famille === 'elec' ? `
       <li><div class="li bloc"><span class="txt"><b>Prises</b><small>Seulement les bornes compatibles</small></span>
@@ -342,9 +342,9 @@ function principal() {
   const crit = `<li><div class="li bloc"><span class="txt"><b>Vignette Crit'Air</b><small>Sur le pare-brise</small></span>
         <div class="puces" role="radiogroup" aria-label="Vignette Crit'Air">${[0, 1, 2, 3, 4, 5].map(n => `<button role="radio" aria-checked="${S.crit === n}" data-crit="${n}" aria-label="Crit'Air ${n === 0 ? 'verte (électrique, hydrogène)' : n}"><span class="crit" style="--c:${CRIT[n]}">${n === 0 ? '' : n}</span></button>`).join('')}</div>
         <p class="zfe">${zfeTxt}</p>${L.etranger ? '<p class="zfe">Plaque étrangère : vignette sur certificat-air.gouv.fr</p>' : ''}</div></li>`;
-  return `<div class="ecran">${tete('Ton véhicule')}<div class="defile">
+  return `<div class="ecran">${tete('Véhicule')}<div class="defile">
     <div class="flotte" role="radiogroup" aria-label="Véhicule utilisé">${fl0}<button class="plus" data-go="ajout"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ajouter</button></div>
-    ${S.modele ? `<button class="li modl" data-go="fiche"><span class="txt"><b>${MOD.find(m => m.id === S.modele).m}</b><small>${S.h === S.hFiche && S.type === MOD.find(m => m.id === S.modele).type ? (S.exact ? 'Version exacte, d\'après ta carte grise' : "Réglé d'après la fiche technique") : 'Modifié à la main depuis la fiche'}</small></span><span class="lien">Changer</span></button>` : `<button class="li modl" data-go="modele"><span class="txt"><b>Choisir ton modèle</b><small>Règle tout d'un coup</small></span>${chev}</button>`}
+    ${S.modele ? `<button class="li modl" data-go="fiche"><span class="txt"><b>${MOD.find(m => m.id === S.modele).m}</b><small>${S.h === S.hFiche && S.type === MOD.find(m => m.id === S.modele).type ? (S.exact ? 'Version exacte, d\'après la carte grise' : "Réglé d'après la fiche technique") : 'Modifié à la main depuis la fiche'}</small></span><span class="lien">Changer</span></button>` : `<button class="li modl" data-go="modele"><span class="txt"><b>Choisir le modèle</b><small>Règle tout d'un coup</small></span>${chev}</button>`}
     <section class="gabarit" aria-labelledby="g-h">
       ${S.type === 'campingcar' && S.h === null ? `<div class="h saisie"><label for="h-top"><b id="g-h">Hauteur ?</b></label><span class="champh"><input id="h-top" class="num" inputmode="decimal" data-hin aria-label="Hauteur du camping-car, en mètres" ${S.hErr ? 'aria-invalid="true" aria-describedby="h-err"' : ''} value="${S.hErr ? S.hTxt : ''}"><span class="u">m</span></span></div>${S.hErr ? `<p class="err" id="h-err">${S.hErr}</p>` : ''}` : ''}
       ${S.type === 'campingcar' && S.h === null ? '' : `<p class="h"><b id="g-h">${fm(H)}</b><span>de haut${S.coffre === 'oui' && !moto() ? ', coffre compris' : ''}</span></p>`}
@@ -355,7 +355,7 @@ function principal() {
       ${S.type === 'campingcar' && S.h === null ? '' : `<li><div class="li"><span class="txt"><b>Hauteur</b><small${S.hErr && S.type === 'campingcar' ? ' class="err"' : ''}>${S.hErr && S.type === 'campingcar' ? S.hErr : S.type === 'campingcar' ? 'De 2,05 à 3,50 m selon la cellule' : S.modele && S.h === S.hFiche ? "D'après la fiche" : 'Sans coffre'}</small></span><span class="pas"><button data-h="-1" aria-label="Hauteur, baisser de 5 cm">−</button>${S.type === 'campingcar' ? `<input class="num" inputmode="decimal" data-hin aria-label="Hauteur du camping-car, en mètres" placeholder="2,90" value="${S.h === null ? '' : fl2(S.h)}"><span class="u">m</span>` : `<output aria-live="polite">${fm(S.h ?? v.h)}</output>`}<button data-h="1" aria-label="Hauteur, monter de 5 cm">+</button></span></div></li>`}
       ${S.type === 'vsp' ? `<li><div class="li"><span class="txt"><b>45 km/h au plus</b><small>Zelo évite les autoroutes et les voies rapides</small></span></div></li>` : ''}
       ${S.type === 'vsp' ? '' : `<li><button class="li" role="switch" aria-checked="${S.coffre === 'oui'}" data-coffre><span class="txt"><b>Coffre de toit</b><small>+45 cm</small></span><span class="sw" aria-hidden="true"></span></button></li>
-      <li><button class="li" role="switch" aria-checked="${S.caravane}" data-caravane><span class="txt"><b>Caravane ou remorque</b><small>Parkings et stations où tu peux manœuvrer</small></span><span class="sw" aria-hidden="true"></span></button></li>
+      <li><button class="li" role="switch" aria-checked="${S.caravane}" data-caravane><span class="txt"><b>Caravane ou remorque</b><small>Parkings et stations assez grands pour manœuvrer</small></span><span class="sw" aria-hidden="true"></span></button></li>
       ${S.caravane ? `<li><div class="li"><span class="txt"><b>Longueur de la caravane</b><small>Timon compris</small></span><span class="pas"><button data-lc="-1" aria-label="Longueur, baisser de 50 cm">−</button><output aria-live="polite">${fm(S.lcar)}</output><button data-lc="1" aria-label="Longueur, monter de 50 cm">+</button></span></div></li>
       <li><div class="li"><span class="txt"><b>Hauteur de la caravane</b></span><span class="pas"><button data-hc="-1" aria-label="Hauteur de la caravane, baisser de 5 cm">−</button><output aria-live="polite">${fm(S.hcar)}</output><button data-hc="1" aria-label="Hauteur de la caravane, monter de 5 cm">+</button></span></div></li>
       <li><div class="li"><span class="txt"><b>Permis</b><small>B jusqu'à 3,5 t avec la voiture, B96 jusqu'à 4,25 t, BE au-delà</small></span></div></li>` : ''}`}
@@ -369,16 +369,16 @@ function principal() {
     ${L.outremer ? '' : `<section class="sect"><h3>Équipement</h3><ul class="grp">
       <li><button class="li" role="switch" aria-checked="${S.hiver}" data-hiver><span class="txt"><b>Pneus hiver ou chaînes</b><small>${L.hiver ? 'Obligatoires ici jusqu\'au 31 mars. Sans eux, Zelo évite ces routes' : 'Obligatoires en montagne, du 1er novembre au 31 mars'}</small></span><span class="sw" aria-hidden="true"></span></button></li>
     </ul></section>`}
-    <p class="pied">Rien ne quitte ce téléphone.</p>
+    <p class="pied">Gardé sur ce téléphone.</p>
   </div>${S.ecran === 'energie' || S.ecran === 'sp95' ? feuilleEnergie() : S.ecran === 'depart' ? feuilleDepart() : S.ecran === 'ajout' ? feuilleAjout() : ''}</div>`;
 }
 function ecranModele() {
   const q = S.q.trim().toLowerCase(), res = MOD.filter(x => !q || x.m.toLowerCase().includes(q));
-  return `<div class="ecran">${tete('Ton modèle')}<div class="defile">
+  return `<div class="ecran">${tete('Modèle')}<div class="defile">
     <label class="champ recherche"><span class="vh">Marque ou modèle</span><input type="search" data-q value="${S.q}" placeholder="Marque ou modèle" aria-label="Marque ou modèle" autocomplete="off"></label>
-    <ul class="grp cg-ligne"><li><button class="li" data-go="carte"><span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7 10h6M7 14h4M15.5 13.5h2.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="txt"><b>Avec ta carte grise</b><small>Version exacte</small></span>${chev}</button></li></ul>
+    <ul class="grp cg-ligne"><li><button class="li" data-go="carte"><span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7 10h6M7 14h4M15.5 13.5h2.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="txt"><b>Avec la carte grise</b><small>Version exacte</small></span>${chev}</button></li></ul>
     <ul class="grp res" aria-live="polite">${res.map(x => `<li><button class="li" data-mod="${x.id}"><img src="${imgMod(x)}" alt=""><span class="txt"><b>${x.m}</b><small>${x.g}</small></span>${chev}</button></li>`).join('') || '<li class="vide">Aucun modèle trouvé</li>'}</ul>
-    ${res.length ? '<button class="discret" data-manuel>Je ne trouve pas mon modèle</button>' : '<div class="btns"><button class="btn sec" data-manuel>Régler à la main</button></div>'}
+    ${res.length ? '<button class="discret" data-manuel>Modèle absent de la liste</button>' : '<div class="btns"><button class="btn sec" data-manuel>Régler à la main</button></div>'}
   </div></div>`;
 }
 function ecranFiche() {
@@ -389,8 +389,8 @@ function ecranFiche() {
   const manqueToit = !!toit && S.toit === null;
   const puces = (id, t, liste, cle) => liste.length > 1 ? `<section class="sect"><h3 id="${id}">${t}</h3><div class="puces pad" role="radiogroup" aria-labelledby="${id}">${liste.map((n, i) => `<button role="radio" aria-checked="${S[cle] === i}" data-${cle}="${i}">${n}</button>`).join('')}<button role="radio" aria-checked="${S[cle] === -1}" data-${cle}="-1">Je ne sais pas</button></div></section>` : '';
   return `<div class="ecran">${tete(x.m)}<div class="defile">
-    <figure class="modele"><img src="${imgMod(x)}" alt=""><figcaption>Silhouette ${x.seg} · ${x.g}</figcaption></figure>
-    ${S.exact ? `<p class="exact">Trouvée avec ta carte grise : hauteur et longueur exactes</p>` : `${puces('v-t', 'Version', x.ver.map(r => r[0]), 'ver')}${toit}${puces('a-t', 'Année, case B de la carte grise', x.ph.map(p => p[0]), 'ph')}`}
+    <figure class="modele"><img src="${imgMod(x)}" alt=""><figcaption>Silhouette ${x.seg}, ${x.g}</figcaption></figure>
+    ${S.exact ? `<p class="exact">Trouvée avec la carte grise : hauteur, longueur et Crit’Air exacts</p>` : `${puces('v-t', 'Version', x.ver.map(r => r[0]), 'ver')}${toit}${puces('a-t', 'Année, case B de la carte grise', x.ph.map(p => p[0]), 'ph')}`}
     <section class="sect"><h3>D'après la fiche</h3><ul class="grp fiche">${lig.map(([k, v]) => `<li><div class="li"><span class="txt"><b>${k}</b></span><span class="val">${v}</span></div></li>`).join('')}</ul></section>
     <p class="pied">${S.ver === -1 || S.ph === -1 ? 'Sans réponse, Zelo prend la plus grande. ' : ''}${x.type === 'moto' ? '' : 'Sans barres de toit ni coffre.'}</p>
     ${manqueToit ? '<p class="pied" id="m-t">Choisis le toit.</p>' : ''}<div class="btns bas"><button class="btn" data-elle ${manqueToit ? 'disabled aria-describedby="m-t"' : ''}>C'est elle</button></div>
@@ -401,25 +401,25 @@ function ecranScan() {
   return `<div class="ecran scan">${tete('Scanner')}<div class="viseur${S.lampe ? ' lampe' : ''}" role="img" aria-label="Viseur : cadre la carte grise">
       <div class="cadre${ko ? ' ko' : ''}"><span class="zk">D.2</span><span class="zk b">K</span></div></div>
     <div class="outils"><button class="rond" aria-pressed="${!!S.lampe}" data-lampe aria-label="Lampe"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6l-1 6h3l-7 14 1-9H8z" fill="${S.lampe ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button></div>
-    ${ko ? `<div class="aide ko" role="alert"><b>Lecture impossible</b>Incline la carte${S.lampe ? '' : ' ou allume la lampe'}.</div>
+    ${ko ? `<div class="aide ko" role="alert"><b>Lecture impossible</b>Incliner la carte${S.lampe ? '' : ' ou allumer la lampe'}.</div>
     <div class="btns bas"><button class="btn sec" data-go="carte">Recopier</button><button class="btn" data-lu>Réessayer</button></div>`
-    : `<p class="aide" role="status">${S.lu ? '<b class="vu">Cases K et D.2 lues</b>' : 'Cadre la carte grise.'} Photo ni gardée ni envoyée.</p>
+    : `<p class="aide" role="status">${S.lu ? '<b class="vu">Cases K, D.2, B, P.3 et V.9 lues</b>' : 'Carte grise dans le cadre.'} Photo ni gardée ni envoyée.</p>
     <div class="btns bas">${S.lu ? '<button class="btn" data-lu id="voir">Voir la version</button>' : '<button class="btn sec" data-lu>Lire maintenant</button>'}</div>`}</div>`;
 }
 function ecranCarte() {
   const r = RECEP[S.k.trim() + '|' + (S.d2.toUpperCase().match(/[A-Z0-9]{6}/g) || []).find(t => RECEP[S.k.trim() + '|' + t])] || null;
-  return `<div class="ecran">${tete('Avec ta carte grise')}<div class="defile">
-    <p class="intro">Ta version exacte, au centimètre.</p>
-    <div class="btns haut"><button class="btn" data-go="scan">Scanner ta carte grise</button></div>
-    <p class="ou">ou recopie-les</p>
+  return `<div class="ecran">${tete('Carte grise')}<div class="defile">
+    <p class="intro">La version exacte, au centimètre.</p>
+    <div class="btns haut"><button class="btn" data-go="scan">Scanner la carte grise</button></div>
+    <p class="ou">ou saisir les cases</p>
     <svg class="cg" viewBox="0 0 320 120" role="img" aria-label="Carte grise : la case D.2, puis la case K, en bas à droite"><rect x="1" y="1" width="318" height="118" rx="10" fill="var(--surface2)" stroke="var(--line)"/>
       ${[[16, 18], [16, 40], [16, 62], [16, 84], [170, 18], [170, 40]].map(([x, y]) => `<rect x="${x}" y="${y}" width="134" height="14" rx="3" fill="var(--line)"/>`).join('')}
       <rect x="170" y="62" width="134" height="14" rx="3" fill="var(--action)" opacity=".85"/><text x="180" y="73.5" font-size="12" fill="#fff" font-weight="700">D.2</text>
       <rect x="170" y="84" width="134" height="14" rx="3" fill="var(--action)" opacity=".85"/><text x="180" y="95.5" font-size="12" fill="#fff" font-weight="700">K</text></svg>
-    <label class="champ"><span>K · numéro de réception</span><input data-k-in value="${S.k}" autocomplete="off" spellcheck="false"></label>
-    <label class="champ"><span>D.2 · type, variante, version</span><input data-d2 value="${S.d2}" autocomplete="off" spellcheck="false"></label>
-    ${r ? `<div class="trouve" role="status"><b>${MOD.find(m => m.id === r.id).m} · ${fm(r.h)} de haut, ${fm(r.L)} de long</b><span>Variante ${S.d2.toUpperCase().match(/[A-Z0-9]{6}/g).find(t => RECEP[S.k.trim() + '|' + t])}, d'après le registre RDW</span></div>` : (S.k.trim() || S.d2.trim() ? `<div class="trouve rien" role="status"><b>Pas de version trouvée</b><span>Vérifie les cases. Les voitures d'avant 2009 n'y sont pas toujours.</span><button class="lien" data-go="modele">Choisir ton modèle</button></div>` : '')}
-    <p class="pied">Rien ne quitte ce téléphone.</p>
+    <label class="champ"><span>K, numéro de réception</span><input data-k-in value="${S.k}" autocomplete="off" spellcheck="false"></label>
+    <label class="champ"><span>D.2, type, variante, version</span><input data-d2 value="${S.d2}" autocomplete="off" spellcheck="false"></label>
+    ${r ? `<div class="trouve" role="status"><b>${MOD.find(m => m.id === r.id).m}, ${fm(r.h)} de haut, ${fm(r.L)} de long</b><span>Variante ${S.d2.toUpperCase().match(/[A-Z0-9]{6}/g).find(t => RECEP[S.k.trim() + '|' + t])}, d'après RDW et l'Agence européenne pour l'environnement</span></div>` : (S.k.trim() || S.d2.trim() ? `<div class="trouve rien" role="status"><b>Pas de version trouvée</b><span>Cases à vérifier. Les voitures d'avant 2009 n'y sont pas toujours.</span><button class="lien" data-go="modele">Choisir le modèle</button></div>` : '')}
+    <p class="pied">Photo ni gardée ni envoyée. Seuls K et D.2 servent à la recherche : ils désignent un modèle, pas une voiture.</p>
     <div class="btns bas"><button class="btn" data-carte ${r ? '' : 'disabled'}>Utiliser cette version</button></div>
   </div></div>`;
 }
@@ -427,7 +427,7 @@ function feuilleEnergie() {
   const fam = Object.entries(FAM).map(([k, n]) => {
     const sous = !LIEU[S.lieu].outremer && (k === 'essence' || k === 'hybride') && S.famille === k ? `<div class="sous"><div class="puces" role="radiogroup" aria-label="Carburant">${Object.entries(CARB).map(([c, m]) => `<button role="radio" aria-checked="${S.carbu === c}" data-carbu="${c}">${m}</button>`).join('')}</div></div>` : '';
     return `<button class="radio" role="radio" aria-checked="${S.famille === k}" data-fam="${k}"><span class="o" aria-hidden="true"></span><span class="txt"><b>${n}</b></span></button>${sous}`; }).join('');
-  const e10 = !LIEU[S.lieu].outremer && S.carbu === 'sp95' && (S.famille === 'essence' || S.famille === 'hybride') ? `<div class="alerte" role="status"><b>Sûr du SP95 ?</b>Presque toutes les voitures essence d'après 2000 acceptent le SP95-E10, souvent moins cher. Regarde l'étiquette dans la trappe à carburant : si elle indique E10, choisis-le.<div class="bt"><button class="p" data-carbu="e10">Passer au E10</button><button data-ok>Garder SP95</button></div></div>` : '';
+  const e10 = !LIEU[S.lieu].outremer && S.carbu === 'sp95' && (S.famille === 'essence' || S.famille === 'hybride') ? `<div class="alerte" role="status"><b>Sûr du SP95 ?</b>Presque toutes les voitures essence d'après 2000 acceptent le SP95-E10, souvent moins cher. L'étiquette dans la trappe à carburant le dit : si elle indique E10, il convient.<div class="bt"><button class="p" data-carbu="e10">Passer au E10</button><button data-ok>Garder SP95</button></div></div>` : '';
   return `<div class="voile" data-ferme><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="f-t"><h4 id="f-t">Énergie</h4><div role="radiogroup" aria-labelledby="f-t">${fam}</div>${e10}<div class="btns"><button class="btn" data-ok>OK</button></div></div></div>`;
 }
 function feuilleAjout() {
@@ -437,29 +437,30 @@ function feuilleAjout() {
     <label class="champ"><span>Nom</span><input value="${S.nn}" data-nn placeholder="Voiture de Léa" aria-label="Nom du véhicule"></label>
     <div class="types" role="radiogroup" aria-label="Type">${t}</div>
     <p class="s" style="margin:16px 20px 8px">Pour combien de temps ?</p><div class="puces" style="padding:0 20px" role="radiogroup" aria-label="Durée">${d}</div>
-    <p class="s" style="margin:12px 20px 0">Un véhicule temporaire s'efface tout seul ; Zelo revient alors à ta voiture.</p>
+    <p class="s" style="margin:12px 20px 0">Un véhicule temporaire s'efface tout seul ; Zelo revient alors à la voiture.</p>
     <div class="btns"><button class="btn sec" data-ok>Annuler</button><button class="btn" data-ok>Ajouter</button></div></div></div>`;
 }
 function feuilleDepart() {
-  return `<div class="voile"><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="d-t"><h4 id="d-t">Coffre de toit encore là ?</h4><p class="s">Avec, tu fais ${fm(hauteur())}${hauteur() + MARGE > 1.9 ? ' : trop haut pour les souterrains à 1,90 m' : ''}. Sans, ${fm(S.h ?? VEH[S.type].h)}.</p><div class="btns"><button class="btn sec" data-retire>Je l'ai retiré</button><button class="btn" data-ok>Toujours là</button></div></div></div>`;
+  return `<div class="voile"><div class="feuille" role="dialog" aria-modal="true" aria-labelledby="d-t"><h4 id="d-t">Coffre de toit encore là ?</h4><p class="s">Avec le coffre : ${fm(hauteur())}${hauteur() + MARGE > 1.9 ? ' : trop haut pour les souterrains à 1,90 m' : ''}. Sans, ${fm(S.h ?? VEH[S.type].h)}.</p><div class="btns"><button class="btn sec" data-retire>Retiré</button><button class="btn" data-ok>Toujours là</button></div></div></div>`;
 }
 
 const WHY = {
   scan: `<h2>Scanner plutôt que recopier</h2>
-    <p>« e1*2007/46*1783*40 » au clavier d'un téléphone, c'est l'erreur assurée. La caméra lit les cases K et D.2 sur le téléphone (reconnaissance de texte embarquée, comme ML Kit ou Vision), la photo n'est ni gardée ni envoyée. La saisie au clavier reste possible.</p>`,
+    <p>« e1*2007/46*1783*40 » au clavier d'un téléphone, c'est l'erreur assurée. La caméra lit les cases sur le téléphone (reconnaissance de texte embarquée, comme ML Kit ou Vision), la photo n'est ni gardée ni envoyée. La saisie au clavier reste possible.</p>
+    <p><b>Cases lues</b> (#462) : K et D.2 pour retrouver la version, B (première immatriculation), P.3 (énergie) et V.9 (norme Euro) pour un Crit'Air exact. Jamais A (plaque), C (titulaire) ni E (numéro de série). Seuls K et D.2 partent à l'API : ils désignent un modèle, partagé par des milliers de voitures.</p>`,
   carte: `<h2>Pour les précis : la carte grise</h2>
-    <p>La case <b>K</b> (numéro de réception européen) et la case <b>D.2</b> (type, variante, version) désignent la version exacte. Ce sont les mêmes codes que dans le registre néerlandais RDW : la correspondance donne la hauteur et la longueur au centimètre, sans service payant. Exemple réel : Polo e1*2007/46*1783*40, variante ABDUSB, 1,44 m × 4,07 m.</p>
-    <p><b>Pourquoi pas le VIN</b> (case E) ? Il identifie ta voiture, pas ses dimensions : seuls la marque, l'usine et l'année s'en déduisent librement, le reste dépend de bases constructeurs payantes. Et c'est un identifiant personnel ; K et D.2 désignent un modèle. À vérifier : le format exact de D.2 sur une carte grise française.</p>`,
-  modele: `<h2>Ton modèle, et tout se règle</h2>
+    <p>La case <b>K</b> (numéro de réception européen) et la case <b>D.2</b> (type, variante, version) désignent la version exacte. Ce sont les mêmes codes que dans le registre néerlandais RDW : la correspondance donne la hauteur et la longueur au centimètre, sans service payant. Les mêmes codes ouvrent le suivi CO2 des voitures neuves de l'Agence européenne pour l'environnement (depuis 2010) : énergie, CO2, puissance, consommation électrique. La consommation affichée en est tirée, d'où « estimée ». Exemple réel : Polo e1*2007/46*1783*40, variante ABDUSB, 1,44 m × 4,07 m.</p>
+    <p><b>Pourquoi pas le VIN</b> (case E) ? Il identifie une voiture, pas ses dimensions : seuls la marque, l'usine et l'année s'en déduisent librement, le reste dépend de bases constructeurs payantes. Et c'est un identifiant personnel ; K et D.2 désignent un modèle. À vérifier : le format exact de D.2 sur une carte grise française.</p>`,
+  modele: `<h2>Le modèle, et tout se règle</h2>
     <p>On tape « Polo », on choisit : hauteur, longueur, énergie, consommation et Crit'Air viennent de la fiche. Personne ne connaît la hauteur de sa voiture ; tout le monde connaît son modèle.</p>
     <p><b>Hauteur et longueur</b> : registre néerlandais RDW (domaine public), relevées le 2 décembre 2026 pour ces modèles ; Wikidata pour les modèles d'avant 2015. <b>Énergie et consommation</b> : ADEME Car Labelling (les valeurs de consommation sont encore de démonstration). Pas de recherche par plaque : le fichier des immatriculations n'est pas ouvert et ne donne pas la hauteur.</p>`,
   fiche: `<h2>Deux questions, pas plus</h2>
     <p>La version et l'année, limitées à ce qui existe pour ce modèle (la Polo s'allonge de 2 cm en 2022). « Je ne sais pas » est toujours là : Zelo prend alors la plus haute et la plus longue. La silhouette est celle du segment, pas une photo du modèle.</p>`,
   ajout: `<h2>Un véhicule pour un temps</h2>
-    <p>Un nom, un type, une durée. Un utilitaire loué jusqu'à dimanche s'efface tout seul ; Zelo revient à ta voiture sans qu'on y pense.</p>`,
-  principal: `<h2>Ta voiture, sous les barres des parkings</h2>
-    <p>Le profil vient des modèles 3D du guidage, à l'échelle, sous les <b>barres à damier</b> des souterrains à 1,90 m et 2,10 m : ça vaut à Reims, à Paris, à Londres ou à la campagne. Les vrais parkings (« Près de toi ») n'apparaissent que là où Zelo les connaît.</p>
-    <p><b>Plusieurs véhicules</b> : ta voiture par défaut, et un utilitaire loué jusqu'à dimanche, qui s'efface tout seul ensuite. <b>Crit'Air</b> : la règle de la ZFE de ta ville (Reims : 4 et 5 interdites ; Grand Paris : 3, 4 et 5). Masquée en outre-mer, comme l'avertissement E10. <b>Pneus hiver ou chaînes</b> : sans eux, Zelo évite l'hiver les routes de montagne où ils sont obligatoires.</p>`,
+    <p>Un nom, un type, une durée. Un utilitaire loué jusqu'à dimanche s'efface tout seul ; Zelo revient à la voiture sans qu'on y pense.</p>`,
+  principal: `<h2>La voiture, sous les barres des parkings</h2>
+    <p>Le profil vient des modèles 3D du guidage, à l'échelle, sous les <b>barres à damier</b> des souterrains à 1,90 m et 2,10 m : ça vaut à Reims, à Paris, à Londres ou à la campagne. Les vrais parkings (« À proximité ») n'apparaissent que là où Zelo les connaît.</p>
+    <p><b>Plusieurs véhicules</b> : la voiture par défaut, et un utilitaire loué jusqu'à dimanche, qui s'efface tout seul ensuite. <b>Crit'Air</b> : la règle de la ZFE de la ville (Reims : 4 et 5 interdites ; Grand Paris : 3, 4 et 5). Masquée en outre-mer, comme l'avertissement E10. <b>Pneus hiver ou chaînes</b> : sans eux, Zelo évite l'hiver les routes de montagne où ils sont obligatoires.</p>`,
   energie: `<h2>La famille d'abord, le carburant ensuite</h2>
     <p>Six familles au lieu de huit lignes. Le carburant (E10, SP95, SP98) ne s'affiche que sous Essence ou Hybride. Pour l'électrique, les prises et la batterie apparaissent sur l'écran principal : Zelo ne montre que les bornes compatibles et place les recharges.</p>`,
   sp95: `<h2>Un conseil qui fait économiser, repris de Roole</h2>
