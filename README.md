@@ -284,6 +284,7 @@ Aucun signalement de contrôle de police ni de radar n'est accepté (décret 201
 | `GTFS_RT_URL` | GTFS-RT Grand Reims Mobilités (transport.data.gouv.fr) | Temps réel du tram et des bus (heures prévues, courses supprimées), lu toutes les 30 s |
 | `AREAS_BBOX` | `IMPORT_BBOX` | Zone d'import des aires d'autoroute et des péages (OSM) sans départements, à caler sur celle du graphe routier |
 | `TRUSTED_PROXIES` | vide | Réseaux des proxys de confiance (ex. `10.42.0.0/16`, Traefik sur K3s ; `172.30.0.0/24`, réseau `proxys` de Compose) : l'IP cliente est lue dans `X-Forwarded-For` |
+| `RDW_APP_TOKEN` | vide | Jeton d'application de l'RDW (gratuit sur opendata.rdw.nl) pour `GET /v1/vehicules` : relève la limite de débit de l'API néerlandaise (ADR 0038) |
 | `OPEN_METEO_PER_DAY` | `9000` | Appels à Open-Meteo par jour (heure de Paris), partagés par la météo et les conditions ; au-delà, les points restent sans réponse (l'offre gratuite s'arrête à 10 000). Suivi dans `/metrics` : `zelo_open_meteo_calls_today` |
 | `ADMIN_TOKEN` | vide (`/v1/admin` répond 404) | Jetons de l'équipe, un par personne : `Luka:jeton, Alex:jeton`. Le nom signe les actions dans le journal (ADR 0033) ; un jeton seul signe « admin » |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | vide (jetons seulement) | Application OAuth de GitHub pour la connexion au tableau de bord (ADR 0035) ; [la créer](infra/README.md#connexion-github-du-tableau-de-bord) |

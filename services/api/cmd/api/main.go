@@ -43,6 +43,7 @@ import (
 	"github.com/cytrafps/zelo/services/api/internal/tarif"
 	"github.com/cytrafps/zelo/services/api/internal/toll"
 	"github.com/cytrafps/zelo/services/api/internal/transit"
+	"github.com/cytrafps/zelo/services/api/internal/vehicule"
 	"github.com/cytrafps/zelo/services/api/internal/vigilance"
 	"github.com/cytrafps/zelo/services/api/internal/vma"
 	"github.com/cytrafps/zelo/services/api/internal/weather"
@@ -407,6 +408,7 @@ func run(log *slog.Logger, once bool) error {
 		Transit:          timetable.Load,
 		Realtime:         realtime.Load,
 		Vigilance:        vigil.Load,
+		Vehicules:        &vehicule.Client{HTTP: &http.Client{Timeout: 15 * time.Second}, Token: os.Getenv("RDW_APP_TOKEN")},
 		Zone:             store.BBox{MinLon: areasBox.MinLon, MinLat: areasBox.MinLat, MaxLon: areasBox.MaxLon, MaxLat: areasBox.MaxLat},
 		ZoneDepartements: depCodes,
 		ZoneNom:          os.Getenv("ZONE_NOM"),
