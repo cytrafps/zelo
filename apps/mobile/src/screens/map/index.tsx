@@ -73,6 +73,7 @@ import { PARKING_GRACE_MS, parkingLive } from '@/utils/live';
 import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
 import { Filters } from './filters';
 import { Guidance } from './guidance';
+import { cameraGuidage, CLE_CAMERA, VueCamera } from './vue-camera';
 import { ExtremiteRecherche } from './extremite-recherche';
 import { ExtremitesCarte, HAUTEUR_EXTREMITES, type Extremite } from './extremites-carte';
 import { HomePanel, type Proposition, type Tete } from './home-panel';
@@ -238,6 +239,16 @@ export function MapScreen() {
   const compass = useCompass(location.granted && !guiding);
   /** Dernière position du guidage (un ref : la carte ne se redessine pas à chaque position). */
   const guideFix = useRef<{ at: Fix; road: RoadKind } | null>(null);
+  // Mode caméra du guidage (#129) : choisi une fois, gardé pour les trajets suivants.
+  const [modeCamera, setModeCamera] = useStored(CLE_CAMERA, false);
+  const vueCamera = guiding && trip?.phase === 'drive' && modeCamera && cameraGuidage;
+  const [reglageCamera, setReglageCamera] = useState(false);
+  const [infoCamera, setInfoCamera] = useState<string | null>(null);
+  useEffect(() => {
+    if (!infoCamera) return;
+    const t = setTimeout(() => setInfoCamera(null), 6000);
+    return () => clearTimeout(t);
+  }, [infoCamera]);
   /** Position figée à l'ouverture de la feuille de signalement, prise du guidage s'il est en cours. */
   const [reportFrom, setReportFrom] = useState<LatLon | null>(null);
   /** Route et cap au moment de signaler : ils placent une zone de danger (ADR 0027). */
@@ -688,6 +699,16 @@ export function MapScreen() {
         />
       )}
 
+      {vueCamera && (
+        <VueCamera
+          onReglage={setReglageCamera}
+          onIndisponible={(m) => {
+            setModeCamera(false);
+            setInfoCamera(m);
+          }}
+        />
+      )}
+
       {!(trip ? cherche || etapesOuvertes : recherche) && <View style={[styles.mapButtons, { bottom: (guiding ? 96 + insets.bottom : panelHeight) + espace[3] }]} pointerEvents="box-none">
         {trip?.phase !== 'preview' && (
           <MapButton
@@ -725,7 +746,12 @@ export function MapScreen() {
             <SymbolView name={{ ios: 'arrow.up.left.and.arrow.down.right', android: 'fit_screen' }} tintColor={c.action} size={22} />
           </MapButton>
         )}
-        {(!guiding || !following) && (
+        {guiding && trip?.phase === 'drive' && cameraGuidage && (
+          <MapButton c={c} label={modeCamera ? 'Revenir à la carte' : 'Vue caméra'} onPress={() => setModeCamera(!modeCamera)}>
+            <SymbolView name={modeCamera ? { ios: 'map', android: 'map' } : { ios: 'camera', android: 'photo_camera' }} tintColor={c.action} size={22} />
+          </MapButton>
+        )}
+        {(!guiding || (!following && !vueCamera)) && (
           <MapButton c={c} label={guiding ? 'Reprendre le suivi' : LOCATE[homeTracking ?? 'none'].label} onPress={locate}>
             <SymbolView name={guiding ? LOCATE.none.icon : LOCATE[homeTracking ?? 'none'].icon} tintColor={c.action} size={22} />
           </MapButton>
@@ -749,6 +775,8 @@ export function MapScreen() {
           onFix={(at, road) => (guideFix.current = { at, road })}
           onArrive={arrive}
           onClose={trips.end}
+          camera={vueCamera}
+          infoCamera={reglageCamera ? 'reglage' : infoCamera}
         />
       ) : (
         <View onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)} style={styles.panelMeasure} pointerEvents="box-none">

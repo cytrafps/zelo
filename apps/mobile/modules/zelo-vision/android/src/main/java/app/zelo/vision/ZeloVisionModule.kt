@@ -62,6 +62,9 @@ class ZeloVisionModule : Module() {
 
         Function("arreter") { vision?.arreter() }
 
+        // Guidage en cours, pour dessiner le trajet et le prochain virage dans la vue 3D
+        Function("guider") { metres: Double?, sens: Int -> Scene3D.partagee.guider(metres, sens) }
+
         // Vue route 3D (Filament), alimentée en natif par la vision
         View(Vue3D::class) {}
     }

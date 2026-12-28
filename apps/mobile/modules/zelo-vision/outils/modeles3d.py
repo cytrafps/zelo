@@ -135,6 +135,7 @@ def cylindre(r, h, couleur, **m):
 # Couleurs de la maquette
 VOITURE, EGO, VITRE, VITRE_EGO, PNEU, ALERTE = 0xDCD8D2, 0x2A2926, 0x8E8A84, 0x3A3936, 0x2C2B28, 0xC8361F
 PERSONNE, CADRE, ROUTE, SOL, LIGNE = 0xA39E96, 0x5F5B54, 0xD3CFC8, 0xE4E1DB, 0xFFFFFF
+TRAJET = 0x0B57D0   # bleu d'action du guidage V5 (maquette guidage-camera.html)
 
 
 def voiture(couleur, ego=False):
@@ -216,6 +217,7 @@ if __name__ == "__main__":
         "ego": voiture(EGO, ego=True), "voiture": voiture(VOITURE), "camion": camion(), "deux_roues": deux_roues(),
         "pieton": personne(), "route": [boite(1, 1, 1, ROUTE, rugosite=1)], "sol": [boite(1, 1, 1, SOL, rugosite=1)],
         "ligne": [boite(1, 1, 1, LIGNE, rugosite=.85)],
+        "trajet": [boite(1, 1, 1, TRAJET, rugosite=.6, emissif=TRAJET)],
     }
     for nom, pieces in modeles.items():
         ecrire(sortie / f"{nom}.glb", pieces)
