@@ -14,6 +14,7 @@ import { avancer, CONSIGNE, DEBUT, type Annonce, type Etat, type RoadKind } from
 import { stationName } from '@/utils/charge';
 import { consigne, enToutesLettres, enUneLigne, sortieTexte, suivante } from '@/utils/consigne';
 import { ALERTES, CLE_ALERTES, incidentsOn, nextIncident, roadKindOf, weatherAlert, zoneAlert, zonesOn, type Alertes, type Incident, type WeatherSegment } from '@/utils/dangers';
+import { CLE_DEMO, demoPermise, suivante as positionRejouee } from '@/utils/demo';
 import { dire, taire } from '@/utils/dire';
 import { tripLive } from '@/utils/live';
 import { areaFuel, areaName, nextArea } from '@/utils/areas';
@@ -62,10 +63,29 @@ const WRONG_WAY_AFTER_M = 100;
  * moyenne). Le suivi continue en arrière-plan ; s'il ne peut pas démarrer, on se replie sur un
  * suivi au premier plan seulement et `background` le dit.
  */
-function useNavigationFix() {
+function useNavigationFix(demo: Route | null) {
   const [fix, setFix] = useState<TimedFix | null>(null);
   const [background, setBackground] = useState(true);
   useEffect(() => {
+    // Trajet rejoué (#362) : la position suit le tracé, sans GPS, une fois par seconde.
+    if (demo) {
+      const cum = cumulative(demo.coordinates);
+      let s = 0;
+      let avant = Date.now();
+      const pas = () => {
+        const now = Date.now();
+        const r = positionRejouee(demo, cum, s, (now - avant) / 1000, now);
+        s = r.s;
+        avant = now;
+        setFix(r.fix);
+      };
+      const premier = setTimeout(pas, 0);
+      const id = setInterval(pas, 1000);
+      return () => {
+        clearTimeout(premier);
+        clearInterval(id);
+      };
+    }
     let sub: Location.LocationSubscription | undefined;
     let cancelled = false;
     const take = (l: Location.LocationObject) => {
@@ -99,7 +119,7 @@ function useNavigationFix() {
       sub?.remove();
       void stopNavigationUpdates();
     };
-  }, []);
+  }, [demo]);
   return { fix, background };
 }
 
@@ -133,7 +153,8 @@ type Props = {
 export function Guidance(props: Props) {
   const { route, reports, mine, onVoted, phase, target, c, top, bottomInset, rerouting, stale, onReroute, onFix, onArrive, onClose, camera = false, infoCamera = null } = props;
   useKeepAwake();
-  const { fix, background } = useNavigationFix();
+  const [demo] = useStored(CLE_DEMO, false);
+  const { fix, background } = useNavigationFix(demoPermise && demo && phase === 'drive' ? route : null);
   const now = useNow(10_000);
   const cum = useMemo(() => cumulative(route.coordinates), [route]);
   // Chaque position est placée en partant du segment de la précédente (même tracé seulement).

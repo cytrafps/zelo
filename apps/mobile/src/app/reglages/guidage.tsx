@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { useStored } from '@/hooks/use-stored';
 import { texte, useTheme } from '@/theme';
 import { ALERTES, CLE_ALERTES, type Alertes } from '@/utils/dangers';
+import { CLE_DEMO, demoPermise } from '@/utils/demo';
 import { taire } from '@/utils/dire';
 import { CLE_VITESSE, VITESSE, type ReglagesVitesse } from '@/utils/vitesse';
 
@@ -18,6 +19,7 @@ export default function Guidage() {
   const [voix, setVoix] = useStored('zelo.voix', true);
   const [alertes, setAlertes] = useStored<Alertes>(CLE_ALERTES, ALERTES);
   const [vitesse, setVitesse] = useStored<ReglagesVitesse>(CLE_VITESSE, VITESSE);
+  const [demo, setDemo] = useStored(CLE_DEMO, false);
   const titre = (t: string) => <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{t}</Text>;
   const alerte = (k: keyof Alertes, nom: string, sous?: string) => (
     <ListItem supportingText={sous} trailing={<Switch value={alertes[k]} onValueChange={(v) => setAlertes((a) => ({ ...a, [k]: v }))} />}>
@@ -66,6 +68,16 @@ export default function Guidage() {
               <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>Les accidents et les secours restent toujours affichés.</Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
+          {demoPermise && (
+            <FieldGroup.Section title="Démonstration">
+              <ListItem
+                supportingText="La position suit le trajet, sans GPS. Version de test seulement."
+                trailing={<Switch value={demo} onValueChange={setDemo} />}
+              >
+                {titre('Trajet rejoué')}
+              </ListItem>
+            </FieldGroup.Section>
+          )}
         </FieldGroup>
       </Host>
     </>
