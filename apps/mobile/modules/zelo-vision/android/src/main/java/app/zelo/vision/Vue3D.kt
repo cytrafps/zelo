@@ -46,6 +46,9 @@ class Vue3D(context: Context, appContext: AppContext) : ExpoView(context, appCon
     private var r: Rendu? = null
 
     init {
+        // Dans le guidage, la carte (MapLibre) a déjà sa propre surface : celle-ci doit passer devant elle,
+        // les vues React Native (bandeau, boutons) restant au-dessus des deux.
+        surface.setZOrderMediaOverlay(true)
         addView(surface, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
@@ -110,6 +113,7 @@ class Vue3D(context: Context, appContext: AppContext) : ExpoView(context, appCon
         private val vehicules: Map<Scene3D.Modele, Array<FilamentInstance>>
         private val route: Array<FilamentInstance>
         private val lignes: Array<FilamentInstance>
+        private val trajet: Array<FilamentInstance>
         private val m = FloatArray(16)
 
         init {
@@ -136,6 +140,7 @@ class Vue3D(context: Context, appContext: AppContext) : ExpoView(context, appCon
             )
             route = charger("route", Scene3D.BANDES)
             lignes = charger("ligne", 2 * Scene3D.BANDES)
+            trajet = charger("trajet", Scene3D.BANDES_TRAJET)
             poser(sol, 0.0, -0.02, 20.0, 0.0, 400.0, 0.02, 400.0)
             poser(ego, 0.0, 0.0, EGO_Z, 0.0, 1.0, 1.0, 1.0)
         }
@@ -152,7 +157,7 @@ class Vue3D(context: Context, appContext: AppContext) : ExpoView(context, appCon
             val rm = engine.renderableManager
             for (e in a.renderableEntities) {
                 val i = rm.getInstance(e)
-                rm.setCastShadows(i, nom != "sol" && nom != "route" && nom != "ligne")
+                rm.setCastShadows(i, nom != "sol" && nom != "route" && nom != "ligne" && nom != "trajet")
                 rm.setReceiveShadows(i, true)
             }
             return Array(n) { k -> exemplaires[k]!!.also { scene.addEntities(it.entities); cacher(it) } }
@@ -196,6 +201,7 @@ class Vue3D(context: Context, appContext: AppContext) : ExpoView(context, appCon
             }
             bandes(img.route, route, -0.006, 0.01)
             bandes(img.lignes, lignes, 0.004, 0.01)
+            bandes(img.trajet, trajet, 0.012, 0.01)
             // Caméra de poursuite, comme la maquette : haute en portrait pour voir loin devant, plus basse en paysage
             if (portrait) camera.lookAt(-0.6, 18.0, 21.0, 0.6, 0.0, -10.0, 0.0, 1.0, 0.0)
             else camera.lookAt(0.0, 7.0, 13.0, 0.0, 0.0, -20.0, 0.0, 1.0, 0.0)

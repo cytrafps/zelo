@@ -38,6 +38,8 @@ Les modèles 3D (`android/src/main/assets/zelo3d`) sont générés depuis la maq
 python outils/modeles3d.py android/src/main/assets/zelo3d
 ```
 
+Dans le guidage (#129, maquette [guidage-camera](../../../../docs/maquettes/guidage-camera.html)), la vue remplace la carte quand le conducteur choisit « Vue caméra ». `guider(metres, sens)` lui donne la distance du prochain virage et son sens : le trajet bleu suit notre voie et tourne au virage à moins de 60 m (`Scene3D.chemin`). `guider(null)` l'efface.
+
 ## Le modèle
 
 Le modèle n'est pas versionné : il est trop lourd et l'export d'Ultralytics n'est pas reproductible (deux exports donnent deux empreintes). Les fichiers de référence sont dans la release `modeles-vision-v1`, avec leurs empreintes figées dans `scripts/modeles-vision.sh`. EAS lance ce script avant chaque build (`eas-build-pre-install`), la CI aussi, et le job `taille-apk` échoue si un modèle manque dans l'APK (#294).

@@ -70,4 +70,28 @@ class Scene3DTest {
         assertEquals(1.0, avantX.toDouble(), 1e-6); assertEquals(0.0, avantZ.toDouble(), 1e-6)
         assertEquals(-10f, m[14])
     }
+
+    @Test fun trajetTourneAuVirage() {
+        val voie = doubleArrayOf(0.0, 0.0, 0.0)
+        val droit = ArrayList<Scene3D.Pose>().also { Scene3D.chemin(voie, 100.0, 1, it) }
+        assertEquals(20, droit.size)                                   // virage trop loin : la voie seule, jusqu'à 60 m
+        assertTrue(droit.all { it.x == 0.0 })
+        val virage = ArrayList<Scene3D.Pose>().also { Scene3D.chemin(voie, 30.0, 1, it) }
+        assertTrue(virage.size <= Scene3D.BANDES_TRAJET)
+        val dernier = virage.last()
+        assertEquals(Math.PI / 2, dernier.lacet, 1e-9)                 // à droite, perpendiculaire à la voie
+        assertTrue(dernier.x > 15 && dernier.z > 30 && dernier.z < 37)
+        val gauche = ArrayList<Scene3D.Pose>().also { Scene3D.chemin(voie, 30.0, -1, it) }
+        assertTrue(gauche.last().x < -15)
+    }
+
+    @Test fun trajetSeulementPendantLeGuidage() {
+        val sc = Scene3D()
+        sc.publier(emptyList(), listOf(null, null), 0)
+        assertTrue(sc.avancer(0).trajet.isEmpty())
+        sc.guider(40.0, -1)
+        assertTrue(sc.avancer(1).trajet.isNotEmpty())
+        sc.guider(null, 0)
+        assertTrue(sc.avancer(2).trajet.isEmpty())
+    }
 }

@@ -43,6 +43,7 @@ import { laneIcon, maneuverIcon, maneuverSide } from './maneuver';
 import { ICON } from './report-icons';
 
 import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
+import { guider } from '../../../modules/zelo-vision';
 
 const ios = Platform.OS === 'ios';
 
@@ -122,11 +123,15 @@ type Props = {
   onFix: (at: Fix, road: RoadKind) => void;
   onArrive: (at: LatLon) => void;
   onClose: () => void;
+  /** Mode caméra (#129) : le trajet et le prochain virage partent vers la vue 3D de la vision. */
+  camera?: boolean;
+  /** « reglage » pendant le premier réglage de la caméra, ou un message quand elle s'arrête. */
+  infoCamera?: string | null;
 };
 
 /** Guidage (maquettes 04 et 05c) : prochaine manœuvre en haut, temps restant en bas. */
 export function Guidance(props: Props) {
-  const { route, reports, mine, onVoted, phase, target, c, top, bottomInset, rerouting, stale, onReroute, onFix, onArrive, onClose } = props;
+  const { route, reports, mine, onVoted, phase, target, c, top, bottomInset, rerouting, stale, onReroute, onFix, onArrive, onClose, camera = false, infoCamera = null } = props;
   useKeepAwake();
   const { fix, background } = useNavigationFix();
   const now = useNow(10_000);
@@ -306,6 +311,14 @@ export function Guidance(props: Props) {
   });
   useEffect(() => onLiveAction('trajet', onTripAction), []);
 
+  // Mode caméra : distance du virage au mètre près et son sens, pour la vue 3D (une mise à jour par position).
+  const metresVirage = camera && p && !rerouting ? Math.round(p.toNext) : null;
+  const sensVirage = maneuverSide(step?.type ?? 0);
+  useEffect(() => {
+    if (!camera) return;
+    guider(metresVirage, sensVirage === 'right' ? 1 : sensVirage === 'left' ? -1 : 0);
+  }, [camera, metresVirage, sensVirage]);
+
   // Prochaine aire d'autoroute, à moins de 50 km : de quoi décider où s'arrêter.
   const area = phase === 'drive' ? nextArea(route.areas, traveled) : undefined;
   /** Hauteur de la barre du bas, mesurée : la pile au-dessus la suit en très grand texte. */
@@ -414,6 +427,18 @@ export function Guidance(props: Props) {
           ]}
         >
           <Text style={styles.warningText}>Le guidage s’arrête en arrière-plan. Zelo doit rester à l’écran.</Text>
+        </View>
+      )}
+      {infoCamera && (
+        <View
+          accessibilityLiveRegion="polite"
+          style={[styles.infoCamera, { top: top + bannerHeight + espace[2], backgroundColor: c.fond.surface }]}
+        >
+          <SymbolView name={infoCamera === 'reglage' ? { ios: 'camera', android: 'photo_camera' } : { ios: 'video.slash', android: 'no_photography' }} tintColor={c.texte.principal} size={20} />
+          <View style={styles.flex}>
+            <Text style={[styles.infoTitre, { color: c.texte.principal }]}>{infoCamera === 'reglage' ? 'Réglage de la caméra' : infoCamera}</Text>
+            {infoCamera === 'reglage' && <Text style={[styles.infoSous, { color: c.texte.secondaire }]}>Quelques secondes en ligne droite</Text>}
+          </View>
         </View>
       )}
       {/* Maquette en-route V3 : en bas à gauche, au-dessus de la barre, la carte du moment (question,
@@ -677,6 +702,9 @@ const styles = StyleSheet.create({
   parkedText: { color: '#FFFFFF', fontFamily: police, fontSize: 17, fontWeight: '600' },
   areaName: { fontFamily: police, fontSize: 16, fontWeight: '600' },
   areaFacts: { fontFamily: police, fontSize: 16, fontVariant: ['tabular-nums'] },
+  infoCamera: { position: 'absolute', left: espace[2], right: espace[2], flexDirection: 'row', alignItems: 'center', gap: espace[3], borderRadius: rayon.l, padding: espace[3] },
+  infoTitre: { fontFamily: police, fontSize: 16, lineHeight: 21, fontWeight: '600' },
+  infoSous: { fontFamily: police, fontSize: 15, lineHeight: 20 },
   warning: { position: 'absolute', left: espace[2], maxWidth: '90%', backgroundColor: 'rgba(160,82,0,0.95)', borderRadius: rayon.s, paddingHorizontal: espace[3], paddingVertical: espace[2] },
   warningText: { color: '#FFFFFF', fontFamily: police, fontSize: 16, fontWeight: '600' },
   alert: {

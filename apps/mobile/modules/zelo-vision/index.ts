@@ -33,6 +33,7 @@ type Native = {
   regler(r: Reglage): void;
   demarrer(options: { acceleration?: 'gpu' | 'cpu'; cadence?: number }): Promise<void>;
   arreter(): void;
+  guider(metres: number | null, sens: number): void;
   addListener(event: 'onObjets', listener: (a: Analyse) => void): EventSubscription;
   addListener(event: 'onErreur', listener: (e: { message: string }) => void): EventSubscription;
 };
@@ -57,6 +58,12 @@ export const demarrer = (options: { acceleration?: 'gpu' | 'cpu'; cadence?: numb
   native?.demarrer(options) ?? Promise.resolve();
 
 export const arreter = () => native?.arreter();
+
+/**
+ * Guidage en cours pour la vue 3D : distance du prochain virage en mètres et sens (−1 gauche, 1 droite, 0 tout
+ * droit). Le trajet bleu suit notre voie et tourne au virage s'il est à moins de 60 m. null : plus de trajet.
+ */
+export const guider = (metres: number | null, sens: -1 | 0 | 1 = 0) => native?.guider(metres, sens);
 
 export const onAnalyse = (listener: (a: Analyse) => void) => native?.addListener('onObjets', listener);
 

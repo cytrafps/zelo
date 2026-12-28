@@ -1,5 +1,6 @@
 package app.zelo.vision
 
+import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -25,12 +26,16 @@ class Scene3D {
         val objets: Map<Modele, List<Pose>>,
         val lignes: List<Pose>,
         val route: List<Pose>,
+        /** Le trajet à suivre, en bleu dans notre voie, avec le virage s'il est assez près. */
+        val trajet: List<Pose> = emptyList(),
     )
 
     private class Publication(val objets: List<ObjetSol>, val lignes: List<DoubleArray?>, val bords: List<DoubleArray?>, val t: Long)
 
     private class Piste(val modele: Modele, var x: Double, var z: Double, var cx: Double, var cz: Double, var vu: Long)
 
+    /** Distance du prochain virage en mètres et sens (−1 gauche, +1 droite, 0 tout droit) ; null hors guidage. */
+    @Volatile private var guidage: Pair<Double, Int>? = null
     @Volatile private var publication = Publication(emptyList(), listOf(null, null), listOf(null, null), 0L)
     private val pistes = HashMap<Int, Piste>()
     private var dernier = Long.MIN_VALUE
@@ -41,6 +46,11 @@ class Scene3D {
      */
     fun publier(objets: List<ObjetSol>, lignes: List<DoubleArray?>, t: Long, bords: List<DoubleArray?> = listOf(null, null)) {
         publication = Publication(objets, lignes, bords, t)
+    }
+
+    /** Fil de l'app : le guidage en cours, environ une fois par seconde. */
+    fun guider(metres: Double?, sens: Int) {
+        guidage = if (metres == null || metres.isNaN()) null else metres.coerceAtLeast(0.0) to sens.coerceIn(-1, 1)
     }
 
     /** Fil de l'affichage. `t` en nanosecondes, même horloge que [publier]. */
@@ -71,7 +81,9 @@ class Scene3D {
         val route = ArrayList<Pose>()
         val bg = p.bords.getOrNull(0); val bd = p.bords.getOrNull(1)
         if (bg != null && bd != null) chaussee(bg, bd, route) else bandes(milieu, Z_ROUTE, LARGEUR_ROUTE, route)
-        return Image(objets, lignes, route)
+        val trajet = ArrayList<Pose>()
+        guidage?.let { (d, sens) -> chemin(milieu, d, sens, trajet) }
+        return Image(objets, lignes, route, trajet)
     }
 
     companion object {
@@ -123,6 +135,41 @@ class Scene3D {
                 val x0 = eval(l, z); val x1 = eval(l, z1)
                 sortie += Pose((x0 + x1) / 2, (z + z1) / 2, atan2(x1 - x0, z1 - z), hypot(x1 - x0, z1 - z), largeur)
                 z = z1
+            }
+        }
+
+        const val LARGEUR_TRAJET = 0.35
+        const val RAYON_VIRAGE = 6.0
+        private const val ARC = 6          // morceaux du quart de cercle
+        private const val APRES = 5        // bandes de [PAS] m après le virage
+        val BANDES_TRAJET = Math.ceil(Z_MAX / PAS).toInt() + ARC + APRES
+
+        /**
+         * Le trajet au milieu de notre voie jusqu'au virage, puis un quart de cercle vers `sens` et quelques mètres
+         * dans la nouvelle rue. Virage plus loin que [Z_MAX] ou tout droit : la voie seule, jusqu'à [Z_MAX].
+         */
+        fun chemin(l: DoubleArray, d: Double, sens: Int, sortie: MutableList<Pose>) {
+            val fin = d.coerceIn(0.0, Z_MAX)
+            var z = 0.0
+            while (z < fin - 1e-9) {
+                val z1 = minOf(z + PAS, fin)
+                val x0 = eval(l, z); val x1 = eval(l, z1)
+                sortie += Pose((x0 + x1) / 2, (z + z1) / 2, atan2(x1 - x0, z1 - z), hypot(x1 - x0, z1 - z), LARGEUR_TRAJET)
+                z = z1
+            }
+            if (sens == 0 || d > Z_MAX) return
+            var x = eval(l, fin); var zz = fin; var a = atan(pente(l, fin))
+            val da = sens * (PI / 2) / ARC; val ds = RAYON_VIRAGE * (PI / 2) / ARC
+            repeat(ARC) {
+                val am = a + da / 2
+                val x1 = x + ds * sin(am); val z1 = zz + ds * cos(am)
+                sortie += Pose((x + x1) / 2, (zz + z1) / 2, am, ds + 0.05, LARGEUR_TRAJET)
+                x = x1; zz = z1; a += da
+            }
+            repeat(APRES) {
+                val x1 = x + PAS * sin(a); val z1 = zz + PAS * cos(a)
+                sortie += Pose((x + x1) / 2, (zz + z1) / 2, a, PAS, LARGEUR_TRAJET)
+                x = x1; zz = z1
             }
         }
 
