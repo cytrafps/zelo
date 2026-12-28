@@ -9,7 +9,8 @@
       "distribution": "internal",
       "autoIncrement": true,
       "env": {
-        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a"
+        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a",
+        "EXPO_PUBLIC_DEMO": "1"
       },
       "android": {
         "buildType": "apk"
@@ -23,7 +24,8 @@
         "buildType": "apk"
       },
       "env": {
-        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a"
+        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a",
+        "EXPO_PUBLIC_DEMO": "1"
       }
     },
     "production": {
