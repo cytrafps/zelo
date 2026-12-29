@@ -18,6 +18,9 @@ type Native = {
   rendreSon(): void;
   ecouter(): Promise<string | null>;
   takeCarEvents(): CarEvent[];
+  rappelActif(): boolean;
+  reglerRappel(actif: boolean): void;
+  rappelArrivee(texte: string): void;
   addListener(event: 'onCarEvent', listener: (e: CarEvent) => void): EventSubscription;
 };
 
@@ -43,6 +46,13 @@ export const pairedDevices = (): PairedDevice[] => native?.pairedDevices() ?? []
 export const carDevice = (): string | null => native?.carDevice() ?? null;
 
 export const setCarDevice = (address: string | null) => native?.setCarDevice(address);
+
+/** « Rien oublié à l'arrière ? » (#345) : désactivé par défaut. */
+export const rappelActif = (): boolean => native?.rappelActif() ?? false;
+export const reglerRappel = (actif: boolean) => native?.reglerRappel(actif);
+
+/** Fin du guidage. Téléphone encore relié à la voiture : la notification attend la déconnexion. */
+export const rappelArrivee = (texte: string) => native?.rappelArrivee(texte);
 
 /** Ouvre une appli installée par son nom de paquet ; false si elle n'est pas là (ou hors Android). */
 export const openApp = (pkg: string): boolean => native?.openApp(pkg) ?? false;

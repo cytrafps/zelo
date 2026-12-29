@@ -15,7 +15,7 @@ import type { EvModel } from '@/utils/ev';
 import { parseCar } from '@/utils/parked';
 import { CLE_LIEUX, type Lieu } from '@/utils/lieux';
 import { CLE_PROFIL, type ProfilVehicule } from '@/utils/vehicules';
-import { carBluetoothAvailable, carDevice, setCarDevice, takeCarEvents } from '../../../modules/zelo-auto';
+import { carBluetoothAvailable, carDevice, reglerRappel, setCarDevice, takeCarEvents } from '../../../modules/zelo-auto';
 
 type Etat = 'autorisee' | 'toujours' | 'refusee' | 'jamais';
 const LIBELLE: Record<Etat, string> = {
@@ -86,6 +86,7 @@ export default function ViePrivee() {
       annulerNotifications: () => Promise.all([Notifications.cancelAllScheduledNotificationsAsync(), Notifications.dismissAllNotificationsAsync()]),
       oublierVoiture: () => {
         setCarDevice(null);
+        reglerRappel(false);
         takeCarEvents();
       },
       oublierAppareil: forgetDeviceId,

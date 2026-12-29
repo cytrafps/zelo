@@ -28,6 +28,9 @@ internal object CarWatch {
   /** Appelé à chaque nouvel événement, pendant que l'app écoute. */
   @Volatile var listener: ((JSONObject) -> Unit)? = null
   private var started = false
+  /** Android Auto connecté en ce moment : la fin du guidage attend alors la déconnexion (Rappel). */
+  @Volatile var auto = false
+    private set
 
   fun start(context: Context) {
     val app = context.applicationContext
@@ -39,6 +42,7 @@ internal object CarWatch {
         val connected = type != CarConnection.CONNECTION_TYPE_NOT_CONNECTED
         val was = last?.let { it != CarConnection.CONNECTION_TYPE_NOT_CONNECTED }
         last = type
+        auto = connected
         // Le premier état reçu est l'état actuel, pas un changement.
         if (was == null || was == connected) return@observeForever
         record(app, if (connected) departed(AUTO) else parked(app, AUTO))
@@ -63,6 +67,7 @@ internal object CarWatch {
     val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     val events = (read(prefs.getString(EVENTS, null)) + event).takeLast(MAX_EVENTS)
     prefs.edit().putString(EVENTS, JSONArray(events).toString()).apply()
+    if (event.optString("kind") == "parked") Rappel.gare(context) else Rappel.repart(context)
     listener?.invoke(event)
   }
 

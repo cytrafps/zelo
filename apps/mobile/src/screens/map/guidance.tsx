@@ -3,25 +3,30 @@ import * as Location from 'expo-location';
 import { useKeepAwake } from 'expo-keep-awake';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Image, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type ImageSourcePropType } from 'react-native';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 
 import { voteReport, type Report, type ReportKind } from '@/api/zelo';
 import { useNow } from '@/hooks/use-now';
 import { useRouteDangers } from '@/hooks/use-route-dangers';
+import { useRouteReports } from '@/hooks/use-route-reports';
 import { useStored } from '@/hooks/use-stored';
+import { useVoix } from '@/hooks/use-voix';
 import { avancer, CONSIGNE, DEBUT, type Annonce, type Etat, type RoadKind } from '@/utils/annonces';
 import { stationName } from '@/utils/charge';
 import { consigne, enToutesLettres, enUneLigne, sortieTexte, suivante } from '@/utils/consigne';
-import { ALERTES, CLE_ALERTES, incidentsOn, nextIncident, roadKindOf, weatherAlert, zoneAlert, zonesOn, type Alertes, type Incident, type WeatherSegment } from '@/utils/dangers';
+import { ALERTES, CLE_ALERTES, incidentsOn, nextIncident, roadKindOf, WEATHER_AHEAD_M, weatherAlert, ZONE_AHEAD_M, zoneAlert, zonesOn, type Alertes, type Incident } from '@/utils/dangers';
 import { CLE_DEMO, demoPermise, suivante as positionRejouee } from '@/utils/demo';
 import { dire, taire } from '@/utils/dire';
+import { approche, etapes, signalementDevant } from '@/utils/en-route';
 import { tripLive } from '@/utils/live';
 import { areaFuel, areaName, nextArea } from '@/utils/areas';
 import type { TripTarget } from '@/hooks/use-trip';
 import { espace, police, rayon, REPORT_META, type Couleurs } from '@/theme';
 import { course, distance, formatDistance, keepFix, type Fix, type LatLon, type TimedFix } from '@/utils/geo';
 import { nextToll, tollsOn, tollText } from '@/utils/peages';
-import { ASK_MS, passedOn, toAsk, type Passed } from '@/utils/toujours-la';
+import { ASK_MS, passedOn, pointsOn, toAsk, type Passed } from '@/utils/toujours-la';
+import { consigneDite, titreVoix } from '@/utils/voix';
 import { CLE_VITESSE, exces, limiteA, VITESSE, type ReglagesVitesse } from '@/utils/vitesse';
 import {
   arrival,
@@ -40,8 +45,10 @@ import {
 import { onNavigationFix, startNavigationUpdates, stopNavigationUpdates } from '@/location/navigation-task';
 
 import { Compteur, useVitesse } from './compteur';
+import { FeuilleVoix, ICONE_VOIX } from './feuille-voix';
 import { laneIcon, maneuverIcon, maneuverSide } from './maneuver';
 import { ICON } from './report-icons';
+import { ICONE_INCIDENT, ICONE_METEO, NOM_METEO, signalement, TITRE_INCIDENT, TrajetEnCours, type Arrivee } from './trajet-en-cours';
 
 import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
 import { guider } from '../../../modules/zelo-vision';
@@ -54,6 +61,8 @@ const PEAGE = require('../../../assets/signaler/peage.webp');
 const SON_EXCES = require('../../../assets/sounds/exces.wav');
 /** Au départ, le tracé peut commencer par un demi-tour : le contresens ne compte qu'ensuite (m parcourus). */
 const WRONG_WAY_AFTER_M = 100;
+/** Glissement (dp) à partir duquel la barre du bas s'ouvre ou se ferme. */
+const GLISSE = 24;
 
 /**
  * Position précise pendant le guidage seulement (la carte d'accueil se contente d'une précision
@@ -129,6 +138,8 @@ type Props = {
   onVoted: (r: Report, removed: boolean) => void;
   phase: 'drive' | 'walk';
   target: TripTarget;
+  /** Fin du trajet en voiture, pour « Le trajet ». */
+  arrivee: Arrivee;
   c: Couleurs;
   top: number;
   bottomInset: number;
@@ -146,9 +157,9 @@ type Props = {
   infoCamera?: string | null;
 };
 
-/** Guidage (maquettes 04 et 05c) : prochaine manœuvre en haut, temps restant en bas. */
+/** Guidage (maquettes 04, 05c et en-route V4) : prochaine manœuvre en haut, temps restant et trajet en bas. */
 export function Guidance(props: Props) {
-  const { route, reports, mine, onVoted, phase, target, c, top, bottomInset, rerouting, stale, onReroute, onFix, onArrive, onClose, camera = false, infoCamera = null } = props;
+  const { route, reports: autour, mine, onVoted, phase, target, arrivee, c, top, bottomInset, rerouting, stale, onReroute, onFix, onArrive, onClose, camera = false, infoCamera = null } = props;
   useKeepAwake();
   const [demo] = useStored(CLE_DEMO, false);
   const { fix, background } = useNavigationFix(demoPermise && demo && phase === 'drive' ? route : null);
@@ -171,6 +182,7 @@ export function Guidance(props: Props) {
   // Dangers du trajet (#223, #209) : accidents publiés par la DIR, météo du tracé.
   const drive = phase === 'drive';
   const { segments, events } = useRouteDangers(route, fix, drive);
+  const { reports, complet, retirer } = useRouteReports(route, autour, drive, now);
   const incidents = useMemo(() => incidentsOn(route, cum, events), [route, cum, events]);
   // La route sous la voiture : la rue de la manœuvre précédente.
   const roadKind = roadKindOf(route.steps[Math.max(0, (p?.next ?? 0) - 1)]?.street);
@@ -194,16 +206,48 @@ export function Guidance(props: Props) {
   // Zone de danger : la pastille dit ce qui reste, sans voix (maquette notifications).
   const zones = useMemo(() => zonesOn(route, cum, reports), [route, cum, reports]);
   const zone = drive && !rerouting && alertes.zones ? zoneAlert(zones, traveled, roadKind) : null;
+  // Signalement devant : travaux, bouchon, objet, route fermée (maquette en-route V4). Visuel, sans voix.
+  const points = useMemo(() => pointsOn(route, cum, reports), [route, cum, reports]);
+  const annoncables = useMemo(
+    // Un accident reste affiché même réglage coupé ; son propre signalement ne revient pas au conducteur.
+    () => points.filter((s) => !mine.has(s.id) && (alertes.signalements !== false || s.kind === 'accident')),
+    [points, mine, alertes.signalements],
+  );
+  const devant = drive && !rerouting && p ? signalementDevant(annoncables, traveled, roadKind) : null;
+  // Une seule carte à la fois : accidents et secours, zone, signalement, météo.
+  const alerte = incidentShown ? 'incident' : devant?.kind === 'accident' ? 'signalement' : zone ? 'zone' : devant ? 'signalement' : meteo ? 'meteo' : null;
   // Un péage avant la prochaine manœuvre prend sa place dans le bandeau.
   const peages = useMemo(() => tollsOn(route, cum), [route, cum]);
   const peage = drive && !rerouting && p ? nextToll(peages, traveled, p.toNext, roadKind) : null;
-  const alertShown = incidentShown != null || zone != null || meteo != null;
+
+  // « Le trajet » : la barre du bas tirée vers le haut, tant qu'on roule.
+  const [tiree, setTiree] = useState(false);
+  const ouvert = tiree && drive && where === 'en-route';
+  const { height } = useWindowDimensions();
+  const geste = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderRelease: (_, g) => {
+          if (Math.abs(g.dy) > GLISSE) setTiree(g.dy < 0);
+        },
+      }),
+    [setTiree],
+  );
+  useEffect(() => {
+    if (!ouvert) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setTiree(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [ouvert]);
 
   // « Toujours là ? » : un signalement passé, une question, au calme (pas d'alerte, pas de manœuvre proche).
   const passed = useMemo(() => passedOn(route, cum, reports, mine), [route, cum, reports, mine]);
   const [asked, setAsked] = useState<ReadonlySet<number>>(new Set());
   const [question, setQuestion] = useState<Passed | null>(null);
-  const candidate = drive && !rerouting && alertes.question && !question && p && !incidentShown && !zone ? toAsk(passed, asked, traveled, p.toNext) : null;
+  const candidate = drive && !rerouting && alertes.question && !question && p && !ouvert && !incidentShown && !zone && !devant ? toAsk(passed, asked, traveled, p.toNext) : null;
   if (candidate) {
     setQuestion(candidate);
     setAsked(new Set(asked).add(candidate.id));
@@ -217,7 +261,14 @@ export function Guidance(props: Props) {
     const q = question;
     setQuestion(null);
     // En roulant, rien à dire d'un échec (déjà retiré, réseau) : la question ne revient pas.
-    if (q) voteReport(q.id, up).then(({ report, removed }) => onVoted(report, removed), () => {});
+    if (q)
+      voteReport(q.id, up).then(
+        ({ report, removed }) => {
+          if (removed) retirer(report.id);
+          onVoted(report, removed);
+        },
+        () => {},
+      );
   };
 
   /** Hauteur du bandeau (il grandit avec les voies et « puis ») : les alertes se placent dessous. */
@@ -225,7 +276,9 @@ export function Guidance(props: Props) {
   const offSince = useRef<number | null>(null);
   const lastReroute = useRef(0);
   const arrived = useRef<Route | null>(null);
-  const [voiceOn, setVoiceOn] = useStored('zelo.voix', true);
+  const voix = useVoix();
+  const voiceOn = voix.niveau !== 'coupee';
+  const [choixVoix, setChoixVoix] = useState(false);
   // Vitesse (maquette en-route) : la limitation d'OpenStreetMap quand on la connaît, un son au dépassement.
   const [reglagesVitesse] = useStored<ReglagesVitesse>(CLE_VITESSE, VITESSE);
   const bip = useAudioPlayer(SON_EXCES);
@@ -259,14 +312,12 @@ export function Guidance(props: Props) {
     const v = rerouting ? null : voiceDue(route.steps[p.next]?.voice, p.toNext, same ? s.done : 0);
     if (v) {
       spoken.current = { route, step: p.next, done: v.next };
-      if (v.text && voiceOn) {
-        dire(v.text);
-      }
+      if (v.text && consigneDite(voix.niveau, route.steps[p.next]?.voice, v.next)) dire(v.text);
     }
     // Accident devant : annonces aux seuils de l'arrêté, prioritaires sur la manœuvre.
     if (suivi.fix === fix && suivi.annonce && suivi.kind && voiceOn) {
       // La consigne à la première annonce ; à la dernière, la voix de guidage tient lieu de son.
-      dire(`${TITRE[suivi.kind]}, à ${spokenDistance(suivi.annonce.seuil)}. ${suivi.annonce.consigne ? CONSIGNE : 'Ralentissez'}.`);
+      dire(`${TITRE_INCIDENT[suivi.kind]}, à ${spokenDistance(suivi.annonce.seuil)}. ${suivi.annonce.consigne ? CONSIGNE : 'Ralentissez'}.`);
     }
     const bearing = traveled > WRONG_WAY_AFTER_M ? segmentBearing(route.coordinates, p.segment) : null;
     const d = deviation(offSince.current, p.offRoute, fix, bearing, Date.now());
@@ -314,10 +365,8 @@ export function Guidance(props: Props) {
   }, [live.chip, live.title, live.text, voiceOn, rerouting]);
   useEffect(() => () => void clearLive('trajet'), []);
   const onTripAction = useEffectEvent((action: string) => {
-    if (action === 'voix') {
-      if (voiceOn) taire();
-      setVoiceOn(!voiceOn);
-    } else if (action === 'arreter') onClose();
+    if (action === 'voix') voix.basculer();
+    else if (action === 'arreter') onClose();
   });
   useEffect(() => onLiveAction('trajet', onTripAction), []);
 
@@ -379,61 +428,45 @@ export function Guidance(props: Props) {
           </View>
         )}
       </View>
-      {alertShown && (
+      {alerte && (
         <View
-          style={[styles.alert, { top: top + bannerHeight + espace[2], backgroundColor: incidentShown ? ALERT_RED : 'rgba(28,27,25,0.92)' }]}
+          style={[styles.alert, { top: top + bannerHeight + espace[2], backgroundColor: alerte === 'incident' ? ALERT_RED : 'rgba(28,27,25,0.92)' }]}
           onLayout={(e) => setAlertHeight(e.nativeEvent.layout.height)}
           accessible
-          accessibilityLiveRegion={incidentShown ? 'assertive' : 'polite'}
+          accessibilityLiveRegion={alerte === 'incident' ? 'assertive' : 'polite'}
         >
-          {incidentShown ? (
-            <>
-              <Image source={INCIDENT_ICON[incidentShown.kind]} style={styles.alertIcon} />
-              <View style={styles.flex}>
-                <Text style={styles.alertTitle}>{`${TITRE[incidentShown.kind]}, ${formatDistance(incidentShown.reste)}`}</Text>
-                <Text style={styles.alertText}>{CONSIGNE}</Text>
-              </View>
-            </>
-          ) : zone ? (
-            <>
-              <Image source={ICON.zone_danger} style={styles.alertIcon} />
-              <View style={styles.flex}>
-                <Text style={styles.alertTitle}>{zone.phase === 'avant' ? `Zone de danger dans ${formatDistance(zone.dans)}` : `Zone de danger, encore ${formatDistance(zone.reste)}`}</Text>
-                {zone.phase === 'dedans' && (
-                  <View style={styles.track}>
-                    <View style={[styles.trackDone, { width: `${Math.round(100 * Math.min(1, zone.fait))}%` }]} />
-                  </View>
-                )}
-              </View>
-            </>
-          ) : (
-            meteo && (
-              <>
-                <Image source={WEATHER_ICON[meteo.hazard]} style={styles.alertIcon} />
-                <View style={styles.flex}>
-                  <Text style={styles.alertTitle}>
-                    {meteo.phase === 'avant'
-                      ? `${WEATHER_NAME[meteo.hazard]} dans ${formatDistance(meteo.dans)}`
-                      : `${WEATHER_NAME[meteo.hazard]}, encore ${formatDistance(meteo.reste)}`}
-                  </Text>
-                  {meteo.phase === 'avant' ? (
-                    <Text style={styles.alertText}>{`sur ${formatDistance(meteo.sur)}`}</Text>
-                  ) : (
-                    <View style={styles.track}>
-                      <View style={[styles.trackDone, { width: `${Math.round(100 * Math.min(1, meteo.fait))}%` }]} />
-                    </View>
-                  )}
-                </View>
-              </>
-            )
+          {alerte === 'incident' && incidentShown && (
+            <Alerte icone={ICONE_INCIDENT[incidentShown.kind]} titre={`${TITRE_INCIDENT[incidentShown.kind]}, ${formatDistance(incidentShown.reste)}`} sous={CONSIGNE} />
           )}
+          {alerte === 'signalement' && devant && (
+            <Alerte icone={signalement(devant.kind).icone} titre={`${signalement(devant.kind).nom} dans ${formatDistance(devant.dans)}`} sous={devant.street} part={devant.fait} />
+          )}
+          {alerte === 'zone' &&
+            zone &&
+            (zone.phase === 'avant' ? (
+              <Alerte icone={ICON.zone_danger} titre={`Zone de danger dans ${formatDistance(zone.dans)}`} part={approche(zone.dans, ZONE_AHEAD_M[roadKind])} />
+            ) : (
+              <Alerte icone={ICON.zone_danger} titre={`Zone de danger, encore ${formatDistance(zone.reste)}`} part={zone.fait} />
+            ))}
+          {alerte === 'meteo' &&
+            meteo &&
+            (meteo.phase === 'avant' ? (
+              <Alerte
+                icone={ICONE_METEO[meteo.hazard]}
+                titre={`${NOM_METEO[meteo.hazard]} dans ${formatDistance(meteo.dans)}`}
+                sous={`sur ${formatDistance(meteo.sur)}`}
+                part={approche(meteo.dans, WEATHER_AHEAD_M[roadKind])}
+              />
+            ) : (
+              <Alerte icone={ICONE_METEO[meteo.hazard]} titre={`${NOM_METEO[meteo.hazard]}, encore ${formatDistance(meteo.reste)}`} part={meteo.fait} />
+            ))}
         </View>
       )}
       {!background && (
         <View
           style={[
             styles.warning,
-            { top: top + bannerHeight + espace[2] + (alertShown ? alertHeight + espace[2] : 0) },
+            { top: top + bannerHeight + espace[2] + (alerte ? alertHeight + espace[2] : 0) },
           ]}
         >
           <Text style={styles.warningText}>Le guidage s’arrête en arrière-plan. Zelo doit rester à l’écran.</Text>
@@ -453,7 +486,7 @@ export function Guidance(props: Props) {
       )}
       {/* Maquette en-route V3 : en bas à gauche, au-dessus de la barre, la carte du moment (question,
           « Voiture garée » ou l'aire) puis le compteur, empilés : ils suivent la taille du texte. */}
-      <View style={[styles.pile, { bottom: barre + espace[3] }]}>
+      {!ouvert && <View style={[styles.pile, { bottom: barre + espace[3] }]}>
       {question ? (
         <View
           style={[styles.ask, { backgroundColor: c.fond.surface }]}
@@ -512,39 +545,84 @@ export function Guidance(props: Props) {
       )}
 
       <Compteur compteur={compteur} vitesse={vitesse} limite={limite} auDessus={auDessus} c={c} />
-      </View>
+      </View>}
 
-      <View onLayout={(e) => setBarre(e.nativeEvent.layout.height)} style={[styles.bar, { backgroundColor: c.fond.surface, paddingBottom: bottomInset + espace[4] }]}>
-        <View style={styles.flex}>
-          <Text style={[styles.eta, { color: c.texte.principal }]}>{eta}</Text>
-          <Text style={[styles.remaining, { color: c.texte.secondaire }]}>{`${formatDuration(remaining)}${phase === 'walk' ? ' à pied' : ''}, ${km}`}</Text>
+      <Animated.View
+        layout={LinearTransition.duration(220)}
+        onLayout={(e) => setBarre(e.nativeEvent.layout.height)}
+        style={[styles.bar, { backgroundColor: c.fond.surface, paddingBottom: bottomInset + espace[4] }, !drive && styles.barAPied]}
+      >
+        <View {...(drive ? geste.panHandlers : {})}>
+          {drive && (
+            <Pressable
+              onPress={() => setTiree(!ouvert)}
+              style={styles.poignee}
+              hitSlop={{ top: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel="Le trajet"
+              accessibilityState={{ expanded: ouvert }}
+            >
+              <View style={[styles.trait, { backgroundColor: c.texte.tertiaire }]} />
+            </Pressable>
+          )}
+          <View style={styles.barRow}>
+            {/* L'heure d'arrivée ouvre aussi le trajet : tout le monde ne pense pas à tirer la barre. */}
+            <Pressable style={styles.flex} disabled={!drive} onPress={() => setTiree(!ouvert)} accessibilityRole={drive ? 'button' : 'text'} accessibilityHint={drive ? 'Affiche le trajet' : undefined}>
+              <Text style={[styles.eta, { color: c.texte.principal }]}>{eta}</Text>
+              <Text style={[styles.remaining, { color: c.texte.secondaire }]}>{`${formatDuration(remaining)}${phase === 'walk' ? ' à pied' : ''}, ${km}`}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setChoixVoix(true)}
+              onLongPress={voix.basculer}
+              accessibilityRole="button"
+              accessibilityLabel={`Voix : ${titreVoix(voix.niveau)}`}
+              accessibilityHint={voiceOn ? 'Un appui long la coupe' : 'Un appui long la rétablit'}
+              hitSlop={8}
+              style={({ pressed }) => [styles.close, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
+            >
+              <SymbolView name={ICONE_VOIX[voix.niveau]} tintColor={c.texte.principal} size={22} />
+            </Pressable>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Arrêter le guidage"
+              hitSlop={8}
+              style={({ pressed }) => [styles.close, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
+            >
+              <SymbolView name={{ ios: 'xmark', android: 'close' }} tintColor={c.texte.principal} size={22} />
+            </Pressable>
+          </View>
         </View>
-        <Pressable
-          onPress={() => {
-            if (voiceOn) taire();
-            setVoiceOn(!voiceOn);
-          }}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: voiceOn }}
-          accessibilityLabel="Annonces vocales"
-          hitSlop={8}
-          style={({ pressed }) => [styles.close, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
-        >
-          <SymbolView
-            name={voiceOn ? { ios: 'speaker.wave.2.fill', android: 'volume_up' } : { ios: 'speaker.slash.fill', android: 'volume_off' }}
-            tintColor={c.texte.principal}
-            size={22}
+        {ouvert && (
+          <TrajetEnCours
+            etapes={etapes({ signalements: points, incidents, zones, meteo: segments }, traveled)}
+            complet={complet}
+            arrivee={arrivee}
+            heure={eta}
+            c={c}
+            // Sous le bandeau et une carte d'alerte, au-dessus de la rangée du bas : l'accident reste visible.
+            hauteur={Math.max(160, height - top - bannerHeight - 250)}
           />
-        </Pressable>
-        <Pressable
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="Arrêter le guidage"
-          hitSlop={8}
-          style={({ pressed }) => [styles.close, { backgroundColor: c.fond.attenue, opacity: pressed ? 0.7 : 1 }]}
-        >
-          <SymbolView name={{ ios: 'xmark', android: 'close' }} tintColor={c.texte.principal} size={22} />
-        </Pressable>
+        )}
+      </Animated.View>
+      <FeuilleVoix ouverte={choixVoix} niveau={voix.niveau} onChoisir={voix.choisir} onFermer={() => setChoixVoix(false)} />
+    </>
+  );
+}
+
+/** Contenu d'une carte d'alerte ; `part` : la barre, qui se remplit à l'approche puis pendant la traversée. */
+function Alerte({ icone, titre, sous, part }: { icone: ImageSourcePropType; titre: string; sous?: string; part?: number }) {
+  return (
+    <>
+      <Image source={icone} style={styles.alertIcon} />
+      <View style={styles.flex}>
+        <Text style={styles.alertTitle}>{titre}</Text>
+        {sous && <Text style={styles.alertText}>{sous}</Text>}
+        {part !== undefined && (
+          <View style={styles.track}>
+            <View style={[styles.trackDone, { width: `${Math.round(100 * Math.min(1, part))}%` }]} />
+          </View>
+        )}
       </View>
     </>
   );
@@ -585,12 +663,8 @@ const shadow = { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 14, sha
 
 const CONTROL = { feu: 'au feu', stop: 'au stop', cédez: 'au cédez-le-passage' } as const;
 
-const TITRE: Record<Incident['kind'], string> = { accident: 'Accident sur la voie', vehicule_arrete: 'Véhicule arrêté sur la voie' };
-const INCIDENT_ICON = { accident: ICON.accident, vehicule_arrete: ICON.vehicule };
 /** Rouge de l'alerte (thème clair) : 5:1 avec le blanc, dans les deux apparences. */
 const ALERT_RED = '#C8361F';
-const WEATHER_NAME: Record<WeatherSegment['hazard'], string> = { brouillard: 'Brouillard', neige: 'Neige', verglas: 'Verglas', 'pluie forte': 'Pluie forte' };
-const WEATHER_ICON = { brouillard: ICON.brouillard, neige: ICON.neige, verglas: ICON.verglas, 'pluie forte': ICON.meteo };
 
 /** Nom du stationnement ou de la borne visés, pour le volet de la notification. */
 function targetName(target: TripTarget) {
@@ -723,12 +797,12 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: ios ? 28 : 24,
     borderTopRightRadius: ios ? 28 : 24,
     paddingHorizontal: espace[4],
-    paddingTop: espace[4],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: espace[3],
     ...shadow,
   },
+  barAPied: { paddingTop: espace[4] },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: espace[3] },
+  poignee: { height: 28, alignItems: 'center', paddingTop: 10 },
+  trait: { width: 32, height: 4, borderRadius: 2 },
   eta: { fontFamily: police, fontSize: 28, lineHeight: 34, fontWeight: '600', fontVariant: ['tabular-nums'] },
   remaining: { fontFamily: police, fontSize: 16, lineHeight: 22, fontVariant: ['tabular-nums'] },
   close: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
