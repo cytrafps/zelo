@@ -3,8 +3,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import type { Report } from '@/api/zelo';
+import { useConduite } from '@/hooks/use-conduite';
 import { police, REPORT_META, type Couleurs } from '@/theme';
 import { sliceRoute, zonesOn } from '@/utils/dangers';
+import type { Fix } from '@/utils/geo';
 import { tollPrice } from '@/utils/peages';
 import { PREMIERS_NOMS } from './map-style';
 import { cumulative, formatDuration, pointAt, type Control, type Route, type TollStop } from '@/utils/route';
@@ -190,8 +192,10 @@ const MOVING_MS = 1.5;
  * la caméra du guidage étant derrière la voiture, le relief est juste. Avant de rouler, elle suit
  * le sens du tracé (initialCourse).
  */
-export function DrivingPuck({ initialCourse }: { initialCourse: number }) {
-  const position = useCurrentPosition();
+export function DrivingPuck({ initialCourse, rejouee }: { initialCourse: number; rejouee?: Fix | null }) {
+  const gps = useCurrentPosition();
+  // Trajet rejoué (#362) : la flèche suit la position du guidage, pas celle du téléphone.
+  const position = rejouee ? { coords: { longitude: rejouee.lon, latitude: rejouee.lat, heading: rejouee.heading, speed: rejouee.speed } } : gps;
   const [course, setCourse] = useState(initialCourse);
   const heading = position?.coords.heading;
   if (heading != null && heading >= 0 && (position?.coords.speed ?? 0) > MOVING_MS && heading !== course) {
@@ -223,14 +227,16 @@ const PULSE_MS = 1600;
 
 /**
  * Position hors guidage (maquette aperçu V14) : pastille blanche et bleue, faisceau tourné par la
- * boussole. En recherche GPS, pas de faisceau (direction inconnue) et un halo qui pulse.
+ * boussole. En recherche GPS, pas de faisceau (direction inconnue) et un halo qui pulse. En voiture,
+ * la même flèche que le guidage.
  */
 export function HomePuck({ heading, color }: { heading: number | null; color: string }) {
-  const position = useCurrentPosition();
+  const { position, enVoiture } = useConduite();
   const accuracy = position?.coords.accuracy;
   const searching = !position || accuracy == null || accuracy > SEARCH_ACCURACY_M;
-  const pulse = usePulse(searching);
+  const pulse = usePulse(searching && !enVoiture);
   if (!position) return null;
+  if (enVoiture) return <DrivingPuck initialCourse={position.coords.heading ?? 0} />;
   return (
     <LayerAnnotation id="moi" animated animationDuration={600} lngLat={[position.coords.longitude, position.coords.latitude]}>
       <Layer

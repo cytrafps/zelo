@@ -54,6 +54,7 @@ import {
 } from '@/utils/partir';
 import { pointToConfirm } from '@/utils/trust';
 import { FUELS, fuelLabel, type Combustion, type Fuel } from '@/utils/cost';
+import { CLE_DEMO, demoPermise } from '@/utils/demo';
 import { CLE_PLEIN, PLEIN_DEFAUT } from '@/utils/detour';
 import { CLE_CARBURANT, CLE_MODE, moinsChere, pourTonPlein, type Mode } from '@/utils/prix-carte';
 import type { EvModel } from '@/utils/ev';
@@ -72,6 +73,7 @@ import { PARKING_GRACE_MS, parkingLive } from '@/utils/live';
 
 import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
 import { Filters } from './filters';
+import { CompteurAccueil } from './compteur';
 import { Guidance } from './guidance';
 import { cameraGuidage, CLE_CAMERA, VueCamera } from './vue-camera';
 import { ExtremiteRecherche } from './extremite-recherche';
@@ -214,11 +216,15 @@ export function MapScreen() {
     );
     return () => ctl.abort();
   }, [destination]);
+  // Trajet rejoué (#362) : la carte et la flèche suivent la position du guidage, le GPS du téléphone ne bouge pas.
+  const [demo] = useStored(CLE_DEMO, false);
+  const rejoue = demoPermise && demo && trip?.phase === 'drive';
+  const [positionDemo, setPositionDemo] = useState<Fix | null>(null);
   // Guidage sur la carte en voiture et à pied ; en tram, une carte d'horaires suffit.
   const guiding = trip !== null && (trip.phase === 'drive' || trip.phase === 'walk');
   // En voiture, le cap GPS (le téléphone est fixé n'importe comment) ; à pied, la boussole (le cap GPS est trop bruité à 5 km/h).
   const tracking: TrackUserLocation | undefined = guiding
-    ? following
+    ? following && !rejoue
       ? trip.phase === 'walk'
         ? 'heading'
         : 'course'
@@ -566,13 +572,23 @@ export function MapScreen() {
   const wasGuiding = useRef(false);
   useEffect(() => {
     if (guiding) {
-      const zoom = trip?.phase === 'walk' ? 18 : 17.5;
-      void camera.current?.setStop({ zoom, pitch: 60, padding: { ...NO_PADDING, top: Math.round(height * (reporting ? 0.12 : 0.45)) }, duration: reporting ? 300 : 600 });
+      void camera.current?.setStop({ ...vueGuidage(trip?.phase, height, reporting), duration: reporting ? 300 : 600 });
     } else if (wasGuiding.current) {
       void camera.current?.setStop({ padding: NO_PADDING, duration: 300 });
     }
     wasGuiding.current = guiding;
   }, [guiding, trip?.phase, height, reporting]);
+  // Trajet rejoué : même vue, déplacée à la main d'une position à l'autre. Tout est redonné, un arrêt remplaçant le précédent.
+  useEffect(() => {
+    if (!rejoue || !following || !positionDemo) return;
+    void camera.current?.setStop({
+      center: [positionDemo.lon, positionDemo.lat],
+      bearing: positionDemo.heading ?? undefined,
+      ...vueGuidage(trip?.phase, height, reporting),
+      duration: 1000,
+      easing: 'linear',
+    });
+  }, [rejoue, following, positionDemo, trip?.phase, height, reporting]);
 
   const arrive = (at: LatLon) => {
     if (!trip) return;
@@ -613,6 +629,7 @@ export function MapScreen() {
           zoomRef.current = zoom;
           setTilted(pitch >= 30);
           if (userInteraction && trip?.phase === 'preview') setMoved(true);
+          if (userInteraction && rejoue) setFollowing(false);
           data.look(bounds);
           if (distance(at(center), at(next)) > 300) setCenter(next);
         }}
@@ -661,7 +678,7 @@ export function MapScreen() {
         {/* En voiture, la flèche 3D au-dessus du tracé et des panneaux ; sinon le point bleu. */}
         {location.granted &&
           (trip?.phase === 'drive' && route ? (
-            <DrivingPuck initialCourse={segmentBearing(route.coordinates, 0) ?? 0} />
+            <DrivingPuck initialCourse={segmentBearing(route.coordinates, 0) ?? 0} rejouee={rejoue ? positionDemo : null} />
           ) : (
             <HomePuck heading={compass} color={c.action} />
           ))}
@@ -682,7 +699,7 @@ export function MapScreen() {
       )}
 
       {!guiding && (
-        <StatusPill status={data.status === 'zoom-out' && !category ? 'idle' : data.status} live={live} notice={notice} horsZone={horsZone && !trip} c={c} top={sousLeHaut} onRetry={data.reload} />
+        <StatusPill status={data.status === 'zoom-out' && !category ? 'idle' : data.status} live={live} notice={notice} onPreciser={location.approximative ? location.preciser : null} horsZone={horsZone && !trip} c={c} top={sousLeHaut} onRetry={data.reload} />
       )}
       {!trip && category && !recherche && <Filters value={category} onChange={(k) => (k ? montrer(k) : fermerCategorie())} fuel={fuelLabel(fuel)} c={c} top={top} />}
 
@@ -708,6 +725,8 @@ export function MapScreen() {
           }}
         />
       )}
+
+      {!trip && !recherche && location.granted && <CompteurAccueil c={c} bottom={panelHeight + espace[3]} />}
 
       {!(trip ? cherche || etapesOuvertes : recherche) && <View style={[styles.mapButtons, { bottom: (guiding ? 96 + insets.bottom : panelHeight) + espace[3] }]} pointerEvents="box-none">
         {trip?.phase !== 'preview' && (
@@ -772,7 +791,10 @@ export function MapScreen() {
           rerouting={trip.loading}
           stale={trip.stale}
           onReroute={trips.reroute}
-          onFix={(at, road) => (guideFix.current = { at, road })}
+          onFix={(at, road) => {
+            guideFix.current = { at, road };
+            if (rejoue) setPositionDemo(at);
+          }}
           onArrive={arrive}
           onClose={trips.end}
           camera={vueCamera}
@@ -973,21 +995,23 @@ const MESSAGES: Partial<Record<DataStatus, string>> = {
   'zoom-out': 'Zoom insuffisant pour afficher les stations',
 };
 
-function StatusPill(props: { status: DataStatus; live: boolean; notice: string | null; horsZone: boolean; c: Couleurs; top: number; onRetry: () => void }) {
-  const { status, live, notice, horsZone, c, top, onRetry } = props;
+function StatusPill(props: { status: DataStatus; live: boolean; notice: string | null; /** Position approximative : demander l'exacte. */ onPreciser: (() => void) | null; horsZone: boolean; c: Couleurs; top: number; onRetry: () => void }) {
+  const { status, live, notice, onPreciser, horsZone, c, top, onRetry } = props;
+  // Avant tout le reste, sauf une erreur : sans position exacte, rien de ce qui suit n'est juste.
+  const preciser = notice === null && status !== 'error' ? onPreciser : null;
   // Hors zone passe après le chargement et les erreurs, avant le direct : sans zone, pas de direct à attendre.
-  const message = notice ?? MESSAGES[status] ?? (horsZone ? 'Seuls les prix des carburants sont disponibles ici' : live ? null : 'Signalements en direct indisponibles');
+  const message = notice ?? (preciser ? 'Position approximative : activer la position exacte' : null) ?? MESSAGES[status] ?? (horsZone ? 'Seuls les prix des carburants sont disponibles ici' : live ? null : 'Signalements en direct indisponibles');
   if (!message) return null;
   return (
     <Pressable
-      disabled={status !== 'error'}
-      onPress={onRetry}
+      disabled={status !== 'error' && !preciser}
+      onPress={preciser ?? onRetry}
       style={[styles.pillPosition, { top }]}
-      accessibilityRole={status === 'error' ? 'button' : 'text'}
+      accessibilityRole={status === 'error' || preciser ? 'button' : 'text'}
     >
       <Glass style={[styles.pill, styles.pillRow]}>
-        {status === 'loading' && !notice && <ActivityIndicator size="small" color={c.texte.secondaire} />}
-        <Text style={[texte.petit, { color: status === 'error' ? c.alerte.base : c.texte.secondaire }]}>{message}</Text>
+        {status === 'loading' && !notice && !preciser && <ActivityIndicator size="small" color={c.texte.secondaire} />}
+        <Text style={[texte.petit, { color: status === 'error' ? c.alerte.base : preciser ? c.action : c.texte.secondaire }]}>{message}</Text>
       </Glass>
     </Pressable>
   );
@@ -1020,6 +1044,11 @@ function MapButton(props: { c: Couleurs; label: string; onPress: () => void; chi
 const VUE_ACCUEIL = { zoom: 16.3, pitch: 58, bearing: 45 };
 
 const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
+const vueGuidage = (phase: string | undefined, height: number, signale: boolean) => ({
+  zoom: phase === 'walk' ? 18 : 17.5,
+  pitch: 60,
+  padding: { ...NO_PADDING, top: Math.round(height * (signale ? 0.12 : 0.45)) },
+});
 
 const styles = StyleSheet.create({
   brume: { position: 'absolute', top: 0, left: 0, right: 0 },

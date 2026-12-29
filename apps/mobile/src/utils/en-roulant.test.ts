@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ARRET_MS, enRoulant, kmhDe } from './en-roulant.ts';
+import { ARRET_MS, enRoulant, kmhDe, roule } from './en-roulant.ts';
 
 test('au-dessus de 10 km/h, plus de clavier', () => {
   assert.equal(enRoulant(false, 10.5, 0), true);
@@ -26,4 +26,12 @@ test('vitesse inconnue : l’état ne change pas', () => {
   assert.equal(kmhDe(-1), null);
   assert.equal(kmhDe(null), null);
   assert.equal(kmhDe(5), 18);
+});
+
+test('en voiture : vitesse connue, au-dessus de 10 km/h, et position précise', () => {
+  assert.equal(roule(48, 8), true);
+  assert.equal(roule(5, 8), false, 'à pied');
+  assert.equal(roule(48, 120), false, 'position Wi-Fi ou antenne');
+  assert.equal(roule(null, 8), false);
+  assert.equal(roule(48, null), false);
 });
