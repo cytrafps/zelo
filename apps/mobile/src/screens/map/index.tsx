@@ -28,7 +28,7 @@ import { reponseBorne, reponseCarburant, reponseParking, versOu } from '@/utils/
 import { isCovered, levelLabel, nearestCovered } from '@/utils/parked';
 import { ACTION_PIED, useParkingTimer } from '@/hooks/use-parking-timer';
 import { useStored } from '@/hooks/use-stored';
-import { afterDrive, useTrip, type TripTarget } from '@/hooks/use-trip';
+import { afterDrive, useTrip, type Trip, type TripTarget } from '@/hooks/use-trip';
 import { useEnRoulant } from '@/hooks/use-en-roulant';
 import { useUserLocation } from '@/hooks/use-user-location';
 import { espace, rayon, texte, useTheme, type Couleurs } from '@/theme';
@@ -71,6 +71,7 @@ import { CarSheet, walkTo } from './car-sheet';
 import { formatHeure } from '@/utils/stationnement';
 import { PARKING_GRACE_MS, parkingLive } from '@/utils/live';
 
+import { rappelArrivee } from '../../../modules/zelo-auto';
 import { clearLive, onLiveAction, showLive } from '../../../modules/zelo-live';
 import { Filters } from './filters';
 import { CompteurAccueil } from './compteur';
@@ -89,6 +90,7 @@ import { PlaceSheet, type Selection } from './place-sheet';
 import { PrevoirSheet } from './prevoir-sheet';
 import { ReportDetailSheet } from './report-detail-sheet';
 import { ReportSheet } from './report-sheet';
+import type { Arrivee } from './trajet-en-cours';
 import { TransitCard } from './transit-card';
 import { ControlLayer, DrivingPuck, HomePuck, RouteLayer, TollLayer, ZoneLayer } from './route-layer';
 import { TripPanel } from './trip-panel';
@@ -597,11 +599,13 @@ export function MapScreen() {
       // Seule la voiture est retenue : un vélo ou une moto garés ne la remplacent pas.
       const car = trips.vehicle === 'car';
       const t = trip.target;
+      if (car) rappelArrivee(`Voiture garée : ${finEnVoiture(trip).nom}`);
       if (car) park(at, t.kind === 'parking' ? { name: t.item.name || 'Parking', covered: isCovered(t.item.kind) } : undefined);
       trips.parked();
       if (!trip.walk && trip.target.kind !== 'parkride') flash(car ? 'Arrivée. Emplacement de la voiture enregistré.' : 'Arrivée');
       return;
     }
+    if (trip.phase === 'drive' && trips.vehicle === 'car') rappelArrivee(`Arrivée : ${trip.destination.name}`);
     trips.end();
     flash('Arrivée');
   };
@@ -728,7 +732,7 @@ export function MapScreen() {
 
       {!trip && !recherche && location.granted && <CompteurAccueil c={c} bottom={panelHeight + espace[3]} />}
 
-      {!(trip ? cherche || etapesOuvertes : recherche) && <View style={[styles.mapButtons, { bottom: (guiding ? 96 + insets.bottom : panelHeight) + espace[3] }]} pointerEvents="box-none">
+      {!(trip ? cherche || etapesOuvertes : recherche) && <View style={[styles.mapButtons, { bottom: (guiding ? 104 + insets.bottom : panelHeight) + espace[3] }]} pointerEvents="box-none">
         {trip?.phase !== 'preview' && (
           <MapButton
             c={c}
@@ -785,6 +789,7 @@ export function MapScreen() {
           onVoted={(r, removed) => (removed ? data.removeReport(r.id) : data.upsertReport(r))}
           phase={trip.phase === 'walk' ? 'walk' : 'drive'}
           target={trip.target}
+          arrivee={finEnVoiture(trip)}
           c={c}
           top={top}
           bottomInset={insets.bottom}
@@ -1044,6 +1049,15 @@ function MapButton(props: { c: Couleurs; label: string; onPress: () => void; chi
 const VUE_ACCUEIL = { zoom: 16.3, pitch: 58, bearing: 45 };
 
 const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
+/** Où finit le trajet en voiture : le stationnement choisi et la marche qui suit, sinon la destination. */
+function finEnVoiture({ target: t, walk, destination }: Trip): Arrivee {
+  if (t.kind === 'dropoff') return { nom: destination.name, lieu: null };
+  const apres = walk && t.kind !== 'parkride' ? `${formatDuration(walk.duration)} à pied` : undefined;
+  return t.kind === 'charge'
+    ? { nom: stationName(t.item.name, t.item.operator), lieu: 'recharge', apres }
+    : { nom: t.item.name || 'Parking', lieu: 'parking', apres };
+}
+
 const vueGuidage = (phase: string | undefined, height: number, signale: boolean) => ({
   zoom: phase === 'walk' ? 18 : 17.5,
   pitch: 60,

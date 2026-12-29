@@ -54,6 +54,19 @@ class ZeloAutoModule : Module() {
       appContext.reactContext?.let { CarBluetooth.setDevice(it, address) }
     }
 
+    // « Rien oublié à l'arrière ? » (#345) : voir Rappel.kt.
+    Function("rappelActif") {
+      appContext.reactContext?.let { Rappel.actif(it) } ?: false
+    }
+
+    Function("reglerRappel") { actif: Boolean ->
+      appContext.reactContext?.let { Rappel.regler(it, actif) }
+    }
+
+    Function("rappelArrivee") { texte: String ->
+      appContext.reactContext?.let { Rappel.arrivee(it, texte) }
+    }
+
     // « Payer avec » : ouvre l'appli de stationnement installée ; false si elle ne l'est pas (le
     // JS renvoie alors vers le Play Store). Paquets déclarés dans <queries> du manifeste.
     Function("openApp") { pkg: String ->

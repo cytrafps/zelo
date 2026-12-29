@@ -7,7 +7,7 @@ import { along, type Route } from './route.ts';
 
 type ReportLike = { id: number; kind: string; lat: number; lon: number; zoneM?: number };
 
-export type Passed = { id: number; kind: string; at: number; street?: string };
+export type Passed = PointSurTrajet;
 
 /** Signalé depuis une fiche, à l'arrêt : pas sur la chaussée, rien à demander en roulant. */
 const OFF_ROAD = new Set(['place_liberee', 'borne_hs', 'borne_bloquee', 'station_sec']);
@@ -22,15 +22,19 @@ export const CLEAR_M = 150;
 /** Sans réponse, la carte disparaît et rien n'est envoyé. */
 export const ASK_MS = 12_000;
 
+export type PointSurTrajet = { id: number; kind: string; at: number; street?: string };
+
+/** Signalements posés sur le tracé, hors zones de danger (une section, voir `zonesOn`), dans l'ordre de passage. */
+export function pointsOn(route: Route, cum: readonly number[], reports: readonly ReportLike[]): PointSurTrajet[] {
+  return along(route, cum, reports.filter((r) => r.kind !== 'zone_danger' && !OFF_ROAD.has(r.kind)), ON_ROUTE_M)
+    .map(({ item, along: at, street }) => ({ id: item.id, kind: item.kind, at, street }))
+    .sort((a, b) => a.at - b.at);
+}
+
 /** Signalements des autres sur le tracé, avec l'endroit où on les a passés (fin de section pour une zone). */
 export function passedOn(route: Route, cum: readonly number[], reports: readonly ReportLike[], mine: ReadonlySet<number>): Passed[] {
-  const theirs = reports.filter((r) => !mine.has(r.id) && !OFF_ROAD.has(r.kind));
-  const points = along(
-    route,
-    cum,
-    theirs.filter((r) => r.kind !== 'zone_danger'),
-    ON_ROUTE_M,
-  ).map(({ item, along: at, street }) => ({ id: item.id, kind: item.kind, at, street }));
+  const theirs = reports.filter((r) => !mine.has(r.id));
+  const points = pointsOn(route, cum, theirs);
   const zones = zonesOn(route, cum, theirs).map((z) => ({ id: z.id, kind: 'zone_danger', at: z.toM }));
   return [...points, ...zones].sort((a, b) => a.at - b.at);
 }

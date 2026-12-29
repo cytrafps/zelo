@@ -17,4 +17,5 @@ android {
 dependencies {
   // Android for Cars App Library : gabarits dessinés par la voiture (catégories parking et recharge).
   implementation "androidx.car.app:app:1.7.0"
+  testImplementation "junit:junit:4.13.2"
 }

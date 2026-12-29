@@ -26,6 +26,7 @@ import java.util.concurrent.Executors
 internal object CarBluetooth {
   private const val FILE = "zelo_auto_bluetooth"
   private const val DEVICE = "device"
+  private const val RELIE = "relie"
 
   fun device(context: Context): String? =
     context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(DEVICE, null)
@@ -33,8 +34,15 @@ internal object CarBluetooth {
   fun setDevice(context: Context, address: String?) {
     context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().apply {
       if (address == null) remove(DEVICE) else putString(DEVICE, address)
+      remove(RELIE)
     }.apply()
   }
+
+  /** Relié à la voiture choisie, d'après la dernière connexion ou déconnexion reçue. */
+  fun relie(context: Context) = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(RELIE, false)
+
+  fun setRelie(context: Context, relie: Boolean) =
+    context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(RELIE, relie).apply()
 
   /** Appareils appairés, ceux qui ressemblent à une voiture (autoradio, kit mains libres) d'abord. */
   @SuppressLint("MissingPermission")
@@ -93,8 +101,12 @@ class CarBluetoothReceiver : BroadcastReceiver() {
     val car = CarBluetooth.device(context) ?: return
     if (device?.address != car) return
     when (intent.action) {
-      BluetoothDevice.ACTION_ACL_CONNECTED -> CarWatch.record(context, CarWatch.departed(CarWatch.BLUETOOTH))
+      BluetoothDevice.ACTION_ACL_CONNECTED -> {
+        CarBluetooth.setRelie(context, true)
+        CarWatch.record(context, CarWatch.departed(CarWatch.BLUETOOTH))
+      }
       BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+        CarBluetooth.setRelie(context, false)
         // Le système laisse environ 10 s à un récepteur : la position est lue en 8 s au plus.
         val pending = goAsync()
         CarBluetooth.locate(context, 8_000) { fix ->

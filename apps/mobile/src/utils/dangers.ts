@@ -31,9 +31,10 @@ const ON_ROUTE_M = 30;
  * Alertes du guidage qui se coupent (Réglages › Guidage, maquette guidage-reglages.html V2). Les
  * accidents et les secours n'en font pas partie : l'arrêté du 24 mars 2026 les rend prioritaires.
  */
-export type Alertes = { zones: boolean; meteo: boolean; question: boolean };
+/** `signalements` manque dans un réglage enregistré avant décembre 2026 : absent vaut allumé. */
+export type Alertes = { signalements?: boolean; zones: boolean; meteo: boolean; question: boolean };
 export const CLE_ALERTES = 'zelo.alertes';
-export const ALERTES: Alertes = { zones: true, meteo: true, question: true };
+export const ALERTES: Alertes = { signalements: true, zones: true, meteo: true, question: true };
 
 export const WEATHER_AHEAD_M: Record<RoadKind, number> = { autoroute: 3000, horsAgglo: 3000, agglo: 300 };
 
