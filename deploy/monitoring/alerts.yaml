@@ -110,6 +110,25 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "{{ $value | humanizePercentage }} des requêtes de l'API répondent une erreur serveur."
+        # Un disque plein arrête la base, puis les sauvegardes : tout est sur celui de la VM, et le volume de
+        # la base (local-path) n'a pas de limite réelle. Les alertes fournies avec node-exporter ne partent
+        # qu'à 5 % ou 24 h avant la fin. À 20 % (16 Go sur 80), il reste des semaines pour réagir.
+        - alert: ZeloDisqueBas
+          expr: |
+            node_filesystem_avail_bytes{job="node-exporter", mountpoint="/"}
+              < 0.2 * node_filesystem_size_bytes{job="node-exporter", mountpoint="/"}
+          for: 30m
+          labels: { severity: warning }
+          annotations:
+            summary: "Il reste {{ $value | humanize1024 }}o libres sur le disque du serveur (moins de 20 %) : voir « Disque » dans deploy/README.md."
+        - alert: ZeloDisquePresquePlein
+          expr: |
+            node_filesystem_avail_bytes{job="node-exporter", mountpoint="/"}
+              < 0.1 * node_filesystem_size_bytes{job="node-exporter", mountpoint="/"}
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "Il reste {{ $value | humanize1024 }}o libres sur le disque du serveur (moins de 10 %) : libérer de la place aujourd'hui, avant l'arrêt de la base."
     # Objectifs de service (infra/objectifs-de-service.md) : disponibilité 99,5 % et 95 % des lectures
     # en moins de 250 ms, sur 30 jours. Alertes à plusieurs fenêtres selon la vitesse à laquelle le
     # budget d'erreur se consume (méthode du SRE workbook de Google) : rapide = critique, lente = avertissement.

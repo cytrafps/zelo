@@ -46,6 +46,17 @@ var (
 		Help: "Changements d'état de bornes ajoutés à l'historique.",
 	})
 
+	// Le disque de la VM porte tout : ces deux tailles disent si c'est la base qui grossit, et si c'est
+	// l'historique des bornes (ADR 0032).
+	DBBytes = promauto.NewGauge(prometheus.GaugeOpts{
+		Name: "zelo_db_size_bytes",
+		Help: "Taille de la base sur le disque.",
+	})
+	ChargeHistoryBytes = promauto.NewGauge(prometheus.GaugeOpts{
+		Name: "zelo_charge_history_size_bytes",
+		Help: "Taille de l'historique des bornes sur le disque, index compris.",
+	})
+
 	// Durée d'un état de borne avant qu'il change, sur 30 jours : de quoi recaler les demi-vies du
 	// moteur de confiance (ADR 0022).
 	ChargeStateDuration = promauto.NewGaugeVec(prometheus.GaugeOpts{

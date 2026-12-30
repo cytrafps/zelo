@@ -45,7 +45,24 @@ flowchart LR
   - API injoignable.
   - Données non rafraîchies depuis 3 cycles de leur source : 30 min pour le carburant, 15 min pour l'état des bornes, 72 h pour les parkings.
   - Collecte en échec 3 fois en une heure.
+  - Disque du serveur : avertissement sous 20 % libres, critique sous 10 %.
   - Elles sont envoyées sur Discord. Le webhook est le secret `alertmanager-discord` (clé `webhook`) dans `monitoring`, créé par Ansible (`-e alertmanager_discord_webhook=…`) ou à la main. Tant qu'il manque, Alertmanager ne démarre pas.
+
+## Disque
+
+Base, sauvegardes, images et graphe routier partagent le disque de la VM. Les tailles demandées par les volumes (5 et 10 Go) ne limitent rien : `local-path` ne les applique pas. Quand l'alerte part, chercher d'abord ce qui prend la place, sur le serveur :
+
+```sh
+df -h /
+sudo du -sh /var/lib/rancher/k3s/storage/* /var/lib/rancher/k3s/agent/containerd # volumes, images
+kubectl -n zelo exec db-0 -- psql -U zelo -c "SELECT relname, pg_size_pretty(pg_total_relation_size(oid)) FROM pg_class WHERE relkind = 'r' ORDER BY pg_total_relation_size(oid) DESC LIMIT 10"
+```
+
+- **Images** : `sudo k3s crictl rmi --prune` retire celles qu'aucun conteneur n'utilise. Sans risque, elles se téléchargent à nouveau.
+- **Historique des bornes** : réduire les 90 jours de `PruneChargeHistory`. PostgreSQL réutilise la place libérée mais ne la rend au disque qu'après `VACUUM FULL charge_status_history`, qui bloque la table et demande la taille finale en place libre.
+- **Sinon** : agrandir le disque (`disk_gb`, Terraform).
+
+Ne pas supprimer de sauvegarde avant d'avoir vérifié la copie distante.
 
 ## Installation sur le homelab
 
