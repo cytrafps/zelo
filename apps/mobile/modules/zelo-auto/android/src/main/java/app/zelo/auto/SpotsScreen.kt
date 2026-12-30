@@ -40,7 +40,7 @@ import java.util.concurrent.Executors
  * Liste des parkings (ou des bornes libres) les plus proches, posés sur la carte de la voiture.
  * La carte est dessinée par Android Auto ; Zelo fournit les lieux et ce qui aide à choisir.
  */
-@Suppress("DEPRECATION") // PlaceListMapTemplate reste le gabarit des catégories parking et recharge.
+@Suppress("DEPRECATION") // PlaceListMapTemplate reste permis aux points d'intérêt, et la voiture dessine la carte.
 internal class SpotsScreen(carContext: CarContext) : Screen(carContext) {
   private val io = Executors.newSingleThreadExecutor()
   private val main = Handler(Looper.getMainLooper())
