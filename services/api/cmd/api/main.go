@@ -361,18 +361,7 @@ func run(log *slog.Logger, once bool) error {
 	go runJobs(ctx, log, db, local)
 	go loadRealtime(ctx, log, envOr("GTFS_RT_URL", transit.RealtimeURL), &realtime)
 
-	// Ce que fait cette instance, ajouté chaque minute à la tranche en cours (ADR 0034).
-	counter := &activity.Counter{}
-	go func() {
-		for {
-			saveActivity(ctx, log, db, counter)
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(time.Minute):
-			}
-		}
-	}()
+	counter := &activity.Counter{} // ce que fait cette instance (ADR 0034)
 
 	mux := http.NewServeMux()
 	// METRICS_ADDR : /metrics sur un port à part, jamais publié (Compose, où un tunnel relaie tout
@@ -392,7 +381,7 @@ func run(log *slog.Logger, once bool) error {
 	}
 	weatherClient := &http.Client{Timeout: 4 * time.Second}
 	// Quota gratuit d'Open-Meteo : 10 000 appels par jour. On s'arrête à 9 000 pour garder de la marge
-	// (autres instances, relances) ; au-delà, les points restent sans réponse et l'app le sait.
+	// (les instances ne se recalent que chaque minute) ; au-delà, les points restent sans réponse et l'app le sait.
 	perDay, err := strconv.Atoi(envOr("OPEN_METEO_PER_DAY", "9000"))
 	if err != nil || perDay < 0 {
 		return fmt.Errorf("OPEN_METEO_PER_DAY : un nombre d'appels par jour")
@@ -401,6 +390,19 @@ func run(log *slog.Logger, once bool) error {
 		metrics.WeatherCalls.Set(float64(n))
 		counter.Add(activity.Counts{WeatherCalls: 1})
 	}}
+	// Ce que fait cette instance, ajouté chaque minute à la tranche en cours (ADR 0034). Au démarrage aussi : le
+	// quota météo déjà consommé dans la journée est relu tout de suite.
+	go func() {
+		for {
+			saveActivity(ctx, log, db, counter, meteo)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Minute):
+			}
+		}
+	}()
+
 	var sources []httpapi.Source
 	for _, j := range slices.Concat(jobs, local) {
 		sources = append(sources, httpapi.Source{Name: j.name, Every: j.every})
@@ -491,19 +493,24 @@ func run(log *slog.Logger, once bool) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	err = srv.Shutdown(shutdownCtx)
-	saveActivity(shutdownCtx, log, db, counter) // la dernière minute
+	saveActivity(shutdownCtx, log, db, counter, meteo) // la dernière minute
 	return err
 }
 
 // saveActivity enregistre les comptes de l'instance ; en échec, ils attendent la tranche suivante.
-func saveActivity(ctx context.Context, log *slog.Logger, db *store.Store, counter *activity.Counter) {
+// Le total du jour, toutes instances ensemble, recale le quota météo.
+func saveActivity(ctx context.Context, log *slog.Logger, db *store.Store, counter *activity.Counter, meteo *weather.Budget) {
 	c := counter.Take()
-	if err := db.SaveActivity(ctx, c); err != nil {
+	total, err := db.SaveActivity(ctx, c)
+	if err != nil {
 		counter.Add(c)
 		if ctx.Err() == nil {
 			log.Warn("activité", "err", err)
 		}
+		return
 	}
+	meteo.Sync(time.Now(), total, c.WeatherCalls)
+	metrics.WeatherCalls.Set(float64(total))
 }
 
 // runJobs fait tourner les collectes et lance tout de suite celles que l'équipe demande, jusqu'à

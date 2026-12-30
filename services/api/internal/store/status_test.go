@@ -100,13 +100,19 @@ func TestActivitySlots(t *testing.T) {
 		}
 		return c
 	}
-	if err := a.SaveActivity(ctx, activity.Counts{}); err != nil {
+	today, err := a.SaveActivity(ctx, activity.Counts{})
+	if err != nil {
 		t.Fatal(err)
 	}
 	before := total()
-	for _, s := range []*Store{a, b} {
-		if err := s.SaveActivity(ctx, activity.Counts{Trips: 3, Fast: 2, FailedTrips: 1, FailedReports: 4, WeatherCalls: 5}); err != nil {
+	for i, s := range []*Store{a, b} {
+		got, err := s.SaveActivity(ctx, activity.Counts{Trips: 3, Fast: 2, FailedTrips: 1, FailedReports: 4, WeatherCalls: 5})
+		if err != nil {
 			t.Fatal(err)
+		}
+		// Le total du jour compte l'autre instance : c'est lui qui tient le quota météo.
+		if want := today + 5*(i+1); got != want {
+			t.Fatalf("appels météo du jour : %d, attendu %d", got, want)
 		}
 	}
 	after := total()
