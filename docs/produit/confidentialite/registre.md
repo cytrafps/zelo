@@ -4,7 +4,7 @@ Premier point de #246 : pour chaque donnée, à quoi elle sert, sur quelle base,
 
 ## Ce qui ne quitte jamais le téléphone
 
-Stocké en SQLite local (`expo-sqlite/kv-store`). Tout est effacé en désinstallant l'app. « Tout effacer de ce téléphone » (Réglages › Vie privée, #285) retire toutes les clés `zelo.*`, annule les alertes programmées, oublie la voiture Bluetooth et tire un nouvel identifiant d'appareil.
+Stocké en SQLite local (`expo-sqlite/kv-store`). Tout est effacé en désinstallant l'app. La sauvegarde Android est coupée (`allowBackup: false` dans `app.json`) : rien ne part dans le Google Drive du conducteur. Certains fabricants copient quand même les apps d'un téléphone à l'autre lors d'un changement, sans passer par le cloud. « Tout effacer de ce téléphone » (Réglages › Vie privée, #285) retire toutes les clés `zelo.*`, annule les alertes programmées, oublie la voiture Bluetooth et tire un nouvel identifiant d'appareil.
 
 | Donnée | Pourquoi | Preuve dans le code |
 |---|---|---|

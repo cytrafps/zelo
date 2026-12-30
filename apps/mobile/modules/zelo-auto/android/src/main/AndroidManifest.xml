@@ -4,6 +4,8 @@
   <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
   <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+  <!-- Android Auto : exigée par PlaceListMapTemplate (SpotsScreen). Accordée à l'installation, sans question. -->
+  <uses-permission android:name="androidx.car.app.MAP_TEMPLATES" />
   <!-- « Payer avec » (Reims) : voir si EasyPark ou PayByPhone est installée pour l'ouvrir (Android 11+). -->
   <queries>
     <package android:name="net.easypark.android" />
@@ -14,7 +16,7 @@
     </intent>
   </queries>
   <application>
-    <!-- Android Auto : application à gabarits, catégories parking et recharge. -->
+    <!-- Android Auto : application à gabarits, catégorie points d'intérêt (parking et recharge sont dépréciées). -->
     <meta-data
       android:name="com.google.android.gms.car.application"
       android:resource="@xml/automotive_app_desc" />
@@ -28,8 +30,7 @@
       android:label="Zelo">
       <intent-filter>
         <action android:name="androidx.car.app.CarAppService" />
-        <category android:name="androidx.car.app.category.PARKING" />
-        <category android:name="androidx.car.app.category.CHARGING" />
+        <category android:name="androidx.car.app.category.POI" />
       </intent-filter>
     </service>
 
