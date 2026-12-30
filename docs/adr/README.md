@@ -43,5 +43,6 @@ Une décision n'est jamais réécrite : si elle change, une nouvelle la remplace
 | [0036](0036-page-admin.md) | Servir le tableau de bord hors du serveur, sur Cloudflare Pages : il doit pouvoir dire que Zelo ne répond plus | Proposée |
 | [0037](0037-android-auto-guidage.md) | Guider sur Android Auto : un seul moteur de guidage pour le téléphone et la voiture, la carte dessinée par Zelo ; remplacera 0011 | Proposée |
 | [0038](0038-fiche-vehicule-rdw.md) | Fiche véhicule tirée de l'RDW à partir des cases K et D.2 de la carte grise, sans plaque | Proposée |
+| [0039](0039-carte-hors-ligne.md) | Carte hors ligne : tuiles d'OpenFreeMap gardées par MapLibre, version figée par un style de l'API | Proposée |
 
 Nouvelle décision : copier [le modèle](modele.md), prendre le numéro suivant, l'ajouter à ce tableau dans la même PR.

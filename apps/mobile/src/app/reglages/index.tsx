@@ -1,6 +1,7 @@
 import { FieldGroup, Host, ListItem, Text } from '@expo/ui';
 import { router, Stack } from 'expo-router';
 
+import { CLE_ATTENTE, useCartes, type Attente } from '@/hooks/use-cartes';
 import { useStored } from '@/hooks/use-stored';
 import { texte, useTheme } from '@/theme';
 import { CLE_APPLI, NOM_APPLI, type Appli } from '@/utils/paiement';
@@ -15,6 +16,10 @@ export default function Reglages() {
   const { c, dark } = useTheme();
   const [profil] = useStored<ProfilVehicule | null>(CLE_PROFIL, null);
   const [appli] = useStored<Appli | null>(CLE_APPLI, null);
+  const cartes = useCartes();
+  const [attente] = useStored<Attente | null>(CLE_ATTENTE, null);
+  const encours = cartes.find((x) => !x.prete);
+  const horsLigne = encours ? `${encours.pourcent}\u00a0%` : cartes.length > 1 ? `${cartes.length} zones` : (cartes[0]?.nom ?? (attente ? 'En attente du Wi-Fi' : 'Aucune'));
   const titre = (t: string) => <Text textStyle={{ ...texte.corps, color: c.texte.principal }}>{t}</Text>;
   const valeur = (v: string) => <Text textStyle={{ ...texte.secondaire, color: c.texte.secondaire }}>{v}</Text>;
   return (
@@ -33,6 +38,12 @@ export default function Reglages() {
             <ListItem onPress={() => router.push('/reglages/partir')}>{titre('Quand partir')}</ListItem>
             <ListItem onPress={() => router.push('/reglages/stationnement')} trailing={valeur(appli ? NOM_APPLI[appli] : 'À choisir')}>
               {titre('Stationnement')}
+            </ListItem>
+            <ListItem
+              onPress={() => router.push(cartes.length > 0 || attente ? '/reglages/hors-ligne' : '/reglages/hors-ligne-zone')}
+              trailing={valeur(horsLigne)}
+            >
+              {titre('Carte hors ligne')}
             </ListItem>
             <ListItem onPress={() => router.push('/reglages/vie-privee')} supportingText="Données du téléphone, effacement">
               {titre('Vie privée')}

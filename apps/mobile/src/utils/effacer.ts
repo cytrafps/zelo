@@ -12,6 +12,8 @@ export type Effaceur = {
   annulerNotifications(): Promise<unknown>;
   /** Voiture Bluetooth retenue et événements de connexion pas encore lus (module natif). */
   oublierVoiture(): void;
+  /** Cartes gardées hors ligne : leur zone dit où l'on habite. */
+  supprimerCartes(): Promise<unknown>;
   /** Oublie l'identifiant d'appareil gardé en mémoire : le prochain sera tiré au hasard (#284). */
   oublierAppareil(): void;
 };
@@ -22,7 +24,7 @@ export type Effaceur = {
  * sur l'un n'empêche pas l'effacement du reste. Renvoie le nombre de clés effacées.
  */
 export async function effacerTout(e: Effaceur): Promise<number> {
-  await Promise.allSettled([e.arreterGuidage(), e.annulerNotifications()]);
+  await Promise.allSettled([e.arreterGuidage(), e.annulerNotifications(), e.supprimerCartes()]);
   try {
     e.oublierVoiture();
   } catch {

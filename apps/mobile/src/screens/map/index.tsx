@@ -14,6 +14,7 @@ import { useMapData, type DataStatus, type Place as DataPlace } from '@/hooks/us
 import { useHorsZone } from '@/hooks/use-zone';
 import { useCarEvents } from '@/hooks/use-car-events';
 import { useAutour } from '@/hooks/use-autour';
+import { useAttenteWifi, useCartes } from '@/hooks/use-cartes';
 import { useDurees } from '@/hooks/use-durees';
 import { useNow } from '@/hooks/use-now';
 import { useChargePoints } from '@/hooks/use-charge-points';
@@ -21,6 +22,7 @@ import { useCompass } from '@/hooks/use-compass';
 import { useConfirmations, useOutbox } from '@/hooks/use-outbox';
 import { useParkedCar, type ParkPlace } from '@/hooks/use-parked-car';
 import { usePartir } from '@/hooks/use-partir';
+import { useReseau } from '@/hooks/use-reseau';
 import { useRappelDepart } from '@/hooks/use-rappel-depart';
 import { preparerRappels } from '@/partir/notifications';
 import { ID_POSITION, inverse, maPosition, surPlace } from '@/utils/extremites';
@@ -60,6 +62,7 @@ import { CLE_CARBURANT, CLE_MODE, moinsChere, pourTonPlein, type Mode } from '@/
 import type { EvModel } from '@/utils/ev';
 import type { Zone } from '@/utils/zfe';
 import { distance, walkingMinutes, type Fix, type LatLon } from '@/utils/geo';
+import { contient, coupureNotable } from '@/utils/hors-ligne';
 import type { RoadKind } from '@/utils/annonces';
 import { pushRecent } from '@/utils/recents';
 import { bounds, formatClock, formatDuration, segmentBearing } from '@/utils/route';
@@ -139,7 +142,6 @@ export function MapScreen() {
   // Carte inclinée (bouton 3D, maquette aperçu V14) ; zoom courant pour ne pas dézoomer en passant en 3D.
   const [tilted, setTilted] = useState(true);
   const zoomRef = useRef(15);
-  const style = useMemo(() => mapStyle(dark), [dark]);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [reporting, setReporting] = useState(false);
   const [carOpen, setCarOpen] = useState(false);
@@ -236,6 +238,25 @@ export function MapScreen() {
       : (homeTracking ?? undefined);
 
   const data = useMapData(trip || !category ? null : PLACE[category]);
+  // Sans réseau, dans une zone gardée (#370) : le style vise les tuiles de cette version-là.
+  const reseau = useReseau();
+  useAttenteWifi(reseau.wifi);
+  const cartes = useCartes();
+  const horsLigne = reseau.horsLigne || data.status === 'offline';
+  const gardee = cartes.find((x) => x.prete && contient(x.bornes, at(center)))?.version ?? null;
+  const version = horsLigne ? gardee : null;
+  const style = useMemo(() => mapStyle(dark, version), [dark, version]);
+  // Proposée une fois, au retour du réseau, après une vraie coupure là où aucune carte n'est gardée.
+  const [carteProposee, setCarteProposee] = useStored<'non' | 'oui' | 'vue'>('zelo.hors-ligne.proposee', 'non');
+  const coupure = useRef<number | null>(null);
+  useEffect(() => {
+    if (reseau.horsLigne) {
+      if (!gardee) coupure.current ??= Date.now();
+      return;
+    }
+    if (carteProposee === 'non' && coupureNotable(coupure.current, Date.now())) setCarteProposee('oui');
+    coupure.current = null;
+  }, [reseau.horsLigne, gardee, carteProposee, setCarteProposee]);
   const live = useLive(data.upsertReport, data.removeReport, data.reloadReports);
   const [reportId, setReportId] = useState<number | null>(null);
   const openReport = data.reports.find((r) => r.id === reportId) ?? null;
@@ -486,7 +507,8 @@ export function MapScreen() {
       const t = formatDuration(secondes);
       return t.endsWith(' min') ? { chiffre: t.slice(0, -4), unite: 'min' } : { chiffre: t, unite: '' };
     };
-    if (partir) {
+    // Sans réseau, « Y aller » n'aboutirait pas : seule la voiture garée reste proposée.
+    if (partir && !reseau.horsLigne) {
       const depart = partir.depart <= now ? 'Départ conseillé maintenant' : `Départ à ${formatClock(new Date(partir.depart))}`;
       const arrivee = `arrivée à ${formatClock(new Date(partir.door + Math.max(0, now - partir.depart)))}`;
       const { place, depuis: origine } = partir.rdv;
@@ -501,7 +523,7 @@ export function MapScreen() {
     }
     const k = versOu(lieux, location.position, new Date(now));
     const d = k && durees[k];
-    if (k && d) return { ...en(d.secondes), nom: NOM_LIEU[k], detail: `Arrivée à ${formatClock(new Date(now + d.secondes * 1000))}`, action: 'Y aller', onPress: () => allerLieu(k) };
+    if (k && d && !reseau.horsLigne) return { ...en(d.secondes), nom: NOM_LIEU[k], detail: `Arrivée à ${formatClock(new Date(now + d.secondes * 1000))}`, action: 'Y aller', onPress: () => allerLieu(k) };
     // À moins de 100 m, la voiture est sous les yeux.
     const m = voiture && location.position ? distance(location.position, voiture) : 0;
     if (voitureGaree && m > 100) return { chiffre: String(walkingMinutes(m)), unite: 'min à pied', nom: 'Voiture', detail: voitureGaree, action: 'Retrouver', onPress: () => setCarOpen(true) };
@@ -529,7 +551,19 @@ export function MapScreen() {
             },
             onNon: parked.later,
           }
-        : null;
+        : carteProposee === 'oui' && !reseau.horsLigne
+          ? {
+              titre: 'Garder la carte de cette zone ?',
+              detail: 'Le réseau a manqué ici. La carte s’affichera même sans lui.',
+              oui: 'Choisir la zone',
+              non: 'Non merci',
+              onOui: () => {
+                setCarteProposee('vue');
+                router.push('/reglages/hors-ligne-zone');
+              },
+              onNon: () => setCarteProposee('vue'),
+            }
+          : null;
 
   const vueAccueil = (p: LatLon) =>
     void camera.current?.setStop({ center: [p.lon, p.lat], ...VUE_ACCUEIL, padding: { ...NO_PADDING, top: insets.top, bottom: panelHeight }, duration: 1200 });
@@ -671,7 +705,7 @@ export function MapScreen() {
         {trip && route?.toll?.stops && (trip.phase === 'preview' || trip.phase === 'drive') && <TollLayer stops={route.toll.stops} c={c} />}
         <ReportLayer
           reports={data.reports}
-          pause={data.status === 'offline'}
+          pause={horsLigne}
           onPress={(e) => {
             e.stopPropagation();
             const id = e.nativeEvent.features[0]?.properties?.id;
@@ -703,7 +737,7 @@ export function MapScreen() {
       )}
 
       {!guiding && (
-        <StatusPill status={data.status === 'zoom-out' && !category ? 'idle' : data.status} live={live} notice={notice} onPreciser={location.approximative ? location.preciser : null} horsZone={horsZone && !trip} c={c} top={sousLeHaut} onRetry={data.reload} />
+        <StatusPill status={reseau.horsLigne ? 'offline' : data.status === 'zoom-out' && !category ? 'idle' : data.status} carteGardee={gardee !== null} live={live} notice={notice} onPreciser={location.approximative ? location.preciser : null} horsZone={horsZone && !trip} c={c} top={sousLeHaut} onRetry={data.reload} />
       )}
       {!trip && category && !recherche && <Filters value={category} onChange={(k) => (k ? montrer(k) : fermerCategorie())} fuel={fuelLabel(fuel)} c={c} top={top} />}
 
@@ -880,6 +914,7 @@ export function MapScreen() {
               onVoiture={() => setCarOpen(true)}
               onPlein={setRecherche}
               enRoulant={enRoulant}
+              horsLigne={reseau.horsLigne}
               encart={
                 category === 'carburant' && (
                   <PourTonPlein lignes={pourTonPleinLignes} fuel={fuel} now={now} c={c} onChanger={() => setChoixCarburant(true)} onOpen={(item) => setSelection({ kind: 'fuel', item })} />
@@ -1000,12 +1035,12 @@ const MESSAGES: Partial<Record<DataStatus, string>> = {
   'zoom-out': 'Zoom insuffisant pour afficher les stations',
 };
 
-function StatusPill(props: { status: DataStatus; live: boolean; notice: string | null; /** Position approximative : demander l'exacte. */ onPreciser: (() => void) | null; horsZone: boolean; c: Couleurs; top: number; onRetry: () => void }) {
-  const { status, live, notice, onPreciser, horsZone, c, top, onRetry } = props;
+function StatusPill(props: { status: DataStatus; /** Zone gardée hors ligne. */ carteGardee: boolean; live: boolean; notice: string | null; /** Position approximative : demander l'exacte. */ onPreciser: (() => void) | null; horsZone: boolean; c: Couleurs; top: number; onRetry: () => void }) {
+  const { status, carteGardee, live, notice, onPreciser, horsZone, c, top, onRetry } = props;
   // Avant tout le reste, sauf une erreur : sans position exacte, rien de ce qui suit n'est juste.
   const preciser = notice === null && status !== 'error' ? onPreciser : null;
   // Hors zone passe après le chargement et les erreurs, avant le direct : sans zone, pas de direct à attendre.
-  const message = notice ?? (preciser ? 'Position approximative : activer la position exacte' : null) ?? MESSAGES[status] ?? (horsZone ? 'Seuls les prix des carburants sont disponibles ici' : live ? null : 'Signalements en direct indisponibles');
+  const message = notice ?? (preciser ? 'Position approximative : activer la position exacte' : null) ?? (status === 'offline' && carteGardee ? 'Pas de réseau, carte enregistrée' : MESSAGES[status]) ?? (horsZone ? 'Seuls les prix des carburants sont disponibles ici' : live ? null : 'Signalements en direct indisponibles');
   if (!message) return null;
   return (
     <Pressable

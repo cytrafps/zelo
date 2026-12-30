@@ -6,6 +6,7 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 
+import { supprimerTout, useCartes } from '@/hooks/use-cartes';
 import { useStored } from '@/hooks/use-stored';
 import { stopNavigationUpdates } from '@/location/navigation-task';
 import { texte, useTheme, type Couleurs } from '@/theme';
@@ -70,6 +71,7 @@ export default function ViePrivee() {
   const [confirmer, setConfirmer] = useState(false);
   const [efface, setEfface] = useState(false);
   const nbLieux = [lieux.maison, lieux.travail].filter(Boolean).length;
+  const cartes = useCartes();
   const reliee = carBluetoothAvailable ? carDevice() : null;
   const [id] = useState(deviceId);
 
@@ -89,6 +91,7 @@ export default function ViePrivee() {
         reglerRappel(false);
         takeCarEvents();
       },
+      supprimerCartes: supprimerTout,
       oublierAppareil: forgetDeviceId,
     });
     setConfirmer(false);
@@ -108,6 +111,7 @@ export default function ViePrivee() {
             <ListItem trailing={valeur(String(recents.length))}>{titre('Recherches récentes')}</ListItem>
             <ListItem trailing={valeur(nbLieux ? String(nbLieux) : 'Aucun')}>{titre('Maison et Travail')}</ListItem>
             <ListItem trailing={valeur(profil?.nom ?? (ve ? `${ve.brand} ${ve.model}` : 'Aucun'))}>{titre('Véhicule')}</ListItem>
+            <ListItem trailing={valeur(cartes.length ? String(cartes.length) : 'Aucune')}>{titre('Cartes hors ligne')}</ListItem>
             <FieldGroup.SectionFooter>
               <Note c={c}>Ces données ne sont jamais envoyées à Zelo.</Note>
             </FieldGroup.SectionFooter>
