@@ -137,3 +137,36 @@ func TestCacheBudget(t *testing.T) {
 		t.Fatal("nouveau jour refusé")
 	}
 }
+
+// Deux répliques partagent un quota de 10 : chacune apprend les appels de l'autre par la base.
+func TestBudgetSync(t *testing.T) {
+	now := time.Date(2026, 12, 30, 12, 0, 0, 0, paris)
+	a, b := &Budget{PerDay: 10}, &Budget{PerDay: 10}
+	take := func(x *Budget, n int) (got int) {
+		for range n {
+			if x.Take(now) {
+				got++
+			}
+		}
+		return got
+	}
+	take(a, 6)
+	a.Sync(now, 6, 6)
+	b.Sync(now, 6, 0) // vient de démarrer : elle repart du total, pas de zéro
+	if got := take(b, 10); got != 4 {
+		t.Fatalf("%d appels accordés, attendu 4", got)
+	}
+	b.Sync(now, 9, 3) // le quatrième est parti pendant l'enregistrement : il compte encore
+	if b.Take(now) {
+		t.Error("quota dépassé après un recalage")
+	}
+	a.Sync(now, 10, 0)
+	if a.Take(now) {
+		t.Error("les appels de l'autre réplique sont ignorés")
+	}
+	now = now.Add(24 * time.Hour)
+	b.Sync(now, 0, 1) // le dernier appel de la veille
+	if got := take(b, 11); got != 10 {
+		t.Errorf("lendemain : %d appels, attendu 10", got)
+	}
+}

@@ -95,16 +95,22 @@ func (s *Store) LateSpans(ctx context.Context, since time.Time, limits map[strin
 }
 
 // SaveActivity ajoute les comptes d'une instance à la tranche en cours (activity.SlotSize), même
-// s'ils sont nuls : la tranche prouve qu'une instance tournait.
-func (s *Store) SaveActivity(ctx context.Context, c activity.Counts) error {
-	_, err := s.db.Exec(ctx, `
-		INSERT INTO activity AS a VALUES (date_bin('5 minutes', now(), 'epoch'), $1, $2, $3, $4, $5)
-		ON CONFLICT (slot) DO UPDATE SET
-			trips = a.trips + excluded.trips, fast = a.fast + excluded.fast,
-			failed_trips = a.failed_trips + excluded.failed_trips, failed_reports = a.failed_reports + excluded.failed_reports,
-			weather_calls = a.weather_calls + excluded.weather_calls`,
-		c.Trips, c.Fast, c.FailedTrips, c.FailedReports, c.WeatherCalls)
-	return err
+// s'ils sont nuls : la tranche prouve qu'une instance tournait. Rend les appels à Open-Meteo du jour
+// (heure de Paris), toutes instances ensemble, ceux-ci compris.
+func (s *Store) SaveActivity(ctx context.Context, c activity.Counts) (weatherToday int, err error) {
+	// Le SELECT voit la table d'avant l'ajout : les appels de c s'ajoutent à la main.
+	err = s.db.QueryRow(ctx, `
+		WITH added AS (
+			INSERT INTO activity AS a VALUES (date_bin('5 minutes', now(), 'epoch'), $1, $2, $3, $4, $5)
+			ON CONFLICT (slot) DO UPDATE SET
+				trips = a.trips + excluded.trips, fast = a.fast + excluded.fast,
+				failed_trips = a.failed_trips + excluded.failed_trips, failed_reports = a.failed_reports + excluded.failed_reports,
+				weather_calls = a.weather_calls + excluded.weather_calls
+		)
+		SELECT coalesce(sum(weather_calls), 0) + $5::int FROM activity
+		WHERE slot >= date_trunc('day', now(), 'Europe/Paris')`,
+		c.Trips, c.Fast, c.FailedTrips, c.FailedReports, c.WeatherCalls).Scan(&weatherToday)
+	return weatherToday, err
 }
 
 // Activity donne les tranches depuis since, de la plus ancienne à la plus récente.
