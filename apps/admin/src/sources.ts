@@ -20,6 +20,7 @@ const FICHES: Record<string, Fiche> = {
   panneaux_vitesse: { nom: 'Panneaux de vitesse', icone: 'speed', unite: 'panneaux', origine: 'Sécurité routière' },
   fermetures: { nom: 'Rues fermées', icone: 'do_not_disturb_on', unite: 'arrêtés', origine: 'DiaLog' },
   evenements_routes: { nom: 'Routes nationales', icone: 'campaign', unite: 'événements', origine: 'Bison Futé' },
+  zones_danger: { nom: 'Zones de danger', icone: 'campaign', unite: 'emplacements', origine: 'Ministère de l’Intérieur' },
   zfe: { nom: 'Zones à faibles émissions', icone: 'eco', unite: 'zones', origine: 'data.gouv.fr' },
   vigilance: { nom: 'Vigilance météo', icone: 'thunderstorm', unite: 'alertes', origine: 'Météo-France' },
   transports: { nom: 'Tram et bus de Reims', icone: 'tram', unite: 'arrêts', origine: 'transport.data.gouv.fr' },

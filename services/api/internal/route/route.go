@@ -102,6 +102,8 @@ type Route struct {
 
 	// Limits : limitations de vitesse le long du tracé (OpenStreetMap, maxspeed), voir Client.Edges.
 	Limits []Limit `json:"limits,omitempty"`
+	// Dangers : zones de danger tirées de la liste publique, dans l'ordre (voir PlaceDangers).
+	Dangers []Danger `json:"dangers,omitempty"`
 
 	// motorway[i] : le segment i → i+1 du tracé est sur autoroute ; tolled[i] : il est à péage.
 	motorway, tolled []bool

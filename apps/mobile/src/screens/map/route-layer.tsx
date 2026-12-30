@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import type { Report } from '@/api/zelo';
 import { useConduite } from '@/hooks/use-conduite';
 import { police, REPORT_META, type Couleurs } from '@/theme';
-import { sliceRoute, zonesOn } from '@/utils/dangers';
+import { sliceRoute, zonesDuTrajet } from '@/utils/dangers';
 import type { Fix } from '@/utils/geo';
 import { tollPrice } from '@/utils/peages';
 import { PREMIERS_NOMS } from './map-style';
@@ -295,13 +295,13 @@ const CADRE_ZONE = [
   { id: 'zone-blanc', couleur: '#FFFFFF', largeur: [9, 9, 12, 12.5, 17, 34] },
 ] as const;
 
-/** Zones de danger (ADR 0027) : la section, du début à la fin, et l'icône à l'entrée. Jamais le point signalé. */
+/** Zones de danger (ADR 0027) : la section, du début à la fin, et l'icône à l'entrée. Jamais un point. */
 export function ZoneLayer({ route, reports }: { route: Route; reports: readonly Report[] }) {
   const data = useMemo<GeoJSON.FeatureCollection>(() => {
     const cum = cumulative(route.coordinates);
     return {
       type: 'FeatureCollection',
-      features: zonesOn(route, cum, reports).flatMap((z) => {
+      features: zonesDuTrajet(route, cum, reports).flatMap((z) => {
         const section = sliceRoute(route.coordinates, cum, z.fromM, z.toM);
         // Départ déjà dans la zone : pas d'entrée à montrer.
         return z.fromM > 0 ? [line(section, {}), { type: 'Feature', geometry: { type: 'Point', coordinates: section[0] }, properties: {} }] : [line(section, {})];

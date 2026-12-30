@@ -36,8 +36,20 @@ L'ADR 0003 refusait tout signalement lié aux radars et aux contrôles, en lisan
 - `agglo` est obligatoire et recopié de l'ordre (23 décembre 2026). Zelo ne le devine pas : les limites d'une agglomération sont fixées par arrêté du maire et aucune donnée nationale ne les donne. Une erreur ferait refuser un ordre valable, et Zelo continuerait à diffuser ce que le préfet interdit.
 - `/v1/road` ne renvoie que la route sous la voiture et ne transporte aucun message d'utilisateur : il n'a rien à filtrer.
 
+## Liste publique des radars fixes (30 décembre 2026)
+
+Le point 3 de la décision n'avait jamais été codé : sans signalement de conducteur, aucune zone n'apparaissait. Constaté sur la N31 entre Soissons et Fismes.
+
+- **Source** : « Liste des radars fixes en France » (ministère de l'Intérieur, Licence Ouverte 2.0), un fichier par an. Décembre 2025 : 3 309 lignes, dont 3 187 en métropole et assez précises. Relue chaque jour, gardée en mémoire (`internal/danger`).
+- **Où** : `GET /v1/route` renvoie `dangers`, une liste de `{fromM, toM}`. La position ne sort jamais du serveur, ni le type d'appareil. Pas de liste par zone de carte : hors d'un trajet, rien ne s'affiche.
+- **Longueur** : 4 km sur autoroute ou voie limitée à 110 et plus, 300 m si la vitesse est de 50 ou moins, 2 km sinon. Vitesse absente de la liste : celle d'OpenStreetMap ; inconnue des deux : 2 km.
+- **Décalage** : jusqu'à 40 % de la section, calculé avec `VOTER_KEY` et le numéro de la ligne. Il est toujours le même et suit la route, pas le sens de la voiture : ni des demandes répétées ni un aller-retour ne donnent la position.
+- **Interdictions préfectorales** : elles ne s'appliquent pas à cette liste. L'article L130-11 vise les messages et indications des utilisateurs, et les contrôles de vitesse n'en font pas partie.
+- **Limites** : la liste ne donne pas le sens contrôlé, une zone peut donc concerner la chaussée d'en face. Les radars mobiles, les voitures-radars et les appareils posés après décembre 2025 n'y sont pas.
+
 ## Sources
 
+- [Liste des radars fixes en France](https://www.data.gouv.fr/datasets/liste-des-radars-fixes-en-france) (ministère de l'Intérieur, décembre 2025).
 - Code de la route, art. R413-15 (décret n° 2012-3 du 3 janvier 2012).
 - Protocole d'accord AFFTAC et ministère de l'Intérieur (2011), longueurs minimales des sections.
 - Code de la route, art. L130-11, L130-12 et R130-12 ; décret n° 2021-468 du 19 avril 2021 ; Conseil constitutionnel, décision 2021-948 QPC du 24 novembre 2021.

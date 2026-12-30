@@ -1039,3 +1039,22 @@ func TestWeatherVigilanceOfPoint(t *testing.T) {
 		}
 	}
 }
+
+// La liste publique ne sort qu'en sections, en véhicule motorisé seulement (ADR 0027).
+func TestRouteDangers(t *testing.T) {
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	h := New(&fakeStore{}, live.NewHub(0), quiet, Config{Router: &fakeRouter{}, Dangers: func() []route.DangerSite {
+		return []route.DangerSite{{Lat: 49.25630, Lon: 4.02930, Kmh: 50, Shift: 0.2}}
+	}})
+	for mode, want := range map[string]bool{"car": true, "moto": true, "bike": false, "walk": false} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/route?from=49.2591,4.0245&to=49.2535,4.0341&mode="+mode, nil))
+		body := rec.Body.String()
+		if strings.Contains(body, `"dangers":[{"fromM":`) != want {
+			t.Errorf("%s : %s", mode, body)
+		}
+		if strings.Contains(body, "49.2563") || strings.Contains(body, "4.0293") {
+			t.Errorf("%s : la position sort de l'API : %s", mode, body)
+		}
+	}
+}
