@@ -67,6 +67,8 @@ type Props = {
   encart?: ReactNode;
   /** Au-dessus de 10 km/h (#373) : pas de clavier, la voix le remplace. */
   enRoulant: boolean;
+  /** Sans réseau (#370) : rien de ce qui échouerait n'est proposé. */
+  horsLigne: boolean;
 };
 
 /**
@@ -74,7 +76,7 @@ type Props = {
  * Maison et Travail, et trois réponses. Tiré vers le haut ou touché, il devient la recherche.
  */
 export function HomePanel(props: Props) {
-  const { c, haut, bottomInset, near, position, tete, proposition, parking, lieux, recents, durees, reponses, voiture, encart, enRoulant } = props;
+  const { c, haut, bottomInset, near, position, tete, proposition, parking, lieux, recents, durees, reponses, voiture, encart, enRoulant, horsLigne } = props;
   const { onSelect, onLieu, onModifier, onVider, onCategorie, onVoiture, onPlein } = props;
   const { height } = useWindowDimensions();
   const [query, setQuery] = useState('');
@@ -192,7 +194,11 @@ export function HomePanel(props: Props) {
       <View style={styles.rang}>
         <View style={[styles.champ, seul && styles.champSeul, { backgroundColor: c.fond.attenue }]}>
           <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} tintColor={c.texte.secondaire} size={24} />
-          {enRoulant ? (
+          {horsLigne ? (
+            <Text accessibilityRole="text" style={[styles.saisie, styles.saisieAbsente, { color: c.texte.secondaire }]}>
+              Recherche indisponible sans réseau
+            </Text>
+          ) : enRoulant ? (
             // Maquette recherche.html, « En roulant » : un appui lance la voix, jamais le clavier.
             <Pressable
               onPress={voixDisponible ? () => void parler() : undefined}
@@ -247,10 +253,12 @@ export function HomePanel(props: Props) {
                 key={k}
                 onPress={() => onLieu(k)}
                 onLongPress={() => onModifier(k)}
+                disabled={horsLigne}
+                accessibilityState={{ disabled: horsLigne }}
                 accessibilityRole="button"
                 accessibilityLabel={lieux[k] ? `${NOM_LIEU[k]}${durees[k] ? `, ${formatDuration(durees[k].secondes)}` : ''}` : `Ajouter l’adresse ${NOM_LIEU[k]}`}
                 accessibilityHint={lieux[k] ? 'Appui long pour modifier l’adresse' : undefined}
-                style={({ pressed }) => [styles.lieu, { opacity: pressed ? 0.6 : 1 }]}
+                style={({ pressed }) => [styles.lieu, { opacity: horsLigne ? 0.5 : pressed ? 0.6 : 1 }]}
               >
                 {i > 0 && <View style={[styles.trait, { backgroundColor: c.fond.separateur }]} />}
                 <IconePleine nom={k} size={21} color={lieux[k] ? c.texte.principal : c.texte.secondaire} />
@@ -261,7 +269,7 @@ export function HomePanel(props: Props) {
               </Pressable>
             ))}
           </View>
-          <View style={[styles.reponses, { borderTopColor: c.fond.separateur }]}>
+          {!horsLigne && <View style={[styles.reponses, { borderTopColor: c.fond.separateur }]}>
             {CATEGORIES.map(({ cle, icone, nom }) => {
               const r = reponses[cle];
               return (
@@ -280,7 +288,7 @@ export function HomePanel(props: Props) {
                 </Pressable>
               );
             })}
-          </View>
+          </View>}
         </>
       )}
 
@@ -293,11 +301,11 @@ export function HomePanel(props: Props) {
             keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}
           >
-            {tape ? (
+            {tape && !horsLigne ? (
               <Resultats places={places} attente={loading || query.trim().length < 3} failed={failed} position={position} c={c} onChoose={choisir} />
             ) : (
               <>
-                {(['maison', 'travail'] as const).map((k) => (
+                {!horsLigne && (['maison', 'travail'] as const).map((k) => (
                   <Ligne
                     key={k}
                     c={c}
@@ -313,10 +321,10 @@ export function HomePanel(props: Props) {
                     modifier={lieux[k] ? { label: `Modifier l’adresse ${NOM_LIEU[k]}`, onPress: () => onModifier(k) } : undefined}
                   />
                 ))}
-                {recents.length > 0 && (
+                {!horsLigne && recents.length > 0 && (
                   <Titre c={c} label="Récents" action="Effacer" onAction={onVider} />
                 )}
-                {recents.slice(0, RECENTS_VUS).map((p) => (
+                {!horsLigne && recents.slice(0, RECENTS_VUS).map((p) => (
                   <Ligne
                     key={p.id}
                     c={c}
@@ -327,15 +335,15 @@ export function HomePanel(props: Props) {
                     onPress={() => choisir(p)}
                   />
                 ))}
-                <Titre c={c} label="À proximité" />
-                <View style={styles.tuiles}>
+                {!horsLigne && <Titre c={c} label="À proximité" />}
+                {!horsLigne && <View style={styles.tuiles}>
                   {CATEGORIES.map(({ cle, icone, nom }) => (
                     <Tuile key={cle} c={c} icone={icone} nom={nom} onPress={() => categorie(cle)} />
                   ))}
                   {ENSEIGNES.map(({ icone, nom, mots }) => (
                     <Tuile key={nom} c={c} icone={icone} nom={nom} onPress={() => cherche(mots)} />
                   ))}
-                </View>
+                </View>}
                 <View style={styles.reglages}>
                   <Ligne c={c} icone={<IconePleine nom="voiture" size={20} color={c.texte.secondaire} />} titre="Voiture" detail={voiture} onPress={onVoiture} suite />
                   <Ligne
@@ -531,6 +539,7 @@ const styles = StyleSheet.create({
   champ: { flex: 1, height: 54, borderRadius: rayon.pilule, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: espace[3] },
   champSeul: { height: 66, paddingHorizontal: espace[6] - 2 },
   saisie: { flex: 1, paddingVertical: 0, fontFamily: police, fontSize: 17 },
+  saisieAbsente: { lineHeight: 22 },
   saisieSeule: { fontSize: 19, fontWeight: '600' },
   parler: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: espace[3], marginRight: -12 },
   micro: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },

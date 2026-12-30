@@ -7,16 +7,19 @@ import Constants from 'expo-constants';
 // à remplacer par nos PMTiles auto-hébergées sans toucher aux couches.
 
 const SOURCE = 'omt';
-const TUILES = 'https://tiles.openfreemap.org';
+export const TUILES = 'https://tiles.openfreemap.org';
 
 // OpenFreeMap demande que chaque app s'identifie par un User-Agent à elle : c'est une condition de ses téléchargements
 // hors ligne (conditions du 24/11/2026 : 3 000 tuiles et 50 Mo au plus par zone, 4 requêtes en parallèle).
+export const USER_AGENT = `Zelo/${Constants.expoConfig?.version ?? '0'} (+https://github.com/cytrafps/zelo)`;
 TransformRequestManager.addHeader({
   id: 'zelo-user-agent',
   name: 'User-Agent',
-  value: `Zelo/${Constants.expoConfig?.version ?? '0'} (+https://github.com/cytrafps/zelo)`,
+  value: USER_AGENT,
   match: /^https:\/\/tiles\.openfreemap\.org\//,
 });
+const ATTRIBUTION = '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+// Hors ligne, seules ces deux polices sont gardées (services/api/internal/httpapi/carte.go).
 const FONT = ['Noto Sans Regular'];
 const FONT_BOLD = ['Noto Sans Bold'];
 
@@ -84,7 +87,11 @@ const byZoom = (...stops: number[]): ExpressionSpecification => ['interpolate', 
 /** Première couche de noms : le tracé se glisse dessous, pour que les villes et les rues restent lisibles. */
 export const PREMIERS_NOMS = 'noms-rues';
 
-export function mapStyle(dark: boolean): StyleSpecification {
+/**
+ * `version` : celle des tuiles d'une carte gardée hors ligne (ADR 0039). Sans elle, l'adresse vient du
+ * serveur et change à chaque mise à jour du plan : hors ligne, elle ne mènerait plus aux tuiles gardées.
+ */
+export function mapStyle(dark: boolean, version: string | null = null): StyleSpecification {
   const p = dark ? SOMBRE : CLAIR;
 
     // Largeurs par paires zoom/largeur ; le bord dépasse de 1,5 px.
@@ -115,7 +122,11 @@ export function mapStyle(dark: boolean): StyleSpecification {
     version: 8,
     name: dark ? 'Zelo sombre' : 'Zelo clair',
     glyphs: `${TUILES}/fonts/{fontstack}/{range}.pbf`,
-    sources: { [SOURCE]: { type: 'vector', url: `${TUILES}/planet` } },
+    sources: {
+      [SOURCE]: version
+        ? { type: 'vector', tiles: [`${TUILES}/planet/${version}/{z}/{x}/{y}.pbf`], minzoom: 0, maxzoom: 14, attribution: ATTRIBUTION }
+        : { type: 'vector', url: `${TUILES}/planet` },
+    },
     // Lumière du nord-ouest, la convention des cartes en relief ; elle reste en place quand la carte tourne.
     light: { anchor: 'map', color: '#FFFFFF', intensity: dark ? 0.35 : 0.4, position: [1.5, 315, 45] },
     layers: [

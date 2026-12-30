@@ -269,6 +269,7 @@ func New(s Store, hub *live.Hub, log *slog.Logger, cfg Config) http.Handler {
 	mux.HandleFunc("GET /v1/ev-models", evModels)
 	mux.HandleFunc("GET /v1/vehicules", a.vehicules)
 	mux.HandleFunc("GET /v1/zone", a.zone)
+	mux.HandleFunc("GET /v1/carte/style", styleCarte)
 	return compress(instrument(mux, cfg.Activity))
 }
 

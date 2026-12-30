@@ -15,6 +15,7 @@ function telephone(cles: string[]) {
     arreterGuidage: async () => void fait.push('guidage'),
     annulerNotifications: async () => void fait.push('notifications'),
     oublierVoiture: () => void fait.push('voiture'),
+    supprimerCartes: async () => void fait.push('cartes'),
     oublierAppareil: () => void fait.push('appareil'),
   };
   return { store, fait, e };
@@ -42,7 +43,7 @@ test('aucune clé zelo.* ne survit', async () => {
 test('guidage, alertes, voiture et identifiant sont aussi oubliés', async () => {
   const { fait, e } = telephone(['zelo.voiture']);
   await effacerTout(e);
-  assert.deepEqual(fait.sort(), ['appareil', 'guidage', 'notifications', 'voiture']);
+  assert.deepEqual(fait.sort(), ['appareil', 'cartes', 'guidage', 'notifications', 'voiture']);
 });
 
 test('un échec du guidage ou des notifications n’empêche pas l’effacement', async () => {

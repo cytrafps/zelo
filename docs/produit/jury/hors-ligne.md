@@ -46,7 +46,7 @@ Tuiles OpenFreeMap compressées, zooms 0 à 14, plus 6 Mo de polices. Reims à 5
 | Paris | 50 km | 1 477 | 112 Mo, à réduire |
 | Paris | 15 km | 175 | 37 Mo |
 
-## Points à surveiller au moment de coder
+## Points à surveiller au moment de coder (réglés dans l'ADR 0039, sauf le 5, à essayer sur le téléphone)
 1. **Calculer la taille sans tout télécharger.** Le serveur donne le poids d'une tuile sans l'envoyer (`HEAD`, `content-length`). Les tuiles de zoom 12 prédisent bien le total : 8 fois leur poids à la campagne, 12 à Reims, 22 à Paris. À caler sur le tableau ci-dessus, et à calculer une fois la carte posée, pas pendant le glissement.
 2. **La version des tuiles.** Leur adresse chez OpenFreeMap porte la date du plan (`planet/20261227_080001_pt`). Après une mise à jour du plan, la carte demanderait la nouvelle adresse, absente de la zone gardée : vide sans réseau, alors que la zone est téléchargée. Il faut noter la version à la fin du téléchargement et l'utiliser quand le réseau manque.
 3. **Le style.** Le téléchargement de MapLibre veut l'adresse d'un style, pas un objet. Un style d'OpenFreeMap qui pointe vers les mêmes tuiles et les mêmes polices suffit ; l'app garde le sien à l'affichage.
