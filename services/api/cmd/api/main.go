@@ -26,6 +26,7 @@ import (
 
 	"github.com/cytrafps/zelo/services/api/internal/activity"
 	"github.com/cytrafps/zelo/services/api/internal/closure"
+	"github.com/cytrafps/zelo/services/api/internal/danger"
 	"github.com/cytrafps/zelo/services/api/internal/fuel"
 	"github.com/cytrafps/zelo/services/api/internal/github"
 	"github.com/cytrafps/zelo/services/api/internal/httpapi"
@@ -295,6 +296,7 @@ func run(log *slog.Logger, once bool) error {
 	var closures atomic.Pointer[[]closure.Closure]
 	var roadEvents atomic.Pointer[roadEventSet]
 	var zones atomic.Pointer[[]zfe.Zone]
+	var dangers atomic.Pointer[[]route.DangerSite]
 	var vigil atomic.Pointer[vigilance.Map]
 	local := []job{
 		timetableJob(log, client, envOr("GTFS_URL", transit.FeedURL), envOr("OVERPASS_URL", overpass.URL), &timetable),
@@ -306,6 +308,14 @@ func run(log *slog.Logger, once bool) error {
 				log.Info("tarifs des parkings modifiés", "parkings", changed)
 			}
 			return n, err
+		}},
+		// Liste publique, un millésime par an, convertie en sections sur les trajets (ADR 0027).
+		{"zones_danger", 24 * time.Hour, func(ctx context.Context) (int, error) {
+			d, err := danger.Fetch(ctx, client, envOr("DANGER_URL", danger.FeedURL), voterKey)
+			if err == nil {
+				dangers.Store(&d)
+			}
+			return len(d), err
 		}},
 	}
 	if bbox != (irve.BBox{}) {
@@ -428,6 +438,12 @@ func run(log *slog.Logger, once bool) error {
 		Closures: func() []closure.Closure {
 			if c := closures.Load(); c != nil {
 				return *c
+			}
+			return nil
+		},
+		Dangers: func() []route.DangerSite {
+			if d := dangers.Load(); d != nil {
+				return *d
 			}
 			return nil
 		},

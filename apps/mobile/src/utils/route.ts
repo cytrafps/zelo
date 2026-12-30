@@ -132,6 +132,8 @@ export type Route = {
   toll?: { price: number; complete: boolean; estimate?: number; gares: string[]; asOf?: string; stops?: TollStop[] };
   /** Limitations de vitesse d'OpenStreetMap le long du tracé (en voiture) ; absent d'une API plus ancienne. */
   limits?: Limite[];
+  /** Zones de danger tirées de la liste publique, en mètres depuis le départ ; absent sans zone. */
+  dangers?: { fromM: number; toM: number }[];
 };
 
 /** Un péage du trajet, dans l'ordre de passage. Sans `kind`, la grille ne dit pas ce qu'on y fait ; `price` : à payer là, quand c'est sûr. */

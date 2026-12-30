@@ -15,7 +15,7 @@ import { useVoix } from '@/hooks/use-voix';
 import { avancer, CONSIGNE, DEBUT, type Annonce, type Etat, type RoadKind } from '@/utils/annonces';
 import { stationName } from '@/utils/charge';
 import { consigne, enToutesLettres, enUneLigne, sortieTexte, suivante } from '@/utils/consigne';
-import { ALERTES, CLE_ALERTES, incidentsOn, nextIncident, roadKindOf, WEATHER_AHEAD_M, weatherAlert, ZONE_AHEAD_M, zoneAlert, zonesOn, type Alertes, type Incident } from '@/utils/dangers';
+import { ALERTES, CLE_ALERTES, incidentsOn, nextIncident, roadKindOf, WEATHER_AHEAD_M, weatherAlert, ZONE_AHEAD_M, zoneAlert, zonesDuTrajet, type Alertes, type Incident } from '@/utils/dangers';
 import { CLE_DEMO, demoPermise, suivante as positionRejouee } from '@/utils/demo';
 import { dire, taire } from '@/utils/dire';
 import { approche, etapes, signalementDevant } from '@/utils/en-route';
@@ -204,7 +204,7 @@ export function Guidance(props: Props) {
   const meteo = drive && !rerouting && alertes.meteo ? weatherAlert(segments, traveled, roadKind) : null;
   const [alertHeight, setAlertHeight] = useState(0);
   // Zone de danger : la pastille dit ce qui reste, sans voix (maquette notifications).
-  const zones = useMemo(() => zonesOn(route, cum, reports), [route, cum, reports]);
+  const zones = useMemo(() => zonesDuTrajet(route, cum, reports), [route, cum, reports]);
   const zone = drive && !rerouting && alertes.zones ? zoneAlert(zones, traveled, roadKind) : null;
   // Signalement devant : travaux, bouchon, objet, route fermée (maquette en-route V4). Visuel, sans voix.
   const points = useMemo(() => pointsOn(route, cum, reports), [route, cum, reports]);

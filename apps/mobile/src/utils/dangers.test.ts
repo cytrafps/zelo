@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { incidentsOn, INCIDENT_RANGE_M, nextIncident, roadKindOf, sliceRoute, weatherAlert, zoneAlert, zonesOn, type RoadEvent, type WeatherSegment } from './dangers.ts';
+import { incidentsOn, INCIDENT_RANGE_M, nextIncident, roadKindOf, sliceRoute, weatherAlert, zoneAlert, zonesDuTrajet, zonesOn, type RoadEvent, type WeatherSegment } from './dangers.ts';
 import { cumulative, type Route } from './route.ts';
 
 // Vraie réponse de GET /v1/route : gare de Reims → cathédrale, 1 875 m.
@@ -65,6 +65,19 @@ test('zonesOn : la section de zoneM centrée sur le point, bornée au tracé ; r
   assert.equal(got[0].fromM, 0);
   assert.equal(got[0].toM, cum.at(-1));
   assert.ok(Math.abs(got[1].fromM - (cum[mid] - 150)) < 1 && Math.abs(got[1].toM - (cum[mid] + 150)) < 1);
+});
+
+test('zonesDuTrajet : liste publique et signalements dans l’ordre, les sections qui se touchent réunies', () => {
+  const mid = Math.floor(route.coordinates.length / 2);
+  const [lon, lat] = on(mid);
+  const signale = { id: 5, kind: 'zone_danger', lon, lat, zoneM: 300 };
+  const avec = { ...route, dangers: [{ fromM: 100, toM: 400 }, { fromM: Math.round(cum[mid]), toM: Math.round(cum[mid]) + 300 }] };
+  const got = zonesDuTrajet(avec, cum, [signale]);
+  assert.deepEqual(got.map((z) => z.id), [-1, 5]);
+  assert.equal(got[1].toM, avec.dangers[1].toM);
+  assert.ok(Math.abs(got[1].fromM - (cum[mid] - 150)) < 1);
+  assert.equal(avec.dangers[1].fromM, Math.round(cum[mid])); // l'itinéraire n'est pas modifié
+  assert.deepEqual(zonesDuTrajet(route, cum, []), []); // API plus ancienne : aucune
 });
 
 test('zoneAlert : l’entrée selon la route, puis ce qui reste et la part faite', () => {

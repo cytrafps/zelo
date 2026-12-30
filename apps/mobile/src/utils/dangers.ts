@@ -80,7 +80,7 @@ export function weatherAlert(segments: readonly WeatherSegment[], traveled: numb
 /** Plus grand seuil d'annonce d'un accident, toutes routes confondues : au-delà, rien à faire. */
 export const INCIDENT_RANGE_M = Math.max(...Object.values(SEUILS).map((s) => s[0]));
 
-/** Section de zone de danger sur le tracé (ADR 0027), en mètres depuis le départ. */
+/** Section de zone de danger sur le tracé (ADR 0027), en mètres depuis le départ. `id` négatif : liste publique, sans signalement. */
 export type DangerZone = { id: number; fromM: number; toM: number };
 
 /**
@@ -99,6 +99,21 @@ export function zonesOn(
   return along(route, cum, reports.filter((r) => r.kind === 'zone_danger' && r.zoneM), ZONE_ON_ROUTE_M)
     .map(({ item, along: at }) => ({ id: item.id, fromM: Math.max(0, at - item.zoneM! / 2), toM: Math.min(length, at + item.zoneM! / 2) }))
     .sort((a, b) => a.fromM - b.fromM);
+}
+
+/**
+ * Toutes les zones du tracé : celles des conducteurs et celles de la liste publique, que l'API envoie avec
+ * l'itinéraire. Deux sections qui se touchent n'en font qu'une : une seule annonce, une seule entrée.
+ */
+export function zonesDuTrajet(route: Route, cum: readonly number[], reports: Parameters<typeof zonesOn>[2]): DangerZone[] {
+  const publiques = (route.dangers ?? []).map((d, i) => ({ id: -1 - i, fromM: d.fromM, toM: d.toM }));
+  const out: DangerZone[] = [];
+  for (const z of [...zonesOn(route, cum, reports), ...publiques].sort((a, b) => a.fromM - b.fromM)) {
+    const avant = out.at(-1);
+    if (avant && z.fromM <= avant.toM) avant.toM = Math.max(avant.toM, z.toM);
+    else out.push({ ...z });
+  }
+  return out;
 }
 
 /** Distance à laquelle l'entrée d'une zone est annoncée : une trentaine de secondes à la vitesse de la route. */

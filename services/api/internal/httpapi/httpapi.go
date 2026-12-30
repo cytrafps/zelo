@@ -83,7 +83,7 @@ var ReportTTL = map[string]time.Duration{
 
 // zoneLength : longueur minimale d'une section de zone de danger selon la route (protocole AFFTAC
 // 2011). Route inconnue : celle de l'autoroute, la seule qui respecte le protocole partout.
-var zoneLength = map[string]int{"autoroute": 4000, "horsAgglo": 2000, "agglo": 300}
+var zoneLength = map[string]int{"autoroute": route.ZoneMotorway, "horsAgglo": route.ZoneRural, "agglo": route.ZoneTown}
 
 type Store interface {
 	Ping(context.Context) error
@@ -141,6 +141,9 @@ type Config struct {
 	// RoadEvents : événements des routes nationales publiés par Bison Futé (relus toutes les
 	// 10 min, ADR 0019) ; nil : aucun.
 	RoadEvents func() []rrn.Event
+	// Dangers : liste publique convertie en zones de danger le long des trajets (relue chaque jour,
+	// ADR 0027) ; nil : aucune.
+	Dangers func() []route.DangerSite
 	// Zones : zones à faibles émissions de la base nationale (rechargées chaque jour) ; nil : aucune.
 	Zones func() []zfe.Zone
 	// Zone : zone couverte (celle du graphe routier) ; la météo n'est servie que dedans. Vide : partout.
@@ -1103,6 +1106,9 @@ func (a *API) route(w http.ResponseWriter, r *http.Request) {
 					a.annotate(ctx, &res[i], mode.Motorized())
 					if mode.Motorized() {
 						a.toll(ctx, &res[i], mode, at, a.edges(ctx, &res[i], mode))
+						if a.cfg.Dangers != nil {
+							route.PlaceDangers(&res[i], a.cfg.Dangers())
+						}
 					}
 				})
 			}
