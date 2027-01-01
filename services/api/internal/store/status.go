@@ -113,6 +113,12 @@ func (s *Store) SaveActivity(ctx context.Context, c activity.Counts) (weatherTod
 	return weatherToday, err
 }
 
+// Sizes donne la taille de la base et de l'historique des bornes sur le disque, en octets.
+func (s *Store) Sizes(ctx context.Context) (db, history int64, err error) {
+	err = s.db.QueryRow(ctx, `SELECT pg_database_size(current_database()), pg_total_relation_size('charge_status_history')`).Scan(&db, &history)
+	return db, history, err
+}
+
 // Activity donne les tranches depuis since, de la plus ancienne à la plus récente.
 func (s *Store) Activity(ctx context.Context, since time.Time) ([]activity.Slot, error) {
 	rows, err := s.db.Query(ctx, `SELECT slot, trips, fast, failed_trips, failed_reports, weather_calls FROM activity WHERE slot >= $1 ORDER BY slot`, since)

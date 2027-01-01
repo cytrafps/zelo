@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS charge_status (
 
 -- Historique des états des bornes (ADR 0020) : une ligne par changement d'état ou d'occupation,
 -- jamais pour une collecte identique. Sert à mesurer la fiabilité de chaque opérateur (moteur de
--- confiance) et à prédire l'état à l'arrivée. Gardé 400 jours (purge_historique_bornes).
+-- confiance) et à prédire l'état à l'arrivée. Gardé 90 jours (purge_historique_bornes, ADR 0032).
 CREATE TABLE IF NOT EXISTS charge_status_history (
     id           text NOT NULL,
     state        text NOT NULL,
@@ -93,7 +93,7 @@ CREATE INDEX IF NOT EXISTS charge_status_history_time ON charge_status_history U
 
 -- Preuves terrain sur un point de charge (moteur de confiance, ADR 0022) : « elle marche ? » (#160),
 -- caméra (#164), relevés (#159). Le statut officiel du moment est recopié : comparer les deux mesure
--- la fiabilité de chaque opérateur. Gardées 400 jours, comme l'historique.
+-- la fiabilité de chaque opérateur. Gardées 400 jours.
 CREATE TABLE IF NOT EXISTS charge_check (
     id                  bigserial PRIMARY KEY,
     point_id            text NOT NULL,

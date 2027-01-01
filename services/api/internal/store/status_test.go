@@ -153,3 +153,10 @@ func TestPurgeStatus(t *testing.T) {
 	s.db.Exec(ctx, `DELETE FROM source_run WHERE source = $1`, name)
 	s.db.Exec(ctx, `DELETE FROM admin_action WHERE author = $1`, name)
 }
+
+func TestSizes(t *testing.T) {
+	db, history, err := testStore(t).Sizes(context.Background())
+	if err != nil || history <= 0 || db <= history {
+		t.Fatalf("base %d, historique %d, %v", db, history, err)
+	}
+}

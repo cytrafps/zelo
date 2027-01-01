@@ -395,6 +395,10 @@ func run(log *slog.Logger, once bool) error {
 	go func() {
 		for {
 			saveActivity(ctx, log, db, counter, meteo)
+			if size, history, err := db.Sizes(ctx); err == nil { // en échec, saveActivity l'a déjà dit
+				metrics.DBBytes.Set(float64(size))
+				metrics.ChargeHistoryBytes.Set(float64(history))
+			}
 			select {
 			case <-ctx.Done():
 				return

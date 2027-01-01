@@ -613,6 +613,90 @@
         }
       ],
       "description": "Enregistrement → réception par l'API qui le pousse aux téléphones. Objectif : 2 s au 95e centile."
+    },
+    {
+      "type": "timeseries",
+      "title": "Disque du serveur",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 18,
+      "gridPos": {
+        "x": 0,
+        "y": 63,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "node_filesystem_avail_bytes{job=\"node-exporter\", mountpoint=\"/\"}",
+          "legendFormat": "libre",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "0.2 * node_filesystem_size_bytes{job=\"node-exporter\", mountpoint=\"/\"}",
+          "legendFormat": "seuil d'alerte (20 %)",
+          "refId": "B"
+        }
+      ],
+      "description": "Base, sauvegardes, images et graphe routier partagent ce disque."
+    },
+    {
+      "type": "timeseries",
+      "title": "Taille de la base",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "id": 19,
+      "gridPos": {
+        "x": 12,
+        "y": 63,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(zelo_db_size_bytes)",
+          "legendFormat": "base entière",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(zelo_charge_history_size_bytes)",
+          "legendFormat": "historique des bornes",
+          "refId": "B"
+        }
+      ],
+      "description": "Estimation de l'ADR 0032 : 100 Mo par jour d'historique, gardé 90 jours. Chaque sauvegarde en garde aussi une copie compressée, 14 jours."
     }
   ]
 }

@@ -120,3 +120,37 @@ tests:
           - exp_labels: { severity: warning }
             exp_annotations:
               summary: "Aucun état de borne plus récent que 1h 40m 0s : le flux IRVE dynamique est figé."
+  # Disque de 80 Gio : 20 Gio libres (rien), 12 Gio à partir de 1 h (avertissement), 6 Gio à partir de
+  # 2 h (critique aussi). Un autre montage presque plein ne compte pas.
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_size_bytes{job="node-exporter", instance="vm", mountpoint="/"}'
+        values: '85899345920x180'
+      - series: 'node_filesystem_avail_bytes{job="node-exporter", instance="vm", mountpoint="/"}'
+        values: '21474836480x59 12884901888x59 6442450944x60'
+      - series: 'node_filesystem_size_bytes{job="node-exporter", instance="vm", mountpoint="/boot/efi"}'
+        values: '100x180'
+      - series: 'node_filesystem_avail_bytes{job="node-exporter", instance="vm", mountpoint="/boot/efi"}'
+        values: '1x180'
+    alert_rule_test:
+      - eval_time: 55m
+        alertname: ZeloDisqueBas
+        exp_alerts: []
+      - eval_time: 80m
+        alertname: ZeloDisqueBas
+        exp_alerts: []
+      - eval_time: 95m
+        alertname: ZeloDisqueBas
+        exp_alerts:
+          - exp_labels: { severity: warning, job: node-exporter, instance: vm, mountpoint: / }
+            exp_annotations:
+              summary: "Il reste 12Gio libres sur le disque du serveur (moins de 20 %) : voir « Disque » dans deploy/README.md."
+      - eval_time: 95m
+        alertname: ZeloDisquePresquePlein
+        exp_alerts: []
+      - eval_time: 130m
+        alertname: ZeloDisquePresquePlein
+        exp_alerts:
+          - exp_labels: { severity: critical, job: node-exporter, instance: vm, mountpoint: / }
+            exp_annotations:
+              summary: "Il reste 6Gio libres sur le disque du serveur (moins de 10 %) : libérer de la place aujourd'hui, avant l'arrêt de la base."
